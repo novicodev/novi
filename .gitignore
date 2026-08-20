@@ -33,3 +33,11 @@ dist/
 # SDD — no ignorar openspec ni .atl, se versionan
 !.atl/
 !openspec/
+
+# Scaffold (create-next-app) extras
+.vercel
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
