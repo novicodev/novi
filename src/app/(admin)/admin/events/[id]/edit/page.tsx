@@ -34,7 +34,7 @@ export default async function EditEventPage({
 
   // Validate draft_config — fall back to defaultConfig merged with event identity
   // so the editor never crashes on corrupt/old draft_config
-  let parsed = InvitationConfigSchema.safeParse(event.draft_config);
+  const parsed = InvitationConfigSchema.safeParse(event.draft_config);
   let config = parsed.success ? parsed.data : null;
 
   if (!config) {

@@ -30,8 +30,6 @@ function computeTimeLeft(target: string | null | undefined): TimeLeft | null {
 }
 
 export function Countdown({ countdown, eventDate }: Props) {
-  if (!countdown.enabled) return null;
-
   const target = countdown.targetDate ?? eventDate ?? null;
   const [timeLeft, setTimeLeft] = useState<TimeLeft | null>(() =>
     computeTimeLeft(target)
@@ -43,6 +41,7 @@ export function Countdown({ countdown, eventDate }: Props) {
     return () => clearInterval(id);
   }, [target]);
 
+  if (!countdown.enabled) return null;
   if (!target || !timeLeft) return null;
 
   const title = countdown.title?.trim() || "Faltan";

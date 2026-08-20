@@ -118,8 +118,16 @@ Selectors must be shallow per Slice to avoid whole-editor re-renders on each key
 - Slug blocklist test fails if a new top-level route is added without updating `lib/slug.ts`.
 - Publish atomicity: no `SELECT` + `UPDATE`; single `UPDATE ... SET published_config = draft_config`.
 
+## PR4 — Publish + Storage (completed)
+
+- `publishEvent(eventId)` en `lib/actions/events.ts` — atomic `UPDATE SET published_config = draft_config, status='published', published_at=now()` tras validar `InvitationConfigSchema` + `publishableSchema` (`event.date && hero.title`). Retorna `PUBLISH_VALIDATION_FAILED` si falta.
+- `uploadGalleryImage(eventId, FormData)` en `lib/actions/storage.ts` — valida 12/5 MB/MIME, genera `events/{id}/gallery/{uuid}.{ext}`, sube a bucket `invitation-assets`, retorna `{ path, publicUrl }`.
+- `EditorClientWrapper` — botón `Publicar` wired a `publishEvent` (disabled si `!hasPublishableChanges`, loading `Publicando…`, toast éxito/error con código). Galería con `input file` + `uploadGalleryImage` + preview thumbnail + add/remove/reorder, limites defensivos cliente/servidor.
+- Pública `app/[slug]/page.tsx` verifica que nunca lee `draft_config` — solo `published_config WHERE status='published'`.
+- Tests `vitest` cubren `slug`, `invitation` Zod y `storage` paths/upload (ver `src/lib/**/*.test.ts`).
+- Rollback: `drop table events` + `delete bucket invitation-assets` + `git revert` del merge commit; pública aislada permanece intacta si se revierte draft.
+
 ## Next Steps
 
-- `sdd-spec` will create `openspec/specs/event-management`, `invitation-template`, `invitation-editor`, `public-invitation` with Given/When/Then + RFC 2119.
-- `sdd-design` will add sequence diagrams for create/edit/publish/public flows.
-- `sdd-tasks` will slice into PR1–PR4 (400-line budget, `ask-always`).
+- `sdd-verify` validará 14 pasos crear→publish→/[slug]→draft sin leak→404 + `pnpm build` verde.
+- `sdd-archive` consolidará deltas en `openspec/specs`.

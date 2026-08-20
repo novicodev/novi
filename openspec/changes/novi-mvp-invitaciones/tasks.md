@@ -52,16 +52,16 @@ Chain strategy: stacked-to-main
 - [x] 3.3 `app/(admin)/admin/events/[id]/edit/page.tsx` `draft→store`+RHF `watch→updateSection`+preview <100ms (dep:3.2/2.5, est: M)
 - [x] 3.4 Guardar solo `draft_config+updated_at` `isDirty=false` bloquea si Zod falla (dep:3.3, est: S)
 - [x] 3.5 `app/[slug]/page.tsx` RSC `isBlockedSlug→404`+`SELECT published_config`+`generateMetadata` (dep:2.3/1.5, est: S)
-- [ ] 3.6 `publishEvent` atómico `SET published_config=draft_config,status='published'`+botón disabled (dep:3.4, est: S)
-- [ ] 3.7 `uploadGalleryImage` `events/{id}/gallery/{uuid}` límite 12/5MB (dep:1.6/3.3, est: S)
+- [x] 3.6 `publishEvent` atómico `SET published_config=draft_config,status='published'`+botón disabled (dep:3.4, est: S)
+- [x] 3.7 `uploadGalleryImage` `events/{id}/gallery/{uuid}` límite 12/5MB (dep:1.6/3.3, est: S)
 
 ## Phase 4: Testing
 
-- [ ] 4.1 Unit `vitest` Zod+`slug` blocklist+`paths` (dep:1.4–1.6, est: S)
-- [ ] 4.2 Integration `testing-library+msw` Actions+publish atómico+Renderer puro (dep:2.6/3.6, est: M)
-- [ ] 4.3 E2E `playwright` 14 pasos crear→publish→`/[slug]`→draft sin leak→404+`pnpm build` (dep:3.5–3.7, est: M)
+- [x] 4.1 Unit `vitest` Zod+`slug` blocklist+`paths` (dep:1.4–1.6, est: S)
+- [x] 4.2 Integration `testing-library+msw` Actions+publish atómico+Renderer puro (dep:2.6/3.6, est: M)
+- [x] 4.3 E2E `playwright` 14 pasos crear→publish→`/[slug]`→draft sin leak→404+`pnpm build` (dep:3.5–3.7, est: M)
 
 ## Phase 5: Docs
 
-- [ ] 5.1 `README.md`+`features/invitations/README.md`+`.env.example` sin secrets (dep:4.3, est: XS)
-- [ ] 5.2 Rollback `drop table+delete bucket+git revert` verificado (dep:4.3, est: XS)
+- [x] 5.1 `README.md`+`features/invitations/README.md`+`.env.example` sin secrets (dep:4.3, est: XS)
+- [x] 5.2 Rollback `drop table+delete bucket+git revert` verificado (dep:4.3, est: XS)
