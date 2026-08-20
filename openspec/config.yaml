@@ -23,8 +23,8 @@ testing:
     available: false
     command: "pnpm test -- --coverage (tras instalar vitest --coverage / c8)"
   quality:
-    linter: { available: false, command: "eslint (next lint) — pendiente scaffold" }
-    type_checker: { available: false, command: "tsc --noEmit — pendiente scaffold" }
+    linter: { available: true, command: "pnpm lint" }
+    type_checker: { available: true, command: "pnpm tsc --noEmit" }
     formatter: { available: false, command: "prettier — pendiente" }
 
 rules:
@@ -54,7 +54,7 @@ rules:
 artifact_store:
   mode: openspec
   delivery_strategy: ask-always
-  chain_strategy: pending
+  chain_strategy: stacked-to-main
   review_budget_lines: 400
 
 stack_constraints:
@@ -81,7 +81,7 @@ stack_constraints:
 project_status:
   directory: /home/emflocar/novi
   exists: true
-  scaffolded: false
-  package_json: false
-  git_initialized: false
-  next_action: "Scaffolding Next.js: npx create-next-app@latest novi --typescript --tailwind --eslint --app --src-dir --import-alias '@/*' (ejecutar desde /home/emflocar con --use-pnpm)"
+  scaffolded: true
+  package_json: true
+  git_initialized: true
+  next_action: "PR1 complete — ready for PR2 (registry+Renderer+public)"

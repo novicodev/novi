@@ -9,11 +9,11 @@
 | Chained PRs recommended | Yes |
 | Suggested split | PR1 scaffold+DB → PR2 registry+Renderer+pública → PR3 editor → PR4 publish+storage |
 | Delivery strategy | ask-always |
-| Chain strategy | pending |
+| Chain strategy | stacked-to-main |
 
-Decision needed before apply: Yes
+Decision needed before apply: No — resolved to stacked-to-main (PR→main, A1)
 Chained PRs recommended: Yes
-Chain strategy: pending
+Chain strategy: stacked-to-main
 400-line budget risk: High
 
 ### Suggested Work Units
@@ -29,12 +29,12 @@ Chain strategy: pending
 
 ## Phase 1: Foundation
 
-- [ ] 1.1 Scaffold Next15+Tailwind+shadcn+build verde (dep: —, est: M)
-- [ ] 1.2 `supabase/migrations/*events.sql` `events`+`UNIQUE(slug)`+`CHECK`+`jsonb`+RLS+bucket `invitation-assets` (dep: 1.1, est: S)
-- [ ] 1.3 `lib/supabase/{client,server,middleware}.ts`+`middleware.ts` @supabase/ssr (dep: 1.1, est: S)
-- [ ] 1.4 `lib/validation/invitation.ts` `InvitationConfigSchema`+`publishableSchema` (dep: 1.1, est: S)
-- [ ] 1.5 `lib/validation/event.ts`+`lib/slug.ts` regex 3–60+`isBlockedSlug` blocklist (dep:1.4, est: S)
-- [ ] 1.6 `lib/storage/{paths,upload}.ts`+`next.config.ts` `remotePatterns` (dep:1.2/1.5, est: S)
+- [x] 1.1 Scaffold Next15+Tailwind+shadcn+build verde (dep: —, est: M)
+- [x] 1.2 `supabase/migrations/*events.sql` `events`+`UNIQUE(slug)`+`CHECK`+`jsonb`+RLS+bucket `invitation-assets` (dep: 1.1, est: S)
+- [x] 1.3 `lib/supabase/{client,server,middleware}.ts`+`middleware.ts` @supabase/ssr (dep: 1.1, est: S)
+- [x] 1.4 `lib/validation/invitation.ts` `InvitationConfigSchema`+`publishableSchema` (dep: 1.1, est: S)
+- [x] 1.5 `lib/validation/event.ts`+`lib/slug.ts` regex 3–60+`isBlockedSlug` blocklist (dep:1.4, est: S)
+- [x] 1.6 `lib/storage/{paths,upload}.ts`+`next.config.ts` `remotePatterns` (dep:1.2/1.5, est: S)
 
 ## Phase 2: Core
 
