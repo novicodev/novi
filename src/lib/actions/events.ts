@@ -2,7 +2,10 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { CreateEventInputSchema } from "@/lib/validation/event";
-import { InvitationConfigSchema } from "@/lib/validation/invitation";
+import {
+  InvitationConfigSchema,
+  publishableSchema,
+} from "@/lib/validation/invitation";
 import { generateSlug, isBlockedSlug } from "@/lib/slug";
 import { defaultConfig } from "@/templates/basic-event-v1/config";
 
@@ -108,4 +111,70 @@ export async function updateDraftConfig(
   }
 
   return { success: true, data: null };
+}
+
+/**
+ * Publish an event atomically: draft_config → published_config.
+ * - Loads draft_config from DB, validates InvitationConfigSchema then publishableSchema.
+ * - publishableSchema requires event.date && hero.title (trimmed non-empty).
+ * - On failure returns PUBLISH_VALIDATION_FAILED with Zod message.
+ * - On success performs a single atomic UPDATE setting published_config = draft_config,
+ *   status='published', published_at=now(), updated_at=now() where id=eventId.
+ * - Never reads or writes draft from the public page — isolation is enforced by
+ *   the public RSC querying only published_config where status='published'.
+ */
+export async function publishEvent(
+  eventId: string
+): Promise<ActionResult<{ publishedAt: string }>> {
+  const supabase = await createClient();
+
+  const { data: event, error: fetchError } = await supabase
+    .from("events")
+    .select("id, draft_config")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (fetchError) {
+    return { success: false, error: fetchError.message, code: "DB_ERROR" };
+  }
+
+  if (!event) {
+    return { success: false, error: "Event not found", code: "NOT_FOUND" };
+  }
+
+  const configParsed = InvitationConfigSchema.safeParse(event.draft_config);
+  if (!configParsed.success) {
+    return {
+      success: false,
+      error: configParsed.error.issues[0].message,
+      code: "PUBLISH_VALIDATION_FAILED",
+    };
+  }
+
+  const publishable = publishableSchema.safeParse(configParsed.data);
+  if (!publishable.success) {
+    return {
+      success: false,
+      error: publishable.error.issues[0].message,
+      code: "PUBLISH_VALIDATION_FAILED",
+    };
+  }
+
+  const now = new Date().toISOString();
+
+  const { error: updateError } = await supabase
+    .from("events")
+    .update({
+      published_config: configParsed.data,
+      status: "published",
+      published_at: now,
+      updated_at: now,
+    })
+    .eq("id", eventId);
+
+  if (updateError) {
+    return { success: false, error: updateError.message, code: "DB_ERROR" };
+  }
+
+  return { success: true, data: { publishedAt: now } };
 }
