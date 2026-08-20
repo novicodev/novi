@@ -1,0 +1,63 @@
+# event-management Specification
+
+## Purpose
+Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para editor y pública.
+
+## Requirements
+
+### Requirement: Event Row with Registry-Key Template
+The system MUST persist `events` with `template` as TEXT registry key, NOT a FK. It MUST enforce `CHECK (template IN ('basic-event-v1'))` in MVP.
+
+#### Scenario: Create event with valid registry key
+- GIVEN name "Valentina XV" y type "xv"
+- WHEN `createEvent` invoca `template="basic-event-v1"`
+- THEN se inserta `status='draft'`, `draft_config=registry.defaultConfig`, `published_config=NULL` y `published_at=NULL`
+
+#### Scenario: Reject unknown template key
+- GIVEN `template="unknown-v99"`
+- WHEN se intenta insertar
+- THEN el CHECK constraint falla y la Server Action retorna error validación
+
+### Requirement: Dual JSONB with Zod Single Source
+The system MUST store `draft_config JSONB NOT NULL DEFAULT '{}'` y `published_config JSONB`. El contrato `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme })` MUST ser fuente única validada en Server Actions, Editor y Renderer.
+
+#### Scenario: Write draft validates Zod
+- GIVEN `draft_config` con `hero.title=""`
+- WHEN `updateDraftConfig` ejecuta
+- THEN valida contra `InvitationConfigSchema` y rechaza si incumple
+
+#### Scenario: Public page reads only published_config
+- GIVEN `published_config` válido y `draft_config` modificado sin publicar
+- WHEN se lee `/[slug]`
+- THEN la query proyecta solo `published_config` y no expone `draft_config`
+
+### Requirement: Slug Validation, Blocklist and Uniqueness
+The system MUST validate `slug ^[a-z0-9]+(?:-[a-z0-9]+)*$`, 3–60 chars, MUST reject blocklist (`admin, api, _next, favicon.ico, supabase, login, events`) y MUST enforce `UNIQUE` index.
+
+#### Scenario: Accept valid slug
+- GIVEN name "Valentina XV" → `generateSlug` produce "valentina-xv"
+- WHEN slug no colisiona ni está bloqueado
+- THEN se persiste y `GET /valentina-xv` resuelve
+
+#### Scenario: Reject blocked or duplicate slug
+- GIVEN slug "admin" o duplicado "valentina-xv"
+- WHEN se intenta crear/renombrar
+- THEN retorna error `BLOCKED_SLUG` o `SLUG_TAKEN` y no inserta
+
+### Requirement: Status Enum and Atomic Publish
+The system MUST model `status TEXT CHECK (status IN ('draft','published'))`. Publish MUST ejecutar en una sola sentencia: validar `publishableSchema` → `UPDATE SET published_config=draft_config, status='published', published_at=now(), updated_at=now() WHERE id=:id`.
+
+#### Scenario: Successful publish
+- GIVEN `draft_config` cumple `eventDate` + `hero.title` no vacío
+- WHEN `publishEvent(id)` ejecuta
+- THEN `status` pasa a `published`, `published_at` timestamp, y `published_config` iguala exactamente `draft_config`
+
+#### Scenario: Publish blocked by validation
+- GIVEN `hero.title` vacío
+- WHEN `publishEvent` valida
+- THEN no ejecuta UPDATE y retorna `PUBLISH_VALIDATION_FAILED`
+
+#### Scenario: Draft edits do not leak after publish
+- GIVEN evento `published` y luego se edita `draft_config`
+- WHEN no se republica
+- THEN `published_config` permanece intacto y `/[slug]` no cambia
