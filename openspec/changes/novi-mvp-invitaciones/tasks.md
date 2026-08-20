@@ -38,12 +38,12 @@ Chain strategy: stacked-to-main
 
 ## Phase 2: Core
 
-- [ ] 2.1 `templates/registry.ts` `as const {"basic-event-v1":…}`+`TemplateId` (dep:1.4, est: XS)
-- [ ] 2.2 `templates/basic-event-v1/{config,theme}.ts` `defaultConfig`+`renderOrder` 7 (dep:2.1, est: S)
-- [ ] 2.3 `components/invitations/InvitationRenderer.tsx` RSC puro `({config,preview?})` (dep:2.2, est: S)
-- [ ] 2.4 RSC `sections/{Hero,EventInfo,Location,Footer}.tsx` Server+`next/image` (dep:2.3, est: M)
-- [ ] 2.5 Islas `sections/{Countdown,Gallery,RSVP}.tsx` `"use client"` (dep:2.3, est: M)
-- [ ] 2.6 `lib/actions/events.ts` `createEvent`/`updateDraftConfig` Zod+`SLUG_TAKEN` (dep:1.4/2.1, est: S)
+- [x] 2.1 `templates/registry.ts` `as const {"basic-event-v1":…}`+`TemplateId` (dep:1.4, est: XS)
+- [x] 2.2 `templates/basic-event-v1/{config,theme}.ts` `defaultConfig`+`renderOrder` 7 (dep:2.1, est: S)
+- [x] 2.3 `components/invitations/InvitationRenderer.tsx` RSC puro `({config,preview?})` (dep:2.2, est: S)
+- [x] 2.4 RSC `sections/{Hero,EventInfo,Location,Footer}.tsx` Server+`next/image` (dep:2.3, est: M)
+- [x] 2.5 Islas `sections/{Countdown,Gallery,RSVP}.tsx` `"use client"` (dep:2.3, est: M)
+- [x] 2.6 `lib/actions/events.ts` `createEvent`/`updateDraftConfig` Zod+`SLUG_TAKEN` (dep:1.4/2.1, est: S)
 
 ## Phase 3: Integration
 
@@ -51,7 +51,7 @@ Chain strategy: stacked-to-main
 - [ ] 3.2 `stores/editorStore.ts` Zustand `updateSection`+`isDirty`+`beforeunload` (dep:2.3, est: S)
 - [ ] 3.3 `app/(admin)/admin/events/[id]/edit/page.tsx` `draft→store`+RHF `watch→updateSection`+preview <100ms (dep:3.2/2.5, est: M)
 - [ ] 3.4 Guardar solo `draft_config+updated_at` `isDirty=false` bloquea si Zod falla (dep:3.3, est: S)
-- [ ] 3.5 `app/[slug]/page.tsx` RSC `isBlockedSlug→404`+`SELECT published_config`+`generateMetadata` (dep:2.3/1.5, est: S)
+- [x] 3.5 `app/[slug]/page.tsx` RSC `isBlockedSlug→404`+`SELECT published_config`+`generateMetadata` (dep:2.3/1.5, est: S)
 - [ ] 3.6 `publishEvent` atómico `SET published_config=draft_config,status='published'`+botón disabled (dep:3.4, est: S)
 - [ ] 3.7 `uploadGalleryImage` `events/{id}/gallery/{uuid}` límite 12/5MB (dep:1.6/3.3, est: S)
 
