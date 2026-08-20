@@ -1,0 +1,87 @@
+schema: spec-driven
+project: novi
+created: 2026-08-20
+
+context: |
+  Stack: Next.js 15 + TypeScript 5 + Tailwind CSS 4 + Supabase (PostgreSQL + Storage + Auth)
+  State: Zustand — Forms: React Hook Form + Zod — Runtime: Node 26 / pnpm
+  Arquitectura: App Router (Next.js), Supabase como BaaS, RLS en PostgreSQL, Storage para assets de invitaciones
+  Estilo: Tailwind CSS utility-first, componentes shadcn/ui, validación Zod en cliente y servidor
+
+strict_tdd: false
+reason_strict_tdd: "Proyecto greenfield sin runner instalado. Tras scaffolding (vitest/jest + @testing-library/react + playwright) cambiará a true. Por ahora tests no bloquean apply."
+
+testing:
+  runner:
+    command: "pnpm test (pendiente scaffold)"
+    framework: "vitest (recomendado para Next.js + Vite) o jest"
+  layers:
+    unit: { available: false, tool: "vitest — pendiente instalar" }
+    integration: { available: false, tool: "@testing-library/react + msw — pendiente" }
+    e2e: { available: false, tool: "playwright — pendiente" }
+  coverage:
+    available: false
+    command: "pnpm test -- --coverage (tras instalar vitest --coverage / c8)"
+  quality:
+    linter: { available: false, command: "eslint (next lint) — pendiente scaffold" }
+    type_checker: { available: false, command: "tsc --noEmit — pendiente scaffold" }
+    formatter: { available: false, command: "prettier — pendiente" }
+
+rules:
+  proposal:
+    - Incluir plan de rollback para cambios con RLS o migraciones Supabase
+    - Validar que no se introduzcan tecnologías fuera del stack aprobado sin justificación técnica
+  specs:
+    - Usar Given/When/Then para escenarios
+    - Usar palabras clave RFC 2119 (MUST, SHALL, SHOULD, MAY)
+  design:
+    - Incluir diagrama de secuencia para flujos de creación/edición de invitaciones
+    - Documentar decisiones de arquitectura con rationale y alternativas descartadas
+  tasks:
+    - Agrupar por fase, usar numeración jerárquica
+    - Mantener tareas completables en una sesión
+  apply:
+    - Seguir patrones existentes del repo (App Router, Server Components, Server Actions)
+    - tdd: false
+    - test_command: "pnpm test"
+  verify:
+    test_command: "pnpm test"
+    build_command: "pnpm build"
+    coverage_threshold: 0
+  archive:
+    - Advertir antes de mergear deltas destructivos
+
+artifact_store:
+  mode: openspec
+  delivery_strategy: ask-always
+  chain_strategy: pending
+  review_budget_lines: 400
+
+stack_constraints:
+  allowed:
+    - next
+    - typescript
+    - supabase (@supabase/supabase-js, @supabase/ssr)
+    - postgresql (via Supabase)
+    - tailwindcss
+    - zustand
+    - react-hook-form
+    - zod
+    - "@supabase/storage"
+  forbidden_without_justification:
+    - redux
+    - mobx
+    - prisma
+    - drizzle-orm
+    - trpc
+    - express
+    - nestjs
+  note: "No introducir otras tecnologías salvo razón técnica clara y aprobada en proposal/design."
+
+project_status:
+  directory: /home/emflocar/novi
+  exists: true
+  scaffolded: false
+  package_json: false
+  git_initialized: false
+  next_action: "Scaffolding Next.js: npx create-next-app@latest novi --typescript --tailwind --eslint --app --src-dir --import-alias '@/*' (ejecutar desde /home/emflocar con --use-pnpm)"
