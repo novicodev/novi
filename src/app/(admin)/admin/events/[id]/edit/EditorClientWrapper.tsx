@@ -4,7 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEditorStore } from "@/stores/editorStore";
-import { updateDraftConfig } from "@/lib/actions/events";
+import { publishEvent, updateDraftConfig } from "@/lib/actions/events";
+import { uploadGalleryImage } from "@/lib/actions/storage";
 import { InvitationRenderer } from "@/components/invitations/InvitationRenderer";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { EditorEventMeta } from "@/stores/editorStore";
@@ -62,9 +63,13 @@ export function EditorClientWrapper({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [publishMessage, setPublishMessage] = useState<string | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [activeTab, setActiveTab] = useState<
     "informacion" | "hero" | "gallery" | "rsvp" | "theme"
   >("informacion");
+  const [galleryInput, setGalleryInput] = useState("");
 
   const initialize = useEditorStore((s) => s.initialize);
   const config = useEditorStore((s) => s.config);
@@ -120,9 +125,81 @@ export function EditorClientWrapper({
     });
   }
 
-  // Gallery helpers — basic add/remove/reorder without upload (PR4 will add storage)
-  const [galleryInput, setGalleryInput] = useState("");
+  function handlePublish() {
+    if (!hasPublishableChanges) return;
+    setIsPublishing(true);
+    setPublishMessage(null);
+    setSaveMessage(null);
+    startTransition(async () => {
+      const result = await publishEvent(eventMeta.id);
+      setIsPublishing(false);
+      if (!result.success) {
+        if (result.code === "PUBLISH_VALIDATION_FAILED") {
+          setPublishMessage(`No se puede publicar: ${result.error}`);
+        } else {
+          setPublishMessage(`Error al publicar: ${result.error}`);
+        }
+        setTimeout(() => setPublishMessage(null), 4000);
+        return;
+      }
+      setPublishMessage("¡Publicado ✓!");
+      router.refresh();
+      setTimeout(() => setPublishMessage(null), 3000);
+    });
+  }
 
+  async function handleGalleryFileUpload(
+    e: React.ChangeEvent<HTMLInputElement>
+  ) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const g = config?.gallery ?? [];
+    if (g.length >= 12) {
+      setSaveMessage("Galería llena (máx 12)");
+      setTimeout(() => setSaveMessage(null), 2000);
+      e.target.value = "";
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setSaveMessage("Archivo demasiado grande (máx 5 MB)");
+      setTimeout(() => setSaveMessage(null), 2000);
+      e.target.value = "";
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setSaveMessage("Solo imágenes permitidas");
+      setTimeout(() => setSaveMessage(null), 2000);
+      e.target.value = "";
+      return;
+    }
+    setIsUploading(true);
+    setSaveMessage(null);
+    const formData = new FormData();
+    formData.set("file", file);
+    formData.set("kind", "gallery");
+    const result = await uploadGalleryImage(eventMeta.id, formData);
+    setIsUploading(false);
+    e.target.value = "";
+    if (!result.success) {
+      const msg =
+        result.code === "GALLERY_LIMIT"
+          ? "Galería llena (máx 12)"
+          : result.code === "FILE_TOO_LARGE"
+            ? "Archivo demasiado grande (máx 5 MB)"
+            : result.code === "INVALID_MIME_TYPE"
+              ? "Formato no permitido (use JPG, PNG, WebP, GIF)"
+              : `Error al subir: ${result.error}`;
+      setSaveMessage(msg);
+      setTimeout(() => setSaveMessage(null), 3000);
+      return;
+    }
+    const url = result.data.publicUrl;
+    setGallery([...g, url]);
+    setSaveMessage("Imagen subida ✓ — guarda para persistir");
+    setTimeout(() => setSaveMessage(null), 2000);
+  }
+
+  // Gallery helpers — add via URL then remove/reorder
   function addGalleryUrl() {
     const url = galleryInput.trim();
     if (!url) return;
@@ -181,6 +258,11 @@ export function EditorClientWrapper({
           {saveMessage ? (
             <span className="text-xs text-zinc-600 dark:text-zinc-400">{saveMessage}</span>
           ) : null}
+          {publishMessage ? (
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              {publishMessage}
+            </span>
+          ) : null}
           <button
             onClick={handleSave}
             disabled={!isDirty || isSaving || isPending}
@@ -189,15 +271,16 @@ export function EditorClientWrapper({
             {isSaving || isPending ? "Guardando…" : "Guardar"}
           </button>
           <button
-            disabled={!hasPublishableChanges}
+            onClick={handlePublish}
+            disabled={!hasPublishableChanges || isPublishing || isPending}
             title={
               hasPublishableChanges
-                ? "Publicar invitación (PR4)"
+                ? "Publicar invitación"
                 : "Requiere fecha y título para publicar"
             }
             className="rounded-md border bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 disabled:opacity-40 dark:bg-zinc-900 dark:border-zinc-700"
           >
-            Publicar
+            {isPublishing ? "Publicando…" : "Publicar"}
           </button>
         </div>
       </div>
@@ -399,7 +482,7 @@ export function EditorClientWrapper({
                   placeholder="https://.../hero.jpg"
                 />
                 <span className="text-xs text-zinc-400">
-                  PR4 añadirá subida a Storage; por ahora pega una URL.
+                  Pega una URL o sube via Galería (Storage path se resuelve automáticamente).
                 </span>
               </Field>
             </SectionCard>
@@ -408,8 +491,26 @@ export function EditorClientWrapper({
           {activeTab === "gallery" ? (
             <SectionCard title="Galería">
               <p className="text-xs text-zinc-500">
-                Máx 12 imágenes. PR4 añadirá subida directa a Storage.
+                Máx 12 imágenes · 5 MB por imagen · Formatos: JPG, PNG, WebP, GIF
               </p>
+              {/* File upload — Storage */}
+              <div className="flex flex-col gap-2">
+                <label className="flex items-center gap-2">
+                  <span className="rounded-md border bg-white px-3 py-2 text-xs font-medium dark:bg-zinc-900 dark:border-zinc-700 cursor-pointer">
+                    {isUploading ? "Subiendo…" : "Subir imagen"}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={handleGalleryFileUpload}
+                    disabled={isUploading || (config?.gallery.length ?? 0) >= 12}
+                    className="hidden"
+                  />
+                  <span className="text-xs text-zinc-400">
+                    {isUploading ? "Subiendo a Storage…" : "o pega una URL abajo"}
+                  </span>
+                </label>
+              </div>
               <div className="flex gap-2">
                 <input
                   className={`${inputClass} flex-1`}
@@ -435,11 +536,21 @@ export function EditorClientWrapper({
               ) : (
                 <ul className="flex flex-col gap-2">
                   {config.gallery.map((url, idx) => (
-                    <li
-                      key={`${url}-${idx}`}
-                      className="flex items-center gap-2 rounded border bg-zinc-50 px-2 py-1 text-xs dark:bg-zinc-900 dark:border-zinc-800"
-                    >
-                      <span className="flex-1 truncate">{url}</span>
+                     <li
+                       key={`${url}-${idx}`}
+                       className="flex items-center gap-2 rounded border bg-zinc-50 px-2 py-1 text-xs dark:bg-zinc-900 dark:border-zinc-800"
+                     >
+                       {/* thumbnail */}
+                       {/* eslint-disable @next/next/no-img-element */}
+                       <img
+                         src={url}
+                         alt=""
+                         className="h-8 w-8 rounded object-cover bg-zinc-200 dark:bg-zinc-800 shrink-0"
+                         onError={(e) => {
+                           (e.target as HTMLImageElement).style.display = "none";
+                         }}
+                       />
+                       <span className="flex-1 truncate">{url}</span>
                       <button
                         onClick={() => moveGallery(idx, -1)}
                         disabled={idx === 0}
