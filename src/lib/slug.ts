@@ -1,0 +1,73 @@
+export const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export const BLOCKED_SLUGS = [
+  "admin",
+  "api",
+  "_next",
+  "favicon.ico",
+  "supabase",
+  "login",
+  "events",
+  "auth",
+  "_vercel",
+  "static",
+  "public",
+  "assets",
+] as const;
+
+export type BlockedSlug = (typeof BLOCKED_SLUGS)[number];
+
+const BLOCKED_SET = new Set<string>(BLOCKED_SLUGS);
+
+/**
+ * Returns true if the slug is in the reserved blocklist.
+ * Check is case-insensitive — callers should lower-case first.
+ */
+export function isBlockedSlug(slug: string): boolean {
+  return BLOCKED_SET.has(slug.toLowerCase());
+}
+
+/**
+ * Validate slug shape: 3–60 chars, ^[a-z0-9]+(?:-[a-z0-9]+)*$
+ * Does NOT check uniqueness or blocklist — use isBlockedSlug separately.
+ */
+export function isValidSlug(slug: string): boolean {
+  if (slug.length < 3 || slug.length > 60) return false;
+  return SLUG_REGEX.test(slug);
+}
+
+export type SlugValidationResult =
+  | { valid: true }
+  | { valid: false; reason: "BLOCKED_SLUG" | "INVALID_FORMAT" | "INVALID_LENGTH" };
+
+export function validateSlug(slug: string): SlugValidationResult {
+  if (isBlockedSlug(slug)) {
+    return { valid: false, reason: "BLOCKED_SLUG" };
+  }
+  if (slug.length < 3 || slug.length > 60) {
+    return { valid: false, reason: "INVALID_LENGTH" };
+  }
+  if (!SLUG_REGEX.test(slug)) {
+    return { valid: false, reason: "INVALID_FORMAT" };
+  }
+  return { valid: true };
+}
+
+/**
+ * Generate a URL-safe slug from a name.
+ * - lowercases, trims, replaces non-alnum with "-", collapses dashes, trims dashes
+ * - falls back to "evento" if result is empty
+ * - does not enforce length/blocklist/uniqueness — callers handle that
+ */
+export function generateSlug(input: string): string {
+  const slug = input
+    .toLowerCase()
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "") // strip diacritics
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-+/g, "-");
+
+  return slug || "evento";
+}
