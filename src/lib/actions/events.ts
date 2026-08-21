@@ -7,7 +7,8 @@ import {
   publishableSchema,
 } from "@/lib/validation/invitation";
 import { generateSlug, isBlockedSlug } from "@/lib/slug";
-import { defaultConfig } from "@/templates/basic-event-v1/config";
+import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
+import { defaultConfig as editorialDefaultConfig } from "@/templates/editorial-calida-v1/config";
 
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
@@ -36,11 +37,13 @@ export async function createEvent(
     return { success: false, error: "Slug is reserved", code: "BLOCKED_SLUG" };
   }
 
-  // Merge defaultConfig with event identity; keep Zod single source
+  // Merge template-specific defaultConfig with event identity; keep Zod single source
+  const baseConfig =
+    template === "editorial-calida-v1" ? editorialDefaultConfig : basicDefaultConfig;
   const draftConfig = {
-    ...defaultConfig,
+    ...baseConfig,
     event: {
-      ...defaultConfig.event,
+      ...baseConfig.event,
       name,
       slug,
       type,
