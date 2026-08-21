@@ -35,12 +35,12 @@ Chain strategy: stacked-to-main
 
 ## Phase 2: Core Sections + Shared Primitives (PR2 ~340 lines)
 
-- [ ] 2.1 Create `src/invitations/shared/utils/guest.ts` + `whatsapp.ts` `sanitizeGuest`/`buildWhatsAppUrl` 80ch (depends: 1.3)
-- [ ] 2.2 Create `src/invitations/shared/hooks/useCountdown.ts` `computeTimeLeft` + throttled 60s, SSR `—` (depends: none)
-- [ ] 2.3 Create `src/invitations/shared/components/Countdown.tsx` `"use client"` `role=timer` split aria-live (depends: 2.2)
-- [ ] 2.4 Create `src/templates/editorial-calida-v1/sections/Hero.tsx` 100dvh gate `data-open-invitation` `is-open` (depends: 1.2, 1.4)
-- [ ] 2.5 Create `Intro.tsx` + `shared/components/GuestGreeting.tsx` `useSearchParams` 80ch via 2.1 (depends: 2.1)
-- [ ] 2.6 Create `Reserve.tsx` hora `clamp(4rem,14vw,7rem)` + Countdown grid seps dorados via 2.3 (depends: 2.3)
+- [x] 2.1 Create `src/invitations/shared/utils/guest.ts` + `whatsapp.ts` `sanitizeGuest`/`buildWhatsAppUrl` 80ch (depends: 1.3)
+- [x] 2.2 Create `src/invitations/shared/hooks/useCountdown.ts` `computeTimeLeft` + throttled 60s, SSR `—` (depends: none)
+- [x] 2.3 Create `src/invitations/shared/components/Countdown.tsx` `"use client"` `role=timer` split aria-live (depends: 2.2)
+- [x] 2.4 Create `src/templates/editorial-calida-v1/sections/Hero.tsx` 100dvh gate `data-open-invitation` `is-open` (depends: 1.2, 1.4)
+- [x] 2.5 Create `Intro.tsx` + `shared/components/GuestGreeting.tsx` `useSearchParams` 80ch via 2.1 (depends: 2.1)
+- [x] 2.6 Create `Reserve.tsx` hora `clamp(4rem,14vw,7rem)` + Countdown grid seps dorados via 2.3 (depends: 2.3)
 
 ## Phase 3: Remaining Sections + Integration (PR3 ~360 lines)
 
