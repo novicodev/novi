@@ -29,7 +29,7 @@ Supabase events table
 
 - **Single Zod source** (`lib/validation/invitation.ts`): `InvitationConfig` is `z.infer<typeof invitationSchema>`. Validated on client (RHF) and server (Server Action before `UPDATE`). No drift.
 - **Template registry** (`templates/registry.ts`): each template declares `id`, `name`, `sections: SectionId[]`, `defaultConfig`, `renderOrder`. Adding a template = new entry + `templates/<id>/` folder. No DB change.
-- **Shared renderer** (`components/invitations/InvitationRenderer.tsx`): Server Component, zero queries. Receives `config: InvitationConfig`. Static sections are RSC; `Countdown`, `RSVPForm`, `GalleryLightbox` are `"use client"` islands.
+- **Shared renderer** (`invitations/renderer/InvitationRenderer.tsx`): zero queries; compiled into both the RSC graph and the editor preview. `getRenderer(id)` dispatches through each template's compose adapters — adding a section means appending to its `renderOrder` AND adding an adapter in `templates/<id>/compose.tsx`. Static sections render server-side; `Countdown`, guest greeting and RSVP islands hydrate `"use client"`.
 - **Store** (`stores/editorStore.ts`): `create<EditorState>` with `event`, `draftConfig`, `isDirty`, `isSaving`, `updateSection(path, value)`, selectors per slice (e.g., `s => s.draftConfig.hero`). Explicit Save; `beforeunload` if `isDirty`.
 
 ## Flows
