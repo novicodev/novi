@@ -1,9 +1,10 @@
+/* eslint-disable react-hooks/static-components -- factory pattern: getRenderer returns component type, not create-in-render */
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
-import { InvitationRenderer } from "@/components/invitations/InvitationRenderer";
+import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
 
 type Params = { slug: string };
 
@@ -68,6 +69,7 @@ export default async function PublicInvitationPage({
   }
 
   // Only published_config, only status='published' — never expose draft_config
+  // Also fetch template for dispatch (null-safe fallback to basic)
   const { data, error } = await supabase
     .from("events")
     .select("id, slug, status, published_config, template")
@@ -89,5 +91,18 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  return <InvitationRenderer config={parsed.data} />;
+  // Dispatch via registry factory — null-safe: unknown template → notFound() unless we fallback to basic
+  const templateId = (data as { template?: string | null }).template ?? null;
+  const Renderer = getRenderer(templateId);
+
+  if (!Renderer) {
+    // Unknown template with valid config: try basic fallback, otherwise 404
+    const Fallback = getRenderer("basic-event-v1");
+    if (Fallback) {
+      return <Fallback config={parsed.data} />;
+    }
+    notFound();
+  }
+
+  return <Renderer config={parsed.data} />;
 }
