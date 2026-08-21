@@ -129,19 +129,12 @@
   }
 }
 
-/* ── Editorial Cálida — scoped tokens ───────────────────────────────── */
+/* ── Editorial Cálida — theme vars are wrapper-INJECTED at runtime by
+   templates/editorial-calida-v1/compose.tsx via themeVars(); no per-template
+   tokens may be declared in this stylesheet (ADR-0002 rules 1/3). This rule
+   only CONSUMES the injected vars. Font vars inherit from next/font on <html>
+   — never redeclared here (self-references would form invalid CSS cycles). ── */
 .template-editorial-calida {
-  --bg-primary: #f7f5f0;
-  --bg-surface: #ffffff;
-  --text-main: #3b2e2b;
-  --text-muted: #6e5a44;
-  --brand: #4a5d36;
-  --brand-primary: #4a5d36;
-  --accent-gold: #d4af37;
-  --accent-burgundy: #6b1d2f;
-  --accent-pink: #f8e2e2;
-  --font-serif: var(--font-serif);
-  --font-sans-editorial: var(--font-sans-editorial);
   background: var(--bg-primary);
   color: var(--text-main);
 }
