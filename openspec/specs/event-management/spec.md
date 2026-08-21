@@ -1,22 +1,27 @@
 # event-management Specification
 
 ## Purpose
-Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para editor y pública.
+Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para editor y pública. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21).
 
 ## Requirements
 
 ### Requirement: Event Row with Registry-Key Template
-The system MUST persist `events` with `template` as TEXT registry key, NOT a FK. It MUST enforce `CHECK (template IN ('basic-event-v1'))` in MVP.
+The system MUST persist `events` with `template` as TEXT registry key, NOT a FK. It MUST enforce `CHECK (template IN ('basic-event-v1','editorial-calida-v1'))` via migration. Server Action `createEvent` MUST validar `isValidTemplateId` antes de insertar.
 
 #### Scenario: Create event with valid registry key
-- GIVEN name "Valentina XV" y type "xv"
-- WHEN `createEvent` invoca `template="basic-event-v1"`
-- THEN se inserta `status='draft'`, `draft_config=registry.defaultConfig`, `published_config=NULL` y `published_at=NULL`
+- GIVEN name "Valentina XV" y `template="editorial-calida-v1"`
+- WHEN `createEvent` invoca registro
+- THEN se inserta `status='draft'`, `draft_config=registry[template].defaultConfig`, `published_config=NULL`
 
 #### Scenario: Reject unknown template key
 - GIVEN `template="unknown-v99"`
 - WHEN se intenta insertar
-- THEN el CHECK constraint falla y la Server Action retorna error validación
+- THEN CHECK constraint falla y Server Action retorna error validación antes de DB
+
+#### Scenario: Migration idempotent both keys
+- GIVEN DB tras migration
+- WHEN `SELECT * FROM events WHERE template IN (...)`
+- THEN ambos valores permitidos; rows existentes `basic-event-v1` intactas
 
 ### Requirement: Dual JSONB with Zod Single Source
 The system MUST store `draft_config JSONB NOT NULL DEFAULT '{}'` y `published_config JSONB`. El contrato `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme })` MUST ser fuente única validada en Server Actions, Editor y Renderer.
