@@ -51,6 +51,24 @@ export const themeSchema = z.object({
   primaryColor: z.string().nullable().optional(),
   secondaryColor: z.string().nullable().optional(),
   fontFamily: z.string().nullable().optional(),
+  bgPrimary: z.string().nullable().optional(),
+  bgSurface: z.string().nullable().optional(),
+  textMain: z.string().nullable().optional(),
+  textMuted: z.string().nullable().optional(),
+  brandPrimary: z.string().nullable().optional(),
+  accentGold: z.string().nullable().optional(),
+  accentBurgundy: z.string().nullable().optional(),
+  accentPink: z.string().nullable().optional(),
+});
+
+export const introSchema = z.object({
+  story: z.string().max(500).nullable().optional(),
+  guestLabel: z.string().max(100).nullable().optional(),
+});
+
+export const photoShareSchema = z.object({
+  url: z.string().nullable().optional(),
+  pending: z.boolean().nullable().optional(),
 });
 
 // ── Root InvitationConfig ──────────────────────────────────────────────────
@@ -65,6 +83,9 @@ export const InvitationConfigSchema = z.object({
   location: locationSchema,
   rsvp: rsvpSchema,
   theme: themeSchema,
+  intro: introSchema.nullable().optional(),
+  photoShare: photoShareSchema.nullable().optional(),
+  musicUrl: z.string().nullable().optional(),
 });
 
 export type InvitationConfig = z.infer<typeof InvitationConfigSchema>;

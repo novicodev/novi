@@ -128,3 +128,78 @@
     @apply font-sans;
   }
 }
+
+/* ── Editorial Cálida — scoped tokens ───────────────────────────────── */
+.template-editorial-calida {
+  --bg-primary: #f7f5f0;
+  --bg-surface: #ffffff;
+  --text-main: #3b2e2b;
+  --text-muted: #6e5a44;
+  --brand: #4a5d36;
+  --brand-primary: #4a5d36;
+  --accent-gold: #d4af37;
+  --accent-burgundy: #6b1d2f;
+  --accent-pink: #f8e2e2;
+  --font-serif: var(--font-serif);
+  --font-sans-editorial: var(--font-sans-editorial);
+  background: var(--bg-primary);
+  color: var(--text-main);
+}
+
+/* ── Editorial noise overlay (opacity .035) ───────────────────────────── */
+.template-editorial-calida::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+/* Fallback progressive enhancement: html:has() noise on body when supported */
+@supports selector(html:has(body)) {
+  html:has(.template-editorial-calida) body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    z-index: 1;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n2)' opacity='1'/%3E%3C/svg%3E");
+  }
+  .template-editorial-calida::before {
+    display: none;
+  }
+}
+
+/* ── Reveal: data-reveal + IntersectionObserver ──────────────────────── */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Scroll-lock: js-ready gate (Hero 100dvh) ─────────────────────────── */
+html.js-ready body:not(.is-open) {
+  overflow: hidden;
+}
+
+body.js-ready:not(.is-open) {
+  overflow: hidden;
+}

@@ -1,4 +1,5 @@
 import { BasicEventTemplate } from "./basic-event-v1";
+import { EditorialCalidaTemplate } from "./editorial-calida-v1";
 
 /**
  * Typed template registry — string key, NOT a DB table.
@@ -7,6 +8,7 @@ import { BasicEventTemplate } from "./basic-event-v1";
  */
 export const templateRegistry = {
   "basic-event-v1": BasicEventTemplate,
+  "editorial-calida-v1": EditorialCalidaTemplate,
 } as const;
 
 export type TemplateId = keyof typeof templateRegistry;
