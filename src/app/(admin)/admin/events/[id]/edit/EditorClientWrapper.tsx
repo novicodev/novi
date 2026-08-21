@@ -7,7 +7,7 @@ import { useEditorStore } from "@/stores/editorStore";
 import { publishEvent, updateDraftConfig } from "@/lib/actions/events";
 import { uploadGalleryImage } from "@/lib/actions/storage";
 import { getTemplate } from "@/templates/registry";
-import { InvitationRenderer } from "@/components/invitations/InvitationRenderer";
+import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { EditorEventMeta } from "@/stores/editorStore";
 
@@ -227,6 +227,9 @@ export function EditorClientWrapper({
     [next[idx], next[target]] = [next[target], next[idx]];
     setGallery(next);
   }
+
+  // Strict-null preview dispatch — unknown/unset template renders empty (no basic default)
+  const PreviewRenderer = getRenderer(eventMeta.template);
 
   const tabs: { id: typeof activeTab; label: string }[] = [
     { id: "informacion", label: "Información" },
@@ -664,7 +667,8 @@ export function EditorClientWrapper({
             </span>
           </div>
           <div className="overflow-hidden rounded border dark:border-zinc-800">
-            <InvitationRenderer config={config} preview templateId={eventMeta.template} />
+            {/* eslint-disable-next-line react-hooks/static-components -- PreviewRenderer is a module-cached component from getRenderer, not created during render */}
+            {PreviewRenderer ? <PreviewRenderer config={config} preview /> : null}
           </div>
         </div>
       </div>
