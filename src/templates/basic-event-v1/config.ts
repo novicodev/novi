@@ -49,8 +49,8 @@ export const defaultConfig: InvitationConfig = {
 
 /**
  * Ordered section ids for basic-event-v1.
- * InvitationRenderer iterates this order — adding a section
- * only requires appending here and adding its component.
+ * The renderer iterates this order through this template's compose adapters —
+ * adding a section requires appending here AND adding its adapter in compose.tsx.
  */
 export const renderOrder = [
   "hero",

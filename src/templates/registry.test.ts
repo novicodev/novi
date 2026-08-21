@@ -1,0 +1,35 @@
+import { describe, it, expect } from "vitest";
+import { templateRegistry } from "./registry";
+import { TemplateIdSchema } from "@/lib/validation/event";
+import { basicEventV1Compose } from "./basic-event-v1/compose";
+import { editorialCalidaV1Compose } from "./editorial-calida-v1/compose";
+
+describe("registry ↔ TemplateIdSchema parity (ADR-0002 rule 1)", () => {
+  it("registry keys equal the static enum options, same order", () => {
+    expect(Object.keys(templateRegistry)).toEqual([...TemplateIdSchema.options]);
+  });
+
+  it("enum options equal the registry keys (drift in either direction fails)", () => {
+    expect([...TemplateIdSchema.options]).toEqual(Object.keys(templateRegistry));
+  });
+});
+
+describe("compose adapter completeness (ADR-0002 rule 2)", () => {
+  const COMPOSES = {
+    "basic-event-v1": basicEventV1Compose,
+    "editorial-calida-v1": editorialCalidaV1Compose,
+  } as const;
+
+  it.each(Object.keys(COMPOSES) as (keyof typeof COMPOSES)[])(
+    "%s: Object.keys(adapters) deep-equals renderOrder",
+    (id) => {
+      const entry = templateRegistry[id];
+      expect(Object.keys(COMPOSES[id].adapters)).toEqual([...entry.renderOrder]);
+    }
+  );
+
+  it("every compose exposes a callable wrap", () => {
+    expect(typeof basicEventV1Compose.wrap).toBe("function");
+    expect(typeof editorialCalidaV1Compose.wrap).toBe("function");
+  });
+});
