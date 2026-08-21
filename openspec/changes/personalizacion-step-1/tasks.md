@@ -31,48 +31,48 @@ Honest adjustment vs proposal's single-PR expectation: design's ≈250–320 mea
 
 ## Phase 1: themeVars Mapper (STRICT TDD)
 
-- [ ] 1.1 RED — write `src/templates/themeVars.test.ts`: defaults-path hexes (#F7F5F0 #FFFFFF #3B2E2B #6E5A44 #4A5D36 #D4AF37 #6B1D2F #F8E2E2); null/absent→defaultTheme per token; chains brandPrimary??primaryColor / accentGold??secondaryColor; purity (two calls deep-equal, input unmutated); **font-cycle trap**: fontFamily="var(--font-serif)" emits `--invitation-font-family`, never `--font-serif`; synthetic self-reference skip; all-null⇒var absent (never undefined). ~85Δ. Test: suite fails (module missing). Deps: none.
-- [ ] 1.2 GREEN — create `src/templates/themeVars.ts`: `ThemeTokens`, `ThemeVarTable`, `EDITORIAL_THEME_VARS` (9 vars per design D2 table), `themeVars(theme|null|undefined, defaults, table): React.CSSProperties`, fresh object each call. [P-additive] ~55Δ. Test: 1.1 passes; `pnpm test` green. Deps: 1.1.
-- [ ] 1.3 REFACTOR mapper without breaking 1.1. ≤5Δ. Deps: 1.2.
+- [x] 1.1 RED — write `src/templates/themeVars.test.ts`: defaults-path hexes (#F7F5F0 #FFFFFF #3B2E2B #6E5A44 #4A5D36 #D4AF37 #6B1D2F #F8E2E2); null/absent→defaultTheme per token; chains brandPrimary??primaryColor / accentGold??secondaryColor; purity (two calls deep-equal, input unmutated); **font-cycle trap**: fontFamily="var(--font-serif)" emits `--invitation-font-family`, never `--font-serif`; synthetic self-reference skip; all-null⇒var absent (never undefined). ~85Δ. Test: suite fails (module missing). Deps: none.
+- [x] 1.2 GREEN — create `src/templates/themeVars.ts`: `ThemeTokens`, `ThemeVarTable`, `EDITORIAL_THEME_VARS` (9 vars per design D2 table), `themeVars(theme|null|undefined, defaults, table): React.CSSProperties`, fresh object each call. [P-additive] ~55Δ. Test: 1.1 passes; `pnpm test` green. Deps: 1.1.
+- [x] 1.3 REFACTOR mapper without breaking 1.1. ≤5Δ. Deps: 1.2.
 
 ## Phase 2: Compose Modules + Registry Guards
 
-- [ ] 2.1 RED — write `src/templates/registry.test.ts`: `Object.keys(templateRegistry)` ≡ `TemplateIdSchema.options` (parity); per-template `Object.keys(adapters)` deep-equals `renderOrder` (imports compose modules → fails first). ~40Δ. Deps: none.
-- [ ] 2.2 GREEN — create `src/templates/basic-event-v1/compose.tsx` (7 adapters, exact current JSX; wrap() → `bg-background text-foreground`, no vars) + `src/templates/editorial-calida-v1/compose.tsx` (7 adapters; wrap(): className `.template-editorial-calida` + `<Reveal/>` + `#invitation-content` + style=`themeVars(config.theme ?? defaultTheme, defaultTheme, EDITORIAL_THEME_VARS)`). Fold doc-review comment fixes here: basic `config.ts` L50–53 + editorial `config.ts` L67–70 ("append here" claims now also require compose adapter). [P] ~95Δ. Test: 2.1 green. Deps: 1.2, 2.1.
-- [ ] 2.3 Verify `pnpm test && pnpm lint && pnpm tsc --noEmit` green; nothing consumes compose yet — bundle unchanged. Deps: 2.2.
+- [x] 2.1 RED — write `src/templates/registry.test.ts`: `Object.keys(templateRegistry)` ≡ `TemplateIdSchema.options` (parity); per-template `Object.keys(adapters)` deep-equals `renderOrder` (imports compose modules → fails first). ~40Δ. Deps: none.
+- [x] 2.2 GREEN — create `src/templates/basic-event-v1/compose.tsx` (7 adapters, exact current JSX; wrap() → `bg-background text-foreground`, no vars) + `src/templates/editorial-calida-v1/compose.tsx` (7 adapters; wrap(): className `.template-editorial-calida` + `<Reveal/>` + `#invitation-content` + style=`themeVars(config.theme ?? defaultTheme, defaultTheme, EDITORIAL_THEME_VARS)`). Fold doc-review comment fixes here: basic `config.ts` L50–53 + editorial `config.ts` L67–70 ("append here" claims now also require compose adapter). [P] ~95Δ. Test: 2.1 green. Deps: 1.2, 2.1.
+- [x] 2.3 Verify `pnpm test && pnpm lint && pnpm tsc --noEmit` green; nothing consumes compose yet — bundle unchanged. Deps: 2.2.
 
 ## Phase 3: Renderer Rewrite [B]
 
-- [ ] 3.1 Extend `src/invitations/renderer/InvitationRenderer.test.ts`: getRenderer dispatch non-null distinct FC per registered id; null for null/undefined/""/"basic-event-v2"; existing null-contract suite survives (these pins are born-green regression guards; true RED lives in 1.1/2.1). ~16Δ. Deps: none.
-- [ ] 3.2 Rewrite `src/invitations/renderer/InvitationRenderer.tsx`: static `COMPOSES: Record<TemplateId, TemplateCompose>` (only importer of compose); getRenderer resolves entry → component iterating `entry.renderOrder` via adapters, then `entry.wrap(children, config)`; delete switch (L88–95), convenience `InvitationRenderer` component (L98–109, strict-null semantics), 14 section imports, stale comments L6/L99. Declare shared `ComposeCtx`/`TemplateCompose` type-only in `registry.ts`. ~110Δ. Test: 3.1 + existing suites green. Deps: 2.2, 3.1.
+- [x] 3.1 Extend `src/invitations/renderer/InvitationRenderer.test.ts`: getRenderer dispatch non-null distinct FC per registered id; null for null/undefined/""/"basic-event-v2"; existing null-contract suite survives (these pins are born-green regression guards; true RED lives in 1.1/2.1). ~16Δ. Deps: none.
+- [x] 3.2 Rewrite `src/invitations/renderer/InvitationRenderer.tsx`: static `COMPOSES: Record<TemplateId, TemplateCompose>` (only importer of compose); getRenderer resolves entry → component iterating `entry.renderOrder` via adapters, then `entry.wrap(children, config)`; delete switch (L88–95), convenience `InvitationRenderer` component (L98–109, strict-null semantics), 14 section imports, stale comments L6/L99. Declare shared `ComposeCtx`/`TemplateCompose` type-only in `registry.ts`. ~110Δ. Test: 3.1 + existing suites green. Deps: 2.2, 3.1.
 
 ## Phase 4: Registry-Everywhere Sweep
 
-- [ ] 4.1 `src/templates/registry.ts`: getTemplate returns union `(typeof templateRegistry)[TemplateId] | null` (drop unknown cast) + data-only contract comment; `src/lib/validation/event.ts`: export `DEFAULT_TEMPLATE_ID`, feed schema `.default()`; index.ts ×2: name → user-facing "Básico"/"Editorial Cálida". Value-identical [P]. ~20Δ. Deps: none.
-- [ ] 4.2 `src/lib/actions/events.ts`: seed `getTemplate(t)?.defaultConfig ?? basicDefaultConfig`; drop editorial import. [P] ~8Δ. Deps: 4.1.
-- [ ] 4.3 `admin/events/[id]/edit/page.tsx`: same corrupt-draft seed lookup. [P] ~8Δ. Deps: 4.1.
-- [ ] 4.4 `admin/events/page.tsx` L105–107 + `EditorClientWrapper.tsx` L253–254: labels via `getTemplate(...)?.name ?? ev.template`. [B-display] ~12Δ. Deps: 4.1.
-- [ ] 4.5 `CreateEventButton.tsx`: options/labels from `Object.values(templateRegistry)`; initial state `DEFAULT_TEMPLATE_ID`. [B-display] ~14Δ. Deps: 4.1.
+- [x] 4.1 `src/templates/registry.ts`: getTemplate returns union `(typeof templateRegistry)[TemplateId] | null` (drop unknown cast) + data-only contract comment; `src/lib/validation/event.ts`: export `DEFAULT_TEMPLATE_ID`, feed schema `.default()`; index.ts ×2: name → user-facing "Básico"/"Editorial Cálida". Value-identical [P]. ~20Δ. Deps: none.
+- [x] 4.2 `src/lib/actions/events.ts`: seed `getTemplate(t)?.defaultConfig ?? basicDefaultConfig`; drop editorial import. [P] ~8Δ. Deps: 4.1.
+- [x] 4.3 `admin/events/[id]/edit/page.tsx`: same corrupt-draft seed lookup. [P] ~8Δ. Deps: 4.1.
+- [x] 4.4 `admin/events/page.tsx` L105–107 + `EditorClientWrapper.tsx` L253–254: labels via `getTemplate(...)?.name ?? ev.template`. [B-display] ~12Δ. Deps: 4.1.
+- [x] 4.5 `CreateEventButton.tsx`: options/labels from `Object.values(templateRegistry)`; initial state `DEFAULT_TEMPLATE_ID`. [B-display] ~14Δ. Deps: 4.1.
 
 Tests 4.2–4.5: no new unit surface (Server Actions/RSC untestable in node env); covered by parity guard 2.1 + tsc + existing suites green.
 
 ## Phase 5: Wrapper Deletion [B]
 
-- [ ] 5.1 `EditorClientWrapper.tsx`: repoint import to canonical `getRenderer`; render `{PreviewRenderer ? <PreviewRenderer config preview/> : null}` (strict-null, no basic default); DELETE `src/components/invitations/InvitationRenderer.tsx`. ~32Δ. Deps: 3.2.
+- [x] 5.1 `EditorClientWrapper.tsx`: repoint import to canonical `getRenderer`; render `{PreviewRenderer ? <PreviewRenderer config preview/> : null}` (strict-null, no basic default); DELETE `src/components/invitations/InvitationRenderer.tsx`. ~32Δ. Deps: 3.2.
 
 ## Phase 6: globals.css Cleanup [B]
 
-- [ ] 6.1 `src/app/globals.css` L133–144: remove 9 token declarations (incl. dead `--brand-primary`) + both self-referencing cycles (`--font-serif`, `--font-sans-editorial`); KEEP background:/color: var-consuming rules, noise ::before, Reveal, scroll-lock. Activates Playfair + stored editorial themes (intentional, specced). ~15Δ. Deps: 3.2 (injection must exist first).
+- [x] 6.1 `src/app/globals.css` L133–144: remove 9 token declarations (incl. dead `--brand-primary`) + both self-referencing cycles (`--font-serif`, `--font-sans-editorial`); KEEP background:/color: var-consuming rules, noise ::before, Reveal, scroll-lock. Activates Playfair + stored editorial themes (intentional, specced). ~15Δ. Deps: 3.2 (injection must exist first).
 
 ## Phase 7: Unknown Template → 404 [B]
 
-- [ ] 7.1 `[slug]/page.tsx` L94–105: delete basic-fallback block; `if (!Renderer) notFound(); return <Renderer …/>`. Comment L94 dies with block (self-resolving, no task). ~13Δ. Verify: grep — zero id literals outside `src/templates/**` + validation enum. Deps: 3.2.
+- [x] 7.1 `[slug]/page.tsx` L94–105: delete basic-fallback block; `if (!Renderer) notFound(); return <Renderer …/>`. Comment L94 dies with block (self-resolving, no task). ~13Δ. Verify: grep — zero id literals outside `src/templates/**` + validation enum. Deps: 3.2.
 
 ## Phase 8: Docs + Final Gate
 
-- [ ] 8.1 Root `README.md` ~L67: repoint compat wrapper line to canonical `invitations/renderer/InvitationRenderer.tsx` (doc-review amendment A). 1Δ.
-- [ ] 8.2 `features/invitations/README.md` ~L32: canonical path, drop "Server Component" phrasing; one clause noting compose.tsx adapter recipe (doc-review L31). ~3Δ.
-- [ ] 8.3 Final gate: `pnpm test && pnpm lint && pnpm tsc --noEmit && pnpm build`; assert zero self-referencing custom properties; markup byte-identity argued from pre-verified hex equality. Watchpoint for sdd-verify: Playfair (not Tailwind serif) wins cascade post-cycle-fix.
+- [x] 8.1 Root `README.md` ~L67: repoint compat wrapper line to canonical `invitations/renderer/InvitationRenderer.tsx` (doc-review amendment A). 1Δ.
+- [x] 8.2 `features/invitations/README.md` ~L32: canonical path, drop "Server Component" phrasing; one clause noting compose.tsx adapter recipe (doc-review L31). ~3Δ.
+- [x] 8.3 Final gate: `pnpm test && pnpm lint && pnpm tsc --noEmit && pnpm build`; assert zero self-referencing custom properties; markup byte-identity argued from pre-verified hex equality. Watchpoint for sdd-verify: Playfair (not Tailwind serif) wins cascade post-cycle-fix.
 
 ### Rollback (per phase group)
 
