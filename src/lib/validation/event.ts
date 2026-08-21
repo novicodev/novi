@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isBlockedSlug, SLUG_REGEX } from "@/lib/slug";
 
-export const TemplateIdSchema = z.enum(["basic-event-v1"]);
+export const TemplateIdSchema = z.enum(["basic-event-v1", "editorial-calida-v1"]);
 
 export const EventStatusSchema = z.enum(["draft", "published"]);
 

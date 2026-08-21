@@ -3,12 +3,22 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createEvent } from "@/lib/actions/events";
+import { templateRegistry } from "@/templates/registry";
+
+const TEMPLATE_OPTIONS: { value: string; label: string }[] = [
+  { value: "basic-event-v1", label: "Básico" },
+  { value: "editorial-calida-v1", label: "Editorial Cálida" },
+];
+
+// Validate against registry to avoid drift between UI and server
+const validTemplates = new Set(Object.keys(templateRegistry));
 
 export function CreateEventButton() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [template, setTemplate] = useState<string>("basic-event-v1");
   const [showForm, setShowForm] = useState(false);
 
   function handleCreate() {
@@ -16,9 +26,13 @@ export function CreateEventButton() {
       setError("El nombre es requerido");
       return;
     }
+    if (!validTemplates.has(template)) {
+      setError("Template no válido");
+      return;
+    }
     setError(null);
     startTransition(async () => {
-      const result = await createEvent({ name: name.trim() });
+      const result = await createEvent({ name: name.trim(), template });
       if (!result.success) {
         setError(result.error);
         return;
@@ -42,7 +56,7 @@ export function CreateEventButton() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 flex-wrap">
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -55,6 +69,19 @@ export function CreateEventButton() {
         }}
         disabled={isPending}
       />
+      <select
+        value={template}
+        onChange={(e) => setTemplate(e.target.value)}
+        disabled={isPending}
+        className="rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700"
+        aria-label="Template"
+      >
+        {TEMPLATE_OPTIONS.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
       <button
         onClick={handleCreate}
         disabled={isPending}

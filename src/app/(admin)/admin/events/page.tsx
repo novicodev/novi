@@ -36,7 +36,7 @@ export default async function AdminEventsPage() {
 
   const { data: events, error } = await supabase
     .from("events")
-    .select("id, slug, name, status, updated_at")
+    .select("id, slug, name, status, template, updated_at")
     .order("updated_at", { ascending: false });
 
   if (error) {
@@ -80,6 +80,9 @@ export default async function AdminEventsPage() {
                   Slug
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">
+                  Template
+                </th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">
                   Estado
                 </th>
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">
@@ -96,6 +99,13 @@ export default async function AdminEventsPage() {
                   <td className="px-4 py-3 font-medium">{ev.name}</td>
                   <td className="px-4 py-3 font-mono text-xs text-zinc-500">
                     /{ev.slug}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="inline-flex rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
+                      {(ev as { template?: string }).template === "editorial-calida-v1"
+                        ? "Editorial Cálida"
+                        : "Básico"}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={ev.status} />

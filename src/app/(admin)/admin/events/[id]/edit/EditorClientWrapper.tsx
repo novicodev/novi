@@ -249,7 +249,10 @@ export function EditorClientWrapper({
           <div>
             <h1 className="text-lg font-semibold leading-tight">{eventName}</h1>
             <p className="text-xs text-zinc-500">
-              /{eventMeta.slug} · {eventStatus}
+              /{eventMeta.slug} · {eventStatus} ·{" "}
+              <span className="inline-flex rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
+                {eventMeta.template === "editorial-calida-v1" ? "Editorial Cálida" : "Básico"}
+              </span>
               {isDirty ? <span className="ml-2 text-amber-600">· sin guardar</span> : null}
             </p>
           </div>
@@ -660,7 +663,7 @@ export function EditorClientWrapper({
             </span>
           </div>
           <div className="overflow-hidden rounded border dark:border-zinc-800">
-            <InvitationRenderer config={config} preview />
+            <InvitationRenderer config={config} preview templateId={eventMeta.template} />
           </div>
         </div>
       </div>
