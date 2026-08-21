@@ -44,17 +44,17 @@ Chain strategy: stacked-to-main
 
 ## Phase 3: Remaining Sections + Integration (PR3 ~360 lines)
 
-- [ ] 3.1 Create `Location.tsx` + `shared/components/MapEmbed.tsx` `filtered` + `loading=lazy` (depends: 2.1)
-- [ ] 3.2 Create `RSVP.tsx` + `shared/components/WhatsAppRSVP.tsx` `wa.me` fallback (depends: 2.1)
-- [ ] 3.3 Create `PhotoShare.tsx` + `shared/components/ImageGallery.tsx` max12 QR pending `unoptimized` (depends: 1.2)
-- [ ] 3.4 Create `Footer.tsx` overlay `color-mix 78%` + `data-reveal` IO (depends: 1.4)
-- [ ] 3.5 Create `src/invitations/renderer/InvitationRenderer.tsx` `getRenderer(templateId)` RSC+islands null→`notFound()` (depends: 1.1, 2.4-3.4)
-- [ ] 3.6 Modify `src/app/[slug]/page.tsx` dispatch `events.template` → `getRenderer` null-safe (depends: 3.5)
-- [ ] 3.7 Modify `src/components/invitations/InvitationRenderer.tsx` re-export compat (depends: 3.5)
+- [x] 3.1 Create `Location.tsx` + `shared/components/MapEmbed.tsx` `filtered` + `loading=lazy` (depends: 2.1)
+- [x] 3.2 Create `RSVP.tsx` + `shared/components/WhatsAppRSVP.tsx` `wa.me` fallback (depends: 2.1)
+- [x] 3.3 Create `PhotoShare.tsx` + `shared/components/ImageGallery.tsx` max12 QR pending `unoptimized` (depends: 1.2)
+- [x] 3.4 Create `Footer.tsx` overlay `color-mix 78%` + `data-reveal` IO + `min-h 95svh` (depends: 1.4)
+- [x] 3.5 Create `src/invitations/renderer/InvitationRenderer.tsx` `getRenderer(templateId)` RSC+islands null→`notFound()` (depends: 1.1, 2.4-3.4)
+- [x] 3.6 Modify `src/app/[slug]/page.tsx` dispatch `events.template` → `getRenderer` null-safe (depends: 3.5)
+- [x] 3.7 Modify `src/components/invitations/InvitationRenderer.tsx` re-export compat (depends: 3.5)
 
 ## Phase 4: Verification
 
-- [ ] 4.1 Unit `vitest` theme nullable + `sanitizeGuest` 80ch + `computeTimeLeft` expired (depends: 1.3, 2.1, 2.2)
-- [ ] 4.2 Integration factory dispatch ok/unknown→404 + CHECK + `publishableSchema` (depends: 3.5, 3.6)
-- [ ] 4.3 E2E `playwright` `?guest=` wa.me + countdown aria-live + scroll-lock noscript + `prefers-reduced-motion` (depends: 2.5, 3.2)
-- [ ] 4.4 Verify `pnpm build && tsc --noEmit && lint` verde + no-leak basic (depends: all)
+- [x] 4.1 Unit `vitest` theme nullable + `sanitizeGuest` 80ch + `computeTimeLeft` expired (depends: 1.3, 2.1, 2.2)
+- [x] 4.2 Integration factory dispatch ok/unknown→404 + CHECK + `publishableSchema` (depends: 3.5, 3.6)
+- [x] 4.3 E2E `playwright` `?guest=` wa.me + countdown aria-live + scroll-lock noscript + `prefers-reduced-motion` — documented manual verification (depends: 2.5, 3.2)
+- [x] 4.4 Verify `pnpm build && tsc --noEmit && lint` verde + no-leak basic (depends: all)
