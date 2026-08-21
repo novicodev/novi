@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getTemplate } from "@/templates/registry";
 import { CreateEventButton } from "./CreateEventButton";
 
 export const dynamic = "force-dynamic";
@@ -94,7 +95,10 @@ export default async function AdminEventsPage() {
               </tr>
             </thead>
             <tbody className="divide-y dark:divide-zinc-800">
-              {events.map((ev) => (
+              {events.map((ev) => {
+                const templateId = (ev as { template?: string }).template ?? "";
+                const templateName = getTemplate(templateId)?.name ?? templateId;
+                return (
                 <tr key={ev.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/50">
                   <td className="px-4 py-3 font-medium">{ev.name}</td>
                   <td className="px-4 py-3 font-mono text-xs text-zinc-500">
@@ -102,9 +106,7 @@ export default async function AdminEventsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
-                      {(ev as { template?: string }).template === "editorial-calida-v1"
-                        ? "Editorial Cálida"
-                        : "Básico"}
+                      {templateName}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -122,7 +124,8 @@ export default async function AdminEventsPage() {
                     </Link>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

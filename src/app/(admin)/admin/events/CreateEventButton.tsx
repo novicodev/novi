@@ -4,11 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createEvent } from "@/lib/actions/events";
 import { templateRegistry } from "@/templates/registry";
+import { DEFAULT_TEMPLATE_ID } from "@/lib/validation/event";
 
-const TEMPLATE_OPTIONS: { value: string; label: string }[] = [
-  { value: "basic-event-v1", label: "Básico" },
-  { value: "editorial-calida-v1", label: "Editorial Cálida" },
-];
+// Options/labels derive from the registry — adding a template needs no UI edit
+const TEMPLATE_OPTIONS: { value: string; label: string }[] = Object.values(
+  templateRegistry
+).map((entry) => ({ value: entry.id, label: entry.name }));
 
 // Validate against registry to avoid drift between UI and server
 const validTemplates = new Set(Object.keys(templateRegistry));
@@ -18,7 +19,7 @@ export function CreateEventButton() {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [template, setTemplate] = useState<string>("basic-event-v1");
+  const [template, setTemplate] = useState<string>(DEFAULT_TEMPLATE_ID);
   const [showForm, setShowForm] = useState(false);
 
   function handleCreate() {

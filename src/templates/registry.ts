@@ -19,6 +19,9 @@ export const templateRegistry = {
 
 export type TemplateId = keyof typeof templateRegistry;
 
+/** Union of all registry entries — exposes common fields (.name/.id/.defaultConfig/.renderOrder). */
+export type TemplateEntry = (typeof templateRegistry)[TemplateId];
+
 /** Adapter context handed to every compose adapter. */
 export type ComposeCtx = {
   config: InvitationConfig;
@@ -37,10 +40,11 @@ export type TemplateCompose<SectionId extends string = string> = {
 
 /**
  * Resolve template by id — returns null for unknown keys
- * so callers can render notFound() gracefully instead of crashing.
+ * so callers can fall back defensively instead of crashing.
  */
-export function getTemplate(id: string) {
-  return (templateRegistry as Record<string, unknown>)[id] ?? null;
+export function getTemplate(id: string): TemplateEntry | null {
+  if (!(id in templateRegistry)) return null;
+  return templateRegistry[id as TemplateId];
 }
 
 export function isValidTemplateId(id: string): id is TemplateId {

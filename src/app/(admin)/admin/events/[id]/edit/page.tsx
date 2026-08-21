@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
+import { getTemplate } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
-import { defaultConfig as editorialDefaultConfig } from "@/templates/editorial-calida-v1/config";
 import { EditorClientWrapper } from "./EditorClientWrapper";
 
 export const dynamic = "force-dynamic";
@@ -39,8 +39,7 @@ export default async function EditEventPage({
   let config = parsed.success ? parsed.data : null;
 
   if (!config) {
-    const fallbackBase =
-      event.template === "editorial-calida-v1" ? editorialDefaultConfig : basicDefaultConfig;
+    const fallbackBase = getTemplate(event.template)?.defaultConfig ?? basicDefaultConfig;
     config = {
       ...fallbackBase,
       event: {

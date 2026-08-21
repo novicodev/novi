@@ -7,8 +7,8 @@ import {
   publishableSchema,
 } from "@/lib/validation/invitation";
 import { generateSlug, isBlockedSlug } from "@/lib/slug";
+import { getTemplate } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
-import { defaultConfig as editorialDefaultConfig } from "@/templates/editorial-calida-v1/config";
 
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
@@ -38,8 +38,7 @@ export async function createEvent(
   }
 
   // Merge template-specific defaultConfig with event identity; keep Zod single source
-  const baseConfig =
-    template === "editorial-calida-v1" ? editorialDefaultConfig : basicDefaultConfig;
+  const baseConfig = getTemplate(template)?.defaultConfig ?? basicDefaultConfig;
   const draftConfig = {
     ...baseConfig,
     event: {

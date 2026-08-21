@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEditorStore } from "@/stores/editorStore";
 import { publishEvent, updateDraftConfig } from "@/lib/actions/events";
 import { uploadGalleryImage } from "@/lib/actions/storage";
+import { getTemplate } from "@/templates/registry";
 import { InvitationRenderer } from "@/components/invitations/InvitationRenderer";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { EditorEventMeta } from "@/stores/editorStore";
@@ -251,7 +252,7 @@ export function EditorClientWrapper({
             <p className="text-xs text-zinc-500">
               /{eventMeta.slug} · {eventStatus} ·{" "}
               <span className="inline-flex rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
-                {eventMeta.template === "editorial-calida-v1" ? "Editorial Cálida" : "Básico"}
+                {getTemplate(eventMeta.template)?.name ?? eventMeta.template}
               </span>
               {isDirty ? <span className="ml-2 text-amber-600">· sin guardar</span> : null}
             </p>
