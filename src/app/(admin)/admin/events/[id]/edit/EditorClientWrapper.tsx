@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEditorStore } from "@/stores/editorStore";
 import { publishEvent, updateDraftConfig } from "@/lib/actions/events";
 import { uploadGalleryImage } from "@/lib/actions/storage";
-import { InvitationRenderer } from "@/components/invitations/InvitationRenderer";
+import { getTemplate } from "@/templates/registry";
+import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { EditorEventMeta } from "@/stores/editorStore";
 
@@ -227,6 +228,9 @@ export function EditorClientWrapper({
     setGallery(next);
   }
 
+  // Strict-null preview dispatch — unknown/unset template renders empty (no basic default)
+  const PreviewRenderer = getRenderer(eventMeta.template);
+
   const tabs: { id: typeof activeTab; label: string }[] = [
     { id: "informacion", label: "Información" },
     { id: "hero", label: "Hero" },
@@ -251,7 +255,7 @@ export function EditorClientWrapper({
             <p className="text-xs text-zinc-500">
               /{eventMeta.slug} · {eventStatus} ·{" "}
               <span className="inline-flex rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] dark:bg-zinc-800">
-                {eventMeta.template === "editorial-calida-v1" ? "Editorial Cálida" : "Básico"}
+                {getTemplate(eventMeta.template)?.name ?? eventMeta.template}
               </span>
               {isDirty ? <span className="ml-2 text-amber-600">· sin guardar</span> : null}
             </p>
@@ -663,7 +667,8 @@ export function EditorClientWrapper({
             </span>
           </div>
           <div className="overflow-hidden rounded border dark:border-zinc-800">
-            <InvitationRenderer config={config} preview templateId={eventMeta.template} />
+            {/* eslint-disable-next-line react-hooks/static-components -- PreviewRenderer is a module-cached component from getRenderer, not created during render */}
+            {PreviewRenderer ? <PreviewRenderer config={config} preview /> : null}
           </div>
         </div>
       </div>

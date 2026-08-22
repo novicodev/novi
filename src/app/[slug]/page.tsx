@@ -91,16 +91,11 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  // Dispatch via registry factory — null-safe: unknown template → notFound() unless we fallback to basic
+  // Dispatch via registry factory — null-safe: unknown/unset template ⇒ 404, no fallback
   const templateId = (data as { template?: string | null }).template ?? null;
   const Renderer = getRenderer(templateId);
 
   if (!Renderer) {
-    // Unknown template with valid config: try basic fallback, otherwise 404
-    const Fallback = getRenderer("basic-event-v1");
-    if (Fallback) {
-      return <Fallback config={parsed.data} />;
-    }
     notFound();
   }
 

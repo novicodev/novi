@@ -3,29 +3,30 @@ project: novi
 created: 2026-08-20
 
 context: |
-  Stack: Next.js 15 + TypeScript 5 + Tailwind CSS 4 + Supabase (PostgreSQL + Storage + Auth)
-  State: Zustand — Forms: React Hook Form + Zod — Runtime: Node 26 / pnpm
+  Stack: Next.js 16.3.1 + React 19.2.8 + TypeScript 5 + Tailwind CSS 4 + Supabase (PostgreSQL + Storage + Auth)
+  State: Zustand — Forms: React Hook Form + Zod — Runtime: Node / pnpm
+  Testing: vitest (unitario, pnpm test) — sin capa de integración (@testing-library/react/msw) ni E2E (playwright) aún
   Arquitectura: App Router (Next.js), Supabase como BaaS, RLS en PostgreSQL, Storage para assets de invitaciones
   Estilo: Tailwind CSS utility-first, componentes shadcn/ui, validación Zod en cliente y servidor
 
-strict_tdd: false
-reason_strict_tdd: "Proyecto greenfield sin runner instalado. Tras scaffolding (vitest/jest + @testing-library/react + playwright) cambiará a true. Por ahora tests no bloquean apply."
+strict_tdd: true
+reason_strict_tdd: "Actualizado 2026-08-21: vitest ^4.1.11 instalado con 7 suites unitarias ejecutables (pnpm test) — el runner existe, así que aplica la regla por defecto del skill (runner presente => TDD estricto). RED-GREEN-REFACTOR se exige a nivel unitario para lógica testeable. Capas NO disponibles y documentadas: integración (@testing-library/react + msw), E2E (playwright) y coverage (@vitest/coverage-v8); flujos UI/servidor sin cobertura de tests se verifican con lint + build hasta que esas capas se instalen."
 
 testing:
   runner:
-    command: "pnpm test (pendiente scaffold)"
-    framework: "vitest (recomendado para Next.js + Vite) o jest"
+    command: "pnpm test"
+    framework: "vitest ^4.1.11 (config: vitest.config.ts)"
   layers:
-    unit: { available: false, tool: "vitest — pendiente instalar" }
-    integration: { available: false, tool: "@testing-library/react + msw — pendiente" }
-    e2e: { available: false, tool: "playwright — pendiente" }
+    unit: { available: true, tool: "vitest ^4.1.11 — 7 suites activas (validación, slug, storage paths/upload, Renderer, useCountdown, guest/whatsapp utils)" }
+    integration: { available: false, tool: "@testing-library/react + msw — no instalado" }
+    e2e: { available: false, tool: "playwright — no instalado" }
   coverage:
     available: false
-    command: "pnpm test -- --coverage (tras instalar vitest --coverage / c8)"
+    command: "pnpm test -- --coverage (requiere instalar @vitest/coverage-v8)"
   quality:
     linter: { available: true, command: "pnpm lint" }
     type_checker: { available: true, command: "pnpm tsc --noEmit" }
-    formatter: { available: false, command: "prettier — pendiente" }
+    formatter: { available: false, command: "prettier — no instalado" }
 
 rules:
   proposal:
@@ -42,8 +43,8 @@ rules:
     - Mantener tareas completables en una sesión
   apply:
     - Seguir patrones existentes del repo (App Router, Server Components, Server Actions)
-    - tdd: false
-    - test_command: "pnpm test"
+    tdd: true
+    test_command: "pnpm test"
   verify:
     test_command: "pnpm test"
     build_command: "pnpm build"
@@ -84,4 +85,4 @@ project_status:
   scaffolded: true
   package_json: true
   git_initialized: true
-  next_action: "PR1 complete — ready for PR2 (registry+Renderer+public)"
+  next_action: "personalizacion-step-1 archivado (2026-08-21) — abrir PR único desde feat/personalization-step-1 hacia main (size:exception aprobado; al merge ejecutar pase visual manual: Playfair + defaults path). Siguiente candidato: STEP 2 ComponentDefinition layer. Follow-ups abiertos: P2 ciclo --font-sans pre-existente (R1), P3 export COMPOSES."

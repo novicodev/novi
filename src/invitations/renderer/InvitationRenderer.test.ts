@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { getRenderer } from "./InvitationRenderer";
+import { templateRegistry } from "@/templates/registry";
 import { publishableSchema, InvitationConfigSchema } from "@/lib/validation/invitation";
 import { defaultConfig as basicDefault } from "@/templates/basic-event-v1/config";
 import { defaultConfig as editorialDefault } from "@/templates/editorial-calida-v1/config";
@@ -16,12 +17,24 @@ describe("getRenderer factory dispatch", () => {
     expect(R).not.toBeNull();
   });
 
+  it("returns a distinct component for every registered id (registry-driven)", () => {
+    const ids = Object.keys(templateRegistry);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
+    const resolved = ids.map((id) => getRenderer(id));
+    for (const R of resolved) {
+      expect(R).not.toBeNull();
+      expect(typeof R).toBe("function");
+    }
+    expect(new Set(resolved).size).toBe(resolved.length);
+  });
+
   it("returns null for null/undefined/unknown (404 contract)", () => {
     expect(getRenderer(null)).toBeNull();
     expect(getRenderer(undefined)).toBeNull();
     expect(getRenderer("")).toBeNull();
     expect(getRenderer("unknown-template")).toBeNull();
     expect(getRenderer("basic-event-v2")).toBeNull();
+    expect(getRenderer("editorial-calida-v2")).toBeNull();
   });
 });
 

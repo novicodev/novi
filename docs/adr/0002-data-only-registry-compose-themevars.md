@@ -1,0 +1,70 @@
+# ADR-0002: Data-Only Registry + Per-Template Compose/themeVars Contract
+
+**Status**: Accepted
+
+**Date**: 2026-08-21
+
+**Context**
+
+The 2026-08-21 personalization audit found that declared truth ≠ runtime behavior for invitation templates:
+
+- `config.theme` was **inert**: editorial tokens stored in DB were ignored because `globals.css` hardcoded every token under `.template-editorial-calida` (L133–147); basic's wrapper-injected `--invitation-primary/-secondary/-font` had zero consumers.
+- Composition knowledge lived in the renderer as a hand-written switch; `renderOrder` arrays were declared in both templates but **never iterated**, and template ids were hardcoded at 9 sites outside `src/templates/**`.
+- Two renderer entry points existed (canonical factory + compat re-export), violating ADR-0001's "we will NOT use two separate renderers".
+- Latent CSS bug: self-referencing custom properties (`--font-serif: var(--font-serif)` in globals.css L143–144) form a cycle → guaranteed-invalid at computed-value time → Tailwind's `font-serif` utility silently fell back to inherited Geist Sans. The intended Playfair wiring (`next/font/google`, `variable: '--font-serif'` on `<html>`) was a no-op inside the template scope.
+
+Constraints shaping the decision: `CreateEventButton.tsx` ("use client") imports `templateRegistry` directly, so registry data ships in the client bundle today and tomorrow; vitest runs node-env only (no jsdom), so only pure functions are unit-testable; the MVP forbids schema/jsonb changes; STEP-2 and AI-driven config edits need stable, machine-readable surfaces.
+
+This decision **reverses the previously specced styling mechanism** (`invitation-template` mandated stylesheet-scoped tokens in `globals.css`) and records why before the delta specs merge over it.
+
+**Decision**
+
+Three coupled rules, effective with `personalizacion-step-1`:
+
+1. **Registry stays data-only.** `templates/{id}/index.ts` exports labels, `renderOrder`, `defaultConfig`, `defaultTheme` — never components or functions. Everything outside `src/templates/**` resolves ids, labels, options, and seed configs via registry exports (`getTemplate`, `DEFAULT_TEMPLATE_ID`). A static `TemplateIdSchema` (`z.enum`) remains the validation literal, guarded by a parity test asserting `Object.keys(templateRegistry) ≡ TemplateIdSchema.options`; drift fails `pnpm test`. The DB `CHECK (template IN (...))` stays the second line of defense and is updated only by a future migration.
+
+2. **Composition lives in `templates/{id}/compose.tsx`, imported only by the renderer.** Each compose module exports `{ adapters: Record<SectionId, (ctx) => ReactNode>, wrap(children, config) }`. The renderer iterates the entry's `renderOrder` through the adapter map and applies `wrap()`, preserving RSC + client islands (adapters are plain functions returning elements from statically analyzable imports). Invariant pinned by test: `Object.keys(adapters)` deep-equals `renderOrder`.
+
+3. **Theming is wrapper-injected CSS variables produced by one pure mapper.** `src/templates/themeVars.ts` maps theme tokens to custom properties via a per-template table with preference chains (`--brand`: brandPrimary ?? primaryColor; `--accent-gold`: accentGold ?? secondaryColor), falling back per token to the registry entry's `defaultTheme`, skipping emission when nothing resolves. `wrap()` injects the result onto the wrapper root; `globals.css` MUST NOT declare per-template token blocks (noise overlay, Reveal, scroll-lock rules stay). Basic adopts the mapper contract with an empty table and keeps reading `theme.*` inline in sections.
+
+   **Font-cycle rule (do not regress):** a value containing `var(--x)` MUST NEVER be written into custom property `--x` on the same element — direct or indirect cycles invalidate the property subtree-wide and silently disable font utilities. Fonts map exclusively into the distinct name `--invitation-font-family`; the next/font-provided `--font-serif` / `--font-sans-editorial` definitions on `<html>` must inherit untouched (this is what re-enables Playfair).
+
+**Why (the non-obvious part)**
+
+- Inert config was worse than absent config: users could type theme values that silently did nothing. Making stored values apply is a declared, intentional visible change.
+- AI-readiness path: STEP-2 lets AI edit `config.theme` safely only if the render contract is deterministic — pure mapper, named fallbacks, no hidden hardcodes. `--invitation-font-family` is deliberately a reserved slot: declared now, consumed when a template needs runtime fonts.
+- Bundle boundary: component-carrying registries would drag all 14 section components into every admin page's client bundle via `CreateEventButton`. Data-only indexes keep that payload unchanged; sections load only where rendering happens (public RSC graph, editor preview graph).
+
+**Consequences**
+
+- Positive: one renderer (ADR-0001 conformance restored); adding UI surfaces (admin lists, create dialog) cannot drift from templates; theming testable as a pure function; Playfair actually renders.
+- Positive: unknown template id ⇒ strict `null` ⇒ `/[slug]` returns 404 instead of silently rendering basic.
+- Negative: editorial rows whose stored themes differ from defaults visibly change appearance (intended); admin display names now come from registry data (kept Spanish to preserve current labels).
+- Negative: one indirection layer (adapter map) between renderer and sections; contributors must touch two files to add a section (`renderOrder` + adapter).
+- Neutral: byte-level DOM diff on the editorial wrapper gains an inline `style` of injected vars by design; element tree/classes stay identical on the defaults path.
+
+**Template #3 recipe** (e.g. `template-elegante-v1`)
+
+1. Create `src/templates/<id>/` with `config.ts` (`defaultConfig` + `renderOrder` + `SectionId`), `theme.ts` (`defaultTheme`), `sections/*`, data-only `index.ts`.
+2. Add `compose.tsx`: one adapter per `SectionId` + `wrap()` declaring its own `ThemeVarTable` (fonts only ever into `--invitation-font-family`).
+3. Register the entry in `templates/registry.ts`; add the id to `TemplateIdSchema` and export any new default. Parity test enforces sync.
+4. Ship a migration updating the `events.template` CHECK constraint **later, before rows with the new key exist** — code-side keys must match it (parity test guards code; CHECK guards data).
+5. Renderer needs zero changes: dispatch is generic over the registry + static compose record.
+
+**Alternatives Considered**
+
+| Alternative | Pros | Cons | Why Rejected |
+|---|---|---|---|
+| Keep stylesheet tokens, generate CSS at runtime | No wrapper style attr | Server-side stylesheet generation per event = SSR complexity/caching; still not config-reactive in preview | Doesn't fix inertness cleanly |
+| Sanitize/rewrite `var()` refs in incoming values | Keeps single var namespace | Silent mutation of user strings; fragile string surgery; leaves stylesheet cycles unfixed | Guard-by-distinct-name is deterministic |
+| Adapters inside `index.ts` | One file per template | Client bundle grows (registry ships via CreateEventButton) | Violates bundle boundary |
+| Uniform `SectionProps={config, sectionId, preview}` on all 14 sections | Simplest renderer loop | Rewrites 14 files (~+150 lines); couples sections to whole-config type | Blows PR budget; no payoff yet |
+| Component + propMapper pairs | Typed Component refs | Extra structure, same effect as adapters | Indirection without benefit |
+| Derive `TemplateIdSchema` from registry keys | Single source at type level | `as [TemplateId, ...]` cast; couples validation module imports to section components | Static enum + parity test achieves drift protection free |
+
+**Related**
+
+- ADR-0001: `docs/adr/0001-jsonb-dual-rsc-zustand.md` (dual jsonb + single renderer invariant this ADR restores)
+- Change: `openspec/changes/personalizacion-step-1/` (proposal.md, exploration.md §A–§C, design.md D1–D3, doc-review-report.md gap #2)
+- Delta specs merged at archive: `openspec/specs/invitation-template`, `openspec/specs/template-editorial-calida`
+- Implementation anchors: `src/templates/themeVars.ts`, `src/templates/*/compose.tsx`, `src/invitations/renderer/InvitationRenderer.tsx`

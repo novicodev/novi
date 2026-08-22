@@ -3,7 +3,7 @@ import { defaultTheme } from "./theme";
 
 export const BasicEventTemplate = {
   id: "basic-event-v1" as const,
-  name: "Basic Event",
+  name: "Básico",
   defaultConfig,
   defaultTheme,
   renderOrder,

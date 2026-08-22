@@ -1,22 +1,27 @@
 # invitation-template Specification
 
 ## Purpose
-Registro tipado de templates y definición de `basic-event-v1`. Prueba de extensibilidad sin tabla `templates` y contrato Zod compartido con el renderer puro.
+Registro tipado de templates y definición de `basic-event-v1` + `editorial-calida-v1`. Prueba de extensibilidad sin tabla `templates` y contrato Zod compartido con renderer puro y factory RSC + islands. Source of truth actualizado vía `novi-template-editorial-calida` (2026-08-21) y `personalizacion-step-1` (2026-08-21): registry data-only como fuente única de superficies admin, factory genérica iterando `renderOrder`, styling config-driven vía `themeVars`.
 
 ## Requirements
 
 ### Requirement: Typed Template Registry (String Key)
-The system MUST expose `const templateRegistry = { "basic-event-v1": BasicEventTemplate } as const` con `TemplateId = keyof typeof templateRegistry`. Event `template TEXT` MUST resolver vía registry en código, no vía FK.
+The system MUST expose `const templateRegistry = { "basic-event-v1": BasicEventTemplate, "editorial-calida-v1": EditorialCalidaTemplate } as const` con `TemplateId = keyof typeof templateRegistry`. Event `template TEXT` MUST resolver vía registry en código, no vía FK. Registry MUST ser fuente única para renderer factory y validación.
 
 #### Scenario: Resolve template for renderer
-- GIVEN `event.template="basic-event-v1"`
-- WHEN `InvitationRenderer` resuelve `templateRegistry[event.template]`
+- GIVEN `event.template="basic-event-v1"` o `"editorial-calida-v1"`
+- WHEN `getTemplate(event.template)` o `getRenderer(templateId)` resuelve registry
 - THEN retorna `sections` y `defaultConfig` tipados sin query DB
 
 #### Scenario: Unknown key handled gracefully
 - GIVEN `template="not-registered"`
 - WHEN se resuelve
 - THEN retorna `null` y la UI muestra `notFound()` sin crash
+
+#### Scenario: Add second template without table
+- GIVEN nueva entrada `"editorial-calida-v1"` en `templateRegistry`
+- WHEN se despliega
+- THEN eventos pueden usar nuevo key sin ALTER TABLE (CHECK separado)
 
 ### Requirement: basic-event-v1 Section Contract
 The system MUST definir `basic-event-v1` con secciones ordenadas `['hero','countdown','eventInfo','gallery','location','rsvp','footer']` y cada `SectionId` mapeado a un componente.
@@ -32,17 +37,27 @@ The system MUST definir `basic-event-v1` con secciones ordenadas `['hero','count
 - THEN eventos pueden usar nuevo key sin ALTER TABLE
 
 ### Requirement: InvitationConfigSchema Single Source
-The system MUST centralizar `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme })` en `lib/validation/invitation.ts` e inferir `type InvitationConfig = z.infer<typeof InvitationConfigSchema>`. Toda validación MUST importar de ahí.
+The system MUST centralizar `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme, intro?, photoShare?, musicUrl? })` en `lib/validation/invitation.ts` e inferir `type InvitationConfig = z.infer<typeof InvitationConfigSchema>`. Toda validación MUST importar de ahí. `themeSchema` MUST extender a 7 tokens editoriales todos `z.string().nullable().optional()`: `primaryColor, secondaryColor, fontFamily, bgPrimary, bgSurface, textMain, textMuted, brandPrimary, accentGold, accentBurgundy, accentPink`. Subsistemas opcionales `intro: {story, guestLabel}`, `photoShare: {url, pending}`, `musicUrl: string|null` MUST ser `nullable().optional()` con defaults en template, MUST NOT romper validación `basic-event-v1`. `publishableSchema` MUST permanecer `event.date && hero.title.trim()` únicamente.
 
 #### Scenario: Editor and publish share schema
-- GIVEN `InvitationConfigSchema` actualizado con `theme`
+- GIVEN `InvitationConfigSchema` actualizado con theme extendido
 - WHEN editor y `publishEvent` importan
-- THEN ambos validan idéntico contrato sin duplicación
+- THEN ambos validan idéntico contrato sin duplicación; basic sin nuevos campos pasa
 
 #### Scenario: Gallery constraints validated by Zod
 - GIVEN `gallery.images` con 13 URLs
 - WHEN valida `InvitationConfigSchema`
 - THEN falla con `GALLERY_LIMIT_EXCEEDED` (máx 12)
+
+#### Scenario: Extended theme nullable backwards compatible
+- GIVEN `draft_config` existente `basic-event-v1` con `theme:{primaryColor:"#111827"}`
+- WHEN valida contra nuevo `InvitationConfigSchema`
+- THEN pasa (nuevos campos undefined/null válidos por `nullable().optional()`)
+
+#### Scenario: Guest/music optional
+- GIVEN `config.intro.guestName` o `musicUrl` ausentes
+- WHEN valida
+- THEN pasa; `publishableSchema` no los exige
 
 ### Requirement: Pure InvitationRenderer with Server/Client Islands
 The system MUST implementar `InvitationRenderer` como componente puro que recibe `{ config: InvitationConfig, preview?: boolean }` y MUST NOT ejecutar queries. Secciones `Hero, EventInfo, Location, Footer` MUST ser Server Components; `Countdown, Gallery, RSVP` MUST ser `"use client"` islas.
@@ -56,3 +71,109 @@ The system MUST implementar `InvitationRenderer` como componente puro que recibe
 - GIVEN editor Client con `draftConfig` en Zustand
 - WHEN `<ClientWrapper><InvitationRenderer config={draftConfig} preview /></ClientWrapper>` renderiza
 - THEN mismo árbol visual que la pública; cambiar `hero.title` actualiza preview sin fetch
+
+### Requirement: Renderer Factory with RSC + Islands
+
+The system MUST implementar `getRenderer(id | null | undefined)` → componente `{config, preview?}` | `null`. Resuelve `templateRegistry[id]`, compone iterando `entry.renderOrder` en orden exacto vía adapter map (función por `SectionId` en compose.tsx) y aplica `entry.wrap(children, config)` inyectando `themeVars(config.theme ?? defaultTheme)`. Preserva RSC + islands `"use client"` (`Countdown`, `GuestGreeting`, `WhatsAppRSVP`). Prohibido hardcodear ids o default a basic-event-v1: id inválido ⇒ `null`; `/[slug]` hace `notFound()`. Wrapper duplicado eliminado.
+(Previously: switch manual; default a basic; renderOrder nunca iterado.)
+
+#### Scenario: Factory dispatches correct template
+
+- GIVEN `template="editorial-calida-v1"`
+- WHEN la factory compone
+- THEN orden editorial por renderOrder, nunca basic
+
+#### Scenario: Factory null-safe
+
+- GIVEN id `null`/`undefined`/`""`/`"basic-event-v2"`
+- WHEN resuelve
+- THEN retorna `null`, sin default implícito
+
+#### Scenario: Unknown template → 404
+
+- GIVEN fila con template no registrado (defensa)
+- WHEN `/[slug]` resuelve el renderer
+- THEN `notFound()`; bloque fallback basic eliminado
+
+#### Scenario: renderOrder iteration invariant
+
+- GIVEN renderOrder editorial (7 SectionIds)
+- WHEN el renderer itera adapters
+- THEN salida ≡ orden del array; añadir sección = entrada renderOrder + adapter
+
+#### Scenario: Adapter map completeness
+
+- GIVEN cualquier template registrado
+- WHEN corren tests unitarios
+- THEN `Object.keys(adapters)` deep-equals `renderOrder`
+
+#### Scenario: RSC pure with islands throttled
+
+- GIVEN la factory renderiza editorial
+- WHEN SSR e hidratación ocurren
+- THEN servidor renderiza Hero/Intro/Location/Footer; cliente hidrata Countdown/GuestGreeting/RSVP
+
+### Requirement: Template-Scoped Styling Contract
+
+Tema config-driven: mapper puro `themeVars(theme)` (`src/templates/themeVars.ts`) produce CSS custom properties que `wrap()` aplica en la raíz del wrapper con `?? defaultTheme` por token. `globals.css` MUST NOT declarar tokens por template (conserva noise/Reveal/scroll-lock). El mapper MUST ser determinístico y sin mutar su input. Debe evitar ciclos: valor `var(--x)` MUST NOT escribirse en `--x` del mismo elemento (trap `--font-serif`); nombres distintos o sanitización. Token null/ausente ⇒ `defaultTheme`. El wrapper conserva `.template-{id}`.
+(Previously: tokens fijos en globals.css; config.theme editorial ignorado.)
+
+#### Scenario: Vars from config at wrapper
+
+- GIVEN `config.theme.bgPrimary = "#ABCDEF"`
+- WHEN `themeVars` produce objeto y `wrap()` lo aplica
+- THEN incluye `{"--bg-primary": "#ABCDEF"}` en la raíz (unidad cubre objeto; visual vía build)
+
+#### Scenario: Mapper purity
+
+- GIVEN mismo tema consultado dos veces
+- WHEN invoca `themeVars`
+- THEN salidas deep-equal e input sin mutación
+
+#### Scenario: Null token falls back
+
+- GIVEN `theme.bgPrimary = null` o ausente
+- WHEN se mapea
+- THEN emite `defaultTheme.bgPrimary` (#F7F5F0), nunca undefined
+
+#### Scenario: Font-cycle avoided
+
+- GIVEN `fontFamily = "var(--font-serif)"`
+- WHEN se mapea fontFamily
+- THEN no escribe `--font-serif` en ese elemento (nombre distinto/sanitizado); caso unitario dedicado
+
+### Requirement: Registry as Single Data Source
+
+`templateRegistry` MUST ser data-only: `templates/*/index.ts` exporta labels/`renderOrder`/`defaultConfig`/tema sin componentes; composición en `templates/*/compose.tsx` (adapter por `SectionId` + `wrap()`), importado SOLO por el renderer (bundle client sin secciones). Fuera de `src/templates/**`, lookups de ids/labels/opciones/defaultConfig MUST venir de `getTemplate(id)`/registry exports. `lib/validation/event.ts` MUST exportar `DEFAULT_TEMPLATE_ID`.
+
+#### Scenario: Admin surfaces derive from registry
+
+- GIVEN eventos con ambos ids
+- WHEN admin list/edit y CreateEventButton resuelven etiquetas, opciones y config inicial; seed: `getTemplate(t)?.defaultConfig ?? basicDefaultConfig`
+- THEN proviene del registry; cero literales fuera de `src/templates/**`
+
+### Requirement: TemplateIdSchema ↔ Registry Parity Guard
+
+`TemplateIdSchema` MUST permanecer `z.enum` estático (literal inference intacta). Un test MUST afirmar `Object.keys(templateRegistry)` ≡ `TemplateIdSchema.options`; la deriva MUST fallar `pnpm test`. CHECK de DB sin cambios.
+
+#### Scenario: Parity green
+
+- GIVEN enum y registry sincronizados
+- WHEN corre el parity test
+- THEN pasa
+
+#### Scenario: Drift caught
+
+- GIVEN template nuevo solo en registry
+- WHEN corre `pnpm test`
+- THEN falla nombrando el drift
+
+### Requirement: Backward Compatibility Invariant
+
+MUST NOT cambiar `InvitationConfigSchema` ni formas jsonb; sin migraciones. Blobs existentes MUST validar y renderizar; ruta defaults (tokens null) ⇒ markup byte-idéntico (hexes pre-verificados).
+
+#### Scenario: Blob renders identically
+
+- GIVEN blob previo con theme parcialmente null
+- WHEN valida y renderiza en ruta defaults
+- THEN validación Zod igual, markup byte-idéntico (gate lint+tsc+build)
