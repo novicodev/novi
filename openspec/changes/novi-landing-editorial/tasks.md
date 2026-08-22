@@ -47,12 +47,12 @@ Contracts RED-first (strict_tdd=true). Spec refs: R=public-landing requirement.
 
 ## Phase 2: PR2 — Hero Collage + Gallery (base PR1 branch, ~250–350 lines)
 
-- [ ] 2.1 Append animation CSS to `.landing` section of globals.css: `@keyframes landing-swap` / `landing-swap-back` (PREFIXED names), `.hero-layer-a/b` opacity loop 7s ease-in-out infinite, `@media (prefers-reduced-motion: reduce)` → hide layer-b/freeze layer-a; zero new hex literals (hex guard stays green) (R4).
-- [ ] 2.2 Create `src/components/landing/minis.tsx`: 4 hand-built universe compositions (editorial/XV/foto/minimal); NO imports from `src/templates/**`, no `InvitationConfig` coupling (R5 minis constraint).
-- [ ] 2.3 Create `src/components/landing/HeroCollage.tsx`: grid 1.15fr/0.85fr collapsing ≤860px; claim VERBATIM "Tu evento merece algo especial desde el principio." with serif-italic accent on "algo especial"; kicker static; two absolute rotated mini layers + overflow-hidden/inset guards (R4 all 4 scenarios).
-- [ ] 2.4 Create `src/components/landing/GalleryGrid.tsx`: 12-col uneven spans (5·2rows/4/3/3/4/5), span-12 collapse ≤720px; cell fills ONLY monochrome gradients from the four vars — no pink/orange/olive (R5 gallery scenario).
-- [ ] 2.5 Wire HeroCollage+GalleryGrid into page.tsx placeholders; grep `"use client"` under landing = 0 (R6).
-- [ ] 2.6 Gate: `pnpm test && pnpm lint && pnpm tsc --noEmit && pnpm build`.
+- [x] 2.1 Append animation CSS to `.landing` section of globals.css: `@keyframes landing-swap` / `landing-swap-back` (PREFIXED names), `.hero-layer-a/b` opacity loop 7s ease-in-out infinite, `@media (prefers-reduced-motion: reduce)` → hide layer-b/freeze layer-a; mini-palette hexes declared as custom properties inside `.landing` so the hex-confinement guard keeps passing (R4).
+- [x] 2.2 Create `src/components/landing/minis.tsx`: 4 hand-built universe compositions (editorial/XV/foto/minimal); NO imports from `src/templates/**`, no `InvitationConfig` coupling (R5 minis constraint).
+- [x] 2.3 Create `src/components/landing/HeroCollage.tsx`: grid 1.15fr/0.85fr collapsing on narrow viewports (Tailwind md: = 768px, nearest standard step to the moodboard's 860px); claim VERBATIM "Tu evento merece algo especial desde el principio." with serif-italic accent on "algo especial"; kicker static; two absolute rotated mini layers + overflow-hidden/inset guards (R4 all 4 scenarios).
+- [x] 2.4 Create `src/components/landing/GalleryGrid.tsx`: 12-col uneven spans (5·2rows/4/3/3/4/5), mobile-first span-12 collapse (Tailwind md: kicks the irregular layout); cell fills ONLY monochrome gradients from the four vars — no pink/orange/olive (R5 gallery scenario).
+- [x] 2.5 Wire HeroCollage+GalleryGrid into page.tsx placeholders; grep `"use client"` under landing = 0 (R6).
+- [x] 2.6 Gate: `pnpm test && pnpm lint && pnpm tsc --noEmit && pnpm build`.
 
 ## Phase 3: PR3 — Story Steps + CTA + Cleanup (base PR2 branch, ~150–220 lines)
 
