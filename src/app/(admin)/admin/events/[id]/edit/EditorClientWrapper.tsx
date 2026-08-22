@@ -651,7 +651,7 @@ export function EditorClientWrapper({
                   onChange={(e) =>
                     updateSection("theme", { fontFamily: e.target.value || null })
                   }
-                  placeholder="var(--font-geist-sans)"
+                  placeholder="Georgia, serif"
                 />
               </Field>
             </SectionCard>

@@ -54,6 +54,7 @@ events(
 
 ```
 app/
+  page.tsx                                 # Public landing — RSC, static metadata (es_ES)
   (admin)/admin/events/[id]/edit/page.tsx   # Editor — Client Component, Zustand
   [slug]/page.tsx                            # Public — RSC, only published_config, 404 + generateMetadata
   layout.tsx + globals.css                   # Tailwind 4 theme per invitation

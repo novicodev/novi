@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { HeroCollage } from "@/components/landing/HeroCollage";
+import { StorySteps } from "@/components/landing/StorySteps";
 import { GalleryGrid } from "@/components/landing/GalleryGrid";
+import { ClosingCta } from "@/components/landing/ClosingCta";
 import { Reveal } from "@/invitations/shared/components/Reveal";
 
 export const metadata: Metadata = {
@@ -23,8 +25,7 @@ export const metadata: Metadata = {
  * Never add `js-ready` here — globals.css turns it into a global scroll lock.
  *
  * Section order (R5): Wordmark → HeroCollage → StorySteps → GalleryGrid →
- * ClosingCta. PR3 will mount StorySteps between HeroCollage and GalleryGrid,
- * and ClosingCta after GalleryGrid.
+ * ClosingCta.
  */
 export default function LandingPage() {
   return (
@@ -39,13 +40,11 @@ export default function LandingPage() {
       <main className="mx-auto w-full max-w-6xl px-6">
         <HeroCollage />
 
-        {/* PR3 mounts <StorySteps /> (Cuéntanos → Creamos → Compártela). */}
-        <section data-reveal aria-label="Cómo funciona" />
+        <StorySteps />
 
         <GalleryGrid />
 
-        {/* PR3 mounts <ClosingCta /> (pill tinta → /admin/events). */}
-        <section data-reveal aria-label="Crear mi invitación" />
+        <ClosingCta />
       </main>
     </div>
   );
