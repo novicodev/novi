@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Novi · Moodboard — editorial digital contemporáneo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ivory: #F7F4EE;
+    --ink: #171717;
+    --muted: #8A857C;
+    --line: #E3DDD1;
+    --terracotta: #B4553A;
+    --olive: #66713F;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--ivory);
+    color: var(--ink);
+    font-family: 'Instrument Sans', system-ui, sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .serif { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
+  .grotesk { font-family: 'Space Grotesk', system-ui, sans-serif; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 clamp(20px, 5vw, 64px); }
+
+  /* ── etiquetas de sección ─────────────────────────────── */
+  .kicker {
+    font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 28px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .kicker::after { content: ""; height: 1px; background: var(--line); flex: 1; }
+  section { padding: clamp(56px, 9vw, 110px) 0; }
+  section + section { border-top: 1px solid var(--line); }
+
+  .note { font-size: 13px; color: var(--muted); max-width: 52ch; margin-top: 18px; }
+
+  /* ── portada ──────────────────────────────────────────── */
+  header { padding: clamp(48px, 8vw, 96px) 0 clamp(40px, 6vw, 72px); }
+  header h1 { font-size: clamp(15px, 1.4vw, 18px); font-weight: 500; letter-spacing: 0.02em; }
+  header p.sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+  /* ══ 1 · WORDMARK ═════════════════════════════════════ */
+  .marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+  .mark-tile {
+    border: 1px solid var(--line); background: #FFFDF9;
+    padding: 56px 32px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 10px; min-height: 200px;
+  }
+  .mark-tile figcaption { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+  .mk-a { font-weight: 700; font-size: 56px; letter-spacing: -0.03em; line-height: 1; }
+  .mk-a .dot { color: var(--terracotta); }
+  .mk-b { font-weight: 600; font-size: 34px; letter-spacing: 0.42em; margin-left: 0.42em; }
+  .mk-c { font-size: 60px; line-height: 1; }
+
+  /* ══ 2 · TIPOGRAFÍA ════════════════════════════════════ */
+  .specimen-hero {
+    font-weight: 700;
+    font-size: clamp(38px, 6vw, 76px);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    max-width: 18ch;
+  }
+  .specimen-hero .serif { font-weight: 400; letter-spacing: -0.01em; }
+  .specimen-alt {
+    font-weight: 700;
+    font-size: clamp(30px, 4.6vw, 58px);
+    line-height: 1.06;
+    letter-spacing: -0.02em;
+    max-width: 20ch;
+    color: #3d3a35;
+  }
+  .type-row { padding: 44px 0; }
+  .type-row + .type-row { border-top: 1px dashed var(--line); }
+  .type-label { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; }
+  .body-sample { max-width: 62ch; font-size: 17px; color: #33312d; }
+  .ui-sample { display: inline-block; margin-top: 22px; background: var(--ink); color: var(--ivory);
+    padding: 14px 30px; border-radius: 999px; font-weight: 600; font-size: 15px; }
+
+  /* ══ 3 · PALETA ════════════════════════════════════════ */
+  .palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+  .swatch { border: 1px solid var(--line); }
+  .swatch .chip { height: 110px; }
+  .swatch figcaption { padding: 12px 14px; font-size: 12px; }
+  .swatch .hex { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; }
+  .swatch.opt .chip { display: flex; align-items: center; justify-content: center; font-size: 26px; }
+
+  /* ══ 4 · UNIVERSOS (mini invitaciones) ═════════════════ */
+  .universe-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: clamp(24px, 4vw, 48px); align-items: start;
+  }
+  .u-col:nth-child(odd)  { transform: rotate(-2.2deg); }
+  .u-col:nth-child(even) { transform: rotate(1.8deg) translateY(26px); }
+  .inv {
+    aspect-ratio: 9 / 14; width: 100%; overflow: hidden; position: relative;
+    box-shadow: 0 24px 50px -22px rgba(23,23,23,0.35);
+  }
+  .u-cap { margin-top: 16px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); text-align: center; }
+
+  /* universo 1 — editorial elegante */
+  .inv-editorial { background: #FBF9F4; color: #23201B; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; padding: 28px; text-align: center; }
+  .inv-editorial .rule { width: 46px; border-top: 1px solid #23201B; }
+  .inv-editorial .names { font-family: 'Instrument Serif', serif; font-style: italic; font-size: clamp(20px, 2vw, 26px); line-height: 1.15; }
+  .inv-editorial .what { font-size: 10px; letter-spacing: 0.34em; text-transform: uppercase; }
+
+  /* universo 2 — vibrante juvenil (XV) */
+  .inv-xv { background: linear-gradient(160deg, #FF3EA5 0%, #FF7A1A 100%); color: #fff;
+    display: flex; flex-direction: column; justify-content: space-between; padding: 24px; }
+  .inv-xv .top { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; }
+  .inv-xv .big { font-weight: 700; font-size: clamp(30px, 3vw, 40px); line-height: 0.95; letter-spacing: -0.02em; }
+  .inv-xv .star { font-size: 22px; }
+  .inv-xv .date { font-size: 11px; letter-spacing: 0.24em; }
+
+  /* universo 3 — fotográfica */
+  .inv-photo { background:
+      radial-gradient(120% 80% at 75% 18%, rgba(255,214,170,0.55), transparent 55%),
+      radial-gradient(90% 70% at 20% 85%, rgba(40,60,90,0.65), transparent 60%),
+      linear-gradient(180deg, #2E3A4E 0%, #141A24 100%);
+    color: #F4F1EA; display: flex; flex-direction: column; justify-content: flex-end; padding: 26px; }
+  .inv-photo .who { font-weight: 500; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: 0.01em; }
+  .inv-photo .meta { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; opacity: 0.75; margin-top: 6px; }
+
+  /* universo 4 — minimalista */
+  .inv-min { background: #FFFFFF; color: var(--ink); padding: 24px; display: flex; flex-direction: column; justify-content: space-between; }
+  .inv-min .tag { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); }
+  .inv-min .huge { font-weight: 700; font-size: clamp(26px, 2.6vw, 34px); line-height: 0.98; letter-spacing: -0.03em; }
+  .inv-min .foot { font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; }
+
+  /* ══ 5 · HERO EN VIVO ══════════════════════════════════ */
+  .hero-demo { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
+  @media (max-width: 860px) { .hero-demo { grid-template-columns: 1fr; } }
+  .hero-demo .claim { font-weight: 700; font-size: clamp(36px, 4.6vw, 64px); line-height: 1.05; letter-spacing: -0.025em; }
+  .hero-demo .claim .serif { font-weight: 400; }
+  .hero-demo .sub { margin-top: 22px; color: var(--muted); font-size: 17px; max-width: 40ch; }
+  .cta { display: inline-block; margin-top: 30px; background: var(--ink); color: var(--ivory);
+    padding: 16px 34px; border-radius: 999px; font-weight: 600; font-size: 15px; }
+
+  .cycle { position: relative; aspect-ratio: 4 / 5; }
+  .cycle .inv { position: absolute; inset: 0; margin: auto; width: 68%; aspect-ratio: 9 / 14; }
+  .cycle .inv:nth-child(1) { left: -6%;  top: 4%;  transform: rotate(-6deg); }
+  .cycle .inv:nth-child(2) { right: -4%; top: 18%; transform: rotate(5deg); z-index: 2; }
+  .cycle .inv:nth-child(3) { left: 8%;  bottom: -2%; transform: rotate(-2deg); z-index: 3; }
+  .cycle-cap { margin-top: 26px; text-align: center; font-size: 11px; letter-spacing: 0.26em;
+    text-transform: uppercase; color: var(--muted); }
+  .cycle-cap b { color: var(--ink); font-weight: 600; }
+
+  /* crossfade entre dos estados del collage (solo CSS) */
+  .layer-b { position: absolute; inset: 0; opacity: 0; animation: swap 7s infinite ease-in-out; pointer-events: none; }
+  .layer-a { animation: swapBack 7s infinite ease-in-out; }
+  @keyframes swap   { 0%,45% {opacity:0;} 55%,95% {opacity:1;} 100% {opacity:0;} }
+  @keyframes swapBack{ 0%,45% {opacity:1;} 55%,95% {opacity:0;} 100% {opacity:1;} }
+  @media (prefers-reduced-motion: reduce) {
+    .layer-b { display: none; }
+    .layer-a { animation: none; }
+  }
+
+  /* ══ 6 · CÓMO FUNCIONA (historia editorial) ════════════ */
+  .story-step { display: grid; grid-template-columns: auto 1fr; gap: clamp(20px, 4vw, 56px);
+    padding: clamp(40px, 6vw, 72px) 0; align-items: baseline; }
+  .story-step + .story-step { border-top: 1px solid var(--line); }
+  .step-num { font-size: clamp(48px, 7vw, 96px); font-weight: 700; line-height: 1;
+    color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
+  .story-step h3 { font-weight: 700; font-size: clamp(22px, 2.6vw, 34px); letter-spacing: -0.02em;
+    text-transform: uppercase; line-height: 1.1; max-width: 14ch; }
+  .story-step h3 .serif { text-transform: none; font-weight: 400; }
+  .story-step p { color: var(--muted); max-width: 44ch; margin-top: 12px; }
+  .story-step.alt { grid-template-columns: 1fr auto; }
+  .story-step.alt > :first-child { order: 2; text-align: right; }
+  .story-step.alt .story-body { order: 1; }
+  .arrow { font-size: 26px; color: var(--muted); }
+
+  /* ══ 7 · GALERÍA IRREGULAR ═════════════════════════════ */
+  .irregular { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+  .cell { min-height: 150px; padding: 18px; display: flex; align-items: flex-end;
+    font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; }
+  .c1 { grid-column: span 5; grid-row: span 2; background: linear-gradient(150deg,#EFE6D8,#DCCDB6); color: #4A4234; }
+  .c2 { grid-column: span 4; background: linear-gradient(150deg,#FF3EA5,#FF7A1A); color: #fff; }
+  .c3 { grid-column: span 3; background: #1E2735; color: #EDE9E0; }
+  .c4 { grid-column: span 3; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .c5 { grid-column: span 4; background: linear-gradient(150deg,#66713F,#3E4A26); color: #F2F0E6; }
+  .c6 { grid-column: span 5; background: #FBF9F4; border: 1px solid var(--line); color: #23201B; }
+  @media (max-width: 720px) { .c1,.c2,.c3,.c4,.c5,.c6 { grid-column: span 12; } }
+
+  /* ══ 8 · DECISIONES ════════════════════════════════════ */
+  .decisions li { list-style: none; padding: 18px 0; border-bottom: 1px solid var(--line);
+    display: flex; gap: 18px; align-items: baseline; font-size: 16px; }
+  .decisions .q { color: var(--muted); font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; min-width: 130px; }
+  footer { padding: 40px 0 64px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <h1><span style="font-weight:700">novi</span> — moodboard ejecutable</h1>
+  <p class="sub">Editorial digital contemporáneo · decisión de marca antes del cambio SDD <code>novi-landing-editorial</code></p>
+</header>
+
+<!-- ═══ 1 · WORDMARK ═══ -->
+<section class="wrap">
+  <div class="kicker">01 · Wordmark</div>
+  <figure class="marks">
+    <div class="mark-tile">
+      <span class="mk-a">novi<span class="dot">.</span></span>
+      <figcaption>A — bold lowercase + punto</figcaption>
+    </div>
+    <div class="mark-tile">
+      <span class="mk-b">NOVI</span>
+      <figcaption>B — versalitas espaciadas</figcaption>
+    </div>
+    <div class="mark-tile">
+      <span class="mk-c serif">novi</span>
+      <figcaption>C — serif italic (contraste)</figcaption>
+    </div>
+  </figure>
+  <p class="note">El wordmark vive solo: sin ícono, sin contenedor. Debe convivir al lado de cualquier invitación sin competir.</p>
+</section>
+
+<!-- ═══ 2 · TIPOGRAFÍA ═══ -->
+<section class="wrap">
+  <div class="kicker">02 · Tipografía — sans protagonista, serif puntual</div>
+
+  <div class="type-row">
+    <div class="type-label">Propuesta principal · Instrument Sans 700 + acento serif</div>
+    <p class="specimen-hero">Tu evento merece una invitación <span class="serif">especial</span>.</p>
+  </div>
+
+  <div class="type-row">
+    <div class="type-label">Alternativa con más filo · Space Grotesk 700</div>
+    <p class="specimen-alt grotesk">Tu evento merece una invitación <span class="serif">especial</span>.</p>
+  </div>
+
+  <div class="type-row">
+    <div class="type-label">Texto · Instrument Sans 400</div>
+    <p class="body-sample">Contanos los detalles de tu evento y nosotros nos encargamos del resto:
+      una invitación con tu estilo, lista para compartir con quien más querés.</p>
+    <span class="ui-sample">Crear mi invitación</span>
+  </div>
+</section>
+
+<!-- ═══ 3 · PALETA ═══ -->
+<section class="wrap">
+  <div class="kicker">03 · Paleta — marco neutro, un acento</div>
+  <div class="palette">
+    <figure class="swatch"><div class="chip" style="background:#F7F4EE"></div>
+      <figcaption>Ivory<br><span class="hex">#F7F4EE · fondo</span></figcaption></figure>
+    <figure class="swatch"><div class="chip" style="background:#171717"></div>
+      <figcaption>Near-black<br><span class="hex">#171717 · texto / CTA</span></figcaption></figure>
+    <figure class="swatch"><div class="chip" style="background:#8A857C"></div>
+      <figcaption>Warm gray<br><span class="hex">#8A857C · secundario</span></figcaption></figure>
+    <figure class="swatch"><div class="chip" style="background:#E3DDD1"></div>
+      <figcaption>Línea<br><span class="hex">#E3DDD1 · bordes</span></figcaption></figure>
+    <figure class="swatch"><div class="chip" style="background:#B4553A"></div>
+      <figcaption>Terracota<br><span class="hex">#B4553A · candidato acento</span></figcaption></figure>
+    <figure class="swatch opt"><div class="chip" style="background:#FFFDF9">∅</div>
+      <figcaption>Monocromo<br><span class="hex">sin acento · opción</span></figcaption></figure>
+  </div>
+  <p class="note">Los colores fuertes pertenecen al evento, no a Novi. La paleta de arriba es todo lo que la marca necesita.</p>
+</section>
+
+<!-- ═══ 4 · UNIVERSOS ═══ -->
+<section class="wrap">
+  <div class="kicker">04 · Los cuatro universos — coexistiendo</div>
+  <div class="universe-grid">
+    <div class="u-col">
+      <div class="inv inv-editorial">
+        <span class="rule"></span>
+        <span class="what">Nuestra boda</span>
+        <span class="names">Andrés &amp;<br>Valentina</span>
+        <span class="rule"></span>
+        <span style="font-size:10px;letter-spacing:.24em;">12 . 09 . 26</span>
+      </div>
+      <div class="u-cap">Editorial elegante</div>
+    </div>
+    <div class="u-col">
+      <div class="inv inv-xv">
+        <span class="top">Mis XV años</span>
+        <span class="big">SOFÍA<br>cumple<br>15<span class="star"> ✦</span></span>
+        <span class="date">SÁB 18 · 21 H</span>
+      </div>
+      <div class="u-cap">Vibrante juvenil</div>
+    </div>
+    <div class="u-col">
+      <div class="inv inv-photo">
+        <span class="who">30 años de Camila</span>
+        <span class="meta">Terraza del Lago</span>
+      </div>
+      <div class="u-cap">Fotográfica</div>
+    </div>
+    <div class="u-col">
+      <div class="inv inv-min">
+        <span class="tag">Jazz night</span>
+        <span class="huge">VIERNES<br>21 H</span>
+        <span class="foot">Club Central · Entrada libre</span>
+      </div>
+      <div class="u-cap">Minimalista</div>
+    </div>
+  </div>
+  <p class="note">Ninguna de las cuatro “se parece a Novi”. Novi es el fondo sobre el que existen. Eso es exactamente el producto.</p>
+</section>
+
+<!-- ═══ 5 · HERO EN VIVO ═══ -->
+<section class="wrap">
+  <div class="kicker">05 · Hero — la invitación es el producto</div>
+  <div class="hero-demo">
+    <div>
+      <p class="claim">No vendemos una plantilla.<br>Creamos la invitación que <span class="serif">tu evento</span> merece.</p>
+      <p class="sub">Contanos los detalles. Nosotros nos encargamos del resto.</p>
+      <span class="cta">Crear mi invitación</span>
+    </div>
+    <div>
+      <div class="cycle">
+        <!-- capa A -->
+        <div class="layer-a">
+          <div class="inv inv-editorial" style="position:absolute;left:-4%;top:6%;transform:rotate(-6deg)">
+            <span class="rule"></span><span class="what">Nuestra boda</span>
+            <span class="names">Andrés &amp;<br>Valentina</span><span class="rule"></span>
+          </div>
+          <div class="inv inv-xv" style="position:absolute;right:-2%;top:22%;transform:rotate(5deg);z-index:2">
+            <span class="top">Mis XV</span><span class="big">SOFÍA<br>15 ✦</span><span class="date">SÁB 18</span>
+          </div>
+          <div class="inv inv-photo" style="position:absolute;left:10%;bottom:-2%;transform:rotate(-2deg);z-index:3">
+            <span class="who">30 años de Camila</span><span class="meta">Terraza del Lago</span>
+          </div>
+        </div>
+        <!-- capa B: mismos marcos, otros eventos -->
+        <div class="layer-b">
+          <div class="inv inv-min" style="position:absolute;left:-4%;top:6%;transform:rotate(-6deg)">
+            <span class="tag">Recital</span><span class="huge">JUEVES<br>20 H</span><span class="foot">Sala Norte</span>
+          </div>
+          <div class="inv inv-editorial" style="position:absolute;right:-2%;top:22%;transform:rotate(5deg);z-index:2">
+            <span class="rule"></span><span class="what">Bautismo</span>
+            <span class="names">Emma</span><span class="rule"></span>
+          </div>
+          <div class="inv inv-xv" style="position:absolute;left:10%;bottom:-2%;transform:rotate(-2deg);z-index:3">
+            <span class="top">Cumple 40</span><span class="big">MARTÍN<br>40 ✦</span><span class="date">VIE 25</span>
+          </div>
+        </div>
+      </div>
+      <div class="cycle-cap"><b>La marca permanece</b> · los eventos cambian</div>
+    </div>
+  </div>
+  <p class="note">Demo en CSS puro: cada 7&nbsp;s el collage hace crossfade hacia otro conjunto de eventos. En producción sería un componente cliente con transición más suave y parallax leve por capa.</p>
+</section>
+
+<!-- ═══ 6 · CÓMO FUNCIONA ═══ -->
+<section class="wrap">
+  <div class="kicker">06 · Cómo funciona — historia, no cards</div>
+
+  <div class="story-step">
+    <div class="step-num">01</div>
+    <div class="story-body">
+      <h3>Cuéntanos sobre tu <span class="serif">evento</span></h3>
+      <p>Preguntas cortas, una por pantalla. ¿Qué tipo de evento? ¿Ya tenés un estilo en mente? ¿No estás seguro? Te ayudamos a encontrarlo.</p>
+      <p class="arrow">↓</p>
+    </div>
+  </div>
+
+  <div class="story-step alt">
+    <div class="step-num">02</div>
+    <div class="story-body">
+      <h3>Nosotros creamos la <span class="serif">invitación</span></h3>
+      <p>Ves tu invitación tomar forma mientras respondés. Preview en vivo, siempre.</p>
+      <p class="arrow">↓</p>
+    </div>
+  </div>
+
+  <div class="story-step">
+    <div class="step-num">03</div>
+    <div class="story-body">
+      <h3>Compártela con tus <span class="serif">invitados</span></h3>
+      <p>Un enlace. WhatsApp, Instagram, lo que quieras. Confirmaciones incluidas.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 7 · GALERÍA IRREGULAR ═══ -->
+<section class="wrap">
+  <div class="kicker">07 · Galería — cada evento empieza diferente</div>
+  <div class="irregular">
+    <div class="cell c1">XV años</div>
+    <div class="cell c2">Boda</div>
+    <div class="cell c3">Cumple 30</div>
+    <div class="cell c4">Bautismo</div>
+    <div class="cell c5">Evento</div>
+    <div class="cell c6">Aniversario</div>
+  </div>
+  <p class="note">Grilla despareja con spans desiguales — nunca una cuadrícula perfecta. Cada celda es una invitación real renderizada en miniatura.</p>
+</section>
+
+<!-- ═══ 8 · DECISIONES PENDIENTES ═══ -->
+<section class="wrap">
+  <div class="kicker">08 · Decisiones para cerrar</div>
+  <ul class="decisions">
+    <li><span class="q">Wordmark</span> A (<b>novi.</b> bold + punto) · B (NOVI versalitas) · C (serif)</li>
+    <li><span class="q">Titulares</span> Instrument Sans (<b>recomendado</b>) · Space Grotesk</li>
+    <li><span class="q">Acento</span> Monocromo primero, terracota después si hace falta (<b>híbrido recomendado</b>) · Terracota ya</li>
+    <li><span class="q">Claim hero</span> “No vendemos una plantilla…” · “Tu evento merece una invitación especial.” · otro</li>
+  </ul>
+</section>
+
+<footer class="wrap">
+  Archivo temporal de decisión — <code>public/moodboard.html</code>. Se elimina cuando las decisiones aterricen en el cambio SDD <code>novi-landing-editorial</code>.
+</footer>
+
+</body>
+</html>

@@ -126,6 +126,27 @@ describe("public-landing source contracts (R8)", () => {
     });
   });
 
+  describe("case 5a — moodboard is absent from public/ (R7, PR3)", () => {
+    it("public/moodboard.html does not exist", () => {
+      expect(existsSync(join(REPO, "public/moodboard.html"))).toBe(false);
+    });
+
+    it("a committed snapshot is reachable (change folder or archive glob)", () => {
+      const changePath = join(
+        REPO,
+        "openspec/changes/novi-landing-editorial/assets/moodboard-snapshot.html",
+      );
+      const archiveDir = join(REPO, "openspec/changes/archive");
+      let archiveHit = false;
+      if (existsSync(archiveDir)) {
+        archiveHit = readdirSync(archiveDir).some((d) =>
+          d.includes("novi-landing-editorial"),
+        );
+      }
+      expect(existsSync(changePath) || archiveHit).toBe(true);
+    });
+  });
+
   describe("case 5b — hero crossfade CSS is in place (R4, PR2)", () => {
     it("declares the prefixed keyframes landing-swap and landing-swap-back", () => {
       const css = GLOBALS();
