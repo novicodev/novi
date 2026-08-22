@@ -25,6 +25,8 @@ Supabase (events table) → Event row (Zod-validated jsonb) → InvitationRender
 - **Dual jsonb** (`draft_config` / `published_config`) — atomic publish via `UPDATE SET published_config = draft_config`. Evolution without migrations. See `docs/adr/0001-jsonb-dual-rsc-zustand.md`.
 - **RSC wrapper + Client islands** — `InvitationRenderer` is a Server Component; interactive sections (`Countdown`, `RSVPForm`, `GalleryLightbox`) are `"use client"` islands. Public page is RSC for TTFB/SEO; editor reuses the same renderer.
 - **Zustand single store** — explicit Save (no autosave in MVP). `isDirty` + `beforeunload` guard.
+- **Data-only registry + wrapper-injected theming** — template registries export data only; themes are CSS vars injected by compose wrappers; no per-template token blocks in `globals.css`. See `docs/adr/0002-data-only-registry-compose-themevars.md`.
+- **Scoped tokens for non-template surfaces** — brand constants for the public landing live in a named `.landing` scope in `globals.css`, never `:root`; hexes confined to that block and contract-guarded. See `docs/adr/0003-scoped-token-injection-non-template-surfaces.md`.
 
 ### Data Model (MVP)
 

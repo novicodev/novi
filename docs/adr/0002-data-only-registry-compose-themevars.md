@@ -65,6 +65,7 @@ Three coupled rules, effective with `personalizacion-step-1`:
 **Related**
 
 - ADR-0001: `docs/adr/0001-jsonb-dual-rsc-zustand.md` (dual jsonb + single renderer invariant this ADR restores)
+- ADR-0003: `docs/adr/0003-scoped-token-injection-non-template-surfaces.md` (sibling scope taxonomy — named non-template surface blocks like `.landing`; inherits this ADR's font-cycle rule, both scopes forbidden from `:root`)
 - Change: `openspec/changes/personalizacion-step-1/` (proposal.md, exploration.md §A–§C, design.md D1–D3, doc-review-report.md gap #2)
 - Delta specs merged at archive: `openspec/specs/invitation-template`, `openspec/specs/template-editorial-calida`
 - Implementation anchors: `src/templates/themeVars.ts`, `src/templates/*/compose.tsx`, `src/invitations/renderer/InvitationRenderer.tsx`
