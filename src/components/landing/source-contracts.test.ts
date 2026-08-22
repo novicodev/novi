@@ -39,6 +39,12 @@ function stripCssComments(css: string): string {
   return css.replace(/\/\*[\s\S]*?\*\//g, "");
 }
 
+/** Guards target executable occurrences (directives/classes), so prose
+ *  mentions in doc comments must not trip the textual scans. */
+function stripJsComments(code: string): string {
+  return code.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+}
+
 function countMatches(re: RegExp, source: string): number {
   return source.match(re)?.length ?? 0;
 }
@@ -83,7 +89,7 @@ describe("public-landing source contracts (R8)", () => {
       const offenders = [
         ...listSources("src/components/landing"),
         "src/app/page.tsx",
-      ].filter((file) => readRepo(file).includes("js-ready"));
+      ].filter((file) => stripJsComments(readRepo(file)).includes("js-ready"));
       expect(offenders).toEqual([]);
     });
   });
@@ -132,7 +138,9 @@ describe("public-landing source contracts (R8)", () => {
   describe("case 7 — landing components are server-only (R6)", () => {
     it('zero "use client" directives under src/components/landing/**', () => {
       const clientFiles = listSources("src/components/landing").filter(
-        (file) => /\.tsx?$/.test(file) && /['"]use client['"]/.test(readRepo(file))
+        (file) =>
+          /\.tsx?$/.test(file) &&
+          /['"]use client['"]/.test(stripJsComments(readRepo(file)))
       );
       expect(clientFiles).toEqual([]);
     });
