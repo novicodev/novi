@@ -85,4 +85,4 @@ project_status:
   scaffolded: true
   package_json: true
   git_initialized: true
-  next_action: "MVP archivado — listo para nuevo cambio (candidato: evolución arquitectura de personalización, auditoría 2026-08-21)"
+  next_action: "personalizacion-step-1 archivado (2026-08-21) — abrir PR único desde feat/personalization-step-1 hacia main (size:exception aprobado; al merge ejecutar pase visual manual: Playfair + defaults path). Siguiente candidato: STEP 2 ComponentDefinition layer. Follow-ups abiertos: P2 ciclo --font-sans pre-existente (R1), P3 export COMPOSES."

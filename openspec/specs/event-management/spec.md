@@ -1,24 +1,29 @@
 # event-management Specification
 
 ## Purpose
-Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para editor y pública. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21).
+Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para editor y pública. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21) y vía `personalizacion-step-1` (2026-08-21): validación de template vía `TemplateIdSchema` + `DEFAULT_TEMPLATE_ID` (registry parity-guarded); `isValidTemplateId` documentada como dead code sin cablear.
 
 ## Requirements
 
 ### Requirement: Event Row with Registry-Key Template
-The system MUST persist `events` with `template` as TEXT registry key, NOT a FK. It MUST enforce `CHECK (template IN ('basic-event-v1','editorial-calida-v1'))` via migration. Server Action `createEvent` MUST validar `isValidTemplateId` antes de insertar.
+
+The system MUST persistir `events` con `template` como TEXT registry key, NOT FK. MUST enforce `CHECK (template IN ('basic-event-v1','editorial-calida-v1'))` via migration. Server Action `createEvent` MUST validar el template contra `TemplateIdSchema` (Zod, respaldado por el parity test registry↔enum) antes de insertar. La función `isValidTemplateId` permanece exportada pero sin cablear (dead code) y MUST NOT considerarse parte del flujo de validación.
+(Previously: el texto exigía validar vía `isValidTemplateId`, función sin consumidores hoy y que este cambio tampoco cablea.)
 
 #### Scenario: Create event with valid registry key
+
 - GIVEN name "Valentina XV" y `template="editorial-calida-v1"`
-- WHEN `createEvent` invoca registro
-- THEN se inserta `status='draft'`, `draft_config=registry[template].defaultConfig`, `published_config=NULL`
+- WHEN `createEvent` valida con TemplateIdSchema e inserta
+- THEN persiste `status='draft'`, `draft_config=registry[template].defaultConfig`, `published_config=NULL`
 
 #### Scenario: Reject unknown template key
+
 - GIVEN `template="unknown-v99"`
-- WHEN se intenta insertar
-- THEN CHECK constraint falla y Server Action retorna error validación antes de DB
+- WHEN `createEvent` valida
+- THEN TemplateIdSchema rechaza y retorna error antes de DB (CHECK como segunda defensa)
 
 #### Scenario: Migration idempotent both keys
+
 - GIVEN DB tras migration
 - WHEN `SELECT * FROM events WHERE template IN (...)`
 - THEN ambos valores permitidos; rows existentes `basic-event-v1` intactas
