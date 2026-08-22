@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Wordmark } from "@/components/landing/Wordmark";
+import { HeroCollage } from "@/components/landing/HeroCollage";
+import { GalleryGrid } from "@/components/landing/GalleryGrid";
 import { Reveal } from "@/invitations/shared/components/Reveal";
 
 export const metadata: Metadata = {
@@ -19,6 +21,10 @@ export const metadata: Metadata = {
  * Public editorial landing (public-landing R1). Static RSC: no DB reads,
  * fully cacheable. Brand tokens are scoped to the `.landing` root (ADR-0003).
  * Never add `js-ready` here — globals.css turns it into a global scroll lock.
+ *
+ * Section order (R5): Wordmark → HeroCollage → StorySteps → GalleryGrid →
+ * ClosingCta. PR3 will mount StorySteps between HeroCollage and GalleryGrid,
+ * and ClosingCta after GalleryGrid.
  */
 export default function LandingPage() {
   return (
@@ -31,22 +37,12 @@ export default function LandingPage() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-6">
-        {/* PR2 replaces this static hero slot with <HeroCollage />:
-            same claim, wrapped in the pure-CSS two-layer crossfade. */}
-        <section data-reveal aria-labelledby="landing-claim" className="py-16 md:py-24">
-          <p className="text-sm uppercase tracking-[0.28em] text-[var(--muted-warm)]">
-            la marca permanece, los eventos cambian
-          </p>
-          <h1 id="landing-claim" className="mt-6 max-w-3xl text-4xl leading-tight font-medium md:text-6xl">
-            Tu evento merece algo especial desde el principio.
-          </h1>
-        </section>
+        <HeroCollage />
 
         {/* PR3 mounts <StorySteps /> (Cuéntanos → Creamos → Compártela). */}
         <section data-reveal aria-label="Cómo funciona" />
 
-        {/* PR2 mounts <GalleryGrid /> (universos de invitaciones). */}
-        <section data-reveal aria-label="Universos de invitaciones" />
+        <GalleryGrid />
 
         {/* PR3 mounts <ClosingCta /> (pill tinta → /admin/events). */}
         <section data-reveal aria-label="Crear mi invitación" />
