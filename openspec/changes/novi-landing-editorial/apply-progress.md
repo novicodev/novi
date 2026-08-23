@@ -238,3 +238,69 @@ Test summary: **4 tests written, 4 passing**. Interpretation note: strict-TDD RE
 | Phase 4 | same branch | **129** | ✅ **acceptance pass complete; manual visual checklist pending user** |
 
 **Ready for sdd-verify (formal verification phase). No push, no merge, no PR created.**
+
+---
+
+## Verify Remediation (✅ complete, branch `feat/landing-pr3-story-cta-cleanup`)
+
+**Trigger**: full-cycle verify verdict FAIL — CRITICAL #1 (GalleryGrid dead span utilities) + WARNING #1 (StorySteps upright accents). Mode: Strict TDD · Date: 2026-08-23.
+
+### What was wrong → root cause
+
+| Finding | Root cause |
+|---------|-----------|
+| **CRITICAL #1** — all six gallery cells collapsed to ~1/12 width in one row at every viewport; zero span CSS generated | `GalleryGrid.tsx` used invalid Tailwind v4 utility names (`span-12`, `md:span-5/4/3`; canonical is `col-span-*`). Invalid names emit **zero CSS** yet pass string-containment tests silently — the covering test asserted the literal class strings, which always match their own output (the implementation-detail-coupling trap flagged by verify Step-5f). |
+| **WARNING #1** — serif accents ("único/visión/invitados") rendered upright despite design intent | `StorySteps.tsx` emitted both `italic` and `not-italic` on the accent `<em>`; same specificity, `.not-italic{font-style:normal}` sits later in the generated cascade → normal wins. The test's `toContain("italic")` was satisfied by the cancelling class itself. |
+
+### Fix (TDD RED→GREEN per unit)
+
+**RED first** — strengthened both covering tests before touching components:
+
+- `GalleryGrid.test.tsx > uneven 12-col spans`: asserts canonical `col-span-12`, `md:col-span-5/4/3`, `md:row-span-2` + NEW regression-class guard that tokenizes every `class="…"` attribute and rejects any bare (variant-prefixed or not) `span-N`/`span-full` utility. RED evidence: failed on `md:col-span-5` with received markup showing dead `md:span-*` tokens.
+- `StorySteps.test.tsx > serif-italic accent`: extracts the `<em>` opening tag and asserts its class TOKENS contain `italic` AND do NOT contain `not-italic` (token-level, so "not-italic" can never satisfy the assertion again). RED evidence: failed on `emClasses.not.toContain('not-italic')`.
+
+**GREEN** — minimal component fixes:
+
+| File | Change |
+|------|--------|
+| `src/components/landing/GalleryGrid.tsx` | `span-12` → `col-span-12`; `md:span-5/4/3` → `md:col-span-5/4/3`. Irregular pattern preserved exactly as designed/moodboard: 5·2rows / 4 / 3 / 3 / 4 / 5, mobile-first full-width collapse at `md:` |
+| `src/components/landing/StorySteps.tsx` | Removed cancelling `not-italic` from the accent `<em>` (one class removal) |
+
+REFACTOR: ➖ none needed (class renames + one-class removal). Triangulation: multi-case assertions per behavior incl. negative guards on both files.
+
+### Independent CSS-generation proof (beyond string tests)
+
+Post-build inspection of production chunk `.next/static/chunks/1tj1h-ugj6qu_.css`:
+- ✅ `.col-span-12{grid-column:span 12/span 12}` · `.md\:col-span-3/4/5{grid-column:span N/span N}` · `.md\:row-span-2{grid-row:span 2/span 2}` — all GENERATED
+- ✅ Zero bare `span-N` selectors anywhere in built CSS
+- ✅ Prerendered `.next/server/app/index.html` ships canonical classes
+- Note: `.not-italic` remains in built CSS legitimately — used by `GuestGreeting.tsx` (published-invitation surface, out of scope); no landing component emits it anymore
+
+### Gate results (all four rerun post-fix)
+
+| Gate | Result |
+|------|--------|
+| `pnpm test` | ✅ **21 files / 129 passed / 0 failed** (count unchanged — strengthened assertions, no new cases) |
+| `pnpm lint` | ✅ exit 0 |
+| `pnpm tsc --noEmit` | ✅ exit 0 |
+| `pnpm build` | ✅ compiled; route `/` = **○ (Static)** |
+
+Safety net: 7/7 green across both target files before modification.
+
+### Verify-remediation commits
+
+| Hash | Message |
+|------|---------|
+| 20b4750 | fix(landing): use canonical col-span utilities in gallery grid |
+| beb98ef | fix(landing): drop cancelling not-italic from story step accents |
+| *(chore)* | chore(sdd): record verify remediation progress (this section) |
+
+### Lesson learned
+
+Invalid Tailwind class names pass string-containment tests silently — they render as markup text while generating zero CSS. Guard the class: assert CANONICAL utility names (and reject known-invalid variants via class-token scans), not arbitrary substrings of your own output. Similarly, substring checks like `toContain("italic")` are satisfied by their own negation (`"not-italic"`) — assert class TOKENS when order/cancellation matters.
+
+### Cumulative State (post-remediation)
+
+| PR | Branch | Tests | Status |
+|----|--------|-------|--------|
+| PR1–P4 | `feat/landing-pr3-story-cta-cleanup` | **129** | ✅ verify findings remediated; ready for re-verify of CRITICAL #1 + WARNING #1, then sdd-archive |
