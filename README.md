@@ -143,7 +143,7 @@ See `.env.example` for all variables and `next.config.ts` for `remotePatterns` (
 
 ## Documentation
 
-- `openspec/specs/*` — source-of-truth specs (generated in `sdd-spec`; `event-management`, `invitation-template`, `invitation-editor`, `public-invitation`).
+- `openspec/specs/*` — source-of-truth specs (generated in `sdd-spec`; `event-management`, `invitation-template`, `invitation-editor`, `public-invitation`, `shared-primitives`, `template-editorial-calida`, `public-landing`).
 - `docs/adr/0001-jsonb-dual-rsc-zustand.md` — architecture decision for dual-jsonb + RSC + Zustand.
 - `features/invitations/README.md` — domain documentation (actions, types, stores, flows).
 - `supabase/migrations/*` — schema, RLS, bucket policies (created in PR1).
