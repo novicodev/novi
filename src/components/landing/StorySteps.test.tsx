@@ -33,6 +33,15 @@ describe("StorySteps (R5)", () => {
 
   it("uses serif-italic accent via --font-instrument-serif", () => {
     expect(html).toContain("var(--font-instrument-serif)");
-    expect(html).toContain("italic");
+    // The accent <em> MUST ship the `italic` token WITHOUT a cancelling
+    // `not-italic`: both are single-class utilities and `.not-italic` sits
+    // later in the generated cascade, so it wins and renders upright
+    // (verify WARNING #1). Assert on class TOKENS of the em element —
+    // `toContain("italic")` alone is satisfied by "not-italic" itself.
+    const emTag = html.match(/<em[^>]*>/)?.[0] ?? "";
+    const emClasses = (emTag.match(/class="([^"]*)"/)?.[1] ?? "").split(" ");
+    expect(emTag).toContain("<em");
+    expect(emClasses).toContain("italic");
+    expect(emClasses).not.toContain("not-italic");
   });
 });

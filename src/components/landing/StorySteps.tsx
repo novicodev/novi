@@ -66,7 +66,7 @@ export function StorySteps() {
                     i < arr.length - 1 ? (
                       <span key={i}>
                         {part}
-                        <em className="font-normal italic not-italic [font-family:var(--font-instrument-serif)] text-[var(--ink)]">
+                        <em className="font-normal italic [font-family:var(--font-instrument-serif)] text-[var(--ink)]">
                           {step.accent}
                         </em>
                       </span>
