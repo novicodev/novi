@@ -49,6 +49,35 @@ describe("acceptance — R1 static, Spanish document", () => {
   });
 });
 
+describe("acceptance — single document scroll (landing double-scrollbar fix)", () => {
+  // Root cause: <html class="... h-full"> pins the html box to the viewport
+  // while <body class="min-h-full"> grows past it with content — one scrollbar
+  // on the viewport plus a body-level one. Fix contract: html never pins
+  // height, body flexes to min-h-screen, and the .landing wrapper never
+  // becomes an overflow container. Scroll behavior itself is not
+  // machine-verifiable in the vitest node env — these class contracts ARE
+  // the regression lock; visual confirmation stays a manual check.
+  it("root layout never pins <html> to the viewport with h-full", () => {
+    const layout = readRepo("src/app/layout.tsx");
+    const htmlTag = layout.match(/<html[^>]*>/)?.[0] ?? "";
+    expect(htmlTag).not.toContain("h-full");
+  });
+
+  it("body uses min-h-screen (and never min-h-full) for the flex column", () => {
+    const layout = readRepo("src/app/layout.tsx");
+    const bodyTag = layout.match(/<body[^>]*>/)?.[0] ?? "";
+    expect(bodyTag).toContain("min-h-screen");
+    expect(bodyTag).not.toContain("min-h-full");
+  });
+
+  it("the .landing wrapper drops overflow-x-hidden", () => {
+    const page = readRepo("src/app/page.tsx");
+    const wrapper = page.match(/<div className="([^"]*)"/)?.[1] ?? "";
+    expect(wrapper).toContain("landing");
+    expect(wrapper).not.toContain("overflow-x-hidden");
+  });
+});
+
 describe("acceptance — R7 moodboard fully retired", () => {
   /** Guards target executable references (routes/links/assets), not the
    *  provenance prose in JSDoc/CSS doc headers ("ported from the moodboard…"). */

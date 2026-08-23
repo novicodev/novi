@@ -29,7 +29,7 @@ export const metadata: Metadata = {
  */
 export default function LandingPage() {
   return (
-    <div className="landing overflow-x-hidden">
+    <div className="landing">
       {/* Shared reveal primitive — mounted once; observes all [data-reveal]. */}
       <Reveal />
 

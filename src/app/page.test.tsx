@@ -26,6 +26,17 @@ describe("landing shell renders inside the scoped root (R1/R2)", () => {
     expect(html()).toContain('class="landing');
   });
 
+  it("root div keeps ONLY the .landing scope (no overflow-x-hidden)", () => {
+    // Scroll-container contract: overflow-x:hidden would make overflow-y
+    // COMPUTE to auto on this wrapper (per CSS spec), turning it into a
+    // potential internal scroll container on top of the document scroll.
+    // The hero collage clips its own rotated minis, so the wrapper-level
+    // clip is unnecessary — assert the wrapper stays plain `.landing`.
+    const rootClass = html().match(/<div class="([^"]*)"/)?.[1] ?? "";
+    expect(rootClass).toContain("landing");
+    expect(rootClass).not.toContain("overflow-x-hidden");
+  });
+
   it("renders the NOVI wordmark", () => {
     expect(html()).toContain(">NOVI<");
   });
