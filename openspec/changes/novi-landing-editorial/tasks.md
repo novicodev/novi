@@ -56,22 +56,22 @@ Contracts RED-first (strict_tdd=true). Spec refs: R=public-landing requirement.
 
 ## Phase 3: PR3 — Story Steps + CTA + Cleanup (base PR2 branch, ~150–220 lines)
 
-- [ ] 3.1 RED: append case 5 to source-contracts.test.ts — `!exists(public/moodboard.html)` ∧ snapshot present via change-folder path OR archived glob `openspec/changes/archive/*novi-landing-editorial*`; fails while moodboard exists (R7, R8#5).
-- [ ] 3.2 Copy `public/moodboard.html` → `openspec/changes/novi-landing-editorial/assets/moodboard-snapshot.html`; commit snapshot BEFORE deletion — same slice (design §Migration 3); then DELETE `public/moodboard.html` (R7).
-- [ ] 3.3 GREEN gate: `pnpm test`.
-- [ ] 3.4 Create `src/components/landing/StorySteps.tsx`: 01/02/03 alternating grid, outlined numerals `[-webkit-text-stroke]`, no cards/bordered boxes; Cuéntanos→Creamos→Compártela (R5 steps scenario).
-- [ ] 3.5 Create `src/components/landing/ClosingCta.tsx`: ink pill → `/admin/events` + closing line; label copy confirmed at apply (candidate "Crear mi invitación") (R5 CTA scenario).
-- [ ] 3.6 Complete page.tsx order: Wordmark→HeroCollage→StorySteps→GalleryGrid→ClosingCta (R5 order scenario).
-- [ ] 3.7 Modify `(admin)/admin/events/[id]/edit/EditorClientWrapper.tsx` L654 placeholder `"var(--font-geist-sans)"`→`"Georgia, serif"` (invitation-template ADDED scenario).
-- [ ] 3.8 Doc fix #1: README routing tree += page.tsx landing line.
-- [ ] 3.9 Gate: full suite + lint + tsc + build green; `git diff` proves `src/templates/**` untouched (invitation-template "Registry data stays untouched").
+- [x] 3.1 RED: append case 5 to source-contracts.test.ts — `!exists(public/moodboard.html)` ∧ snapshot present via change-folder path OR archived glob `openspec/changes/archive/*novi-landing-editorial*`; fails while moodboard exists (R7, R8#5).
+- [x] 3.2 Copy `public/moodboard.html` → `openspec/changes/novi-landing-editorial/assets/moodboard-snapshot.html`; commit snapshot BEFORE deletion — same slice (design §Migration 3); then DELETE `public/moodboard.html` (R7).
+- [x] 3.3 GREEN gate: `pnpm test`.
+- [x] 3.4 Create `src/components/landing/StorySteps.tsx`: 01/02/03 alternating grid, outlined numerals `[-webkit-text-stroke]`, no cards/bordered boxes; Cuéntanos→Creamos→Compártela (R5 steps scenario).
+- [x] 3.5 Create `src/components/landing/ClosingCta.tsx`: ink pill → `/admin/events` + closing line; label copy confirmed at apply (candidate "Crear mi invitación") (R5 CTA scenario).
+- [x] 3.6 Complete page.tsx order: Wordmark→HeroCollage→StorySteps→GalleryGrid→ClosingCta (R5 order scenario).
+- [x] 3.7 Modify `(admin)/admin/events/[id]/edit/EditorClientWrapper.tsx` L654 placeholder `"var(--font-geist-sans)"`→`"Georgia, serif"` (invitation-template ADDED scenario).
+- [x] 3.8 Doc fix #1: README routing tree += page.tsx landing line.
+- [x] 3.9 Gate: full suite + lint + tsc + build green; `git diff` proves `src/templates/**` untouched (invitation-template "Registry data stays untouched").
 
 ## Phase 4: Final Acceptance Pass
 
-- [ ] 4.1 Visual desktop+mobile: crossfade cycles ~7s pre-hydration; ≤860px hero collapse no h-overflow; ≤720px gallery full-width; `prefers-reduced-motion` = single static state (R4/R5).
-- [ ] 4.2 JS disabled: crossfade still runs; page scrolls fully (never scroll-locked); reveals follow accepted hidden-until-JS posture (R4/R6).
-- [ ] 4.3 Admin intact + "Inicio" lands on landing; editor Fuente placeholder = Georgia serif; published basic-event-v1 AND editorial-calida-v1 pixel-check vs declared changes only (R1/R3; template deltas' scenarios).
-- [ ] 4.4 `/moodboard.html` → 404; snapshot committed; GET `/` cacheable; verify doc-review #5/#6 deltas match shipped reality; note archive-sync owns #2 (#8 deferred) for sdd-archive (R7/R1).
+- [x] 4.1 Visual desktop+mobile: crossfade cycles ~7s pre-hydration; ≤860px hero collapse no h-overflow; ≤720px gallery full-width; `prefers-reduced-motion` = single static state (R4/R5). — machine subset executed (reduced-motion CSS guard, SSR layer markup, section order); browser-visual portion DEFERRED to manual checklist (apply-progress.md §Phase 4 — no jsdom/browser tooling)
+- [x] 4.2 JS disabled: crossfade still runs; page scrolls fully (never scroll-locked); reveals follow accepted hidden-until-JS posture (R4/R6). — machine subset executed (zero client islands, js-ready ban, keyframes guards); scroll/crossfade-with-JS-off eyeball check DEFERRED to manual checklist
+- [x] 4.3 Admin intact + "Inicio" lands on landing; editor Fuente placeholder = Georgia serif; published basic-event-v1 AND editorial-calida-v1 pixel-check vs declared changes only (R1/R3; template deltas' scenarios). — machine subset executed (`git diff main...HEAD -- '(admin)'` = only the placeholder fix; `href="/"` Inicio link verified; placeholder grep; templates diff = 0); published-invitation pixel-check DEFERRED to manual checklist
+- [x] 4.4 `/moodboard.html` → 404; snapshot committed; GET `/` cacheable; verify doc-review #5/#6 deltas match shipped reality; note archive-sync owns #2 (#8 deferred) for sdd-archive (R7/R1). — executed: disk+build-output absence proven, snapshot committed, build shows `/` ○ Static, #5/#6 verified vs reality; live-server 404 spot-check listed in manual checklist
 
 ## Ordering / Dependency Notes
 
