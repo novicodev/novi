@@ -18,10 +18,10 @@ describe("landing page - PR3 full wiring (R5)", () => {
     expect(out).toContain("Comp\u00e1rtela");
   });
 
-  it("mounts ClosingCta with the admin events link", () => {
-    const out = html();
-    expect(out).toContain('href="/admin/events"');
-    expect(out).toContain("Crear mi invitaci\u00f3n");
+   it("mounts ClosingCta with the public request link", () => {
+     const out = html();
+     expect(out).toContain('href="/request"');
+     expect(out).toContain("Solicitar mi invitaci\u00f3n");
   });
 
   it("respects the R5 section order: Wordmark > Hero > Steps > Gallery > CTA", () => {
@@ -30,7 +30,7 @@ describe("landing page - PR3 full wiring (R5)", () => {
     const hero = out.indexOf("hero-layer-a");
     const steps = out.indexOf("Cu\u00e9ntanos");
     const gallery = out.indexOf("grid-cols-12");
-    const cta = out.indexOf('href="/admin/events"');
+    const cta = out.indexOf('href="/request"');
     expect(wordmark).toBeGreaterThan(-1);
     expect(hero).toBeGreaterThan(wordmark);
     expect(steps).toBeGreaterThan(hero);

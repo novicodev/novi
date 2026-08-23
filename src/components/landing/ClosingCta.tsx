@@ -1,16 +1,16 @@
 import Link from "next/link";
 
 /**
- * Closing CTA (public-landing R5 "Closing CTA targets admin events").
- * Monochrome ink pill navigating to `/admin/events` plus a closing line.
- * Label copy confirmed at apply: "Crear mi invitación".
+ * Closing CTA (public-landing R5 "Closing CTA targets public intake").
+ * Monochrome ink pill navigating to `/request` plus a closing line.
+ * Label copy confirmed at apply: "Solicitar mi invitación".
  * Server Component: zero "use client" (R6).
  */
 export function ClosingCta() {
   return (
     <section
       data-reveal
-      aria-label="Crear mi invitación"
+      aria-label="Solicitar mi invitación"
       className="py-20 md:py-28 text-center"
     >
       <p className="text-sm uppercase tracking-[0.28em] text-[var(--muted-warm)]">
@@ -27,10 +27,10 @@ export function ClosingCta() {
 
       <div className="mt-10">
         <Link
-          href="/admin/events"
+          href="/request"
           className="inline-block rounded-full bg-[var(--ink)] px-8 py-3 text-sm font-semibold uppercase tracking-[0.22em] text-[var(--ivory)] transition-opacity hover:opacity-80"
         >
-          Crear mi invitación
+          Solicitar mi invitación
         </Link>
       </div>
 
