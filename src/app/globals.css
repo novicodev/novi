@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  --font-display: var(--font-instrument-serif);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -127,6 +127,204 @@
   html {
     @apply font-sans;
   }
+}
+
+/* ── Public landing — scoped brand tokens (ADR-0003) ────────────────────
+   Named non-template surface scope: the ONLY raw hexes in this stylesheet
+   live inside this block. Never promote them to :root (ADR-0002 forbids
+   global re-skins; published invitations depend on the shadcn tokens).
+   Landing keyframes/helpers must stay landing-* prefixed and hexless. ── */
+.landing {
+  --ivory: #F7F4EE;
+  --ink: #171717;
+  --muted-warm: #8A857C; /* NOT "--muted": must not shadow shadcn's token */
+  --line: #E3DDD1;
+  /* Mini-invitation accent palette (R5). The gallery is the surface
+     that must stay monochrome; the minis may use the full moodboard
+     palette. Declared here so the hex-confinement contract (case 4)
+     keeps passing — descendants consume via var(). */
+  --inv-xv-a: #FF3EA5;
+  --inv-xv-b: #FF7A1A;
+  --inv-white: #FFFFFF;
+  --inv-photo-a: #2E3A4E;
+  --inv-photo-b: #141A24;
+  --inv-photo-ink: #F4F1EA;
+
+  background: var(--ivory);
+  color: var(--ink);
+}
+
+/* ── Hero crossfade — pure-CSS two-layer loop (R4).
+   Keyframes are document-global, so the names are prefixed to avoid
+   colliding with any other animation in the app (the moodboard's
+   `swap`/`swapBack` identifiers were too generic to ship verbatim).
+   ~7s per cycle, ease-in-out, infinite; runs pre-hydration, zero JS.
+   Under prefers-reduced-motion we freeze layer-a and hide layer-b so
+   a single static collage is visible (moodboard pattern verbatim). ── */
+@keyframes landing-swap {
+  0%, 45% { opacity: 0; }
+  55%, 95% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes landing-swap-back {
+  0%, 45% { opacity: 1; }
+  55%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.landing .hero-layer-a {
+  animation: landing-swap-back 7s infinite ease-in-out;
+}
+
+.landing .hero-layer-b {
+  animation: landing-swap 7s infinite ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .hero-layer-b {
+    display: none;
+  }
+  .landing .hero-layer-a {
+    animation: none;
+  }
+}
+
+/* ── Mini invitations — presentational universe compositions (R5).
+   Hand-built JSX + scoped CSS; zero imports from src/templates/** and
+   zero coupling to InvitationConfig. The moodboard's accent palette
+   (pink/orange/olive) is allowed HERE — the gallery is the surface
+   that must stay monochrome. ── */
+.landing .inv {
+  aspect-ratio: 9 / 14;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 24px 50px -22px rgba(23, 23, 23, 0.35);
+}
+
+.landing .inv-editorial {
+  background: var(--ivory);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px;
+  text-align: center;
+}
+
+.landing .inv-editorial .rule {
+  width: 46px;
+  border-top: 1px solid var(--ink);
+}
+
+.landing .inv-editorial .names {
+  font-family: var(--font-instrument-serif);
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.landing .inv-editorial .what,
+.landing .inv-editorial .date {
+  font-size: 10px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+}
+
+.landing .inv-xv {
+  background: linear-gradient(
+    160deg,
+    var(--inv-xv-a) 0%,
+    var(--inv-xv-b) 100%
+  );
+  color: var(--inv-white);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px;
+}
+
+.landing .inv-xv .top {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.landing .inv-xv .big {
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.landing .inv-xv .date {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+}
+
+.landing .inv-photo {
+  background:
+    radial-gradient(
+      120% 80% at 75% 18%,
+      rgba(255, 214, 170, 0.55),
+      transparent 55%
+    ),
+    radial-gradient(
+      90% 70% at 20% 85%,
+      rgba(40, 60, 90, 0.65),
+      transparent 60%
+    ),
+    linear-gradient(
+      180deg,
+      var(--inv-photo-a) 0%,
+      var(--inv-photo-b) 100%
+    );
+  color: var(--inv-photo-ink);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 26px;
+}
+
+.landing .inv-photo .who {
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+
+.landing .inv-photo .meta {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.75;
+  margin-top: 6px;
+}
+
+.landing .inv-min {
+  background: var(--inv-white);
+  color: var(--ink);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.landing .inv-min .tag,
+.landing .inv-min .foot {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted-warm);
+}
+
+.landing .inv-min .huge {
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
 }
 
 /* ── Editorial Cálida — theme vars are wrapper-INJECTED at runtime by

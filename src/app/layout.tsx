@@ -1,10 +1,30 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Playfair_Display, DM_Sans } from "next/font/google";
+import {
+  Geist_Mono,
+  Instrument_Sans,
+  Instrument_Serif,
+  Playfair_Display,
+} from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Base document font. Naming it --font-sans repairs the self-referencing
+// cycle that used to live in globals.css (--font-sans: var(--font-sans)).
+const instrumentSans = Instrument_Sans({
+  variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin"],
+  display: "swap",
+});
+
+// Punctual serif italics for the public landing. Deliberately NOT --font-serif:
+// that name belongs exclusively to Playfair Display (published editorial
+// invitations depend on it). Consumed via the --font-display theme alias.
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  weight: "400",
+  style: ["italic"],
+  subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -14,12 +34,6 @@ const geistMono = Geist_Mono({
 
 const playfair = Playfair_Display({
   variable: "--font-serif",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-sans-editorial",
   subsets: ["latin"],
   display: "swap",
 });
@@ -36,10 +50,10 @@ export default function RootLayout({
 }) {
   return (
     <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${dmSans.variable} h-full antialiased`}
+      lang="es"
+      className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} ${playfair.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="flex min-h-screen flex-col antialiased">{children}</body>
     </html>
   );
 }

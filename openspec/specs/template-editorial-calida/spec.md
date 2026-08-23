@@ -1,13 +1,13 @@
 # template-editorial-calida Specification
 
 ## Purpose
-Template aislado `editorial-calida-v1`: vibe crema/oliva/dorado serif, 7 tokens + 2 fonts + 7 secciones propias. No muta `basic-event-v1`. Diseño no compartido; comportamiento sí (shared-primitives). Actualizado vía `personalizacion-step-1` (2026-08-21): resolución de tokens config-driven vía wrapper injection (`themeVars`), no stylesheet; ciclo CSS eliminado y Playfair activo.
+Template aislado `editorial-calida-v1`: vibe crema/oliva/dorado serif, 7 tokens + 1 font propia + 7 secciones propias. No muta `basic-event-v1`. Diseño no compartido; comportamiento sí (shared-primitives). Actualizado vía `personalizacion-step-1` (2026-08-21): resolución de tokens config-driven vía wrapper injection (`themeVars`), no stylesheet; ciclo CSS eliminado y Playfair activo. Actualizado vía `novi-landing-editorial` (2026-08-23): DM Sans retirado del layout — Playfair es la única font propia del template.
 
 ## Requirements
 
 ### Requirement: Theme Tokens Editorial-Calida
 
-The system MUST exponer los mismos 7 colores + 2 fonts para `editorial-calida-v1`:
+The system MUST exponer los mismos 7 colores + 1 font propia para `editorial-calida-v1`:
 
 | Token | Value | Var |
 |-------|-------|-----|
@@ -19,8 +19,8 @@ The system MUST exponer los mismos 7 colores + 2 fonts para `editorial-calida-v1
 | accent-gold | #D4AF37 | --accent-gold |
 | accent-burgundy/pink | #6B1D2F/#F8E2E2 | --accent-burgundy/--accent-pink |
 
-La resolución MUST ser config-driven: `wrap()` inyecta en el wrapper root `.template-editorial-calida` el objeto generado por `themeVars(config.theme ?? defaultTheme)` — vars wrapper-injected, no stylesheet. MUST NOT declarar el bloque de tokens en `globals.css` (conserva noise `body::before` opacity .035 + pointer-events:none). Fonts Playfair Display (serif headings) + DM Sans via `next/font/google` `display:swap`: tras eliminar el self-reference `--font-serif: var(--font-serif)` de globals.css, Playfair MUST aplicar efectivamente a headings serif (hoy silenciosamente deshabilitado por el ciclo CSS). Cambio visible declarado: los tokens editoriales almacenados en DB, hoy ignorados, pasan a aplicar — filas con valores ≠ defaults cambian apariencia (es la corrección, no una regresión). Basic no consume ninguna var editorial.
-(Previously: tokens fijados por stylesheet globals.css bajo `.template-editorial-calida`; config.theme editorial ignorado; Playfair no-op por self-referencing custom property.)
+La resolución MUST ser config-driven: `wrap()` inyecta en el wrapper root `.template-editorial-calida` el objeto generado por `themeVars(config.theme ?? defaultTheme)` — vars wrapper-injected, no stylesheet. MUST NOT declarar el bloque de tokens en `globals.css` (conserva noise `body::before` opacity .035 + pointer-events:none). Fonts: Playfair Display (serif headings) via `next/font/google` `display:swap` es la única font propia del template — tras eliminar el self-reference `--font-serif: var(--font-serif)` de globals.css, Playfair MUST aplicar efectivamente a headings serif. DM Sans fue retirado del layout en `novi-landing-editorial` (cero consumidores verificados; ninguna sección editorial lo usaba): el body hereda la fuente base reparada del documento (Instrument Sans). Cambio visible declarado: los tokens editoriales almacenados en DB, hoy ignorados, pasan a aplicar — filas con valores ≠ defaults cambian apariencia (es la corrección, no una regresión). Basic no consume ninguna var editorial.
+(Previously: la oración de fonts enumeraba «Playfair Display + DM Sans via next/font/google display:swap» y el encabezado decía «+ 2 fonts»; `novi-landing-editorial` retira DM Sans — cero consumidores — dejando a Playfair como única font propia del template.)
 
 #### Scenario: Tokens resolve via wrapper injection
 

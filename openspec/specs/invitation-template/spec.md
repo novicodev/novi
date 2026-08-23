@@ -1,7 +1,7 @@
 # invitation-template Specification
 
 ## Purpose
-Registro tipado de templates y definición de `basic-event-v1` + `editorial-calida-v1`. Prueba de extensibilidad sin tabla `templates` y contrato Zod compartido con renderer puro y factory RSC + islands. Source of truth actualizado vía `novi-template-editorial-calida` (2026-08-21) y `personalizacion-step-1` (2026-08-21): registry data-only como fuente única de superficies admin, factory genérica iterando `renderOrder`, styling config-driven vía `themeVars`.
+Registro tipado de templates y definición de `basic-event-v1` + `editorial-calida-v1`. Prueba de extensibilidad sin tabla `templates` y contrato Zod compartido con renderer puro y factory RSC + islands. Source of truth actualizado vía `novi-template-editorial-calida` (2026-08-21) y `personalizacion-step-1` (2026-08-21): registry data-only como fuente única de superficies admin, factory genérica iterando `renderOrder`, styling config-driven vía `themeVars`. Actualizado vía `novi-landing-editorial` (2026-08-23): ciclo de la variable Geist declarado (literal colgante kept-as-is en registry data, placeholder del editor `"Georgia, serif"`).
 
 ## Requirements
 
@@ -177,3 +177,31 @@ MUST NOT cambiar `InvitationConfigSchema` ni formas jsonb; sin migraciones. Blob
 - GIVEN blob previo con theme parcialmente null
 - WHEN valida y renderiza en ruta defaults
 - THEN validación Zod igual, markup byte-idéntico (gate lint+tsc+build)
+
+### Requirement: Declared Font-Variable Lifecycle (post novi-landing-editorial)
+
+Tras retirar el import `Geist` del root layout (`novi-landing-editorial`), la variable `--font-geist-sans` MUST considerarse inexistente. El literal de registry data `defaultTheme.fontFamily = "var(--font-geist-sans)"` (`src/templates/basic-event-v1/theme.ts`) MUST permanecer tal cual (kept-as-is): `src/templates/**` está fuera de alcance por la boundary ADR-0002; tiene cero consumidores runtime verificados; y con la variable sin definir la declaración resulta invalid-at-computed-value-time, de modo que `font-family` hereda la fuente base reparada del documento (Instrument Sans) — subsumido por el cambio visible ya declarado de reparación de tipografía base, sin ninguna otra mutación visual. El input "Fuente" del editor admin (`EditorClientWrapper.tsx`) MUST presentar como placeholder un ejemplo neutro válido (`Georgia, serif`) en lugar de la referencia muerta. Los tests MUST NOT asumir que `--font-geist-sans` existe.
+
+#### Scenario: Dangling literal inherits repaired base font
+
+- GIVEN `basic-event-v1` con `defaultTheme.fontFamily="var(--font-geist-sans)"` y la variable sin definir
+- WHEN renderiza una invitación en ruta defaults
+- THEN la font-family inválida hereda la base documental (Instrument Sans); sin crash y sin otro cambio visual
+
+#### Scenario: Registry data stays untouched
+
+- GIVEN `src/templates/basic-event-v1/theme.ts`
+- WHEN aplica el cambio
+- THEN el literal permanece idéntico (boundary ADR-0002: `src/templates/**` fuera de alcance)
+
+#### Scenario: Editor placeholder shows valid example
+
+- GIVEN el input "Fuente" del editor `/admin/events/[id]/edit`
+- WHEN inspecciona su placeholder
+- THEN muestra `"Georgia, serif"` y ya no `"var(--font-geist-sans)"`
+
+#### Scenario: No hidden dependency on the dead var
+
+- GIVEN las suites de contratos y parity tests
+- WHEN corren post-cambio
+- THEN pasan sin requerir `--font-geist-sans`; `TemplateIdSchema.options` ≡ `["basic-event-v1","editorial-calida-v1"]`
