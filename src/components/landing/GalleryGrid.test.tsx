@@ -41,12 +41,28 @@ describe("GalleryGrid (R5 gallery)", () => {
   it("applies uneven 12-col spans that collapse to full-width on narrow viewports", () => {
     const html = renderToStaticMarkup(<GalleryGrid />);
     expect(html).toContain("grid-cols-12");
-    expect(html).toContain("md:span-5");
-    expect(html).toContain("md:span-4");
-    expect(html).toContain("md:span-3");
-    // Mobile-first: every cell defaults to span-12 (full-width) and
+    // Canonical Tailwind v4 utilities ONLY: the uneven desktop pattern is
+    // col-span 5·2rows / 4 / 3 / 3 / 4 / 5. Bare `span-N` is NOT a Tailwind
+    // utility — it emits zero CSS while passing string-containment checks,
+    // so every cell would collapse to ~1/12 width (verify CRITICAL #1).
+    expect(html).toContain("md:col-span-5");
+    expect(html).toContain("md:col-span-4");
+    expect(html).toContain("md:col-span-3");
+    // XV años spans two rows in the irregular desktop composition.
+    expect(html).toContain("md:row-span-2");
+    // Mobile-first: every cell defaults to col-span-12 (full-width) and
     // the irregular md: layout kicks in at Tailwind's md breakpoint
     // (768px — the nearest standard step to the moodboard's 720px).
-    expect(html).toContain("span-12");
+    expect(html).toContain("col-span-12");
+    // Regression-class guard: no cell ships a bare (variant-prefixed or not)
+    // `span-N` utility — assert on class TOKENS, not substrings, so
+    // `row-span-*` / `col-span-*` stay legal while `span-*` cannot hide.
+    const classTokens = [
+      ...html.matchAll(/class="([^"]*)"/g),
+    ].flatMap((m) => m[1].split(" "));
+    const deadSpanUtilities = classTokens.filter((token) =>
+      /^span-\d+$|^span-full$/.test(token.split(":").pop() ?? ""),
+    );
+    expect(deadSpanUtilities).toEqual([]);
   });
 });

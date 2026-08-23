@@ -9,37 +9,37 @@
 const CELLS = [
   {
     label: "XV años",
-    span: "md:span-5 md:row-span-2",
+    span: "md:col-span-5 md:row-span-2",
     fill: "bg-gradient-to-br from-[var(--line)] to-[var(--muted-warm)]",
     text: "text-[var(--ink)]",
   },
   {
     label: "Boda",
-    span: "md:span-4",
+    span: "md:col-span-4",
     fill: "bg-[var(--ink)]",
     text: "text-[var(--ivory)]",
   },
   {
     label: "Cumple 30",
-    span: "md:span-3",
+    span: "md:col-span-3",
     fill: "bg-[var(--muted-warm)]",
     text: "text-[var(--ivory)]",
   },
   {
     label: "Bautismo",
-    span: "md:span-3",
+    span: "md:col-span-3",
     fill: "bg-[var(--ivory)] border border-[var(--line)]",
     text: "text-[var(--ink)]",
   },
   {
     label: "Evento",
-    span: "md:span-4",
+    span: "md:col-span-4",
     fill: "bg-gradient-to-br from-[var(--muted-warm)] to-[var(--ink)]",
     text: "text-[var(--ivory)]",
   },
   {
     label: "Aniversario",
-    span: "md:span-5",
+    span: "md:col-span-5",
     fill: "bg-[var(--line)]",
     text: "text-[var(--ink)]",
   },
@@ -56,7 +56,7 @@ export function GalleryGrid() {
           <div
             key={cell.label}
             className={[
-              "span-12 min-h-[150px] p-5 flex items-end text-[11px] uppercase tracking-[0.26em]",
+              "col-span-12 min-h-[150px] p-5 flex items-end text-[11px] uppercase tracking-[0.26em]",
               cell.span,
               cell.fill,
               cell.text,
