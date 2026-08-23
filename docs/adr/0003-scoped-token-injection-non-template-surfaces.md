@@ -83,4 +83,4 @@ Restating so nobody hunts for removed names:
   (sibling scope category; this ADR inherits its font-cycle rule and gains a
   cross-reference back)
 - ADR-0001: n/a (no jsonb/renderer impact)
-- Change: `openspec/changes/novi-landing-editorial/` (design.md D2/D3)
+- Change: `openspec/changes/archive/2026-08-23-novi-landing-editorial/` (design.md D2/D3; archived 2026-08-23)
