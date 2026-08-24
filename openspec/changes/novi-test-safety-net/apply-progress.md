@@ -119,3 +119,59 @@ La sonda ahora distingue `"ok" | "missing" | "transport"`: fetch reventado (puer
 | bd5be70 | chore(supabase): keep dev redirects on 3000, move pooler to 55329, drop dead integration script |
 
 **Qué hereda PR2** (sin cambios respecto a lo anterior salvo): webServer siembre rebuilda (`reuseExistingServer:false`) y el env completo incluye los nombres NEXT_PUBLIC_* locales; `test:integration` se añadirá en PR3.
+
+---
+
+## Batch 2 — PR2 E2E flujo crítico (2026-08-24)
+
+**Branch**: `feat/test-safety-net-e2e` (creada desde `feat/test-safety-net-infra`; stacked-to-main; sin push — el orquestador revisa y pushea).
+
+### Tareas completadas (Phase 2 completa — 8/8)
+
+- [x] 2.1 Testids D7: `editor-shell` (raíz EditorClientWrapper) + `toast-message` (contenedor de mensajes save/publish). `grep -rn data-testid src/` == 2; `CreateEventButton` sin testids. Diff de producto: 1 archivo, 3+/1-.
+- [x] 2.2 `e2e/helpers/auth.ts`: login real vía /login (getByLabel correo/contraseña + botón), espera URL /admin/events.
+- [x] 2.3 `e2e/create-edit-publish.spec.ts`: crear→editar→guardar→publicar; gating verificado (Publicar disabled sin fecha+título; enabled tras completarlos); toasts leídos dentro de `toast-message`; montaje por `editor-shell`.
+- [x] 2.4 `e2e/published-isolation.spec.ts`: publish → modificar draft → anónimo (contexto sin cookies) ve hero PUBLICADO, cero rastros del draft; slug nunca publicado → 404 anónimo.
+- [x] 2.5 Re-run isolation: suite completa corrida DOS veces, 6/6 ambas, sin UNIQUE ni teardown (runIds únicos, D9).
+- [x] 2.6 CHAR-002 E2E (`e2e/characterization.spec.ts`, bloque @characterization greppable): **hallazgo CONFIRMADO presente** — el gate 404 del layout NO impide que la página hija ejecute y su payload RSC (eventMeta+initialConfig con draft_config) se emita en el body del response 404. La spec fija ese comportamiento actual (leak presente); al aterrizar el fix (gate en página / column-level) se revierte conscientemente. CHAR-001 queda en PR3 (capa integración — updateDraftConfig no es observable vía E2E con ids reales).
+- [x] 2.7 Colisión slug: `e2e/slug-collision.spec.ts` — segunda creación con mismo título muestra "Slug already taken" (SLUG_TAKEN observable, vía D10-b). Sin deferral.
+- [x] 2.8 GATE: lint ✅ · tsc ✅ · vitest 207/207 sin docker ✅ · `pnpm test:e2e` 6/6 DOS corridas ✅ · diff producto = 2 testids ✅ · C1 re-verificado en bundle rebuildado (URL/clave hosteadas ausentes; 55321 local presente) ✅.
+
+### Hallazgos y desviaciones justificadas
+
+1. **Bloqueante ambiental resuelto**: stack local fresco (CLI ≥2.109) NO auto-granta tablas → "permission denied for table events" rompía TODO el flujo admin local. Fix de CONFIG (sin migración, sin producto): `auto_expose_new_tables = true` en `supabase/config.toml` restaura los grants tipo hosted (verificado: events → DML completo a anon/authenticated/service_role; RLS intacto: `events public can read published only` + `events authenticated admin all`). Es un hallazgo pre-existente (afecta también a dev local, no solo tests); candidato a migración explícita de grants en un change futuro.
+2. **CHAR-002 corregido respecto al supuesto "fix ya aterrizado"**: el gate `requireAdmin()` en el layout devuelve 404 pero la página hija sigue ejecutándose y su flight payload (con draft_config) viaja en el body (carrera layout-async/page-async). Verificado 4/4 veces. La spec fija el leak (comportamiento actual) en vez de la ausencia.
+3. **runId extendido** (D9): `makeRunId()` = `${Date.now().toString(36)}-${salt aleatorio}` — el salt evita colisión entre archivos paralelos que arrancan en el mismo ms (5 workers). Unit-testeado (4 casos).
+4. **"Publicar habilitado solo tras guardar" (task 2.3)**: el gate real es `hasPublishableChanges` (fecha + hero.title en el store cliente), NO el guardado; el spec aserta disabled→enabled por validez y el flujo guarda ANTES de publicar (publishEvent lee draft_config de la DB). Nuance documentado.
+5. Ruido `[WebServer] destination stream closed early` al teardown: Playwright mata el server tras los tests; no afecta resultados.
+
+### Evidencia TDD (ciclos RED-GREEN-REFACTOR)
+
+| Tarea | Test | Layer | Safety Net | RED | GREEN | TRIANGULATE | REFACTOR |
+|-------|------|-------|------------|-----|-------|-------------|----------|
+| D9 naming | `tests/helpers/naming.test.ts` | Unit | ✅ 203/203 | ✅ módulo inexistente | ✅ 4 casos | ✅ 3 casos (time, salt, formato) | ➖ minimal |
+| 2.1/2.3–2.8 | specs e2e | E2E | N/A (nuevo) | ✅ 1ª corrida falló en `getByTestId('editor-shell')` | ✅ 6/6 ×2 corridas | ✅ 5 specs cubren flujo+aislamiento+404+collisión+CHAR | ➖ None needed |
+| CHAR-002 | `e2e/characterization.spec.ts` | E2E | ✅ previos verdes | ✅ falló aserción "sin leak" (hallazgo) | ✅ reescrito a "leak presente" | ✅ contenido+status+shell | ➖ None needed |
+
+Totales: 4 unit + 6 E2E specs (7 aserciones de flujo real) nuevos; 207/207 unit; 6/6 E2E ×2.
+
+### Commits PR2 (en orden)
+
+| Hash | Mensaje |
+|------|---------|
+| a44d00e | feat(e2e): add run-id naming helper for isolated re-runs |
+| 311dca4 | feat(editor): add editor-shell and toast-message contract testids |
+| c6d57dc | feat(e2e): cover critical create-edit-publish flow with gating |
+| bb8a1ed | feat(e2e): assert published isolation and draft 404 |
+| 9f8342c | feat(e2e): pin SLUG_TAKEN for duplicate titles |
+| b2fa8a3 | feat(e2e): pin CHAR-002 draft_config leak as characterization |
+| b442b93 | chore(supabase): restore hosted-like default grants for fresh local stacks |
+| d33d290 | docs(readme): document local-stack grants and PR2 testids contract |
+
+### Qué hereda PR3
+
+- Stack local YA funcional end-to-end (grants via auto_expose) — la suite de integración puede asumir el stack con grants tipo hosted.
+- Guard/sonda service_requests: ahora responde 200 (service_role con SELECT) — el path 403/42501 queda como compat.
+- CHAR-001 pendiente en capa integración (PR3 task 3.4) — etiqueta @characterization con el mismo patrón de bloque.
+- CHAR-002: si PR3/otro change decide arreglar el leak (gate en página / column-level security), el spec E2E debe revertirse conscientemente.
+- `test:integration` (script + vitest config en tests/integration/) se añade en PR3 (W1 de la revisión PR1 lo eliminó de package.json).
