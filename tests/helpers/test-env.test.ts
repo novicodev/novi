@@ -46,6 +46,20 @@ const NOVI_STACK_ROUTES: Route[] = [
   },
 ];
 
+/**
+ * Fresh local stacks (current Supabase CLI) no longer auto-grant table
+ * privileges, so the service-key read answers 403/42501 even on the REAL
+ * novi stack. A foreign stack answers 404/PGRST205 instead. Live-probed.
+ */
+const NOVI_UNGRANTED_ROUTES: Route[] = [
+  {
+    match: (u) => u.includes("/rest/v1/service_requests"),
+    status: 403,
+    body: { code: "42501", message: "permission denied for table service_requests" },
+  },
+  NOVI_STACK_ROUTES[1],
+];
+
 function expectGuardError(err: unknown, check: string) {
   expect(err).toBeInstanceOf(GuardError);
   const guardErr = err as GuardError;
@@ -76,6 +90,28 @@ describe("assertLocalNoviStack", () => {
     ).resolves.toBeUndefined();
     // Both identity probes ran against the configured stack.
     expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("accepts permission-denied (42501) as proof the novi table exists", async () => {
+    const fetchFn = fetchStub(NOVI_UNGRANTED_ROUTES);
+    await expect(
+      assertLocalNoviStack(LOCAL_ENV, { fetch: fetchFn }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("aborts when a 403 carries a different code (not our marker)", async () => {
+    const fetchFn = fetchStub([
+      {
+        match: () => true,
+        status: 403,
+        body: { code: "PGRST301", message: "JWT expired" },
+      },
+    ]);
+    const err = await assertLocalNoviStack(LOCAL_ENV, { fetch: fetchFn }).then(
+      () => null,
+      (e) => e,
+    );
+    expectGuardError(err, "service_requests");
   });
 
   it("aborts writes when service_requests is missing (foreign local stack)", async () => {

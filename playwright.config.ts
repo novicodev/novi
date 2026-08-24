@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { assertLocalNoviStack, loadTestEnv } from "./tests/helpers/test-env";
+import { loadTestEnv } from "./tests/helpers/test-env";
 
 /**
  * Playwright harness (design D6/D3).
@@ -11,20 +11,22 @@ import { assertLocalNoviStack, loadTestEnv } from "./tests/helpers/test-env";
  * Next.js env-file baking, so `next build` never inlines HOSTED
  * `NEXT_PUBLIC_*` values from `.env.local`.
  *
- * The guard aborts startup unless SUPABASE_URL is loopback AND the stack
- * answers with the novi identity markers.
+ * Loading .env.test.local is synchronous and happens here; the ASYNC write
+ * guard (loopback host + novi identity markers) runs once per session in
+ * e2e/global-setup.ts — Playwright's CJS config transpile rejects top-level
+ * await and async factories, so the config file must stay a plain object.
  */
 
 const testEnv = loadTestEnv();
-await assertLocalNoviStack(testEnv);
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 30_000,
   retries: 1,
   reporter: [["list"]],
   use: {
-    baseURL: process.env.BASE_URL ?? testEnv.BASE_URL,
+    baseURL: testEnv.BASE_URL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
@@ -35,6 +37,7 @@ export default defineConfig({
     port: 3100,
     reuseExistingServer: true,
     timeout: 180_000,
-    env: { ...process.env, ...testEnv },
+    // PORT pins `next start` to :3100 (dev :3000 stays untouched).
+    env: { ...process.env, ...testEnv, PORT: "3100" },
   },
 });

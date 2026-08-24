@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * Test environment loader + project-identity write guard.
@@ -36,13 +35,13 @@ const REQUIRED_KEYS: Array<keyof TestEnv> = [
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
 
 export class GuardError extends Error {
-  constructor(
-    /** Which check aborted: local-host | service_requests | invitation-assets | missing-file | incomplete-env */
-    public readonly check: string,
-    message: string,
-  ) {
+  /** Which check aborted: local-host | service_requests | invitation-assets | missing-file | incomplete-env */
+  readonly check: string;
+
+  constructor(check: string, message: string) {
     super(message);
     this.name = "GuardError";
+    this.check = check;
   }
 }
 
@@ -81,8 +80,11 @@ export function isLocalSupabaseUrl(url: string): boolean {
 type ReadFileLike = (path: string) => string;
 
 function defaultRootDir(): string {
-  // tests/helpers/ → repo root
-  return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  // Both runners (playwright.config, tests/integration/vitest.config,
+  // `pnpm seed:admin`) execute from the repo root. NOTE: import.meta.url is
+  // NOT usable here — Playwright loads this file through its CJS config
+  // transpile, where import.meta is a syntax error.
+  return process.cwd();
 }
 
 /**
@@ -126,15 +128,26 @@ interface GuardDeps {
   fetch?: FetchLike;
 }
 
-async function probeOk(url: string, serviceKey: string, fetchFn: FetchLike) {
+async function probeServiceRequestsMarker(
+  url: string,
+  serviceKey: string,
+  fetchFn: FetchLike,
+): Promise<boolean> {
   try {
     const res = await fetchFn(url, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-      },
+      headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
     });
-    return res.ok;
+    if (res.ok) return true;
+    if (res.status === 403) {
+      const body = (await res.json().catch(() => null)) as { code?: string } | null;
+      // Fresh local stacks (current Supabase CLI) no longer auto-grant table
+      // privileges to service_role: the real novi stack answers 403/42501
+      // ("permission denied") while a FOREIGN stack answers 404/PGRST205
+      // ("could not find the table"). Permission-denied proves the novi table
+      // exists — identity confirmed (live-probed both ways).
+      return body?.code === "42501";
+    }
+    return false;
   } catch {
     return false;
   }
@@ -158,7 +171,7 @@ export async function assertLocalNoviStack(
   const fetchFn = deps.fetch ?? globalThis.fetch;
   const headersHint =
     "Is this really the novi local stack? Check `supabase status` and .env.test.local.";
-  const restOk = await probeOk(
+  const restOk = await probeServiceRequestsMarker(
     `${env.SUPABASE_URL}/rest/v1/service_requests?select=id&limit=1`,
     env.SUPABASE_SERVICE_ROLE_KEY,
     fetchFn,
