@@ -1,6 +1,6 @@
 # Novi — Digital Invitations Platform
 
-> MVP: Create → Edit → Publish (`draft` → `published`) → View `/{slug}` as RSC. Validates dual-jsonb model and shared renderer.
+> Private-first service: the public landing captures a request; the team creates, edits, and publishes the invitation (`draft` → `published`) before exposing only `/{slug}`.
 
 ## Stack
 
@@ -15,6 +15,8 @@
 ## Architecture Overview
 
 ```
+Public request form → service_requests (minimal PII, RLS-isolated)
+                                      ↓ manual handoff
 Supabase (events table) → Event row (Zod-validated jsonb) → InvitationRenderer (RSC) → UI
                                       ↕
                           Zustand store (editor) → draft_config → preview → save
@@ -27,6 +29,9 @@ Supabase (events table) → Event row (Zod-validated jsonb) → InvitationRender
 - **Zustand single store** — explicit Save (no autosave in MVP). `isDirty` + `beforeunload` guard.
 - **Data-only registry + wrapper-injected theming** — template registries export data only; themes are CSS vars injected by compose wrappers; no per-template token blocks in `globals.css`. See `docs/adr/0002-data-only-registry-compose-themevars.md`.
 - **Scoped tokens for non-template surfaces** — brand constants for the public landing live in a named `.landing` scope in `globals.css`, never `:root`; hexes confined to that block and contract-guarded. See `docs/adr/0003-scoped-token-injection-non-template-surfaces.md`.
+- **Private-first intake boundary** — the public surface captures a minimal service request; it never exposes the editor or internal data. Requests are separate from `events` and are handed off manually. See `docs/adr/0004-private-first-intake-separated-from-events.md`.
+- **Security prerequisite** — the P1 gate implementation now fails closed for the admin route group and event/editor/storage server actions unless the authenticated user has the `admin` app-metadata role. A forward migration tightens `events` and preserves published invitation reads. Apply and verify that migration against Supabase before real customer data, production operations, or calling the editor private.
+- **Intake abuse controls** — submissions use a Supabase-backed atomic rate-limit RPC keyed only by an HMAC fingerprint. The window and maximum are configured with `SERVICE_REQUEST_RATE_LIMIT_WINDOW_SECONDS` (default 600) and `SERVICE_REQUEST_RATE_LIMIT_MAX` (default 3); invalid values fail closed. Structured logs contain only `requestId`, `code`, `latencyMs`, and `status`.
 
 ### Data Model (MVP)
 
@@ -55,6 +60,8 @@ events(
 ```
 app/
   page.tsx                                 # Public landing — RSC, static metadata (es_ES)
+  request/page.tsx                         # Public service-request intake
+  (admin)/admin/requests                    # Private request inbox and handoff
   (admin)/admin/events/[id]/edit/page.tsx   # Editor — Client Component, Zustand
   [slug]/page.tsx                            # Public — RSC, only published_config, 404 + generateMetadata
   layout.tsx + globals.css                   # Tailwind 4 theme per invitation
@@ -64,12 +71,30 @@ app/
 - `lib/storage/paths.ts` — single source for Storage prefixes (`events/{id}/gallery|hero/{uuid}.{ext}`).
 - `lib/storage/upload.ts` — upload validators (12 / 5 MB / MIME `image/*`).
 - `lib/actions/events.ts` — `createEvent`, `updateDraftConfig`, `publishEvent` (atomic `published_config = draft_config`).
+- `lib/actions/service-requests.ts` — public intake action: server-side Zod validation and minimal `service_requests` insert.
+- `lib/actions/service-request-admin.ts` — admin-only request list/detail, status, notes, and event association; never writes `draft_config`.
 - `lib/actions/storage.ts` — `uploadGalleryImage(eventId, FormData)` → `{ path, publicUrl }` with `GALLERY_LIMIT` / `FILE_TOO_LARGE` / `INVALID_MIME_TYPE`.
 - `lib/validation/*` — shared Zod schemas (client + server). Single source of truth; inferred `InvitationConfig` type.
 - `templates/registry.ts` — typed `Record<TemplateId, TemplateDefinition>`; extensible without DB changes.
 - `invitations/renderer/InvitationRenderer.tsx` — shared renderer factory (`getRenderer`), no queries (receives data).
 
 ## Flows
+
+### Private-first Request Flow
+
+1. The public landing explains Novi's made-to-order service and links to the request form; it never links to the editor.
+2. The server validates and normalizes the minimum contact, event, message, and consent fields, then inserts `service_requests` with status `new`.
+3. The confirmation page may offer WhatsApp with a non-sensitive request identifier; WhatsApp does not replace the canonical row.
+4. The team uses `/admin/requests` to qualify, annotate, and manually associate an existing event when production starts.
+5. The existing invitation flow remains `draft → edit → save → publish → /{slug}`; the request brief is never copied into `draft_config`.
+
+### Request privacy, retention, and abuse alerts
+
+- Request contact data is private operational data: anonymous clients can submit but cannot read, update, or delete requests; only authenticated admins can use the inbox.
+- Rate-limit rows contain an HMAC fingerprint, count, and timestamps—not contact values, IPs, idempotency keys, or request content. They are pruned after one day by the rate-limit RPC. Request records follow the approved operational retention policy; deletion/export workflows must be handled by an authorized administrator, not the public form.
+- Alert on sustained increases in `service_request` entries with `status="rejected"` or codes `RATE_LIMITED`, `ABUSE_REJECTED`, and `PERSISTENCE_ERROR`. Logs are correlation-only and must never be enriched with PII.
+
+> **Security boundary:** public clients must not select request or editor data. Internal admin routes/actions now have a fail-closed application gate and the forward migration restricts `events` to admin sessions; runtime Supabase verification remains a prerequisite before real customer data or production use.
 
 ### Publish Flow (`draft` → `published`)
 
@@ -113,8 +138,9 @@ pnpm install
 
 # 2. Environment — copy and fill
 cp .env.example .env.local
-# Required: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
-# Optional: SUPABASE_SERVICE_ROLE_KEY (migrations)
+# Required: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+#           SUPABASE_SECRET_KEY, SERVICE_REQUEST_HMAC_SECRET
+# Legacy fallbacks remain supported temporarily; see .env.example.
 
 # 3. Supabase (when linked)
 pnpm supabase:gen-types  # or: supabase gen types typescript --linked > lib/supabase/types.ts
@@ -155,7 +181,7 @@ See `.env.example` for all variables and `next.config.ts` for `remotePatterns` (
 3. **PR3** — Editor (Zustand, RHF panels, preview, Save)
 4. **PR4** — Publish + Storage (Zod publish validation, atomic `draft→published`, gallery upload)
 
-Out of scope for MVP: custom domains, Canva integration, multi-template, auth/roles, music, analytics, payments.
+Out of scope for this funnel slice: public editor, public accounts, automatic event creation, checkout/payments, CRM, and AI operations. Full editor/admin authentication, authorization, and restrictive RLS are tracked as a separate P1 prerequisite before real customer data or production operations.
 
 ## Contributing
 

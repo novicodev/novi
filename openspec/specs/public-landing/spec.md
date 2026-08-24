@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Superficie pública de marca en `/`: landing editorial monocromática (marfil/tinta, Instrument Sans + itálicas puntuales de Instrument Serif) que exhibe universos de invitaciones — "la marca permanece, los eventos cambian". Creada por `novi-landing-editorial` (2026-08-22); reemplaza el redirect de 5 líneas a `/admin/events`. Estática y cacheable (RSC sin lecturas DB), cero JS de cliente salvo el primitivo compartido `<Reveal />`. Los tokens de marca viven confinados al bloque `.landing` de globals.css — categoría "named non-template surface scope" documentada en ADR-0003, hermana del wrapper-injection de ADR-0002; jamás tocan `:root`.
+Superficie pública de marca en `/`: landing editorial monocromática (marfil/tinta, Instrument Sans + itálicas puntuales de Instrument Serif) que presenta a Novi como servicio de invitaciones por encargo y conduce a un intake de solicitudes. Creada por `novi-landing-editorial` (2026-08-22); reemplaza el redirect de 5 líneas a `/admin/events`. Estática y cacheable (RSC sin lecturas DB), cero JS de cliente salvo el primitivo compartido `<Reveal />`. La landing MUST NOT exponer el editor, rutas admin ni datos internos. Los tokens de marca viven confinados al bloque `.landing` de globals.css — categoría "named non-template surface scope" documentada en ADR-0003, hermana del wrapper-injection de ADR-0002; jamás tocan `:root`.
 
 ## Requirements
 
@@ -112,9 +112,25 @@ El hero MUST ciclar dos capas estáticas de collage (`hero-layer-a/b`) de univer
 - WHEN renderiza el hero con minis rotadas/absolutas
 - THEN grid colapsa según breakpoint moodboard y no hay overflow horizontal (overflow-hidden/inset guards)
 
+### Requirement: Public Request Boundary
+
+The landing MUST direct visitors to the public service-request intake rather than to `/admin/events`. It MUST NOT expose editor controls, draft/event data, internal request records, or an admin navigation path as the public conversion flow. WhatsApp MAY complement the canonical request submission but MUST NOT replace it.
+
+#### Scenario: CTA does not expose editor
+
+- GIVEN un visitante en `/`
+- WHEN activa el CTA principal
+- THEN llega al intake público de solicitudes y no al editor, a `/admin/events`, ni a datos internos
+
+#### Scenario: Published-only public product boundary
+
+- GIVEN un visitante sin sesión
+- WHEN navega por la superficie pública
+- THEN solo ve contenido de marketing y, tras una invitación publicada, la ruta pública `/{slug}`; nunca `draft_config`, solicitudes ni pantallas internas
+
 ### Requirement: Section Composition
 
-Dentro de `<div className="landing overflow-x-hidden">` la landing MUST componer en orden: Wordmark → HeroCollage → StorySteps → GalleryGrid → ClosingCta. Wordmark: "NOVI" mayúsculas espaciadas estilo masthead (tracking ≈0.42em, peso 700, sin ícono). StorySteps: pasos 01/02/03 en layout editorial alternado — Cuéntanos → Creamos → Compártela — con numerales outlined (text-stroke), sin cards ni cajas con borde. GalleryGrid: grilla 12 columnas irregular con spans desparejos que colapsan a ancho completo ≤720px; las celdas MUST colorearse SOLO con gradientes monocromos derivados de las cuatro vars (los fills rosa/naranja/oliva del moodboard quedan sustituidos por el veredicto sin-acento). ClosingCta: pill tinta navegando a `/admin/events` + línea de cierre (label copy se confirma en apply). Los minis del collage MUST ser composiciones JSX presentacionales propias (hand-built), sin importar `src/templates/**` ni acoplarse a `InvitationConfig`.
+Dentro de `<div className="landing overflow-x-hidden">` la landing MUST componer en orden: Wordmark → HeroCollage → StorySteps → GalleryGrid → ClosingCta. Wordmark: "NOVI" mayúsculas espaciadas estilo masthead (tracking ≈0.42em, peso 700, sin ícono). StorySteps: pasos 01/02/03 en layout editorial alternado — Cuéntanos → Creamos → Compártela — con numerales outlined (text-stroke), sin cards ni cajas con borde. GalleryGrid: grilla 12 columnas irregular con spans desparejos que colapsan a ancho completo ≤720px; las celdas MUST colorearse SOLO con gradientes monocromos derivados de las cuatro vars (los fills rosa/naranja/oliva del moodboard quedan sustituidos por el veredicto sin-acento). ClosingCta: pill tinta navegando al intake público de solicitudes + línea de cierre (label copy se confirma en apply). Los minis del collage MUST ser composiciones JSX presentacionales propias (hand-built), sin importar `src/templates/**` ni acoplarse a `InvitationConfig`.
 
 #### Scenario: Section order respected
 
@@ -140,11 +156,11 @@ Dentro de `<div className="landing overflow-x-hidden">` la landing MUST componer
 - WHEN renderiza GalleryGrid
 - THEN los spans desparejos colapsan a ancho completo sin overflow horizontal; colores de celda ⊂ gradientes de {--ivory, --ink, --muted-warm, --line}
 
-#### Scenario: Closing CTA targets admin events
+#### Scenario: Closing CTA targets public intake
 
 - GIVEN ClosingCta
 - WHEN usuario activa el CTA
-- THEN navega a `/admin/events`, acompañado de línea de cierre
+- THEN navega al intake público de solicitudes, acompañado de línea de cierre
 
 ### Requirement: Zero Client JS Beyond Shared Reveal
 

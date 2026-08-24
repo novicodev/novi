@@ -1,6 +1,6 @@
 # Feature: Invitations
 
-Domain for the Novi MVP invitation lifecycle: create → edit → publish (`draft` → `published`) → view `/{slug}`.
+Domain for the Novi invitation production lifecycle: create → edit → publish (`draft` → `published`) → view `/{slug}`. Commercial requests are a separate intake domain and are handed off to this lifecycle manually.
 
 **Status**: MVP `novi-mvp-invitaciones` — scaffolding pending. This document is the domain contract for `sdd-spec` / `sdd-design` / `sdd-tasks` / `sdd-apply`.
 
@@ -13,7 +13,15 @@ Domain for the Novi MVP invitation lifecycle: create → edit → publish (`draf
 | `invitation-editor` | `/admin/events/[id]/edit` — Zustand single store + RHF + live preview (same `InvitationRenderer`) + explicit Save + Publish |
 | `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets |
 
-Out of scope for MVP: custom domains, Canva, multi-template, auth/roles, music, analytics, payments.
+## Private-first boundary
+
+- The public landing and request form capture intent only; they do not expose `/admin/events`, the editor, draft data, or internal request data.
+- A `service_requests` record is not an `Event`. The team creates or associates an event only when production begins; the invitation lifecycle remains `draft → edit → save → publish`.
+- The editor/admin gate is implemented with authenticated `admin` app-metadata checks in the route group and every event/storage server action, plus a forward restrictive-RLS migration. Treat it as operationally internal, not security-private, until that migration is applied and anonymous/non-admin/admin behavior is verified against Supabase.
+- `/admin/requests` and `/admin/requests/[id]` are the private inbox and manual handoff surface. Every request read or mutation re-checks the same admin guard; handoff only stores `event_id` on `service_requests`, leaving event production as `draft → publish` and never copying the brief into `draft_config`.
+- Public intake abuse control is distributed through the Supabase `consume_service_request_rate_limit` RPC. It stores only an HMAC fingerprint and bounded-window counters; its one-day retention is not a customer-data retention policy. Alerting aggregates rejection codes and status, never contact data, IPs, request text, or idempotency keys.
+
+Out of scope for the invitation lifecycle: custom domains, Canva, multi-template, music, analytics, and payments. Public request intake is documented separately; full editor/admin auth and RLS hardening is a separate P1 prerequisite.
 
 ## Architecture
 
@@ -53,6 +61,10 @@ Validate `publishableSchema` (requires `eventDate` + `hero.title` at minimum) �
 ### 5. Gallery / Storage
 
 Upload → `lib/storage/paths.ts` → `events/{eventId}/gallery/{uuid}.{ext}` or `.../hero/{uuid}.{ext}` in bucket `invitation-assets` (public read). Client validates 5 MB / image; max 12 images; DB stores URLs inside `draft_config.gallery`.
+
+### 6. Request Handoff
+
+`/admin/requests` → inspect `service_requests` → update status/add internal notes → associate an existing `events.id` when production begins → continue in `/admin/events/[id]/edit`. The handoff action does not create an event, mutate event configuration, or expose request data publicly.
 
 ## Types & Conventions
 
