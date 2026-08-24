@@ -1,8 +1,8 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { createClient } from "@/lib/supabase/server";
-import { createRequestReference, hashRequestValue } from "@/lib/service-requests";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { hashRequestValue } from "@/lib/service-requests";
 import {
   normalizeServiceRequest,
   ServiceRequestSchema,
@@ -12,11 +12,32 @@ export type ServiceRequestResult =
   | { success: true; data: { reference: string; whatsappUrl?: string } }
   | { success: false; code: string; error: string; requestId: string };
 
-const cooldown = new Map<string, number>();
-const COOLDOWN_MS = 10_000;
+const DEFAULT_RATE_LIMIT_MAX = 3;
+const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 600;
 
 function safeFailure(code: string, requestId: string): ServiceRequestResult {
   return { success: false, code, error: "No pudimos procesar la solicitud.", requestId };
+}
+
+function observe(requestId: string, code: string, status: "accepted" | "rejected", startedAt: number) {
+  const entry = { requestId, code, latencyMs: Date.now() - startedAt, status };
+  (status === "accepted" ? console.info : console.warn)(
+    `service_request ${status}`,
+    entry,
+  );
+}
+
+function rateLimitConfig(): { maxRequests: number; windowSeconds: number } | null {
+  const readPositiveInt = (name: string, fallback: number, max: number) => {
+    const raw = process.env[name]?.trim();
+    if (!raw) return fallback;
+    if (!/^\d+$/.test(raw)) return null;
+    const value = Number(raw);
+    return Number.isSafeInteger(value) && value > 0 && value <= max ? value : null;
+  };
+  const maxRequests = readPositiveInt("SERVICE_REQUEST_RATE_LIMIT_MAX", DEFAULT_RATE_LIMIT_MAX, 100);
+  const windowSeconds = readPositiveInt("SERVICE_REQUEST_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_RATE_LIMIT_WINDOW_SECONDS, 86_400);
+  return maxRequests === null || windowSeconds === null ? null : { maxRequests, windowSeconds };
 }
 
 function whatsappUrl(reference: string): string | undefined {
@@ -26,24 +47,85 @@ function whatsappUrl(reference: string): string | undefined {
 }
 
 export async function submitServiceRequest(input: unknown): Promise<ServiceRequestResult> {
+  const startedAt = Date.now();
   const requestId = randomUUID();
   const parsed = ServiceRequestSchema.safeParse(input);
-  if (!parsed.success) return safeFailure("VALIDATION_ERROR", requestId);
-
-  const request = normalizeServiceRequest(parsed.data);
-  const idempotencyHash = hashRequestValue(request.idempotencyKey);
-  if (request.honeypot) return safeFailure("ABUSE_REJECTED", requestId);
-
-  const fingerprint = hashRequestValue(`${request.contactChannel}:${request.contactValue}`);
-  if (process.env.NODE_ENV !== "test") {
-    const lastRequest = cooldown.get(fingerprint) ?? 0;
-    if (Date.now() - lastRequest < COOLDOWN_MS) return safeFailure("RATE_LIMITED", requestId);
-    cooldown.set(fingerprint, Date.now());
+  if (!parsed.success) {
+    const result = safeFailure("VALIDATION_ERROR", requestId);
+    observe(requestId, "VALIDATION_ERROR", "rejected", startedAt);
+    return result;
   }
 
-  const supabase = await createClient();
+  const request = normalizeServiceRequest(parsed.data);
+  if (request.honeypot) {
+    const result = safeFailure("ABUSE_REJECTED", requestId);
+    observe(requestId, "ABUSE_REJECTED", "rejected", startedAt);
+    return result;
+  }
+  let idempotencyHash: string;
+  try {
+    idempotencyHash = hashRequestValue(request.idempotencyKey);
+  } catch {
+    const result = safeFailure("CONFIGURATION_ERROR", requestId);
+    observe(requestId, "CONFIGURATION_ERROR", "rejected", startedAt);
+    return result;
+  }
+  const limits = rateLimitConfig();
+  if (!limits) {
+    const result = safeFailure("CONFIGURATION_ERROR", requestId);
+    observe(requestId, "CONFIGURATION_ERROR", "rejected", startedAt);
+    return result;
+  }
+
+  const reference = `sol-${idempotencyHash.slice(0, 12)}`;
+  const whatsapp = () => whatsappUrl(reference);
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+    const { data: existing, error: lookupError } = await supabase
+      .from("service_requests")
+      .select("public_ref")
+      .eq("idempotency_hash", idempotencyHash)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+    if (existing) {
+      const result = { success: true as const, data: { reference: existing.public_ref, whatsappUrl: whatsapp() } };
+      observe(requestId, "IDEMPOTENT_RETRY", "accepted", startedAt);
+      return result;
+    }
+  } catch {
+    const result = safeFailure("PERSISTENCE_ERROR", requestId);
+    observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
+    return result;
+  }
+
+  const fingerprint = hashRequestValue(`${request.contactChannel}:${request.contactValue}`);
+  let allowed: boolean | null = null;
+  let rateLimitError: unknown = null;
+  try {
+    const result = await supabase.rpc("consume_service_request_rate_limit", {
+      p_fingerprint_hash: fingerprint,
+      p_window_seconds: limits.windowSeconds,
+      p_max_requests: limits.maxRequests,
+    });
+    allowed = result.data;
+    rateLimitError = result.error;
+  } catch {
+    rateLimitError = true;
+  }
+  if (rateLimitError) {
+    const result = safeFailure("PERSISTENCE_ERROR", requestId);
+    observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
+    return result;
+  }
+  if (!allowed) {
+    const result = safeFailure("RATE_LIMITED", requestId);
+    observe(requestId, "RATE_LIMITED", "rejected", startedAt);
+    return result;
+  }
+
   const { error } = await supabase.from("service_requests").insert({
-    public_ref: createRequestReference(request.idempotencyKey),
+    public_ref: reference,
     idempotency_hash: idempotencyHash,
     contact_name: request.contactName,
     contact_channel: request.contactChannel,
@@ -57,16 +139,17 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
 
   if (error) {
     if (error.code === "23505") {
+      observe(requestId, "IDEMPOTENT_RETRY", "accepted", startedAt);
       return {
         success: true,
-        data: { reference: createRequestReference(request.idempotencyKey) },
+        data: { reference, whatsappUrl: whatsapp() },
       };
     }
-    console.error("service_request persistence failure", { requestId, code: error.code });
-    return safeFailure("PERSISTENCE_ERROR", requestId);
+    const result = safeFailure("PERSISTENCE_ERROR", requestId);
+    observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
+    return result;
   }
 
-  console.info("service_request accepted", { requestId, reference: createRequestReference(request.idempotencyKey) });
-  const reference = createRequestReference(request.idempotencyKey);
-  return { success: true, data: { reference, whatsappUrl: whatsappUrl(reference) } };
+  observe(requestId, "ACCEPTED", "accepted", startedAt);
+  return { success: true, data: { reference, whatsappUrl: whatsapp() } };
 }

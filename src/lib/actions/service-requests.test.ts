@@ -1,29 +1,133 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { insert } = vi.hoisted(() => ({ insert: vi.fn() }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({ from: vi.fn(() => ({ insert })) })) }));
+const { insert, maybeSingle, rpc, createServiceRoleClient } = vi.hoisted(() => ({
+  insert: vi.fn(),
+  maybeSingle: vi.fn(),
+  rpc: vi.fn(),
+  createServiceRoleClient: vi.fn(),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 import { submitServiceRequest } from "./service-requests";
 import { createRequestReference } from "@/lib/service-requests";
 
 const input = { contactName: "Ana Pérez", contactChannel: "whatsapp", contactValue: "+54 9 11 5555-0101", eventType: "boda", eventDate: "2030-06-15", message: "Celebración íntima", consent: true, honeypot: "", idempotencyKey: "request-key-12345678" };
 describe("submitServiceRequest", () => {
-  beforeEach(() => { insert.mockReset(); insert.mockResolvedValue({ error: null }); });
+  beforeEach(() => {
+    vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
+    vi.stubEnv("NODE_ENV", "test");
+    insert.mockReset(); insert.mockResolvedValue({ error: null });
+    maybeSingle.mockReset(); maybeSingle.mockResolvedValue({ data: null, error: null });
+    rpc.mockReset(); rpc.mockResolvedValue({ data: true, error: null });
+    createServiceRoleClient.mockClear();
+    createServiceRoleClient.mockReturnValue({
+      from: vi.fn(() => ({
+        insert,
+        select: vi.fn(() => ({ eq: vi.fn(() => ({ maybeSingle })) })),
+      })),
+      rpc,
+    });
+  });
   it("inserts only public fields and confirms", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const result = await submitServiceRequest(input);
     expect(result).toEqual({ success: true, data: { reference: createRequestReference(input.idempotencyKey) } });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ contact_name: "Ana Pérez", source: "landing" }));
+    expect(createServiceRoleClient).toHaveBeenCalled();
     expect(insert.mock.calls[0][0]).not.toHaveProperty("status");
+    expect(rpc).toHaveBeenCalledWith("consume_service_request_rate_limit", expect.objectContaining({
+      p_fingerprint_hash: expect.any(String),
+    }));
+    expect(info).toHaveBeenCalledWith("service_request accepted", expect.objectContaining({
+      requestId: expect.any(String), code: "ACCEPTED", latencyMs: expect.any(Number), status: "accepted",
+    }));
+    expect(JSON.stringify(info.mock.calls[0])).not.toContain(input.contactValue);
+    expect(JSON.stringify(info.mock.calls[0])).not.toContain(input.idempotencyKey);
+    info.mockRestore();
   });
-  it("confirms an idempotent duplicate without a second read", async () => {
-    insert.mockResolvedValue({ error: { code: "23505", message: "duplicate key" } });
-    expect(await submitServiceRequest(input)).toEqual({ success: true, data: { reference: createRequestReference(input.idempotencyKey) } });
+  it("confirms an idempotent retry before cooldown and preserves configured WhatsApp", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "5491155550101");
+    maybeSingle.mockResolvedValue({ data: { public_ref: createRequestReference(input.idempotencyKey) }, error: null });
+    const result = await submitServiceRequest(input);
+    expect(result).toEqual({
+      success: true,
+      data: {
+        reference: createRequestReference(input.idempotencyKey),
+        whatsappUrl: expect.stringContaining("https://wa.me/5491155550101"),
+      },
+    });
+    expect(insert).not.toHaveBeenCalled();
   });
   it("returns a safe persistence error without WhatsApp", async () => {
     insert.mockResolvedValue({ error: { code: "PGRST500", message: "secret database detail" } });
     const result = await submitServiceRequest({ ...input, idempotencyKey: "request-key-87654321" });
     expect(result).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" }); expect(JSON.stringify(result)).not.toContain("secret database detail");
   });
+  it("fails safely when the HMAC secret is not configured", async () => {
+    vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "");
+    const result = await submitServiceRequest(input);
+    expect(result).toMatchObject({ success: false, code: "CONFIGURATION_ERROR" });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+  it("does not poison cooldown when persistence fails", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const retryInput = { ...input, contactValue: "+54 9 11 5555-0199" };
+    insert.mockResolvedValueOnce({ error: { code: "PGRST500", message: "temporary failure" } });
+    insert.mockResolvedValueOnce({ error: null });
+    const first = await submitServiceRequest(retryInput);
+    const second = await submitServiceRequest({ ...retryInput, idempotencyKey: "request-key-87654321" });
+    expect(first).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
+    expect(second).toMatchObject({ success: true });
+    expect(insert).toHaveBeenCalledTimes(2);
+  });
   it("rejects invalid input and honeypot before persistence", async () => {
     expect(await submitServiceRequest({ ...input, consent: false })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(await submitServiceRequest({ ...input, honeypot: "filled" })).toMatchObject({ success: false, code: "ABUSE_REJECTED" }); expect(insert).not.toHaveBeenCalled();
+  });
+  it("rejects a distributed limit without inserting and logs only safe fields", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    rpc.mockResolvedValue({ data: false, error: null });
+
+    const result = await submitServiceRequest({ ...input, idempotencyKey: "request-key-rate-limit" });
+
+    expect(result).toMatchObject({ success: false, code: "RATE_LIMITED" });
+    expect(insert).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith("service_request rejected", expect.objectContaining({
+      requestId: expect.any(String), code: "RATE_LIMITED", status: "rejected", latencyMs: expect.any(Number),
+    }));
+    expect(JSON.stringify(warn.mock.calls[0])).not.toContain(input.contactValue);
+    expect(JSON.stringify(warn.mock.calls[0])).not.toContain(input.idempotencyKey);
+    expect(info).not.toHaveBeenCalled();
+    info.mockRestore(); warn.mockRestore();
+  });
+  it("fails closed when the distributed limiter is unavailable", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "PGRST500" } });
+
+    const result = await submitServiceRequest(input);
+
+    expect(result).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it("fails closed when the limiter call throws", async () => {
+    rpc.mockRejectedValue(new Error("network detail"));
+
+    const result = await submitServiceRequest(input);
+
+    expect(result).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["SERVICE_REQUEST_RATE_LIMIT_MAX", "0"],
+    ["SERVICE_REQUEST_RATE_LIMIT_WINDOW_SECONDS", "not-a-number"],
+  ])("fails closed when %s is invalid", async (variable, value) => {
+    vi.stubEnv(variable, value);
+    vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "5491155550101");
+
+    const result = await submitServiceRequest(input);
+
+    expect(result).toMatchObject({ success: false, code: "CONFIGURATION_ERROR" });
+    expect(JSON.stringify(result)).not.toContain("https://wa.me/");
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
   });
 });
