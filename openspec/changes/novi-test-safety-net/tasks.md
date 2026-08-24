@@ -59,14 +59,14 @@ Depende de nada. Orden interno: 1.2 → 1.3 → 1.4(R) → 1.5(G) → resto.
 
 Depende de PR1 (config, seed, harness).
 
-- [ ] 2.1 Testids mínimos (D7, únicos cambios de producto): `(admin)/.../EditorClientWrapper.tsx` raíz `data-testid="editor-shell"`; contenedor del toast autodestructivo `data-testid="toast-message"`. Cero en `CreateEventButton`. Verify: `grep -rn "data-testid" src/ | wc -l` == 2.
-- [ ] 2.2 Helper de sesión E2E `e2e/helpers/auth.ts`: login REAL vía `/login` con credenciales del admin sembrado (inyección de cookies descartada, D4).
-- [ ] 2.3 Spec crear→editar→guardar→publicar (R5): título `E2E-{runId}-{caso}` con `runId = Date.now().toString(36)` (D9); espera de montaje por `editor-shell`; aserciones de toast por texto DENTRO de `toast-message` sin carrera; Publicar habilitado solo tras guardar (gating).
-- [ ] 2.4 Spec aislamiento draft/público + 404 (R5 *Published isolation and 404*): modificar draft DESPUÉS de publicar → anónimo en `/{slug}` ve lo publicado ANTERIOR (no borrador); slug nunca publicado → 404 anónimo.
-- [ ] 2.5 Spec re-run isolation (R5 *Suite green twice*): correr la suite DOS veces seguidas sin choque UNIQUE ni residuos (slugs únicos por run, D9; sin teardown destructivo entre corridas).
-- [ ] 2.6 Characterization capa E2E (R4, D8): CHAR-002 (anónimo abre el shell del editor de evento publicado y recibe `draft_config`) como spec etiquetado con bloque cabecera greppable `@characterization` citando change absorbente futuro. CHAR-001 vive en PR3 (capa integración). Verify: `grep -r "@characterization" e2e/` encuentra el bloque.
-- [ ] 2.7 Colisión de slug (public-invitation L107, D10): dos creaciones con mismo título → la segunda da URL pública distinta (sufijo) O mensaje `SLUG_TAKEN` visible; el caso acepta cualquiera de las dos vías especificadas. **Fallback honesto**: si NINGUNA vía es observable en UI al aplicar, NO fingir el caso — registrar aquí la deferral explícita (amend de este tasks.md citando el intento y el porqué), como exige el spec ("deferencia MUST constar en tasks").
-- [ ] 2.8 GATE PR2: `pnpm lint && pnpm tsc --noEmit && pnpm test` verde; `pnpm test:e2e` verde DOS corridas contra prod-build; diff de producto limitado a los 2 testids.
+- [x] 2.1 Testids mínimos (D7, únicos cambios de producto): `(admin)/.../EditorClientWrapper.tsx` raíz `data-testid="editor-shell"`; contenedor del toast autodestructivo `data-testid="toast-message"`. Cero en `CreateEventButton`. Verify: `grep -rn "data-testid" src/ | wc -l` == 2.
+- [x] 2.2 Helper de sesión E2E `e2e/helpers/auth.ts`: login REAL vía `/login` con credenciales del admin sembrado (inyección de cookies descartada, D4).
+- [x] 2.3 Spec crear→editar→guardar→publicar (R5): título `E2E-{runId}-{caso}` con `runId = Date.now().toString(36)` (D9); espera de montaje por `editor-shell`; aserciones de toast por texto DENTRO de `toast-message` sin carrera; Publicar habilitado solo tras guardar (gating).
+- [x] 2.4 Spec aislamiento draft/público + 404 (R5 *Published isolation and 404*): modificar draft DESPUÉS de publicar → anónimo en `/{slug}` ve lo publicado ANTERIOR (no borrador); slug nunca publicado → 404 anónimo.
+- [x] 2.5 Spec re-run isolation (R5 *Suite green twice*): correr la suite DOS veces seguidas sin choque UNIQUE ni residuos (slugs únicos por run, D9; sin teardown destructivo entre corridas).
+- [x] 2.6 Characterization capa E2E (R4, D8): CHAR-002 (anónimo abre el shell del editor de evento publicado y recibe `draft_config`) como spec etiquetado con bloque cabecera greppable `@characterization` citando change absorbente futuro. CHAR-001 vive en PR3 (capa integración).
+- [x] 2.7 Colisión de slug (public-invitation L107, D10): dos creaciones con mismo título → la segunda da URL pública distinta (sufijo) O mensaje `SLUG_TAKEN` visible; el caso acepta cualquiera de las dos vías especificadas. **Fallback honesto**: si NINGUNA vía es observable en UI al aplicar, NO fingir el caso — registrar aquí la deferral explícita (amend de este tasks.md citando el intento y el porqué), como exige el spec ("deferencia MUST constar en tasks"). → **Vía observada**: `createEvent` devuelve `SLUG_TAKEN` y el UI muestra "Slug already taken" (error inline). Sin deferral.
+- [x] 2.8 GATE PR2: `pnpm lint && pnpm tsc --noEmit && pnpm test` verde; `pnpm test:e2e` verde DOS corridas contra prod-build; diff de producto limitado a los 2 testids.
 
 ## Phase 3: PR3 — Suite integración RLS/Storage/filas (base PR2 branch, ~280–420 líneas)
 
