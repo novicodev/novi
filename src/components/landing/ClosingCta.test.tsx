@@ -3,16 +3,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ClosingCta } from "./ClosingCta";
 
 /**
- * ClosingCta behavior (public-landing R5 — "Closing CTA targets admin events").
- * SSR-render assertions: CTA link targets /admin/events, label copy is
+ * ClosingCta behavior (public-landing R5 — "Closing CTA targets public intake").
+ * SSR-render assertions: CTA link targets /request, label copy is
  * "Crear mi invitación", closing line present, monochrome palette only.
  */
 describe("ClosingCta (R5)", () => {
   const html = renderToStaticMarkup(<ClosingCta />);
 
-  it('links to /admin/events with label "Crear mi invitación"', () => {
-    expect(html).toContain('href="/admin/events"');
-    expect(html).toContain("Crear mi invitación");
+  it('links to /request with label "Solicitar mi invitación"', () => {
+    expect(html).toContain('href="/request"');
+    expect(html).not.toContain('href="/admin/events"');
+    expect(html).toContain("Solicitar mi invitación");
   });
 
   it("includes a closing line", () => {

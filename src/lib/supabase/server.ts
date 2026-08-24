@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
 export async function createClient() {
@@ -28,4 +29,18 @@ export async function createClient() {
       },
     }
   );
+}
+
+export function createServiceRoleClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+  // Temporary compatibility fallback for deployments that have not migrated.
+  const legacyServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const serverKey = secretKey || legacyServiceRoleKey;
+  if (!url || !serverKey) {
+    throw new Error("Supabase server key configuration is required");
+  }
+  return createSupabaseClient(url, serverKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 }
