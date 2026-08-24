@@ -114,7 +114,7 @@ app/
 
 ## Testing
 
-Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it can run alongside other local projects (e.g. hidrohuertos-app on 543xx): API `55321`, DB `55322`, Studio `55323`.
+Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it can run alongside other local projects (e.g. hidrohuertos-app on 543xx): API `55321`, DB `55322`, Studio `55323`. `auto_expose_new_tables = true` keeps fresh CLI stacks granting tables like hosted (current CLIs no longer auto-grant).
 
 | Command | What | Needs local stack? |
 |---------|------|--------------------|
