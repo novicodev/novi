@@ -113,7 +113,11 @@ export function loadTestEnv(
       `${TEST_ENV_FILE} is missing required variables: ${missing.join(", ")}.`,
     );
   }
-  return Object.fromEntries(REQUIRED_KEYS.map((k) => [k, parsed[k]])) as TestEnv;
+  const env = {} as TestEnv;
+  for (const key of REQUIRED_KEYS) {
+    env[key] = parsed[key];
+  }
+  return env;
 }
 
 type FetchLike = typeof fetch;
