@@ -1,7 +1,7 @@
 "use server";
 
 import { randomUUID } from "crypto";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthorizedClient } from "@/lib/auth/authorization";
 import {
   INVITATION_ASSETS_BUCKET,
   galleryPath,
@@ -38,6 +38,9 @@ export async function uploadGalleryImage(
   eventId: string,
   formData: FormData
 ): Promise<ActionResult<UploadResult>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+
   const file = formData.get("file") as File | null;
   const kind = (formData.get("kind") as UploadKind | null) ?? "gallery";
 
@@ -66,8 +69,6 @@ export async function uploadGalleryImage(
       code: "FILE_TOO_LARGE",
     };
   }
-
-  const supabase = await createClient();
 
   // Gallery limit — only for gallery uploads
   if (kind === "gallery") {
