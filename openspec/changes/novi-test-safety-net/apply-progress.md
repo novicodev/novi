@@ -62,3 +62,60 @@ Totales: **17 tests nuevos escritos primero**, 200/200 pasando. Configs/plantill
 ### Estado
 
 11/11 tareas Phase 1 completas. Gates PR1 todos verdes. Sin push ni PR (esperando decisión del orquestador). Phase 2 (PR2) lista para arrancar sobre esta branch.
+
+---
+
+## Revision adversarial (C1-C2 + warnings) — 2026-08-24
+
+Revisión externa del branch encontró bloqueantes de seguridad corregidos en la MISMA branch (commits `b27701a`, `bd5be70`; sin push).
+
+### C1 (CRÍTICO) — env names reales de la app en la inyección del webServer
+
+**Problema**: `playwright.config.ts` inyectaba `{...process.env, ...testEnv}` pero testEnv solo tenía `SUPABASE_URL`/`SUPABASE_*_KEY`/`TEST_ADMIN_*`/`BASE_URL` — NO los nombres que `next build` realmente lee (`src/lib/supabase/client.ts`, `server.ts:8-12,35-36`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` y `SUPABASE_SECRET_KEY`. El build caía a `.env.local` (hosteado) e inlineaba claves HOSTED en el bundle :3100.
+
+**Fix**: los tres nombres añadidos a `.env.test.local.example`, a `REQUIRED_KEYS`/`TestEnv` de `tests/helpers/test-env.ts` y por tanto al env del webServer (9 vars obligatorias; seed también las exige ahora — contrato de un solo archivo, documentado).
+
+**Prueba (build grep, stack local arriba, `.env.test.local` con valores locales reales)**:
+- Hosted URL `https://pfzhazkcyarlwazwziec.supabase.co` en `.next/static` + `.next/server`: **ausente ✅**
+- Hosted publishable key (`sb_publishable_mxYQb…`) en salida servida: **ausente ✅**
+- URL local `127.0.0.1:55321` en salida servida: **presente ✅** (bake local)
+- `.next/server` referencia `NEXT_PUBLIC_SUPABASE_URL` como env en runtime (correcto)
+- Nota: `grep` sobre `.next/cache/turbopack/*.sst` encuentra valores hosteados — es la CACHE incremental de Turbopack (scratch de build, jamás servida), no el artefacto.
+
+### C2 (CRÍTICO) — reuseExistingServer
+
+`reuseExistingServer: true` podía reusar un server :3100 stale (bundle con valores viejos). **Fix**: `reuseExistingServer: false` — cada corrida rebuilda con el env inyectado.
+
+### W1 — comando muerto `test:integration`
+
+Eliminado el script de `package.json`; fila de README reemplazada por nota "llega con PR3 como `pnpm test:integration`". (W-deliverable D5 sigue en tasks 3.1.)
+
+### W2 — redirects de auth en dev :3000
+
+`site_url` vuelve a `http://127.0.0.1:3000` (default dev, usado para construir URLs de emails/redirect default); `additional_redirect_urls = ["http://127.0.0.1:3000", "http://127.0.0.1:3100"]` — el login E2E en :3100 sigue permitido vía allow-list, dev :3000 no se rompe.
+
+### W3 — pooler port
+
+`[db.pooler].port` 54329 → **55329** (dentro del rango dedicado; clase de conflicto eliminada).
+
+### W4 — mensaje del guard ante fallo de transporte
+
+La sonda ahora distingue `"ok" | "missing" | "transport"`: fetch reventado (puerto muerto, stack caído) → `GuardError(check="connection")` con mensaje "Could not reach the local Supabase stack … is `supabase start` running?"; 404/PGRST205 u otro código → `check="service_requests"` "foreign project". El mensaje ya NO acusa "foreign project" ante un stack caído. RED-GREEN: test actualizado primero (fallaba → pasó).
+
+### S1/S2 — tests añadidos (rápidos)
+
+- S1: bucket 200 con body NO-array → aborta `invitation-assets` (el check `Array.isArray` ya existía; ahora está fijado por test).
+- S2: URL hosteada + stub que respondería 42501 → aborta `local-host` con **cero** fetch calls (ordena host-check antes que sondas).
+
+### Gates tras la revisión
+
+`pnpm lint` ✅ · `pnpm tsc --noEmit` ✅ · `pnpm test` **203/203** (sin docker) ✅ · `pnpm test:e2e` **1/1** ✅ (rebuild con env corregido, stack novi 553xx arriba, re-seed hecho) · `supabase stop` pendiente de este batch (ejecutar al cerrar). hidrohuertos-app intacto (11 contenedores).
+
+### Commits de la revisión
+
+| Hash | Mensaje |
+|------|---------|
+| b27701a | fix(test): inject app-facing supabase env names, harden guard transport reporting |
+| bd5be70 | chore(supabase): keep dev redirects on 3000, move pooler to 55329, drop dead integration script |
+
+**Qué hereda PR2** (sin cambios respecto a lo anterior salvo): webServer siembre rebuilda (`reuseExistingServer:false`) y el env completo incluye los nombres NEXT_PUBLIC_* locales; `test:integration` se añadirá en PR3.
