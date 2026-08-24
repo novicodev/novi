@@ -1,0 +1,98 @@
+# service-request-intake Specification
+
+## Propósito
+
+Slice private-first: captar una solicitud trazable sin convertirla en `event`; producción e invitación publicada permanecen separados.
+
+**Slices:** A cubre landing, schema/RLS/action, éxito/WhatsApp y contratos. B cubre bandeja, notas, asociación y E2E; B no habilita PII real sin gate P1.
+
+## Requirements
+
+### Requirement: Minimal Isolated Request Record
+
+El sistema MUST persistir `service_requests` separado de `events`, con contacto, brief, consentimiento, `status='new'`, timestamps, notas internas y `event_id` nullable. El insert público MUST rechazar `status`, `notes` y `event_id`; no crea drafts.
+
+#### Scenario
+- GIVEN un formulario con campos válidos y consentimiento afirmativo
+- WHEN se ejecuta la acción pública
+- THEN crea una fila `new`, registra consentimiento y devuelve confirmación y referencia opaca
+
+#### Scenario
+- GIVEN una solicitud recién creada
+- WHEN termina el submit
+- THEN no existe `events` nuevo, draft, slug ni configuración asociado
+
+### Requirement: Server Validation and Consent
+
+La acción MUST validar server-side con Zod longitudes, contacto, tipo, fecha y consentimiento. Debe devolver errores seguros y no persistir valores inválidos, HTML ni metadata innecesaria.
+
+#### Scenario
+- GIVEN mensaje excedido, tipo desconocido o consentimiento ausente
+- WHEN se envía la acción
+- THEN responde error testeable, no inserta fila ni revela detalles de Supabase
+
+### Requirement: Narrow Public Boundary and Abuse Controls
+
+ El endpoint MUST limitarse al insert validado ejecutado por el servidor con el cliente `service_role`; MUST NOT conceder a `anon` ningún privilegio o policy de `INSERT` directo sobre `service_requests`. MUST NOT permitir lecturas internas ni conceder sesión, rol o editor. MUST aplicar honeypot y un rate limit distribuido/configurado mediante Supabase; rechazos genéricos y observables.
+
+#### Scenario
+- GIVEN honeypot completado o límite/cooldown excedido
+- WHEN llega el submit
+- THEN no persiste, responde sin PII ni razón explotable y registra un evento sin contenido sensible
+
+#### Scenario
+- GIVEN el rate-limit RPC no está disponible o su configuración es inválida
+- WHEN llega un submit nuevo
+- THEN la acción falla cerrada sin insertar ni ofrecer WhatsApp, y registra solo `requestId`, código, latencia y estado
+
+#### Scenario
+- GIVEN un visitante sin sesión
+- WHEN inspecciona respuesta, errores o rutas públicas
+- THEN no obtiene filas, IDs secuenciales, drafts, eventos, notas, cookies ni navegación admin
+
+### Requirement: Safe Retry and Optional WhatsApp Handoff
+
+La acción MUST aceptar una clave opaca de idempotencia sin duplicar ni cambiar la fila. WhatsApp MAY ofrecerse opt-in con solo la referencia opaca y nunca reemplaza el registro canónico.
+
+#### Scenario
+- GIVEN el cliente reintenta con la misma clave tras timeout
+- WHEN el servidor recibe el segundo submit
+- THEN devuelve confirmación equivalente, conserva una fila y no duplica observaciones
+
+#### Scenario
+- GIVEN submit exitoso y usuario que no elige WhatsApp
+- WHEN finaliza el flujo
+- THEN queda completa sin redirección; si lo elige, el enlace usa la referencia opaca
+
+### Requirement: Internal Manual Handoff
+
+El equipo MUST identificar, calificar y anotar solicitudes `new`. Solo una sesión `authenticated` cuyo `app_metadata.role = 'admin'` MAY leer o actualizar solicitudes mediante RLS; `anon` MUST NOT leer, actualizar ni borrar, y `authenticated` MUST NOT insertar ni borrar. Solo una operación interna autenticada MAY asociar `event_id` al iniciar producción; es trazable y no copia el brief a `draft_config`. El endpoint público MUST NOT grant editor access.
+
+#### Scenario
+- GIVEN una solicitud calificada
+- WHEN el equipo inicia producción mediante el flujo interno
+- THEN puede crear/asociar un `event` draft y `event_id`; la solicitud sigue siendo fuente comercial y el evento `draft → publish`
+
+#### Scenario
+- GIVEN una petición anónima que intenta enviar `event_id`, notas o una acción admin
+- WHEN se procesa
+- THEN se rechaza y no crea, lee ni modifica eventos
+
+### Requirement: Operational Errors and Security Gate
+
+Errores MUST producir respuesta genérica, identificador correlacionable y logging sin PII; MUST NOT afirmar éxito sin persistencia. La seguridad P1 del editor/admin (auth, autorización y RLS) queda fuera y es hard gate antes de PII o producción real.
+
+#### Scenario
+- GIVEN Supabase no disponible o una violación de constraint
+- WHEN se envía una solicitud
+- THEN responde error sin traceback/secretos, no ofrece WhatsApp y deja diagnóstico correlacionable
+
+### Requirement: Bounded Operational Evidence
+
+La observabilidad MUST registrar únicamente `requestId`, código estable, latencia y estado (`accepted`/`rejected`). El sistema MUST NOT registrar PII, IP, contacto, contenido del brief ni claves de idempotencia. Los fingerprints de rate limit MUST ser HMAC y sus filas MUST podarse tras un día.
+
+## Acceptance
+
+- [x] Tests unitarios cubren éxito, validación, abuso, retry, aislamiento, rate limit distribuido, fail-safe y observabilidad; `pnpm test`, lint, typecheck y build pasan. Integración/E2E quedan documentadas como no disponibles porque no están instaladas.
+- [ ] Impacto: #9, #11–#15 follow-ups; #10 riesgo integración/E2E; #16 conserva landing/tokens/guards y cambia solo CTA.
+- [ ] Alineado con ADR-0004 y relacionado con ADR-0001/0002/0003 y specs `public-landing`/`event-management`.

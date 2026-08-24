@@ -1,7 +1,7 @@
 # event-management Specification
 
 ## Purpose
-Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para editor y pública. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21) y vía `personalizacion-step-1` (2026-08-21): validación de template vía `TemplateIdSchema` + `DEFAULT_TEMPLATE_ID` (registry parity-guarded); `isValidTemplateId` documentada como dead code sin cablear.
+Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para producción interna, editor y superficie pública publicada; no es el modelo de solicitudes comerciales. La asociación opcional con `service_requests` ocurre manualmente al iniciar producción y no crea eventos automáticamente. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21) y vía `personalizacion-step-1` (2026-08-21): validación de template vía `TemplateIdSchema` + `DEFAULT_TEMPLATE_ID` (registry parity-guarded); `isValidTemplateId` documentada como dead code sin cablear.
 
 ## Requirements
 
@@ -66,6 +66,22 @@ The system MUST model `status TEXT CHECK (status IN ('draft','published'))`. Pub
 - GIVEN `hero.title` vacío
 - WHEN `publishEvent` valida
 - THEN no ejecuta UPDATE y retorna `PUBLISH_VALIDATION_FAILED`
+
+### Requirement: Manual Request Handoff
+
+The event-management flow MUST keep commercial intake separate from event production. A `service_requests` record MAY reference one `events` row through a nullable association, but creating a request MUST NOT create an event automatically. The association MUST be written only when the team starts production, and public invitation routes MUST continue to expose only published event data.
+
+#### Scenario: Request does not create an event
+
+- GIVEN una solicitud nueva con estado `new`
+- WHEN se persiste desde el intake público
+- THEN existe una solicitud aislada y no se crea ningún `events` draft automáticamente
+
+#### Scenario: Handoff associates production work
+
+- GIVEN una solicitud calificada
+- WHEN el equipo inicia producción
+- THEN puede asociar el `event_id` y continúa el ciclo `draft → published`; la solicitud no se convierte en la configuración del evento
 
 #### Scenario: Draft edits do not leak after publish
 - GIVEN evento `published` y luego se edita `draft_config`
