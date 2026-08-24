@@ -10,7 +10,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:integration": "vitest run --config tests/integration/vitest.config.ts",
     "seed:admin": "node scripts/seed-admin.ts"
   },
   "dependencies": {

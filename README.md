@@ -120,13 +120,14 @@ Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it
 |---------|------|--------------------|
 | `pnpm test` | vitest unit suites (hermetic — no docker, no network) | No |
 | `pnpm test:e2e` | Playwright (Chromium) against the **prod build** (`pnpm build && pnpm start` on :3100) | Yes (`supabase start`) |
-| `pnpm test:integration` | vitest + supabase-js against the real local DB (RLS/Storage/rows) | Yes (`supabase start`) |
 | `pnpm seed:admin` | idempotent admin user from `.env.test.local` credentials | Yes |
 
+> The integration suite (RLS/Storage/rows against the real local DB) arrives with PR3 as `pnpm test:integration`.
+
 ```bash
-supabase start          # prerequisite for e2e/integration — prints the 553xx URLs
+supabase start          # prerequisite for e2e — prints the 553xx URLs
 pnpm seed:admin         # before E2E: seeds TEST_ADMIN_EMAIL as role=admin
-pnpm test:e2e           # builds + starts :3100 itself (reuseExistingServer: true)
+pnpm test:e2e           # builds + starts :3100 itself (rebuilds every run)
 ```
 
 **Environment is LOCAL-ONLY.** Tests read exclusively `.env.test.local` (create it from `.env.test.local.example`, keys from `supabase status`). Never copy values from `.env.local`: that file holds HOSTED production keys, tests write data, and the guard in `tests/helpers/test-env.ts` aborts any run whose `SUPABASE_URL` is not loopback or whose stack lacks the novi markers (`service_requests` table + `invitation-assets` bucket).
