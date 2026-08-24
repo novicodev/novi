@@ -15,6 +15,9 @@ const LOCAL_ENV = {
   TEST_ADMIN_EMAIL: "admin@novi.test",
   TEST_ADMIN_PASSWORD: "novi-test-admin-password",
   BASE_URL: "http://127.0.0.1:3100",
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321",
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_local",
+  SUPABASE_SECRET_KEY: "local-secret-key",
 };
 
 type Route = { match: (url: string) => boolean; status: number; body: unknown };
@@ -114,6 +117,57 @@ describe("assertLocalNoviStack", () => {
     expectGuardError(err, "service_requests");
   });
 
+  it("aborts a transport failure with an accurate message (not 'foreign project')", async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+    const err = await assertLocalNoviStack(LOCAL_ENV, { fetch: fetchFn }).then(
+      () => null,
+      (e) => e,
+    );
+    expectGuardError(err, "connection");
+    expect((err as GuardError).message).not.toContain("foreign project");
+    expect((err as GuardError).message).toMatch(/reach|connection|up\b/i);
+  });
+
+  it("rejects a hosted URL even when the stack would answer 42501 (host check first)", async () => {
+    const fetchFn = fetchStub([
+      {
+        match: () => true,
+        status: 403,
+        body: { code: "42501", message: "permission denied" },
+      },
+    ]);
+    const hosted = { ...LOCAL_ENV, SUPABASE_URL: "https://novi-prod.supabase.co" };
+    const err = await assertLocalNoviStack(hosted, { fetch: fetchFn }).then(
+      () => null,
+      (e) => e,
+    );
+    expectGuardError(err, "local-host");
+    // The identity probe never ran — host check precedes any request.
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("aborts when the bucket endpoint answers 200 with a non-array body", async () => {
+    const fetchFn = fetchStub([
+      {
+        match: (u) => u.includes("/rest/v1/service_requests"),
+        status: 200,
+        body: [],
+      },
+      {
+        match: (u) => u.includes("/storage/v1/bucket"),
+        status: 200,
+        body: { message: "unexpected object payload" },
+      },
+    ]);
+    const err = await assertLocalNoviStack(LOCAL_ENV, { fetch: fetchFn }).then(
+      () => null,
+      (e) => e,
+    );
+    expectGuardError(err, "invitation-assets");
+  });
+
   it("aborts writes when service_requests is missing (foreign local stack)", async () => {
     const fetchFn = fetchStub([
       { match: () => true, status: 404, body: { message: "relation not found" } },
@@ -159,7 +213,7 @@ describe("assertLocalNoviStack", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
-  it("propagates transport failures as an abort citing the failed check", async () => {
+  it("aborts a transport failure with an accurate message (not 'foreign project')", async () => {
     const fetchFn = vi.fn(async () => {
       throw new TypeError("fetch failed");
     });
@@ -167,7 +221,9 @@ describe("assertLocalNoviStack", () => {
       () => null,
       (e) => e,
     );
-    expectGuardError(err, "service_requests");
+    expectGuardError(err, "connection");
+    expect((err as GuardError).message).not.toContain("foreign project");
+    expect((err as GuardError).message).toMatch(/reach|connection|up\b/i);
   });
 });
 

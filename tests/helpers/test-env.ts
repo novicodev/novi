@@ -21,6 +21,12 @@ export interface TestEnv {
   TEST_ADMIN_EMAIL: string;
   TEST_ADMIN_PASSWORD: string;
   BASE_URL: string;
+  // App-facing names: the webServer injects these at process level so
+  // `next build`/`next start` bake the LOCAL stack — never .env.local's
+  // hosted values (review C1).
+  NEXT_PUBLIC_SUPABASE_URL: string;
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: string;
+  SUPABASE_SECRET_KEY: string;
 }
 
 const REQUIRED_KEYS: Array<keyof TestEnv> = [
@@ -30,6 +36,9 @@ const REQUIRED_KEYS: Array<keyof TestEnv> = [
   "TEST_ADMIN_EMAIL",
   "TEST_ADMIN_PASSWORD",
   "BASE_URL",
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
 ];
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
@@ -128,16 +137,19 @@ interface GuardDeps {
   fetch?: FetchLike;
 }
 
+/** Outcome of the service_requests identity probe. */
+type ProbeResult = "ok" | "missing" | "transport";
+
 async function probeServiceRequestsMarker(
   url: string,
   serviceKey: string,
   fetchFn: FetchLike,
-): Promise<boolean> {
+): Promise<ProbeResult> {
   try {
     const res = await fetchFn(url, {
       headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
     });
-    if (res.ok) return true;
+    if (res.ok) return "ok";
     if (res.status === 403) {
       const body = (await res.json().catch(() => null)) as { code?: string } | null;
       // Fresh local stacks (current Supabase CLI) no longer auto-grant table
@@ -145,11 +157,12 @@ async function probeServiceRequestsMarker(
       // ("permission denied") while a FOREIGN stack answers 404/PGRST205
       // ("could not find the table"). Permission-denied proves the novi table
       // exists — identity confirmed (live-probed both ways).
-      return body?.code === "42501";
+      return body?.code === "42501" ? "ok" : "missing";
     }
-    return false;
+    return "missing";
   } catch {
-    return false;
+    // Fetch threw (ECONNREFUSED, DNS, etc.) — the stack is down, not foreign.
+    return "transport";
   }
 }
 
@@ -171,12 +184,19 @@ export async function assertLocalNoviStack(
   const fetchFn = deps.fetch ?? globalThis.fetch;
   const headersHint =
     "Is this really the novi local stack? Check `supabase status` and .env.test.local.";
-  const restOk = await probeServiceRequestsMarker(
+  const probe = await probeServiceRequestsMarker(
     `${env.SUPABASE_URL}/rest/v1/service_requests?select=id&limit=1`,
     env.SUPABASE_SERVICE_ROLE_KEY,
     fetchFn,
   );
-  if (!restOk) {
+  if (probe === "transport") {
+    throw new GuardError(
+      "connection",
+      `Could not reach the local Supabase stack at ${env.SUPABASE_URL} (connection/transport error) — ` +
+        `is \`supabase start\` running on the 553xx ports? Writes aborted.`,
+    );
+  }
+  if (probe === "missing") {
     throw new GuardError(
       "service_requests",
       `Identity check failed: no readable service_requests table at ${env.SUPABASE_URL} — ` +
