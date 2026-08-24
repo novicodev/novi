@@ -175,3 +175,53 @@ Totales: 4 unit + 6 E2E specs (7 aserciones de flujo real) nuevos; 207/207 unit;
 - CHAR-001 pendiente en capa integración (PR3 task 3.4) — etiqueta @characterization con el mismo patrón de bloque.
 - CHAR-002: si PR3/otro change decide arreglar el leak (gate en página / column-level security), el spec E2E debe revertirse conscientemente.
 - `test:integration` (script + vitest config en tests/integration/) se añade en PR3 (W1 de la revisión PR1 lo eliminó de package.json).
+
+---
+
+## Batch 3 — PR3 Suite integración (2026-08-24)
+
+**Branch**: `feat/test-safety-net-integration` (desde `feat/test-safety-net-e2e`; stacked-to-main; sin push — el orquestador revisa y pushea). **Cambio COMPLETO**: 11/11 tasks (Phase 1-3).
+
+### Tareas completadas (Phase 3 — 7/7)
+
+- [x] 3.1 Proyecto vitest separado: `tests/integration/vitest.config.ts` (include `tests/integration/**/*.test.ts`, env node, setupFiles = setup.ts que carga `.env.test.local` + `assertLocalNoviStack`), script `test:integration` restaurado en package.json (W1 PR1), fila README real. Verify fast-fail: stack abajo → `pnpm test:integration` aborta en ~1.1s con "Could not reach the local Supabase stack at http://127.0.0.1:55321 … is `supabase start` running?" — sin bootear docker.
+- [x] 3.2 `rls-matrix.test.ts` (R3 por nombre de policy, nunca conteos): `events public can read published only` (anon lee published ✅ / draft ❌ / muta ❌ — invariante de no-persistencia) · `events authenticated admin all` (admin CRUD ✅; authenticated-sin-rol ve nada + no muta) · `service_requests authenticated select` (anon revocado → 42501; admin lee ✅; plain ve nada).
+- [x] 3.3 `storage-policies.test.ts`: `invitation-assets public read` (anon lee ✅) · `invitation-assets authenticated admin {insert,update,delete}` (anon upload ❌ con verificación de no-persistencia; admin upload/update/delete ✅) — buffers en memoria (D4).
+- [x] 3.4 `draft-config-rows.test.ts` (R3 filas-afectadas + CHAR-001): id existente → `.select("id")` prueba ≥1 fila realmente afectada + persiste; id INEXISTENTE → éxito-sin-fila **CHAR-001 pinned** con bloque `@characterization` y fix futuro (verificar ≥1 fila → NOT_FOUND).
+- [x] 3.5 `publish-atomicity.test.ts`: publish → `published_config` == `draft_config` (fila completa) + status/published_at; publish bloqueado por validación deja estado idéntico (sin estado mixto); edits post-publish nunca tocan `published_config`.
+- [x] 3.6 `characterization.test.ts`: concentrador con cabecera que etiqueta CHAR-001 y CHAR-002 (`grep @characterization tests/` encuentra ambos); CHAR-002 corroborado en capa DB: anon SELECT de evento publicado devuelve la columna `draft_config` (RLS row-level sin control de columnas) — cross-ref al spec E2E de PR2.
+- [x] 3.7 GATE PR3 (y del change): con stack → `pnpm test:integration` **17/17 ×2 corridas** (re-run safe, slugs únicos); SIN docker → `pnpm test` **211/211** hermético (tests/integration excluido por el exclude de PR1); `pnpm lint` + `pnpm tsc --noEmit` ✅; regresión `pnpm test:e2e` **6/6** ✅.
+
+### Desviaciones y decisiones justificadas
+
+1. **Las server actions no se importan en vitest** ("use server" + next/headers): `updateDraftConfig`/`publishEvent` se reproducen a nivel DB con la MISMA forma de query (update .eq(id) sin/con select; validar→UPDATE único). La capa de integración verifica las invariantes de fila/RLS/atomicidad que el spec pide; el comportamiento del action queda cubierto por el flujo E2E (PR2) y los unitarios existentes.
+2. **Anclaje por nombre sin acceso a pg_policies**: el stack local no expone pg_catalog por REST y `pg` no está en el stack aprobado. Las suites anclan por NOMBRE en títulos/describe + comportamiento (nunca conteos): un policy renombrado/eliminado rompe el test correspondiente. (Opcional futuro: RPC de solo-lectura para pg_policies.)
+3. **Grants locales**: verificado que `auto_expose_new_tables = true` (PR2) grantea también las tablas creadas por migraciones en un arranque fresco (events → 7 privilegios a anon/authenticated/service_role; RLS intacto). No hizo falta `supabase db reset` en este batch.
+4. **RLS deny surfaces**: anon INSERT → error 42501 (RLS); anon/plain UPDATE → 0 filas con error null (RLS filtra). Las aserciones de mutación usan el INVARIANTE de no-persistencia (ground truth vía service client) en vez de asumir un surface de error concreto.
+5. **Re-run safety sin teardown**: slugs de fixtures únicos por corrida (`uniqueSlug(base) = base-<runTag>`), suite integración verde dos veces seguidas sin limpiar la DB (D9).
+
+### Evidencia TDD (ciclos RED-GREEN-REFACTOR)
+
+| Tarea | Test | Layer | Safety Net | RED | GREEN | TRIANGULATE | REFACTOR |
+|-------|------|-------|------------|-----|-------|-------------|----------|
+| fixture builder | `tests/helpers/invitation-fixtures.test.ts` | Unit | ✅ 207/207 | ✅ módulo inexistente | ✅ 4 casos (fix slug real) | ✅ schema×2 + override + independencia | ➖ minimal |
+| 3.2–3.6 | 5 suites integración | Integration | ✅ previos verdes | N/A (test code exento; hallazgos vía corridas) | ✅ 17/17 ×2 | ✅ matrix completa por rol/policy | ✅ invariantes extraídas |
+
+Totales: 4 unit nuevos (211/211) + 17 integration nuevos (17/17 ×2) + E2E 6/6 regresión. Código de producción nuevo: solo el fixture builder (RED-GREEN); el resto es infraestructura/test code exenta.
+
+### Commits PR3 (en orden)
+
+| Hash | Mensaje |
+|------|---------|
+| 39977ca | test(integration): add publishable-config fixture builder |
+| 3ce64f1 | feat(test): add separate integration vitest project with guard setup |
+| 3c4d974 | feat(test): pin RLS and storage matrix by policy name |
+| a0b66dc | feat(test): pin draft affected-rows semantics and publish atomicity |
+| f6af605 | feat(test): concentrate CHAR-001 and CHAR-002 characterization labels |
+| (docs) | tasks.md 3.1-3.7 [x] + presente sección (este commit) |
+
+### Qué queda para archive/verify
+
+- **archive**: sincronizar deltas del spec test-safety-net (R1-R6 todos cubiertos); actualizar `openspec/config.yaml` capabilities (integration: vitest+supabase-js contra stack local — doc-review item 3).
+- **verify**: ejecutar gates completos del change; revisar que el hallazgo CHAR-002 (leak en payload RSC del editor y en SELECT anon de eventos publicados) se registre como issue/change de seguridad separado.
+- Seguimiento propuesto: migración de grants explícita (eventos/service_requests) como dependencia durable del auto_expose; RPC pg_policies si se quiere anclaje por nombre machine-checkable.

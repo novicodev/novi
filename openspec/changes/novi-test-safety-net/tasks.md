@@ -72,13 +72,13 @@ Depende de PR1 (config, seed, harness).
 
 Depende de PR1 (helper/guard, config, seed) — independiente de PR2 salvo orden de cadena.
 
-- [ ] 3.1 Crear `tests/integration/vitest.config.ts` (D5): `include:["tests/integration/**/*.test.ts"]`, `environment:"node"`, setupFiles cargan `.env.test.local` vía `tests/helpers/test-env.ts` y corren `assertLocalNoviStack` ANTES de toda suite. Verify: sin stack, `pnpm test:integration` falla rápido con mensaje accionable del guard (NO bootea docker).
-- [ ] 3.2 `rls-matrix.test.ts` (R3 *Matrix enforced by policy name*, ancla POR NOMBRE — nunca conteos): `events` — anon lee published ✅ / draft ❌ / muta ❌; authenticated-sin-rol ❌; admin CRUD ✅; policies citadas: `events public can read published only`, `events authenticated admin all`.
-- [ ] 3.3 `storage-policies.test.ts` (R3): bucket `invitation-assets` — anon upload ❌, admin ✅; policies `invitation-assets authenticated admin {insert,update,delete}`; archivos generados como buffers en memoria (sin avatar sembrado, D4).
-- [ ] 3.4 `draft-config-rows.test.ts` (R3 *Draft save verifies affected rows* + CHAR-001): `updateDraftConfig` con draft válido para id existente verifica ≥1 fila realmente afectada; con id INEXISTENTE retorna success → **CHAR-001 pinned** con bloque `@characterization` (D8) citando el fix futuro.
-- [ ] 3.5 `publish-atomicity.test.ts` (R3): tras publish, `published_config` == `draft_config` (fila completa).
-- [ ] 3.6 `characterization.test.ts` (R4 *Current behavior pinned*): concentra/etiqueta CHAR-001 y CHAR-002 (referencia cruzada al spec E2E de PR2); tabla espejo ID→descripción ya en README (1.10). Verify: `grep -rn "@characterization" tests/` encuentra ambos IDs.
-- [ ] 3.7 GATE PR3 (y del change): con `supabase start` + seed → `pnpm test:integration` verde; SIN docker/stack → `pnpm test` sigue verde hermético (R2 ambos escenarios); `pnpm lint && pnpm tsc --noEmit` verde. Éxito total = Success Criteria del proposal completados.
+- [x] 3.1 Crear `tests/integration/vitest.config.ts` (D5): `include:["tests/integration/**/*.test.ts"]`, `environment:"node"`, setupFiles cargan `.env.test.local` vía `tests/helpers/test-env.ts` y corren `assertLocalNoviStack` ANTES de toda suite. Verify: sin stack, `pnpm test:integration` falla rápido con mensaje accionable del guard (NO bootea docker).
+- [x] 3.2 `rls-matrix.test.ts` (R3 *Matrix enforced by policy name*, ancla POR NOMBRE — nunca conteos): `events` — anon lee published ✅ / draft ❌ / muta ❌; authenticated-sin-rol ❌; admin CRUD ✅; policies citadas: `events public can read published only`, `events authenticated admin all`.
+- [x] 3.3 `storage-policies.test.ts` (R3): bucket `invitation-assets` — anon upload ❌, admin ✅; policies `invitation-assets authenticated admin {insert,update,delete}`; archivos generados como buffers en memoria (sin avatar sembrado, D4).
+- [x] 3.4 `draft-config-rows.test.ts` (R3 *Draft save verifies affected rows* + CHAR-001): `updateDraftConfig` con draft válido para id existente verifica ≥1 fila realmente afectada; con id INEXISTENTE retorna success → **CHAR-001 pinned** con bloque `@characterization` (D8) citando el fix futuro.
+- [x] 3.5 `publish-atomicity.test.ts` (R3): tras publish, `published_config` == `draft_config` (fila completa).
+- [x] 3.6 `characterization.test.ts` (R4 *Current behavior pinned*): concentra/etiqueta CHAR-001 y CHAR-002 (referencia cruzada al spec E2E de PR2); tabla espejo ID→descripción ya en README (1.10). Verify: `grep -rn "@characterization" tests/` encuentra ambos IDs.
+- [x] 3.7 GATE PR3 (y del change): con `supabase start` + seed → `pnpm test:integration` verde; SIN docker/stack → `pnpm test` sigue verde hermético (R2 ambos escenarios); `pnpm lint && pnpm tsc --noEmit` verde. Éxito total = Success Criteria del proposal completados.
 
 ## Rollback Notes (todo aditivo; revertir PR3→PR1)
 
