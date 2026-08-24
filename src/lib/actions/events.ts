@@ -1,6 +1,5 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { CreateEventInputSchema } from "@/lib/validation/event";
 import {
   InvitationConfigSchema,
@@ -9,6 +8,7 @@ import {
 import { generateSlug, isBlockedSlug } from "@/lib/slug";
 import { getTemplate } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
+import { getAuthorizedClient } from "@/lib/auth/authorization";
 
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
@@ -21,6 +21,9 @@ export type ActionResult<T = unknown> =
 export async function createEvent(
   input: unknown
 ): Promise<ActionResult<{ id: string; slug: string }>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+
   const parsed = CreateEventInputSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
@@ -53,8 +56,6 @@ export async function createEvent(
   if (!configParsed.success) {
     return { success: false, error: configParsed.error.issues[0].message, code: "VALIDATION_ERROR" };
   }
-
-  const supabase = await createClient();
 
   const { data, error } = await supabase
     .from("events")
@@ -92,6 +93,9 @@ export async function updateDraftConfig(
   eventId: string,
   config: unknown
 ): Promise<ActionResult> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+
   const parsed = InvitationConfigSchema.safeParse(config);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
@@ -100,8 +104,6 @@ export async function updateDraftConfig(
   if (parsed.data.gallery.length > 12) {
     return { success: false, error: "Gallery cannot exceed 12 images", code: "GALLERY_LIMIT_EXCEEDED" };
   }
-
-  const supabase = await createClient();
 
   const { error } = await supabase
     .from("events")
@@ -128,7 +130,8 @@ export async function updateDraftConfig(
 export async function publishEvent(
   eventId: string
 ): Promise<ActionResult<{ publishedAt: string }>> {
-  const supabase = await createClient();
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
 
   const { data: event, error: fetchError } = await supabase
     .from("events")

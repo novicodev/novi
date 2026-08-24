@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth/authorization";
+import { LogoutButton } from "./LogoutButton";
 
-export default function AdminGroupLayout({ children }: { children: ReactNode }) {
+export default async function AdminGroupLayout({ children }: { children: ReactNode }) {
+  if (!(await requireAdmin())) notFound();
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
       <header className="sticky top-0 z-40 border-b bg-white/80 backdrop-blur dark:bg-zinc-950/80 dark:border-zinc-800">
@@ -25,6 +30,7 @@ export default function AdminGroupLayout({ children }: { children: ReactNode }) 
             >
               Inicio
             </Link>
+            <LogoutButton />
           </nav>
         </div>
       </header>
