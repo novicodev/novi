@@ -26,6 +26,8 @@ export type TemplateEntry = (typeof templateRegistry)[TemplateId];
 export type ComposeCtx = {
   config: InvitationConfig;
   preview?: boolean;
+  /** Server-resolved guest identity (`?invitacion=` carve-out) — forwarded to greeting/WhatsApp islands. */
+  identityName?: string | null;
 };
 
 /**

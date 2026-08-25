@@ -13,6 +13,8 @@ import { editorialCalidaV1Compose } from "@/templates/editorial-calida-v1/compos
 type RendererProps = {
   config: InvitationConfig;
   preview?: boolean;
+  /** Server-resolved guest identity (`?invitacion=` carve-out) — forwarded to greeting/WhatsApp islands. */
+  identityName?: string | null;
 };
 
 type RendererFC = React.FC<RendererProps>;
@@ -37,8 +39,8 @@ function createTemplateRenderer(
   compose: TemplateCompose
 ): RendererFC {
   const entry = templateRegistry[id];
-  return function TemplateRenderer({ config, preview }: RendererProps) {
-    const ctx: ComposeCtx = { config, preview };
+  return function TemplateRenderer({ config, preview, identityName }: RendererProps) {
+    const ctx: ComposeCtx = { config, preview, identityName };
     const children: ReactNode[] = entry.renderOrder.map((sectionId) => (
       // Keyed Fragment avoids missing-key warnings without adding DOM nodes
       <Fragment key={sectionId}>{compose.adapters[sectionId](ctx)}</Fragment>

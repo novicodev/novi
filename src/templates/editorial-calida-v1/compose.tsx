@@ -25,14 +25,18 @@ export const editorialCalidaV1Compose: TemplateCompose<SectionId> = {
     hero: ({ config }) => (
       <EditorialHero hero={config.hero} event={config.event} />
     ),
-    intro: ({ config }) => <EditorialIntro intro={config.intro} />,
+    intro: ({ config, identityName }) => (
+      <EditorialIntro intro={config.intro} identityName={identityName} />
+    ),
     reserve: ({ config }) => (
       <EditorialReserve event={config.event} countdown={config.countdown} />
     ),
     location: ({ config }) => (
       <EditorialLocation location={config.location} />
     ),
-    rsvp: ({ config }) => <EditorialRSVP rsvp={config.rsvp} />,
+    rsvp: ({ config, identityName }) => (
+      <EditorialRSVP rsvp={config.rsvp} identityName={identityName} />
+    ),
     photoShare: ({ config }) => (
       <EditorialPhotoShare
         photoShare={config.photoShare}

@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
+import { resolveGuestDisplay } from "../utils/guest";
 
 type Props = {
   number: string | null | undefined;
@@ -11,11 +12,15 @@ type Props = {
   children?: React.ReactNode;
   /** data attribute for e2e */
   dataWhatsAppNumber?: string;
+  /** Server-injected identity from `?invitacion=` (RSC carve-out); wins over `?guest=`. */
+  identityName?: string | null;
 };
 
 /**
  * Shared WhatsApp RSVP — behavior only (wa.me builder + guest injection).
  * Reads ?guest= via useSearchParams, sanitizes 80ch, rewrites wa.me href in Client.
+ * identityName (server-resolved token identity) takes precedence; ?guest=
+ * remains the reactive fallback source.
  * Returns fallback when number is missing.
  * Design (button-light etc.) is injected by template via className/children.
  */
@@ -26,9 +31,10 @@ export function WhatsAppRSVP({
   className,
   children,
   dataWhatsAppNumber,
+  identityName,
 }: Props) {
   const searchParams = useSearchParams();
-  const guest = searchParams.get("guest");
+  const guest = resolveGuestDisplay(identityName, searchParams.get("guest"));
 
   const href = buildWhatsAppUrl(number, message ?? null, guest);
 
