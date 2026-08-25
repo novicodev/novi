@@ -1,22 +1,24 @@
 # guest-rsvp Specification
 
 ## Purpose
-RSVP rastreable sin formulario (MVP Flujo B). El host registra manualmente el estado de cada invitado en una tabla `guests` con token url-safe por invitado. Un RPC anónimo read-only `get_guest_rsvp(p_token)` resuelve identidad para eventos `published`, expuesto como contrato novi⇄Astro. Un núcleo TS puro (`src/lib/guest-rsvp/`, SupabaseClient inyectado) es reutilizable fuera de Next. Sin submit/write anónimo.
+RSVP rastreable sin formulario (MVP Flujo B). El host registra manualmente el estado de cada invitado en una tabla `guests` con token url-safe por invitado. Un RPC anónimo read-only `get_guest_rsvp(p_token)` resuelve identidad por token, expuesto como contrato novi⇄Astro: los invitados se keyan por `slug` (contexto de la página de invitación) y la publicación es decisión del caller — novi la controla con su gate `status='published'` en `/[slug]`. Un núcleo TS puro (`src/lib/guest-rsvp/`, SupabaseClient inyectado) es reutilizable fuera de Next. Sin submit/write anónimo.
+
+> **Amendment (2026-08-25)**: el proyecto Astro externo es la superficie de producción activa y necesita la lista compartida SIN crear eventos novi. Los invitados se desacoplan del FK `events`: se keyan por `slug` (migración `20260825000003`), el RPC retorna `(guest_name, slug)` sin join ni filtro de publicación (migración `20260825000004`), y el admin resuelve el slug del evento antes de operar. La eliminación de un evento ya NO cascada: las filas de invitados quedan huérfanas (aceptable para MVP).
 
 ## Requirements
 
 ### Requirement: Guests Data Model
-The system MUST persistir `public.guests` con `id uuid PK default gen_random_uuid()`, `event_id uuid NOT NULL references public.events(id) on delete cascade`, `token text NOT NULL unique check (char_length(token) >= 24)` url-safe, `name text NOT NULL check (char_length(name) between 1 and 120)`, `email`/`phone` opcionales (`null` o checks de longitud, consistente con `service_requests`), `status text NOT NULL default 'pending' check (status in ('pending','confirmed','declined'))`, `created_at timestamptz default now()` y `updated_at timestamptz default now()` con trigger de actualización. Debe crear índices en `event_id` y `token`.
+The system MUST persistir `public.guests` con `id uuid PK default gen_random_uuid()`, `slug text NOT NULL` (contexto de la página de invitación; novi escribe `event.slug`, Astro escribe su propio slug), `token text NOT NULL unique check (char_length(token) >= 24)` url-safe, `name text NOT NULL check (char_length(name) between 1 and 120)`, `email`/`phone` opcionales (`null` o checks de longitud, consistente con `service_requests`), `status text NOT NULL default 'pending' check (status in ('pending','confirmed','declined'))`, `created_at timestamptz default now()` y `updated_at timestamptz default now()` con trigger de actualización. Debe crear índices en `slug` y `token`. NO debe existir FK a `events` (los invitados sobreviven a la eliminación del evento — huérfanos aceptados para MVP).
 
 #### Scenario: Mint guest row
 - GIVEN evento existente e input `name="Ana María"`, contacto opcional
 - WHEN el admin inserta
-- THEN persiste con `status='pending'`, token único ≥24 chars url-safe y `event_id` FK al evento
+- THEN persiste con `status='pending'`, token único ≥24 chars url-safe y `slug` = slug del evento (Astro puede insertar con su propio slug, sin evento novi)
 
-#### Scenario: Cascade delete
-- GIVEN evento con invitados
+#### Scenario: Event deletion leaves guest orphans
+- GIVEN evento con invitados keyed por su slug
 - WHEN se borra el evento
-- THEN los `guests` asociados se eliminan en cascada
+- THEN los `guests` permanecen en la tabla (sin FK no hay cascade); quedan huérfanos y siguen resolviendo por token+slug — aceptable para MVP
 
 #### Scenario: Reject short token
 - GIVEN token de 8 chars
@@ -37,17 +39,17 @@ The system MUST habilitar RLS en `guests`, MUST `revoke all on public.guests fro
 - THEN las operaciones resuelven por la policy admin
 
 ### Requirement: Read-Only anon RPC get_guest_rsvp
-The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token text)` read-only con `set search_path = public`, que haga join `guests`+`events` filtrando `events.status='published'` y retorne identidad `(guest_name, event_id, event_slug)`. MUST `revoke execute from public, authenticated` + `grant execute to anon`. Token desconocido o evento no-publicado ⇒ retorna nada (inválido). MUST NOT existir `submit_guest_rsvp`.
+The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token text)` read-only con `set search_path = public`, que lea `guests` por `token` y retorne identidad `(guest_name, slug)`. MUST NO hacer join a `events` NI filtrar `events.status='published'` — la publicación es decisión del caller (novi la controla con su gate en `/[slug]`; Astro con sus propias reglas). MUST `revoke execute from public, authenticated` + `grant execute to anon`. Token desconocido o malformado ⇒ retorna nada (inválido). MUST NOT existir `submit_guest_rsvp`.
 
-#### Scenario: Valid token of published event
-- GIVEN invitado con token válido en evento `status='published'`
+#### Scenario: Valid token resolves identity
+- GIVEN invitado con token válido
 - WHEN anon llama `get_guest_rsvp(p_token)`
-- THEN retorna `guest_name` + `event_id` + `event_slug`
+- THEN retorna `guest_name` + `slug` (el contexto de página al que pertenece el invitado)
 
-#### Scenario: Token of unpublished event invalid
+#### Scenario: Token resolves regardless of event status
 - GIVEN invitado con token válido en evento `status='draft'`
 - WHEN anon llama `get_guest_rsvp`
-- THEN retorna vacío (inválido), sin filtrar borrador
+- THEN retorna la fila igualmente — el RPC no filtra publicación; el gate es la página (novi `/[slug]` con `status='published'`)
 
 #### Scenario: Unknown token invalid
 - GIVEN token inexistente
@@ -73,12 +75,12 @@ The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generaci�
 - THEN retorna `<siteUrl>/<slug>?invitacion=<token>`
 
 ### Requirement: Admin Guest Management Surface
-The system MUST proveer `src/app/(admin)/events/[id]/guests/`: textarea de mint masivo, lista con conteos por status, copiar link personalizado por invitado y toggle manual `pending|confirmed|declined`. Server actions MUST usar sesión admin (no el RPC anon).
+The system MUST proveer `src/app/(admin)/events/[id]/guests/`: textarea de mint masivo, lista con conteos por status, copiar link personalizado por invitado y toggle manual `pending|confirmed|declined`. Server actions MUST usar sesión admin (no el RPC anon). Las acciones son slug-derived: resuelven el `slug` del evento primero y operan sobre `guests` por `slug = event.slug` (insert con `slug`, list filtrado por `slug`); `updateGuestStatus` opera por `guestId`.
 
 #### Scenario: Bulk mint from textarea
 - GIVEN admin con textarea multi-línea
 - WHEN crea invitados
-- THEN se insertan y la lista muestra conteos `pending/confirmed/declined`
+- THEN se insertan con el slug del evento resuelto y la lista muestra conteos `pending/confirmed/declined`
 
 #### Scenario: Copy personalized link
 - GIVEN invitado con token

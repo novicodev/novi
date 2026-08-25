@@ -60,3 +60,16 @@ Chain strategy: stacked-to-main
 ## Orden de implementación
 
 A1→A2→A3 → B1→B2→B3→B4→B5→B6 → C1→C2→C3 → D1→D2→D3→D4. A y B son paralelizables (base=main independientes); C depende de A+B; D depende de todos.
+
+## Amendment (2026-08-25) — guests decoupled to slug context (forward migrations)
+
+El proyecto Astro externo es la superficie de producción activa y necesita la lista compartida SIN crear eventos novi. Los invitados se desacoplan del FK `events` y se keyan por `slug` (contexto de página). Cambios aplicados como forward migrations sobre la rama actual (`feat/guest-rsvp-admin`), sin reescribir historia:
+
+- [x] **A5** `supabase/migrations/20260825000003_guests_slug_context.sql` (New) — backfill `slug` desde el evento, `alter column slug set not null`, `drop constraint guests_event_id_fkey`, `drop column event_id`, `create index idx_guests_slug`. Documenta huérfanos (evento borrado ⇒ guests sobreviven).
+- [x] **A6** `supabase/migrations/20260825000004_guest_rsvp_slug.sql` (New) — `drop function` (CREATE OR REPLACE no cambia return type) + `get_guest_rsvp(p_token)` retorna `TABLE(guest_name text, slug text)`, sin join a events, sin filtro published; mismo SECURITY DEFINER / search_path / guard `{24,64}` / grants anon-only.
+- [x] **A3 (Mod)** — matrix guests: happy path `{guest_name, slug}`; draft-token-empty y status-flip reemplazados por "resuelve sin importar status del evento" (publication es del page); cascade test reemplazado por orphan-survival (guests sobreviven al delete del evento). Se mantienen: anon select→42501, unknown token vacío, malformed vacío, authenticated rpc→42501, admin CRUD.
+- [x] **B1/B5 (Mod)** — `GuestIdentity` → `{name, slug}`, `GuestRow` sin `event_id`; `getGuestByToken` mapea `{guest_name, slug}`; `resolveIdentityName` bindea `slug === pageSlug`. Units actualizados.
+- [x] **C2 (Mod)** — comentario del page (el gate `status='published'` del page es el control de publicación; el RPC ya no filtra). Bind via `resolveIdentityName` con el slug del page.
+- [x] **D1 (Mod)** — acciones admin slug-derived: `createGuests` resuelve slug del evento primero e inserta `slug`; `listGuests` filtra por `slug = event.slug`; `updateGuestStatus` intacta por guestId. NOT_FOUND por evento no resoluble (reemplaza el mapeo FK 23503). Units actualizados.
+- [x] **D3 (Mod)** — seeds e2e usan `slug` en vez de `event_id` (public-invitation-token + admin-guests).
+- [x] **D4 (Mod)** — spec guest-rsvp (data model slug, RPC `(guest_name, slug)` sin join ni published, admin slug-derived, huérfanos), ADR-0005 (Consequences: slug key para Astro sin eventos novi + huérfanos), README invitations.
