@@ -120,9 +120,8 @@ Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it
 |---------|------|--------------------|
 | `pnpm test` | vitest unit suites (hermetic — no docker, no network) | No |
 | `pnpm test:e2e` | Playwright (Chromium) against the **prod build** (`pnpm build && pnpm start` on :3100) | Yes (`supabase start`) |
+| `pnpm test:integration` | vitest + supabase-js against the real local DB (RLS matrix by policy name, storage, publish atomicity, CHAR-001/002) | Yes (`supabase start` + seed) |
 | `pnpm seed:admin` | idempotent admin user from `.env.test.local` credentials | Yes |
-
-> The integration suite (RLS/Storage/rows against the real local DB) arrives with PR3 as `pnpm test:integration`.
 
 ```bash
 supabase start          # prerequisite for e2e — prints the 553xx URLs
