@@ -5,21 +5,21 @@ created: 2026-08-20
 context: |
   Stack: Next.js 16.3.1 + React 19.2.8 + TypeScript 5 + Tailwind CSS 4 + Supabase (PostgreSQL + Storage + Auth)
   State: Zustand — Forms: React Hook Form + Zod — Runtime: Node / pnpm
-  Testing: vitest (unitario, pnpm test) — sin capa de integración (@testing-library/react/msw) ni E2E (playwright) aún
+  Testing: vitest unitario hermético (pnpm test) + integración real contra Supabase local (pnpm test:integration, vitest + supabase-js) + E2E Playwright Chromium contra prod-build (pnpm test:e2e)
   Arquitectura: App Router (Next.js), Supabase como BaaS, RLS en PostgreSQL, Storage para assets de invitaciones
   Estilo: Tailwind CSS utility-first, componentes shadcn/ui, validación Zod en cliente y servidor
 
 strict_tdd: true
-reason_strict_tdd: "Actualizado 2026-08-21: vitest ^4.1.11 instalado con 7 suites unitarias ejecutables (pnpm test) — el runner existe, así que aplica la regla por defecto del skill (runner presente => TDD estricto). RED-GREEN-REFACTOR se exige a nivel unitario para lógica testeable. Capas NO disponibles y documentadas: integración (@testing-library/react + msw), E2E (playwright) y coverage (@vitest/coverage-v8); flujos UI/servidor sin cobertura de tests se verifican con lint + build hasta que esas capas se instalen."
+reason_strict_tdd: "Actualizado 2026-08-24 (novi-test-safety-net): tres runners activos — unitario (vitest, pnpm test, hermético sin docker), integración (vitest + supabase-js contra stack local 553xx, pnpm test:integration) y E2E (Playwright Chromium contra prod-build :3100, pnpm test:e2e). pnpm test sigue siendo el runner principal y hermético (tests/integration excluido del include por defecto); aplica la regla por defecto del skill (runner presente => TDD estricto). RED-GREEN-REFACTOR se exige a nivel unitario para lógica testeable nueva (guard test-env, seed admin, naming, fixtures). Capas restantes NO disponibles: coverage (@vitest/coverage-v8) y msw/@testing-library (la capa de integración es vitest+supabase-js contra stack local, no DOM); flujos sin tests se verifican con lint + build."
 
 testing:
   runner:
     command: "pnpm test"
     framework: "vitest ^4.1.11 (config: vitest.config.ts)"
   layers:
-    unit: { available: true, tool: "vitest ^4.1.11 — 7 suites activas (validación, slug, storage paths/upload, Renderer, useCountdown, guest/whatsapp utils)" }
-    integration: { available: false, tool: "@testing-library/react + msw — no instalado" }
-    e2e: { available: false, tool: "playwright — no instalado" }
+    unit: { available: true, tool: "vitest ^4.1.11 — 40 archivos / 211 tests (validación, slug, storage paths/upload, Renderer, useCountdown, guest/whatsapp utils, guard test-env, seed admin, naming, fixtures)" }
+    integration: { available: true, tool: "vitest + supabase-js contra stack local 553xx — pnpm test:integration (17 tests / 5 suites: RLS matrix, storage, filas-afectadas, atomicidad publish, characterization)" }
+    e2e: { available: true, tool: "playwright chromium, prod-build :3100 — pnpm test:e2e (6 tests / 5 specs: flujo crítico, aislamiento, 404, colisión slug, CHAR-002)" }
   coverage:
     available: false
     command: "pnpm test -- --coverage (requiere instalar @vitest/coverage-v8)"
@@ -85,4 +85,4 @@ project_status:
   scaffolded: true
   package_json: true
   git_initialized: true
-  next_action: "novi-landing-editorial archivado (2026-08-23) — specs sincronizadas (public-landing creado wholesale; template-editorial-calida prose DM Sans retirado; invitation-template Geist lifecycle ADDED). Pendiente: decidir estrategia de merge del stack feat/landing-pr3-story-cta-cleanup → main (PR1→PR2→PR3 stacked local, sin push) y ejecutar pase visual manual (pre-merge ideal; mínimo post-merge: gallery breakpoint 768px ahora funcional post-fix col-span, hero crossfade, reduced-motion, admin + invitación publicada por renderer). Siguientes candidatos: pase higiene docs (doc-review #8: README L47 blocklist / L94 strict_tdd / features/invitations README) o STEP 2 ComponentDefinition layer. Follow-ups abiertos: P3 export COMPOSES."
+  next_action: "novi-test-safety-net archivado (2026-08-24) — red de seguridad previa al refactor del editor: specs sincronizadas (test-safety-net creado wholesale, 6 Requirements / 13 escenarios), config.yaml testing.layers actualizadas (integration/e2e available true, 3 runners), PRs #24/#25/#26/#28 mergeados a main, gates verdes (211 unit hermético + 17 integración + 6 E2E ×2). Follow-ups del change: CHAR-002 (fuga draft_config a anónimos) → change de seguridad separado; migración de grants explícita antes 2026-10-30 (auto_expose_new_tables deprecado en el CLI); RPC pg_policies opcional. Pendientes previos: merge strategy landing-editorial (feat/landing-pr3-story-cta-cleanup → main) + pase visual manual; pase higiene docs (doc-review #8); STEP 2 ComponentDefinition layer. Próximo cambio natural: refactor del editor (ahora con red)."
