@@ -8,12 +8,12 @@ RSVP rastreable sin formulario (MVP Flujo B). El host registra manualmente el es
 ## Requirements
 
 ### Requirement: Guests Data Model
-The system MUST persistir `public.guests` con `id uuid PK default gen_random_uuid()`, `slug text NOT NULL` (contexto de la página de invitación; novi escribe `event.slug`, Astro escribe su propio slug), `token text NOT NULL unique check (char_length(token) >= 24)` url-safe, `name text NOT NULL check (char_length(name) between 1 and 120)`, `email`/`phone` opcionales (`null` o checks de longitud, consistente con `service_requests`), `cupos integer NOT NULL default 1 check (cupos between 1 and 999)` (asientos reservados por invitado — migración `20260825000005`), `status text NOT NULL default 'pending' check (status in ('pending','confirmed','declined'))`, `created_at timestamptz default now()` y `updated_at timestamptz default now()` con trigger de actualización. Debe crear índices en `slug` y `token`. NO debe existir FK a `events` (los invitados sobreviven a la eliminación del evento — huérfanos aceptados para MVP).
+The system MUST persistir `public.guests` con `id uuid PK default gen_random_uuid()`, `slug text NOT NULL` (contexto de la página de invitación; novi escribe `event.slug`, Astro escribe su propio slug), `token text NOT NULL unique check (char_length(token) >= 24)` url-safe, `name text NOT NULL check (char_length(name) between 1 and 120)`, `email`/`phone` opcionales (`null` o checks de longitud, consistente con `service_requests`), `cupos integer NOT NULL default 1 check (cupos between 1 and 999)` (asientos reservados por invitado — migración `20260825000005`), `treatment text check (treatment in ('a','d','fam','grupo'))` NULLABLE (saludo por tratamiento: `a`=Querida, `d`=Querido, `fam`=Querida familia, `grupo`=Queridos; NULL = el frontend infiere — nombre empezando FLIA/FAMILIA → familia, si no femenino — migración `20260825000006`), `status text NOT NULL default 'pending' check (status in ('pending','confirmed','declined'))`, `created_at timestamptz default now()` y `updated_at timestamptz default now()` con trigger de actualización. Debe crear índices en `slug` y `token`. NO debe existir FK a `events` (los invitados sobreviven a la eliminación del evento — huérfanos aceptados para MVP).
 
 #### Scenario: Mint guest row
-- GIVEN evento existente e input `name="Ana María"`, contacto opcional, cupos opcional
+- GIVEN evento existente e input `name="Ana María"`, contacto opcional, cupos opcional, tratamiento opcional
 - WHEN el admin inserta
-- THEN persiste con `status='pending'`, token único ≥24 chars url-safe, `cupos` (default 1, rango 1–999) y `slug` = slug del evento (Astro puede insertar con su propio slug, sin evento novi)
+- THEN persiste con `status='pending'`, token único ≥24 chars url-safe, `cupos` (default 1, rango 1–999), `treatment` (default NULL, uno de `a|d|fam|grupo` en minúscula) y `slug` = slug del evento (Astro puede insertar con su propio slug, sin evento novi)
 
 #### Scenario: Event deletion leaves guest orphans
 - GIVEN evento con invitados keyed por su slug
@@ -30,6 +30,11 @@ The system MUST persistir `public.guests` con `id uuid PK default gen_random_uui
 - WHEN se inserta
 - THEN CHECK `cupos between 1 and 999` rechaza la fila
 
+#### Scenario: Reject invalid treatment
+- GIVEN `treatment = 'señora'`
+- WHEN se inserta
+- THEN CHECK `treatment in ('a','d','fam','grupo')` rechaza la fila
+
 ### Requirement: RLS Table-Level Security (anon revoke + admin)
 The system MUST habilitar RLS en `guests`, MUST `revoke all on public.guests from anon, authenticated`, y MUST incluir `REVOKE SELECT ON guests FROM anon` explícito (guard CHAR-002 contra `auto_expose_new_tables=true`). MUST crear policy admin `(auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'` para select/insert/update. MUST NOT otorgar ninguna lectura/write row-level a anon.
 
@@ -44,12 +49,12 @@ The system MUST habilitar RLS en `guests`, MUST `revoke all on public.guests fro
 - THEN las operaciones resuelven por la policy admin
 
 ### Requirement: Read-Only anon RPC get_guest_rsvp
-The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token text)` read-only con `set search_path = public`, que lea `guests` por `token` y retorne identidad `(guest_name, slug)`. MUST NO hacer join a `events` NI filtrar `events.status='published'` — la publicación es decisión del caller (novi la controla con su gate en `/[slug]`; Astro con sus propias reglas). MUST `revoke execute from public, authenticated` + `grant execute to anon`. Token desconocido o malformado ⇒ retorna nada (inválido). MUST NOT existir `submit_guest_rsvp`.
+The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token text)` read-only con `set search_path = public`, que lea `guests` por `token` y retorne identidad `(guest_name, slug, treatment)`. MUST NO hacer join a `events` NI filtrar `events.status='published'` — la publicación es decisión del caller (novi la controla con su gate en `/[slug]`; Astro con sus propias reglas). MUST `revoke execute from public, authenticated` + `grant execute to anon`. Token desconocido o malformado ⇒ retorna nada (inválido). MUST NOT existir `submit_guest_rsvp`.
 
 #### Scenario: Valid token resolves identity
 - GIVEN invitado con token válido
 - WHEN anon llama `get_guest_rsvp(p_token)`
-- THEN retorna `guest_name` + `slug` (el contexto de página al que pertenece el invitado)
+- THEN retorna `guest_name` + `slug` + `treatment` (el saludo `a|d|fam|grupo` o NULL para que el frontend infiera)
 
 #### Scenario: Token resolves regardless of event status
 - GIVEN invitado con token válido en evento `status='draft'`
@@ -62,19 +67,29 @@ The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token te
 - THEN retorna vacío
 
 ### Requirement: Pure Framework-Agnostic Core
-The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generación/validación de token, parse masivo de textarea `nombre <sep> campo` con errores por fila donde el campo opcional es email, teléfono O cupos entero 1–999 — los dígitos puros se interpretan como cupos, default 1, wrapper `getGuestByToken(client, token)` con `SupabaseClient` inyectado y `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`). MUST tener cero imports de React/Next/`@/lib/supabase/*`.
+The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generación/validación de token, parse masivo de textarea `nombre <sep> campo <sep> tratamiento` con errores por fila donde el campo opcional es email, teléfono O cupos entero 1–999 — los dígitos puros se interpretan como cupos, default 1 — y el tratamiento opcional es `a|d|fam|grupo` case-insensitive (se guarda en minúscula; inválido ⇒ error por fila), wrapper `getGuestByToken(client, token)` con `SupabaseClient` inyectado y `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`). MUST tener cero imports de React/Next/`@/lib/supabase/*`.
 
-Separadores por línea (prioridad, primer separador del primer tipo encontrado): `;` (primario — misma tecla que la coma en teclados es, separador estándar CSV es), `|` (compatibilidad), tab (`\t`, pegado de planillas) y `,` SOLO cuando el texto después de la coma es un entero puro (entonces significa cupos; `, N` fuera de rango reporta "Cupos inválido"); cualquier otra coma permanece en el nombre (protege "Apellido, Nombre").
+Separadores por línea (prioridad, primer separador del primer tipo encontrado): `;` (primario — misma tecla que la coma en teclados es, separador estándar CSV es), `|` (compatibilidad), tab (`\t`, pegado de planillas) y `,` SOLO cuando el texto después de la coma es un entero puro (entonces significa cupos; `, N` fuera de rango reporta "Cupos inválido"); cualquier otra coma permanece en el nombre (protege "Apellido, Nombre"). El segundo separador (campo | tratamiento) usa la misma prioridad.
 
 #### Scenario: Bulk parse per-line errors
-- GIVEN textarea `"Ana; +54 11 5555\nJuan; 3\nMaría; ana@x.com"`
+- GIVEN textarea `"Ana; +54 11 5555\nJuan; 3; d\nMaría; ana@x.com; a"`
 - WHEN se parsea
-- THEN genera 3 invitados (cupos: 1, 3, 1), línea con campo inválido reporta error por fila, sin lanzar parcial
+- THEN genera 3 invitados (cupos: 1, 3, 1; treatments: undefined, "d", "a"), línea con campo o tratamiento inválido reporta error por fila, sin lanzar parcial
 
 #### Scenario: Separator priority protects names with commas
 - GIVEN `"Rodríguez, María"` (coma seguida de texto no numérico) y `"Pérez, 3"` (coma seguida de entero)
 - WHEN se parsea
 - THEN la primera es nombre completo "Rodríguez, María" con cupos 1 (la coma no separa); la segunda se separa en nombre "Pérez" con cupos 3
+
+#### Scenario: Token entropy uniqueness
+- GIVEN generación de token
+- WHEN se generan tokens
+- THEN son ≥24 chars url-safe aleatorios, sin IDs secuenciales
+
+#### Scenario: Build RSVP link
+- GIVEN `siteUrl`, `slug`, `token`
+- WHEN `buildRsvpLink`
+- THEN retorna `<siteUrl>/<slug>?invitacion=<token>`
 
 #### Scenario: Token entropy uniqueness
 - GIVEN generación de token

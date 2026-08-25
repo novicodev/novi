@@ -48,26 +48,30 @@ curl -X POST https://<project-ref>.supabase.co/functions/v1/guest-admin \
   -d '{"action":"list","slug":"mi-evento"}'
 ```
 
-Response: `{ "ok": true, "guests": [ { "id", "name", "cupos", "status", "token", "created_at" } ] }`
+Response: `{ "ok": true, "guests": [ { "id", "name", "cupos", "treatment", "status", "token", "created_at" } ] }`
 ordered by `created_at` ascending.
 
 ### mint — bulk create guests from textarea lines
 
-One guest per line: `nombre <sep> campo` where the optional field is an **email**,
-a **phone**, or **cupos** (bare integer 1–999). Name-only lines default to
-`cupos=1`. Invalid lines are reported per-row without aborting the batch.
+One guest per line: `nombre <sep> campo <sep> tratamiento` — up to TWO optional
+segments after the name. `campo` is an **email**, a **phone**, or **cupos**
+(bare integer 1–999); `tratamiento` is the salutation `a|d|fam|grupo`
+(case-insensitive, stored lowercase — NULL lets the frontend infer).
+Name-only lines default to `cupos=1` with no treatment. Invalid lines are
+reported per-row without aborting the batch.
 
 Separator priority (first separator of the first matching type wins):
 `;` (preferred — same key as comma on es keyboards) · `|` (compat) · tab
 (spreadsheet pastes) · `,` ONLY when the text after it is a pure integer
 (`Pérez, 3` → cupos 3; `Rodríguez, María` → the comma stays in the name;
-`Ana, 0` → "Cupos inválido" error, since `, N` means cupos intent).
+`Ana, 0` → "Cupos inválido" error, since `, N` means cupos intent). The same
+priority applies to the second separator (campo | tratamiento).
 
 ```bash
 curl -X POST ... -d '{
   "action": "mint",
   "slug": "mi-evento",
-  "lines": "Ana María\nJuan; 3\nMaría; ana@x.com\nLuis | +54 11 5555"
+  "lines": "Ana María\nJuan; 3; d\nMaría; ana@x.com; a\nLuis | +54 11 5555"
 }'
 ```
 
@@ -75,12 +79,13 @@ Response:
 ```json
 {
   "ok": true,
-  "created": [ { "id": "...", "name": "Ana María", "cupos": 1, "status": "pending", "token": "...", "created_at": "..." } ],
-  "errors": [ { "line": 5, "message": "Cupos inválido: debe ser un entero entre 1 y 999" } ]
+  "created": [ { "id": "...", "name": "Ana María", "cupos": 1, "treatment": null, "status": "pending", "token": "...", "created_at": "..." } ],
+  "errors": [ { "line": 5, "message": "Tratamiento inválido: debe ser a, d, fam o grupo" } ]
 }
 ```
 Each created guest carries its `token` — the organizer builds the personalized
-link `<site>/<slug>?invitacion=<token>`.
+link `<site>/<slug>?invitacion=<token>`, and `treatment` drives the Astro
+salutation ("Querida/Querido/Querida familia/Queridos").
 
 ### set_status — confirm/decline a guest
 

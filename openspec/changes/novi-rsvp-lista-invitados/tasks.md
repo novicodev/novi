@@ -95,3 +95,16 @@ Separadores amigables en el textarea de mint: `;` (primario — misma tecla que 
 - [x] **E3 (Mod)** — espejo idéntico en `supabase/functions/guest-admin/parse.ts` (copy self-contained). **RED test**: 2 casos nuevos en `tests/guest-admin-parse.test.ts`.
 - [x] **D2 (Mod)** — placeholder/ayuda de `MintGuestsForm.tsx`: "Formato: nombre; teléfono, email o cupos (también | y ", N")"; placeholder `Ana María; +54 11 5555\nJuan; 3\nMaría; ana@x.com`.
 - [x] **D4 (Mod)** — spec (separadores con prioridad + escenario "Separator priority protects names with commas"), README edge function (formato mint + prioridad), README invitations.
+
+## Amendment 4 (2026-08-25) — per-guest treatment (gender salutation)
+
+Saludo por tratamiento para que la invitación Astro diga "Querida/Querido/Querida familia/Queridos": columna `treatment` nullable (`a|d|fam|grupo`), tercer segmento opcional en el mint. NULL = el frontend infiere (FLIA/FAMILIA → familia; si no femenino).
+
+- [x] **A8** `supabase/migrations/20260825000006_guests_treatment.sql` (New) — `add column treatment text check (treatment in ('a','d','fam','grupo'))` (nullable). Aplicada al stack local.
+- [x] **A9** `supabase/migrations/20260825000007_guest_rsvp_treatment.sql` (New) — `drop function` (CREATE OR REPLACE no cambia return type) + RPC retorna `TABLE(guest_name text, slug text, treatment text)`; mismo SECURITY DEFINER / search_path / guard `{24,64}` / grants anon-only. Aplicada al stack local.
+- [x] **B1/B3/B4/B5 (Mod)** — `GuestTreatment`/`GUEST_TREATMENTS` en types; `GuestRow`/`GuestIdentity` con `treatment: string | null`; `GuestInputSchema` treatment zod enum nullable optional; `parseGuestLines` tercer segmento `a|d|fam|grupo` case-insensitive (se guarda minúscula; inválido ⇒ error "Tratamiento inválido"); `getGuestByToken` mapea `{guest_name, slug, treatment}`. Units actualizados (types/schemas/bulk-parse/get-guest-by-token).
+- [x] **D1 (Mod)** — `createGuests` inserta `treatment` (`item.treatment ?? null`); `listGuests` selecciona `treatment`. Units actualizados.
+- [x] **E1/E3 (Mod)** — edge `parse.ts` espejo idéntico del tercer segmento; `index.ts` mint inserta `treatment` y list la selecciona (set_status response sin cambios). Tests en `tests/guest-admin-parse.test.ts`.
+- [x] **A3 (Mod)** — matrix: RPC happy path ahora `{guest_name, slug, treatment}` (seed publicado con `treatment: 'a'`, borrador NULL); nuevo test de columna treatment (default NULL, `fam` round-trip, CHECK rechaza `señora`).
+- [x] **D2 (Mod)** — MintGuestsForm hint/placeholder `nombre; cupos; a|d|fam|grupo` (tratamiento opcional).
+- [x] **D4 (Mod)** — spec (treatment en data model + escenario "Reject invalid treatment", RPC `(guest_name, slug, treatment)`, bulk-parse tercer segmento), README edge function (formato + campo treatment), README invitations, tasks.md.
