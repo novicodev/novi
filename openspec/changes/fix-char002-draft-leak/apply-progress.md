@@ -16,7 +16,7 @@ Implementado completo: 5 fases + gates verdes + evidencia RED→GREEN en las 3 c
 | `58e57a2` | test(events): invert CHAR-002 pin and add column-level regression | **RED** — characterization.test.ts invertido + rls-matrix 5 casos + e2e spec invertido |
 | `17038fc` | fix(events): revoke anon draft_config column privilege and gate editor page pre-fetch | **GREEN** — migración 00006 + gate `getAuthorizedClient()` en edit/page.tsx |
 | `0e29632` | test(events): align select=* regression with PostgREST 42501 outcome | Ajuste de test al outcome observable real de PostgREST |
-| `ccb2e62` | docs(readme): drop CHAR-002 pin row, note column-level regression | README L123/L146 + tasks.md [x] + este archivo |
+| `fdcd34c` | docs(readme): drop CHAR-002 pin row, note column-level regression | README L123/L146 + tasks.md [x] + este archivo |
 
 ## Evidencia TDD (RED → GREEN)
 

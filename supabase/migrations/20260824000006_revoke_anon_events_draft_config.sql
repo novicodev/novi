@@ -9,7 +9,7 @@
 -- migración MUST NOT re-exponer draft_config a anon (el gate de página es
 -- defensa, no sustituto).
 revoke select on public.events from anon;
-grant select (id, slug, name, template, status, published_config,
+grant select (id, slug, name, template, type, status, published_config,
   published_at, updated_at, created_at) on public.events to anon;
 
 -- Rollback simétrico (revert del commit de esta migración):
