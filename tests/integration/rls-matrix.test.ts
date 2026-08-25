@@ -493,6 +493,39 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(gone.data).toBeNull();
   });
 
+  it("guest cupos defaults to 1, stores explicit seats, and CHECK rejects out-of-range", async () => {
+    // Migration 20260825000005: `cupos integer not null default 1 check
+    // (cupos between 1 and 999)` — pinned here so the column contract stays
+    // observable in the matrix.
+    const admin = await adminClient();
+
+    const dflt = await admin
+      .from("guests")
+      .insert({ slug: publishedSlug, token: guestToken("q"), name: "Cupos Default" })
+      .select("id, cupos")
+      .single();
+    expect(dflt.error).toBeNull();
+    expect(dflt.data?.cupos).toBe(1);
+
+    const explicit = await admin
+      .from("guests")
+      .insert({ slug: publishedSlug, token: guestToken("w"), name: "Cupos Cuatro", cupos: 4 })
+      .select("id, cupos")
+      .single();
+    expect(explicit.error).toBeNull();
+    expect(explicit.data?.cupos).toBe(4);
+
+    const outOfRange = await admin
+      .from("guests")
+      .insert({ slug: publishedSlug, token: guestToken("z"), name: "Cupos Cero", cupos: 0 })
+      .select("id");
+    expect(outOfRange.error).not.toBeNull(); // CHECK cupos between 1 and 999
+
+    // cleanup
+    await admin.from("guests").delete().eq("id", dflt.data!.id);
+    await admin.from("guests").delete().eq("id", explicit.data!.id);
+  });
+
   it("deleting an event leaves its guests behind (no FK — orphans survive)", async () => {
     // REPLACES the pre-amendment "event delete cascades guests" test: the FK
     // no longer exists (migration 20260825000003), so event deletion must NOT

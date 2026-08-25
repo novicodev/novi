@@ -46,7 +46,7 @@ describe("guest-rsvp types — GuestIdentity", () => {
 });
 
 describe("guest-rsvp types — GuestRow", () => {
-  it("models the guests table row shape (slug-keyed, no event FK)", () => {
+  it("models the guests table row shape (slug-keyed, no event FK, cupos seats)", () => {
     const row: GuestRow = {
       id: "row-1",
       slug: "ana-xv",
@@ -54,12 +54,14 @@ describe("guest-rsvp types — GuestRow", () => {
       name: "Ana",
       email: null,
       phone: "+54 11 5555",
+      cupos: 2,
       status: "pending",
       created_at: "2026-08-25T00:00:00Z",
       updated_at: "2026-08-25T00:00:00Z",
     };
     expect(row.status).toBe("pending");
     expect(row.slug).toBe("ana-xv");
+    expect(row.cupos).toBe(2);
     expect(row.email).toBeNull();
     expect(row.token).toHaveLength(24);
   });

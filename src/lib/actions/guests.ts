@@ -73,6 +73,7 @@ export async function createGuests(
     name: item.name,
     email: item.email ?? null,
     phone: item.phone ?? null,
+    cupos: item.cupos,
     status: "pending" as const,
   }));
 
@@ -106,7 +107,7 @@ export async function listGuests(eventId: string): Promise<ActionResult<GuestLis
 
   const { data: guests, error } = await supabase
     .from("guests")
-    .select("id, slug, token, name, email, phone, status, created_at, updated_at")
+    .select("id, slug, token, name, email, phone, cupos, status, created_at, updated_at")
     .eq("slug", event.slug)
     .order("created_at", { ascending: true });
 

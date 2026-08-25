@@ -33,6 +33,8 @@ export interface GuestRow {
   name: string;
   email: string | null;
   phone: string | null;
+  /** Seats reserved for this guest (migration 20260825000005), 1..999. */
+  cupos: number;
   status: GuestStatus;
   created_at: string;
   updated_at: string;

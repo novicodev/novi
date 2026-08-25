@@ -76,6 +76,31 @@ describe("guest-rsvp schemas — GuestInputSchema", () => {
     const result = GuestInputSchema.safeParse({ name: "Ana", email: null, phone: null });
     expect(result.success).toBe(true);
   });
+
+  it("defaults cupos to 1 when omitted (name-only line)", () => {
+    const result = GuestInputSchema.safeParse({ name: "Juan" });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.cupos).toBe(1);
+    }
+  });
+
+  it("accepts an explicit cupos between 1 and 999", () => {
+    const result = GuestInputSchema.safeParse({ name: "Ana", cupos: 3 });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.cupos).toBe(3);
+    }
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 999 }).success).toBe(true);
+  });
+
+  it("rejects cupos below 1, above 999, and non-integers", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 0 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: -2 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 1000 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 1.5 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: "3" }).success).toBe(false);
+  });
 });
 
 describe("guest-rsvp schemas — GuestStatusSchema", () => {
