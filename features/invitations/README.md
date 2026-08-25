@@ -129,6 +129,7 @@ Selectors must be shallow per Slice to avoid whole-editor re-renders on each key
 - Contract tests for `basic-event-v1` defaultConfig ↔ Zod round-trip.
 - Slug blocklist test fails if a new top-level route is added without updating `lib/slug.ts`.
 - Publish atomicity: no `SELECT` + `UPDATE`; single `UPDATE ... SET published_config = draft_config`.
+- E2E/integration suites (RLS matrix, publish flow, characterization) live in the repo root — see the main README "Testing" section.
 
 ## PR4 — Publish + Storage (completed)
 

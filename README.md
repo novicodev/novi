@@ -114,14 +114,41 @@ app/
 
 ## Testing
 
+Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it can run alongside other local projects (e.g. hidrohuertos-app on 543xx): API `55321`, DB `55322`, Studio `55323`.
+
+| Command | What | Needs local stack? |
+|---------|------|--------------------|
+| `pnpm test` | vitest unit suites (hermetic — no docker, no network) | No |
+| `pnpm test:e2e` | Playwright (Chromium) against the **prod build** (`pnpm build && pnpm start` on :3100) | Yes (`supabase start`) |
+| `pnpm seed:admin` | idempotent admin user from `.env.test.local` credentials | Yes |
+
+> The integration suite (RLS/Storage/rows against the real local DB) arrives with PR3 as `pnpm test:integration`.
+
 ```bash
-pnpm test              # vitest run — unit: slug, InvitationConfigSchema/publishableSchema, paths, upload
-pnpm test:watch        # watch mode
+supabase start          # prerequisite for e2e — prints the 553xx URLs
+pnpm seed:admin         # before E2E: seeds TEST_ADMIN_EMAIL as role=admin
+pnpm test:e2e           # builds + starts :3100 itself (rebuilds every run)
 ```
 
-- `strict_tdd: false` — tests do not block build, but `pnpm build` must still pass.
-- Publish atomicity and `public/[slug]` isolation are validated by integration/E2E (playwright recommended — see `openspec/changes/novi-mvp-invitaciones/specs`).
-- Acceptance checklist (14 steps): crear → editar → preview → guardar draft → recargar → publicar → ver `/slug` → modificar draft sin alterar pública → republicar → verificar 404/blocklist → validar gallery 12/5 MB.
+**Environment is LOCAL-ONLY.** Tests read exclusively `.env.test.local` (create it from `.env.test.local.example`, keys from `supabase status`). Never copy values from `.env.local`: that file holds HOSTED production keys, tests write data, and the guard in `tests/helpers/test-env.ts` aborts any run whose `SUPABASE_URL` is not loopback or whose stack lacks the novi markers (`service_requests` table + `invitation-assets` bucket).
+
+- `openspec/config.yaml` sets `strict_tdd: true` — new production logic follows RED-GREEN-REFACTOR (`pnpm test`); `pnpm build` must also pass.
+- Manual acceptance checklist (14 steps): crear → editar → preview → guardar draft → recargar → publicar → ver `/slug` → modificar draft sin alterar pública → republicar → verificar 404/blocklist → validar gallery 12/5 MB.
+
+> The Playwright webServer runs `pnpm build && pnpm start` on :3100 with process-level test env injection. If you pass `--debug` (or start the server yourself), run `BASE_URL=... pnpm build && pnpm start` with `.env.test.local` values exported manually — a dev server started with `.env.local` would bake hosted keys into the bundle.
+
+### Characterization tests
+
+Known-but-unfixed behaviors are pinned by tests tagged `@characterization` (grep for it). If a future change fixes the behavior, the pinned test WILL fail by design — update it consciously in the same PR:
+
+| ID | Pinned behavior | Layer |
+|----|-----------------|-------|
+| `CHAR-001` | `updateDraftConfig` returns success for a nonexistent event id (does not verify affected rows) | integration |
+| `CHAR-002` | anonymous visitor receives `draft_config` from the published editor shell | e2e |
+
+### Selector contract (E2E)
+
+Prefer roles and visible text. Exactly two reserved `data-testid`s (flat kebab-case): `editor-shell` (editor root — async-mount waits without coupling to internal copy) and `toast-message` (self-destructing toast container — assert text inside it to avoid races). `CreateEventButton` intentionally has none (accessible name suffices).
 
 ## Getting Started
 
@@ -129,6 +156,8 @@ pnpm test:watch        # watch mode
 
 - Node 26+, pnpm 11+
 - Supabase project (local via CLI or hosted)
+
+> Integration/E2E testing requires the LOCAL Supabase CLI stack (own 553xx ports — see [Testing](#testing)); it never targets a hosted project.
 
 ### Setup
 

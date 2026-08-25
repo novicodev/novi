@@ -1,0 +1,45 @@
+import { defineConfig, devices } from "@playwright/test";
+import { loadTestEnv } from "./tests/helpers/test-env";
+
+/**
+ * Playwright harness (design D6/D3).
+ *
+ * Runs against the PROD build (`pnpm build && pnpm start`) on :3100 so the
+ * developer's dev server on :3000 stays untouched. Chromium-only project
+ * (cached browser). The webServer injects the LOCAL test env at process level
+ * (`env: { ...process.env, ...testEnv }`) — process-level precedence beats
+ * Next.js env-file baking, so `next build` never inlines HOSTED
+ * `NEXT_PUBLIC_*` values from `.env.local`.
+ *
+ * Loading .env.test.local is synchronous and happens here; the ASYNC write
+ * guard (loopback host + novi identity markers) runs once per session in
+ * e2e/global-setup.ts — Playwright's CJS config transpile rejects top-level
+ * await and async factories, so the config file must stay a plain object.
+ */
+
+const testEnv = loadTestEnv();
+
+export default defineConfig({
+  testDir: "e2e",
+  globalSetup: "./e2e/global-setup.ts",
+  timeout: 30_000,
+  retries: 1,
+  reporter: [["list"]],
+  use: {
+    baseURL: testEnv.BASE_URL,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+    video: "off",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: "pnpm build && pnpm start",
+    port: 3100,
+    // Always rebuild+restart with the injected env: a reused stale server
+    // would carry the previous (possibly hosted-key) bundle (review C2).
+    reuseExistingServer: false,
+    timeout: 180_000,
+    // PORT pins `next start` to :3100 (dev :3000 stays untouched).
+    env: { ...process.env, ...testEnv, PORT: "3100" },
+  },
+});
