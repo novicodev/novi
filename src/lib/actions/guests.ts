@@ -1,0 +1,132 @@
+"use server";
+
+// Admin guest management server actions (Slice D1).
+// All writes go through the authenticated admin client (events.ts
+// getAuthorizedClient pattern + guests RLS admin policy) — never the anon RPC.
+// Input validation reuses the pure core (parseGuestLines / schemas).
+
+import { getAuthorizedClient } from "@/lib/auth/authorization";
+import { parseGuestLines } from "@/lib/guest-rsvp/bulk-parse";
+import { generateToken } from "@/lib/guest-rsvp/token";
+import { GuestStatusSchema } from "@/lib/guest-rsvp/schemas";
+import type { GuestRow } from "@/lib/guest-rsvp/types";
+import { countGuestStatuses, type GuestCounts } from "@/lib/validation/guests";
+import type { ActionResult } from "./events";
+
+export interface GuestParseErrorRow {
+  /** 1-based line number in the mint textarea. */
+  line: number;
+  message: string;
+}
+
+export interface GuestListData {
+  guests: GuestRow[];
+  counts: GuestCounts;
+  /** Event slug — needed by the RSC to build per-guest RSVP links. */
+  slug: string;
+}
+
+/**
+ * Bulk-mint guests from the admin textarea. Valid lines are inserted with a
+ * fresh url-safe token and status 'pending'; invalid lines are reported
+ * per-row without aborting the batch (spec "Bulk parse per-line errors").
+ */
+export async function createGuests(
+  eventId: string,
+  rawLines: string
+): Promise<ActionResult<{ created: number; errors: GuestParseErrorRow[] }>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+
+  if (typeof rawLines !== "string") {
+    return { success: false, error: "Texto inválido", code: "VALIDATION_ERROR" };
+  }
+
+  const { items, errors } = parseGuestLines(rawLines);
+  if (items.length === 0) {
+    return { success: false, error: "Ninguna línea válida", code: "VALIDATION_ERROR" };
+  }
+
+  const rows = items.map((item) => ({
+    event_id: eventId,
+    token: generateToken(),
+    name: item.name,
+    email: item.email ?? null,
+    phone: item.phone ?? null,
+    status: "pending" as const,
+  }));
+
+  const { error } = await supabase.from("guests").insert(rows);
+
+  if (error) {
+    // FK violation 23503 → the event id does not exist (or the table is unreachable).
+    if (error.code === "23503") {
+      return { success: false, error: "Evento no encontrado", code: "NOT_FOUND" };
+    }
+    return { success: false, error: error.message, code: "DB_ERROR" };
+  }
+
+  return { success: true, data: { created: rows.length, errors } };
+}
+
+/**
+ * List guests of an event with per-status counts and the event slug.
+ * The RSC computes each guest's personalized link server-side with
+ * buildRsvpLink(resolveSiteUrl(), slug, token).
+ */
+export async function listGuests(eventId: string): Promise<ActionResult<GuestListData>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("slug")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
+  if (!event) return { success: false, error: "Evento no encontrado", code: "NOT_FOUND" };
+
+  const { data: guests, error } = await supabase
+    .from("guests")
+    .select("id, event_id, token, name, email, phone, status, created_at, updated_at")
+    .eq("event_id", eventId)
+    .order("created_at", { ascending: true });
+
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+
+  const rows = (guests ?? []) as GuestRow[];
+  return {
+    success: true,
+    data: { guests: rows, counts: countGuestStatuses(rows), slug: event.slug },
+  };
+}
+
+/**
+ * Manually toggle a guest's RSVP status (pending|confirmed|declined).
+ * Validated with the core GuestStatusSchema; writes via the admin policy.
+ */
+export async function updateGuestStatus(
+  guestId: string,
+  status: unknown
+): Promise<ActionResult<null>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+
+  const parsed = GuestStatusSchema.safeParse(status);
+  if (!parsed.success) {
+    return { success: false, error: "Estado inválido", code: "VALIDATION_ERROR" };
+  }
+
+  const { data, error } = await supabase
+    .from("guests")
+    .update({ status: parsed.data })
+    .eq("id", guestId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+  if (!data) return { success: false, error: "Invitado no encontrado", code: "NOT_FOUND" };
+
+  return { success: true, data: null };
+}
