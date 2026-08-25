@@ -7,6 +7,8 @@ export const BasicEventTemplate = {
   defaultConfig,
   defaultTheme,
   renderOrder,
+  /** RSC `?invitacion=` carve-out: no compose adapter consumes identityName. */
+  supportsGuestIdentity: false,
   sections: {
     hero: "Hero",
     countdown: "Countdown",

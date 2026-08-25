@@ -19,11 +19,14 @@ import { makeRunId, eventTitle } from "./helpers/naming";
  */
 const WHATSAPP_NUMBER = "521234567890";
 const GUEST_NAME = "Ana María";
+const OTHER_GUEST_NAME = "Otra Persona";
 
 test.describe("public invitation token personalization", () => {
   let slug: string;
   let validToken: string;
   let invalidToken: string;
+  let otherSlug: string;
+  let otherToken: string;
 
   test.beforeAll(async () => {
     const env = loadTestEnv();
@@ -61,6 +64,34 @@ test.describe("public invitation token personalization", () => {
       name: GUEST_NAME,
     });
     if (guest.error) throw new Error(`guest seed failed: ${guest.error.message}`);
+
+    // Second event + guest: a valid token minted for ANOTHER event must not
+    // personalize this page (slug-binding leak guard, resolveIdentityName).
+    const otherTitle = eventTitle(runId, "otro");
+    const otherConfig = buildPublishableConfig(otherTitle);
+    otherConfig.rsvp = { enabled: true, whatsappNumber: WHATSAPP_NUMBER, text: null };
+    otherSlug = generateSlug(otherTitle);
+    otherToken = generateToken();
+    const otherEvent = await service
+      .from("events")
+      .insert({
+        name: otherTitle,
+        slug: otherSlug,
+        type: "event",
+        template: "editorial-calida-v1",
+        status: "published",
+        draft_config: otherConfig,
+        published_config: otherConfig,
+      })
+      .select("id, slug")
+      .single();
+    if (otherEvent.error) throw new Error(`other event seed failed: ${otherEvent.error.message}`);
+    const otherGuest = await service.from("guests").insert({
+      event_id: otherEvent.data.id,
+      token: otherToken,
+      name: OTHER_GUEST_NAME,
+    });
+    if (otherGuest.error) throw new Error(`other guest seed failed: ${otherGuest.error.message}`);
   });
 
   test("valid token injects the resolved identity into greeting and WhatsApp prefill", async ({
@@ -106,6 +137,19 @@ test.describe("public invitation token personalization", () => {
     const resp = await page.goto(`/${slug}`);
     expect(resp?.status()).toBe(200);
 
+    await expect(page.getByText(GUEST_NAME, { exact: true })).toHaveCount(0);
+    await expect(page.locator('p[aria-live="polite"]')).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Confirma tu asistencia" })).toBeVisible();
+  });
+
+  test("valid token of ANOTHER event does not personalize this page (slug binding)", async ({
+    page,
+  }) => {
+    const resp = await page.goto(`/${slug}?invitacion=${otherToken}`);
+    expect(resp?.status()).toBe(200);
+
+    // The other guest's name never leaks onto this event's page
+    await expect(page.getByText(OTHER_GUEST_NAME, { exact: true })).toHaveCount(0);
     await expect(page.getByText(GUEST_NAME, { exact: true })).toHaveCount(0);
     await expect(page.locator('p[aria-live="polite"]')).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Confirma tu asistencia" })).toBeVisible();
