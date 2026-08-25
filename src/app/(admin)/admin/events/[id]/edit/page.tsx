@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { getTemplate } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
@@ -16,12 +16,11 @@ export default async function EditEventPage({
 }) {
   const { id } = await params;
 
-  let supabase;
-  try {
-    supabase = await createClient();
-  } catch {
-    notFound();
-  }
+  // Auth gate BEFORE the fetch (CHAR-002 fix, defense in depth): anon or
+  // non-admin gets null → notFound() without ever querying draft_config, so
+  // the 404 payload cannot stream the draft (consistent with L23/L33 pattern).
+  const supabase = await getAuthorizedClient();
+  if (!supabase) notFound();
 
   const { data: event, error } = await supabase
     .from("events")
