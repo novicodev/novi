@@ -50,3 +50,16 @@ export async function getGuestByToken(
     return { ok: false, reason: "rpc_error" };
   }
 }
+
+/**
+ * Page-binding decision for the `/[slug]` RSC carve-out: a resolved identity
+ * is shown ONLY when its event_slug matches the page being rendered. A token
+ * minted for another event (or any not_found/rpc_error outcome) yields null —
+ * the page renders exactly as it does with no token. Pure, framework-agnostic.
+ */
+export function resolveIdentityName(
+  result: GetGuestByTokenResult,
+  pageSlug: string
+): string | null {
+  return result.ok && result.data.eventSlug === pageSlug ? result.data.name : null;
+}

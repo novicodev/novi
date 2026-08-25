@@ -5,8 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
+import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
 
 type Params = { slug: string };
+
+type SearchParams = { invitacion?: string };
 
 export async function generateMetadata({
   params,
@@ -51,10 +54,13 @@ export async function generateMetadata({
 
 export default async function PublicInvitationPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>;
+  searchParams: Promise<SearchParams>;
 }) {
   const { slug } = await params;
+  const { invitacion } = await searchParams;
 
   // Blocklist check FIRST — before any DB query
   if (isBlockedSlug(slug)) {
@@ -99,5 +105,18 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  return <Renderer config={parsed.data} />;
+  // Slice C carve-out (public-invitation delta): resolve `?invitacion=` →
+  // guest identity SERVER-SIDE via the read-only anon RPC `get_guest_rsvp`,
+  // invoked through the page's own cookie anon client (NEVER the anon RPC
+  // from the client bundle — the RPC is the novi⇄Astro contract). The RPC
+  // itself only joins `events.status='published'`, so a draft never leaks;
+  // getGuestByToken also short-circuits malformed tokens. Invalid/absent/
+  // not_found/rpc_error all yield null → the page renders EXACTLY as today
+  // (generic, no error, no partial identity, never notFound()).
+  const identityName =
+    typeof invitacion === "string"
+      ? resolveIdentityName(await getGuestByToken(supabase, invitacion), slug)
+      : null;
+
+  return <Renderer config={parsed.data} identityName={identityName} />;
 }
