@@ -1,16 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { generateToken, isTokenShape, validateToken } from "./token";
 
-const TOKEN_CHARSET = /^[A-Za-z0-9_-]{24,64}$/;
+// Literal alphabet — intentionally NOT derived from TOKEN_REGEX, so a drift
+// between the implementation's charset and the test's expectation fails.
+const URL_SAFE_ALPHABET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
 describe("guest-rsvp token — generateToken", () => {
-  it("returns a 24-char url-safe token within the DB CHECK bound", () => {
+  it("returns a 24-char token using only the base64url alphabet", () => {
     const token = generateToken();
     expect(token).toHaveLength(24);
-    expect(TOKEN_CHARSET.test(token)).toBe(true);
+    for (const ch of token) {
+      expect(URL_SAFE_ALPHABET).toContain(ch);
+    }
   });
 
-  it("uses only the base64url alphabet (no padding, no + or /)", () => {
+  it("produces no base64url padding or ambiguous characters", () => {
     for (let i = 0; i < 200; i++) {
       const token = generateToken();
       expect(token).not.toMatch(/[+/=]/);

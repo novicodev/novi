@@ -5,7 +5,6 @@
 // per-row error and parsing continues — never a partial throw.
 // Framework-agnostic: imports only zod + the core input schema.
 
-import { z } from "zod";
 import { GuestInputSchema, type GuestInput } from "./schemas";
 
 export interface GuestParseError {
@@ -22,9 +21,13 @@ export interface GuestParseResult {
 const NAME_MAX = 120;
 const CONTACT_INVALID_MESSAGE = "Contacto inválido: debe ser un email o teléfono válido";
 
-// Same phone shape as service-request.ts: optional +/digit, then digits,
-// spaces, ().-, at least 6 more chars.
-const PHONE_REGEX = /^[+\d][\d\s().-]{6,}$/;
+// Separator is the FIRST `|`: `nombre | tel/email`. A name containing a `|`
+// is split at that first pipe — the part before it becomes the name, the
+// rest is treated as the contact.
+//
+// Phone minimum ({2,} after the leading +/digit = 3 chars total) is aligned
+// with the schema/DB 3..160 bound; the max is enforced by GuestInputSchema.
+const PHONE_REGEX = /^[+\d][\d\s().-]{2,}$/;
 
 function isEmailLike(contact: string): boolean {
   return contact.includes("@");
@@ -58,10 +61,8 @@ export function parseGuestLines(textarea: string): GuestParseResult {
     const candidate: GuestInput = { name };
     if (contact) {
       if (isEmailLike(contact)) {
-        if (!z.email().safeParse(contact).success) {
-          errors.push({ line, message: CONTACT_INVALID_MESSAGE });
-          return;
-        }
+        // Email FORMAT is validated by GuestInputSchema below (z.email),
+        // so schema and bulk-parse agree on what a valid email is.
         candidate.email = contact;
       } else if (!PHONE_REGEX.test(contact)) {
         errors.push({ line, message: CONTACT_INVALID_MESSAGE });

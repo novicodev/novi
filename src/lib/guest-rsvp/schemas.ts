@@ -9,6 +9,7 @@ import { GUEST_STATUSES } from "./types";
 const GUEST_NAME_MAX = 120;
 const GUEST_CONTACT_MAX = 160;
 const GUEST_CONTACT_MIN = 3;
+const EMAIL_INVALID_MESSAGE = "Email inválido";
 
 export const GuestInputSchema = z.object({
   name: z
@@ -19,8 +20,9 @@ export const GuestInputSchema = z.object({
   email: z
     .string()
     .trim()
-    .min(GUEST_CONTACT_MIN, "Email inválido")
-    .max(GUEST_CONTACT_MAX, "Email inválido")
+    .min(GUEST_CONTACT_MIN, EMAIL_INVALID_MESSAGE)
+    .max(GUEST_CONTACT_MAX, EMAIL_INVALID_MESSAGE)
+    .refine((value) => z.email().safeParse(value).success, EMAIL_INVALID_MESSAGE)
     .nullable()
     .optional(),
   phone: z

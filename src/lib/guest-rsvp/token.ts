@@ -1,9 +1,10 @@
 // Url-safe guest invitation tokens (MVP Flujo B).
-// Framework-agnostic: zero imports — uses the Web Crypto API global
-// (`crypto.getRandomValues`, available in Node 18+, browsers and edge
-// runtimes), so this module is reusable by the external Astro app.
-// Bounds mirror the `guests` table CHECK: `^[A-Za-z0-9_-]{24,64}$`
-// (migration 20260825000001).
+// Framework-agnostic: the only import is `node:crypto`'s webcrypto (Node 15+
+// runtime floor — the Web Crypto API object is not a bare global before
+// Node 17.6/18). Bounds mirror the `guests` table CHECK:
+// `^[A-Za-z0-9_-]{24,64}$` (migration 20260825000001).
+
+import { webcrypto } from "node:crypto";
 
 export const TOKEN_LENGTH = 24;
 export const TOKEN_MIN_LENGTH = 24;
@@ -18,7 +19,7 @@ export const TOKEN_REGEX = /^[A-Za-z0-9_-]{24,64}$/;
 /** Generates a 24-char url-safe token (~144 bits of entropy). */
 export function generateToken(): string {
   const bytes = new Uint8Array(TOKEN_LENGTH);
-  crypto.getRandomValues(bytes);
+  webcrypto.getRandomValues(bytes);
   let token = "";
   // 256 % 64 === 0, so `byte % 64` is unbiased (uniform over the alphabet).
   for (const byte of bytes) {

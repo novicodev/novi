@@ -14,31 +14,51 @@ describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
     });
     const token = "a".repeat(24);
 
-    const identity = await getGuestByToken(mockClient(rpc), token);
+    const result = await getGuestByToken(mockClient(rpc), token);
 
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("get_guest_rsvp", { p_token: token });
-    expect(identity).toEqual({ name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" });
+    expect(result).toEqual({
+      ok: true,
+      data: { name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" },
+    });
   });
 
-  it("returns null when the RPC returns no rows (unknown token / unpublished event)", async () => {
+  it("returns not_found when the RPC returns no rows (unknown token / unpublished event)", async () => {
     const rpc = vi.fn().mockResolvedValue({ data: [], error: null });
 
-    const identity = await getGuestByToken(mockClient(rpc), "b".repeat(24));
+    const result = await getGuestByToken(mockClient(rpc), "b".repeat(24));
 
     expect(rpc).toHaveBeenCalledWith("get_guest_rsvp", { p_token: "b".repeat(24) });
-    expect(identity).toBeNull();
+    expect(result).toEqual({ ok: false, reason: "not_found" });
   });
 
-  it("returns null when the RPC errors (graceful degradation)", async () => {
+  it("returns rpc_error when the RPC returns a Postgrest error — NOT not_found", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: null,
       error: { message: "boom", code: "42P01" },
     });
 
-    const identity = await getGuestByToken(mockClient(rpc), "c".repeat(24));
+    const result = await getGuestByToken(mockClient(rpc), "c".repeat(24));
 
-    expect(identity).toBeNull();
+    expect(result).toEqual({ ok: false, reason: "rpc_error" });
+  });
+
+  it("returns rpc_error when the RPC rejects (network failure) — NOT not_found", async () => {
+    const rpc = vi.fn().mockRejectedValue(new Error("network down"));
+
+    const result = await getGuestByToken(mockClient(rpc), "d".repeat(24));
+
+    expect(result).toEqual({ ok: false, reason: "rpc_error" });
+  });
+
+  it("short-circuits a malformed token to not_found without calling the RPC", async () => {
+    const rpc = vi.fn();
+
+    const result = await getGuestByToken(mockClient(rpc), "too-short");
+
+    expect(rpc).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: false, reason: "not_found" });
   });
 
   it("maps only the first row when the RPC returns several", async () => {
@@ -50,8 +70,11 @@ describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
       error: null,
     });
 
-    const identity = await getGuestByToken(mockClient(rpc), "d".repeat(24));
+    const result = await getGuestByToken(mockClient(rpc), "e".repeat(24));
 
-    expect(identity).toEqual({ name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" });
+    expect(result).toEqual({
+      ok: true,
+      data: { name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" },
+    });
   });
 });

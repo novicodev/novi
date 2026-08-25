@@ -25,10 +25,16 @@ describe("guest-rsvp bulk-parse — parseGuestLines", () => {
     expect(result.errors[0].message).toMatch(/contacto/i);
   });
 
-  it("reports a per-row error for a too-short phone", () => {
-    const result = parseGuestLines("Ana | 123\nJuan");
+  it("reports a per-row error for a phone shorter than 3 chars (DB min)", () => {
+    const result = parseGuestLines("Ana | 12\nJuan");
     expect(result.items).toEqual([{ name: "Juan" }]);
     expect(result.errors).toEqual([{ line: 1, message: expect.stringMatching(/contacto/i) }]);
+  });
+
+  it("accepts a 3-char phone (aligned with the schema/DB 3..160 bound)", () => {
+    const result = parseGuestLines("Ana | 123\nJuan");
+    expect(result.items).toEqual([{ name: "Ana", phone: "123" }, { name: "Juan" }]);
+    expect(result.errors).toEqual([]);
   });
 
   it("reports a per-row error when the name is missing", () => {

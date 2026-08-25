@@ -40,6 +40,15 @@ describe("guest-rsvp schemas — GuestInputSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects a malformed email format", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", email: "not-an-email" }).success).toBe(
+      false
+    );
+    expect(GuestInputSchema.safeParse({ name: "Ana", email: "ana@x@y.com" }).success).toBe(
+      false
+    );
+  });
+
   it("rejects an email shorter than 3 or longer than 160 chars", () => {
     expect(GuestInputSchema.safeParse({ name: "Ana", email: "ab" }).success).toBe(false);
     expect(
