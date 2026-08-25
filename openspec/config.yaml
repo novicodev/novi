@@ -18,8 +18,8 @@ testing:
     framework: "vitest ^4.1.11 (config: vitest.config.ts)"
   layers:
     unit: { available: true, tool: "vitest ^4.1.11 — 40 archivos / 211 tests (validación, slug, storage paths/upload, Renderer, useCountdown, guest/whatsapp utils, guard test-env, seed admin, naming, fixtures)" }
-    integration: { available: true, tool: "vitest + supabase-js contra stack local 553xx — pnpm test:integration (17 tests / 5 suites: RLS matrix, storage, filas-afectadas, atomicidad publish, characterization)" }
-    e2e: { available: true, tool: "playwright chromium, prod-build :3100 — pnpm test:e2e (6 tests / 5 specs: flujo crítico, aislamiento, 404, colisión slug, CHAR-002)" }
+    integration: { available: true, tool: "vitest + supabase-js contra stack local 553xx — pnpm test:integration (22 tests / 5 suites: RLS matrix + column-level no-fuga, storage, filas-afectadas, atomicidad publish, characterization invertido)" }
+    e2e: { available: true, tool: "playwright chromium, prod-build :3100 — pnpm test:e2e (6 tests / 5 specs: flujo crítico, aislamiento, 404, colisión slug, CHAR-002 fixed regression)" }
   coverage:
     available: false
     command: "pnpm test -- --coverage (requiere instalar @vitest/coverage-v8)"
@@ -85,4 +85,4 @@ project_status:
   scaffolded: true
   package_json: true
   git_initialized: true
-  next_action: "novi-test-safety-net archivado (2026-08-24) — red de seguridad previa al refactor del editor: specs sincronizadas (test-safety-net creado wholesale, 6 Requirements / 13 escenarios), config.yaml testing.layers actualizadas (integration/e2e available true, 3 runners), PRs #24/#25/#26/#28 mergeados a main, gates verdes (211 unit hermético + 17 integración + 6 E2E ×2). Follow-ups del change: CHAR-002 (fuga draft_config a anónimos) → change de seguridad separado; migración de grants explícita antes 2026-10-30 (auto_expose_new_tables deprecado en el CLI); RPC pg_policies opcional. Pendientes previos: merge strategy landing-editorial (feat/landing-pr3-story-cta-cleanup → main) + pase visual manual; pase higiene docs (doc-review #8); STEP 2 ComponentDefinition layer. Próximo cambio natural: refactor del editor (ahora con red)."
+  next_action: "fix-char002-draft-leak archivado (2026-08-25) — cierre de la fuga CHAR-002 de draft_config a anónimos (PR #29 mergeado a main, verify PASS WITH WARNINGS): migración 00006 revoke select table-level de anon + re-grant columna a columna de la superficie publicada, gate getAuthorizedClient() pre-fetch en edit/page.tsx, characterization tests invertidos (DB 42501 / payload RSC sin draftMarker), regresión column-level en rls-matrix; delta spec event-management mergeado (requisito no-fuga, 5 escenarios) y test-safety-net sincronizado (CHAR-002 ya no pinneado). Gates verdes: 211 unit hermético + 22 integración + 6 E2E + lint/tsc. Follow-ups: migración de grants explícita antes 2026-10-30 (auto_expose_new_tables deprecado en el CLI); RPC pg_policies opcional. Pendientes previos: merge strategy landing-editorial (feat/landing-pr3-story-cta-cleanup → main) + pase visual manual; pase higiene docs (doc-review #8); STEP 2 ComponentDefinition layer. Próximo cambio natural: refactor del editor (ahora con red y sin fuga)."

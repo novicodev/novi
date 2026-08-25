@@ -62,13 +62,13 @@ La suite MUST asertar políticas/tablas POR NOMBRE (nunca conteo). RLS `events`:
 
 ### Requirement: Characterization Tests Pin Known Findings
 
-Los dos hallazgos conocidos MUST fijarse como characterization tests etiquetados hacia sus changes futuros de fix: (a) `updateDraftConfig` retorna success con id inexistente; (b) anónimo recibe `draft_config` del shell del editor publicado. Fixes fuera de alcance; si uno aterriza su test falla y MUST actualizarse conscientemente.
+Los hallazgos conocidos MUST fijarse como characterization tests etiquetados hacia sus changes futuros de fix: (a) `updateDraftConfig` retorna success con id inexistente (sigue pinneado). El hallazgo (b) — anónimo recibía `draft_config` del shell del editor publicado (CHAR-002) — está **resuelto** por `fix-char002-draft-leak` (2026-08-24, PR #29): sus aserciones fueron invertidas a no-fuga (DB 42501 + payload RSC sin `draftMarker`) y hoy corren como regresión "CHAR-002 fixed regression", no como pin. Fixes pendientes fuera de alcance; si uno aterriza, su test falla y MUST actualizarse conscientemente.
 
 #### Scenario: Current behavior pinned
 
 - GIVEN código actual sin fixes
 - WHEN corren los characterization tests
-- THEN ambos pasan documentando comportamiento vigente bajo etiqueta
+- THEN el hallazgo vigente (a) pasa documentando comportamiento bajo etiqueta; la regresión invertida (b) pasa afirmando no-fuga (CHAR-002 fixed regression)
 
 #### Scenario: Future fix forces conscious update
 
