@@ -26,6 +26,7 @@ import type { GuestIdentity } from "./types";
 interface GuestRsvpRow {
   guest_name: string;
   slug: string;
+  treatment: string | null;
 }
 
 export type GetGuestByTokenResult =
@@ -50,7 +51,7 @@ export async function getGuestByToken(
     const row = data[0] as GuestRsvpRow;
     return {
       ok: true,
-      data: { name: row.guest_name, slug: row.slug },
+      data: { name: row.guest_name, slug: row.slug, treatment: row.treatment },
     };
   } catch {
     return { ok: false, reason: "rpc_error" };

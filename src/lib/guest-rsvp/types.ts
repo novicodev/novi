@@ -12,6 +12,16 @@ export const GUEST_STATUSES = ["pending", "confirmed", "declined"] as const;
 
 export type GuestStatus = (typeof GUEST_STATUSES)[number];
 
+/**
+ * Per-guest treatment (gender salutation) for the external Astro invitation:
+ * `a` (Querida) · `d` (Querido) · `fam` (Querida familia) · `grupo` (Queridos).
+ * NULL = the frontend infers (name starting FLIA/FAMILIA → familia; else
+ * feminine). Column CHECK: `treatment in ('a','d','fam','grupo')` (nullable).
+ */
+export const GUEST_TREATMENTS = ["a", "d", "fam", "grupo"] as const;
+
+export type GuestTreatment = (typeof GUEST_TREATMENTS)[number];
+
 /** Optional contact channel — matches the nullable email/phone columns. */
 export interface GuestContact {
   email?: string | null;
@@ -23,6 +33,8 @@ export interface GuestIdentity {
   name: string;
   /** The invitation-page context the guest belongs to (page slug binding). */
   slug: string;
+  /** Salutation key `a|d|fam|grupo`, or null when unset (frontend infers). */
+  treatment: string | null;
 }
 
 /** A full row of the `guests` table (as returned by Supabase, snake_case). */
@@ -35,6 +47,8 @@ export interface GuestRow {
   phone: string | null;
   /** Seats reserved for this guest (migration 20260825000005), 1..999. */
   cupos: number;
+  /** Salutation key `a|d|fam|grupo`, or null when unset (migration 20260825000006). */
+  treatment: string | null;
   status: GuestStatus;
   created_at: string;
   updated_at: string;

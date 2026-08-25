@@ -98,7 +98,7 @@ Deno.serve(async (req: Request) => {
         }
         const { data, error } = await supabase
           .from("guests")
-          .select("id, name, cupos, status, token, created_at")
+          .select("id, name, cupos, treatment, status, token, created_at")
           .eq("slug", slug.trim())
           .order("created_at", { ascending: true });
         if (error) throw error;
@@ -128,12 +128,13 @@ Deno.serve(async (req: Request) => {
           email: item.email ?? null,
           phone: item.phone ?? null,
           cupos: item.cupos,
+          treatment: item.treatment ?? null,
           status: "pending" as const,
         }));
         const { data, error } = await supabase
           .from("guests")
           .insert(rows)
-          .select("id, name, cupos, status, token, created_at");
+          .select("id, name, cupos, treatment, status, token, created_at");
         if (error) throw error;
         return json({ ok: true, created: data, errors });
       }

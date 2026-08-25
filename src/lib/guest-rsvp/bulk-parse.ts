@@ -1,15 +1,18 @@
 // Bulk-parse of the admin mint textarea (MVP Flujo B).
-// One guest per line: `nombre <sep> campo` where the optional field is ONE of:
-//   - an email (contains `@`)
-//   - a phone (starts with +/digit and is ≥3 chars, non-digit-only)
-//   - a cupos integer 1..999 (bare digits — disambiguated from phones)
-// The field is OPTIONAL: a name-only line gets cupos=1 (exploration:
-// "textarea one name/line, optional | phone/email, server-side parse with
-// per-row errors"). A line with an invalid field reports a per-row error and
-// parsing continues — never a partial throw.
+// One guest per line: `nombre <sep> campo <sep> tratamiento` — up to TWO
+// optional segments after the name:
+//   - campo: an email (`@`), a phone (starts with +/digit, >=3 chars,
+//     non-digit-only) or cupos 1..999 (bare digits)
+//   - tratamiento (THIRD segment): `a|d|fam|grupo` (case-insensitive, stored
+//     lowercase) — migration 20260825000006; NULL = frontend infers.
+// The field is OPTIONAL: a name-only line gets cupos=1 and no treatment
+// (exploration: "textarea one name/line, optional | phone/email, server-side
+// parse with per-row errors"). A line with an invalid segment reports a
+// per-row error and parsing continues — never a partial throw.
 // Framework-agnostic: imports only zod + the core input schema.
 
 import { GuestInputSchema, type GuestInput } from "./schemas";
+import type { GuestTreatment } from "./types";
 
 export interface GuestParseError {
   /** 1-based line number in the textarea. */
@@ -25,12 +28,14 @@ export interface GuestParseResult {
 const NAME_MAX = 120;
 const FIELD_INVALID_MESSAGE =
   "Campo inválido: debe ser un email, teléfono o cupos (entero 1-999)";
+const TREATMENT_INVALID_MESSAGE =
+  "Tratamiento inválido: debe ser a, d, fam o grupo";
 
-// Separator priority for ONE line (split at the FIRST separator of the first
+// Separator priority for a segment (split at the FIRST separator of the first
 // matching type): `;` (primary — same key as comma on es keyboards, standard
 // es CSV) > `|` (legacy compat) > tab (spreadsheet pastes) > `,` (ONLY when
 // the text after the comma is a pure integer — then it means cupos; a comma
-// followed by anything else stays part of the name, protecting
+// followed by anything else stays in the segment, protecting
 // "Apellido, Nombre"). `, N` with pure digits means cupos intent even when
 // out of range: the split happens and the range validation below produces
 // the "Cupos inválido" error.
@@ -44,26 +49,33 @@ const CUPOS_REGEX = /^\d+$/;
 const CUPOS_MIN = 1;
 const CUPOS_MAX = 999;
 
+// Salutation keys (migration 20260825000006) — column CHECK enforces the same.
+const TREATMENTS = ["a", "d", "fam", "grupo"] as const;
+
+function isGuestTreatment(value: string): value is GuestTreatment {
+  return (TREATMENTS as readonly string[]).includes(value);
+}
+
 function isEmailLike(field: string): boolean {
   return field.includes("@");
 }
 
-/** Priority separator scan — see the priority comment above. */
-function splitLine(trimmed: string): { name: string; field: string } {
+/** Priority separator scan — returns [before, after]; see priority comment. */
+function splitSegments(segment: string): [string, string] {
   for (const sep of [";", "|", "\t"]) {
-    const idx = trimmed.indexOf(sep);
+    const idx = segment.indexOf(sep);
     if (idx !== -1) {
-      return { name: trimmed.slice(0, idx).trim(), field: trimmed.slice(idx + 1).trim() };
+      return [segment.slice(0, idx).trim(), segment.slice(idx + 1).trim()];
     }
   }
-  const commaIdx = trimmed.indexOf(",");
+  const commaIdx = segment.indexOf(",");
   if (commaIdx !== -1) {
-    const after = trimmed.slice(commaIdx + 1).trim();
+    const after = segment.slice(commaIdx + 1).trim();
     if (CUPOS_REGEX.test(after)) {
-      return { name: trimmed.slice(0, commaIdx).trim(), field: after };
+      return [segment.slice(0, commaIdx).trim(), after];
     }
   }
-  return { name: trimmed, field: "" };
+  return [segment, ""];
 }
 
 export function parseGuestLines(textarea: string): GuestParseResult {
@@ -75,7 +87,9 @@ export function parseGuestLines(textarea: string): GuestParseResult {
     const trimmed = rawLine.trim();
     if (!trimmed) return; // blank lines are skipped silently
 
-    const { name, field } = splitLine(trimmed);
+    // First separator: name | rest. Second separator (same priority): field | treatment.
+    const [name, rest] = splitSegments(trimmed);
+    const [field, rawTreatment] = rest ? splitSegments(rest) : ["", ""];
 
     if (!name) {
       errors.push({ line, message: "Falta el nombre del invitado" });
@@ -111,6 +125,14 @@ export function parseGuestLines(textarea: string): GuestParseResult {
       } else {
         candidate.phone = field;
       }
+    }
+    if (rawTreatment) {
+      const treatment = rawTreatment.toLowerCase();
+      if (!isGuestTreatment(treatment)) {
+        errors.push({ line, message: TREATMENT_INVALID_MESSAGE });
+        return;
+      }
+      candidate.treatment = treatment;
     }
 
     // Re-validate through the shared schema so contact length bounds

@@ -9,7 +9,7 @@ function mockClient(rpc: ReturnType<typeof vi.fn>): SupabaseClient {
 describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
   it("calls the get_guest_rsvp RPC with the token and maps the identity row", async () => {
     const rpc = vi.fn().mockResolvedValue({
-      data: [{ guest_name: "Ana", slug: "ana-xv" }],
+      data: [{ guest_name: "Ana", slug: "ana-xv", treatment: "a" }],
       error: null,
     });
     const token = "a".repeat(24);
@@ -20,7 +20,21 @@ describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
     expect(rpc).toHaveBeenCalledWith("get_guest_rsvp", { p_token: token });
     expect(result).toEqual({
       ok: true,
-      data: { name: "Ana", slug: "ana-xv" },
+      data: { name: "Ana", slug: "ana-xv", treatment: "a" },
+    });
+  });
+
+  it("maps a null treatment from the RPC row", async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ guest_name: "Juan", slug: "juan-xv", treatment: null }],
+      error: null,
+    });
+
+    const result = await getGuestByToken(mockClient(rpc), "f".repeat(24));
+
+    expect(result).toEqual({
+      ok: true,
+      data: { name: "Juan", slug: "juan-xv", treatment: null },
     });
   });
 
@@ -64,8 +78,8 @@ describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
   it("maps only the first row when the RPC returns several", async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: [
-        { guest_name: "Ana", slug: "ana-xv" },
-        { guest_name: "Juan", slug: "ana-xv" },
+        { guest_name: "Ana", slug: "ana-xv", treatment: "a" },
+        { guest_name: "Juan", slug: "ana-xv", treatment: null },
       ],
       error: null,
     });
@@ -74,7 +88,7 @@ describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
 
     expect(result).toEqual({
       ok: true,
-      data: { name: "Ana", slug: "ana-xv" },
+      data: { name: "Ana", slug: "ana-xv", treatment: "a" },
     });
   });
 });
@@ -83,7 +97,7 @@ describe("guest-rsvp resolveIdentityName — page binding for the RSC carve-out"
   it("returns the name when the resolved identity belongs to the requested slug", () => {
     expect(
       resolveIdentityName(
-        { ok: true, data: { name: "Ana", slug: "ana-xv" } },
+        { ok: true, data: { name: "Ana", slug: "ana-xv", treatment: "a" } },
         "ana-xv"
       )
     ).toBe("Ana");
@@ -92,7 +106,7 @@ describe("guest-rsvp resolveIdentityName — page binding for the RSC carve-out"
   it("returns null when the resolved identity belongs to a DIFFERENT slug", () => {
     expect(
       resolveIdentityName(
-        { ok: true, data: { name: "Ana", slug: "ana-xv" } },
+        { ok: true, data: { name: "Ana", slug: "ana-xv", treatment: null } },
         "otro-evento"
       )
     ).toBeNull();

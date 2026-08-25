@@ -367,9 +367,11 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
 
     // Seed guests via the service client (bypasses RLS). Guests are keyed by
     // SLUG (migration 20260825000003) — no events FK, no event_id column.
+    // The published guest carries a treatment so the RPC round-trips the new
+    // column (migration 20260825000006/00007); the draft guest stays NULL.
     const seed = await service.from("guests").insert([
-      { slug: publishedSlug, token: validToken, name: "Invitada Confirmada" },
-      { slug: draftSlug, token: draftToken, name: "Invitado Borrador" },
+      { slug: publishedSlug, token: validToken, name: "Invitada Confirmada", treatment: "a" },
+      { slug: draftSlug, token: draftToken, name: "Invitado Borrador", treatment: null },
     ]);
     if (seed.error) throw new Error(`guest seed failed: ${seed.error.message}`);
   });
@@ -381,13 +383,14 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(data).toBeNull();
   });
 
-  it("anonymous get_guest_rsvp returns identity (guest_name, slug) for a valid token", async () => {
+  it("anonymous get_guest_rsvp returns identity (guest_name, slug, treatment) for a valid token", async () => {
     const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
     expect(error).toBeNull();
     expect(data).toHaveLength(1);
     expect(data![0]).toEqual({
       guest_name: "Invitada Confirmada",
       slug: publishedSlug,
+      treatment: "a",
     });
   });
 
@@ -401,11 +404,12 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     // The draft event's guest resolves too: publication is the CALLER's
     // decision (novi's /[slug] page gates status='published' itself). This
     // REPLACES the pre-amendment "draft token returns empty" + "status flip"
-    // tests, which pinned the removed published-join behavior.
+    // tests, which pinned the removed published-join behavior. The NULL
+    // treatment also round-trips through the RPC.
     const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: draftToken });
     expect(error).toBeNull();
     expect(data).toHaveLength(1);
-    expect(data![0]).toEqual({ guest_name: "Invitado Borrador", slug: draftSlug });
+    expect(data![0]).toEqual({ guest_name: "Invitado Borrador", slug: draftSlug, treatment: null });
   });
 
   it("a published event's guest keeps resolving while the event is flipped to draft", async () => {
@@ -419,7 +423,11 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
       const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
       expect(error).toBeNull();
       expect(data).toHaveLength(1);
-      expect(data![0]).toEqual({ guest_name: "Invitada Confirmada", slug: publishedSlug });
+      expect(data![0]).toEqual({
+        guest_name: "Invitada Confirmada",
+        slug: publishedSlug,
+        treatment: "a",
+      });
     } finally {
       const restore = await service
         .from("events")
@@ -524,6 +532,38 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     // cleanup
     await admin.from("guests").delete().eq("id", dflt.data!.id);
     await admin.from("guests").delete().eq("id", explicit.data!.id);
+  });
+
+  it("guest treatment stores a|d|fam|grupo, defaults to NULL, and CHECK rejects others", async () => {
+    // Migration 20260825000006: nullable `treatment` with a CHECK on the
+    // salutation keys — pinned here so the column contract stays observable.
+    const admin = await adminClient();
+
+    const dflt = await admin
+      .from("guests")
+      .insert({ slug: publishedSlug, token: guestToken("r"), name: "Tratamiento Null" })
+      .select("id, treatment")
+      .single();
+    expect(dflt.error).toBeNull();
+    expect(dflt.data?.treatment).toBeNull();
+
+    const withTreatment = await admin
+      .from("guests")
+      .insert({ slug: publishedSlug, token: guestToken("t"), name: "Tratamiento Fam", treatment: "fam" })
+      .select("id, treatment")
+      .single();
+    expect(withTreatment.error).toBeNull();
+    expect(withTreatment.data?.treatment).toBe("fam");
+
+    const invalid = await admin
+      .from("guests")
+      .insert({ slug: publishedSlug, token: guestToken("y"), name: "Tratamiento Bad", treatment: "señora" })
+      .select("id");
+    expect(invalid.error).not.toBeNull(); // CHECK treatment in (a,d,fam,grupo)
+
+    // cleanup
+    await admin.from("guests").delete().eq("id", dflt.data!.id);
+    await admin.from("guests").delete().eq("id", withTreatment.data!.id);
   });
 
   it("deleting an event leaves its guests behind (no FK — orphans survive)", async () => {

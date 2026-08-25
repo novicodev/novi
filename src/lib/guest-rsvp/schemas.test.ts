@@ -101,6 +101,28 @@ describe("guest-rsvp schemas — GuestInputSchema", () => {
     expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 1.5 }).success).toBe(false);
     expect(GuestInputSchema.safeParse({ name: "Ana", cupos: "3" }).success).toBe(false);
   });
+
+  it("accepts a treatment in a|d|fam|grupo and null/absent", () => {
+    for (const treatment of ["a", "d", "fam", "grupo"]) {
+      const result = GuestInputSchema.safeParse({ name: "Ana", treatment });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.treatment).toBe(treatment);
+      }
+    }
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: null }).success).toBe(true);
+    const absent = GuestInputSchema.safeParse({ name: "Ana" });
+    expect(absent.success).toBe(true);
+    if (absent.success) {
+      expect(absent.data.treatment).toBeUndefined();
+    }
+  });
+
+  it("rejects a treatment outside a|d|fam|grupo", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: "x" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: "señora" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: 1 }).success).toBe(false);
+  });
 });
 
 describe("guest-rsvp schemas — GuestStatusSchema", () => {

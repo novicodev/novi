@@ -48,6 +48,7 @@ const GUEST_ROW = {
   email: null,
   phone: null,
   cupos: 1,
+  treatment: null,
   status: "pending",
   created_at: "2026-08-25T00:00:00Z",
   updated_at: "2026-08-25T00:00:00Z",
@@ -81,7 +82,7 @@ describe("createGuests", () => {
     getAuthorizedClient.mockReset();
   });
 
-  it("mints only valid lines with url-safe tokens, status pending and cupos, bound to the event slug", async () => {
+  it("mints only valid lines with url-safe tokens, status pending, cupos and treatment, bound to the event slug", async () => {
     const { supabase, calls } = supabaseMock({
       maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
       insert: () => ({ error: null }),
@@ -90,7 +91,7 @@ describe("createGuests", () => {
 
     const result = await createGuests(
       "evt-1",
-      "Ana María | +54 11 5555\nJuan\nLuis | 4\nMal | zz"
+      "Ana María | +54 11 5555\nJuan\nLuis | 4\nSofi; 2; a\nMal | zz"
     );
 
     expect(result.success).toBe(true);
@@ -108,12 +109,14 @@ describe("createGuests", () => {
       email: string | null;
       phone: string | null;
       cupos: number;
+      treatment: string | null;
     }>;
-    expect(rows).toHaveLength(3);
-    expect(rows.map((r) => r.name)).toEqual(["Ana María", "Juan", "Luis"]);
-    expect(rows.map((r) => r.phone)).toEqual(["+54 11 5555", null, null]);
-    expect(rows.map((r) => r.email)).toEqual([null, null, null]);
-    expect(rows.map((r) => r.cupos)).toEqual([1, 1, 4]);
+    expect(rows).toHaveLength(4);
+    expect(rows.map((r) => r.name)).toEqual(["Ana María", "Juan", "Luis", "Sofi"]);
+    expect(rows.map((r) => r.phone)).toEqual(["+54 11 5555", null, null, null]);
+    expect(rows.map((r) => r.email)).toEqual([null, null, null, null]);
+    expect(rows.map((r) => r.cupos)).toEqual([1, 1, 4, 2]);
+    expect(rows.map((r) => r.treatment)).toEqual([null, null, null, "a"]);
     for (const row of rows) {
       expect(row.slug).toBe("demo");
       expect(row).not.toHaveProperty("event_id");
@@ -124,7 +127,7 @@ describe("createGuests", () => {
 
     expect(result).toMatchObject({
       success: true,
-      data: { created: 3, errors: [{ line: 4, message: expect.any(String) }] },
+      data: { created: 4, errors: [{ line: 5, message: expect.any(String) }] },
     });
   });
 
@@ -202,11 +205,13 @@ describe("listGuests", () => {
     }
 
     // Guests are read by `slug = event.slug` (no event FK), and the select
-    // never references the dropped event_id column but does carry cupos.
+    // never references the dropped event_id column but does carry cupos +
+    // treatment.
     expect(calls.eq.mock.calls).toContainEqual(["slug", "demo"]);
     const guestSelect = calls.select.mock.calls[1]?.[0] as string;
     expect(guestSelect).toContain("slug");
     expect(guestSelect).toContain("cupos");
+    expect(guestSelect).toContain("treatment");
     expect(guestSelect).not.toContain("event_id");
   });
 

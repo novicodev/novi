@@ -82,6 +82,28 @@ describe("guest-admin edge parse — parseGuestLinesWithCupos", () => {
     ]);
     expect(result.errors).toEqual([]);
   });
+
+  it("parses an optional third segment as the treatment (a|d|fam|grupo, case-insensitive)", () => {
+    const result = parseGuestLinesWithCupos(
+      "Ana; 2; a\nFlia X; 2; FAM\nCarlos y Ana; 2; grupo\nJuan\nPedro | 3 | d"
+    );
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 2, treatment: "a" },
+      { name: "Flia X", cupos: 2, treatment: "fam" },
+      { name: "Carlos y Ana", cupos: 2, treatment: "grupo" },
+      { name: "Juan", cupos: 1 },
+      { name: "Pedro", cupos: 3, treatment: "d" },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("reports a per-row error for an invalid treatment (x)", () => {
+    const result = parseGuestLinesWithCupos("Ana; 1; x\nJuan; 2; a");
+    expect(result.items).toEqual([{ name: "Juan", cupos: 2, treatment: "a" }]);
+    expect(result.errors).toEqual([
+      { line: 1, message: expect.stringMatching(/tratamiento/i) },
+    ]);
+  });
 });
 
 describe("guest-admin edge token — generateToken / isTokenShape", () => {

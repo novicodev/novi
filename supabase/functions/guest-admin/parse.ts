@@ -1,22 +1,25 @@
 // Pure line parser for the `guest-admin` Edge Function (external Astro
 // organizer API). SELF-CONTAINED copy of src/lib/guest-rsvp/bulk-parse.ts
-// (separator logic + cupos) — Deno-free (no zod, no Deno globals) so it can
-// be unit tested with vitest and imported by the Deno entry without app
-// imports.
+// (separator logic + cupos + treatment) — Deno-free (no zod, no Deno globals)
+// so it can be unit tested with vitest and imported by the Deno entry without
+// app imports.
 //
-// One guest per line: `nombre <sep> campo` where the optional field is ONE of:
-//   - an email (contains `@`, light format check)
-//   - a phone (starts with +/digit and is >=3 chars, non-digit-only)
-//   - a cupos integer 1..999 (bare digits — disambiguated from phones)
-// The field is OPTIONAL: a name-only line gets cupos=1. Invalid lines report
-// a per-row error and parsing continues — never a partial throw.
+// One guest per line: `nombre <sep> campo <sep> tratamiento` — up to TWO
+// optional segments after the name:
+//   - campo: an email (contains `@`, light format check), a phone (starts
+//     with +/digit, >=3 chars, non-digit-only) or cupos 1..999 (bare digits)
+//   - tratamiento (THIRD segment): `a|d|fam|grupo` (case-insensitive, stored
+//     lowercase); NULL = the frontend infers
+// The field is OPTIONAL: a name-only line gets cupos=1 and no treatment.
+// Invalid lines report a per-row error and parsing continues — never a
+// partial throw.
 //
-// Separator priority for ONE line (split at the FIRST separator of the first
+// Separator priority for a segment (split at the FIRST separator of the first
 // matching type): `;` > `|` > tab > `,` (ONLY when the text after the comma
-// is a pure integer — then it means cupos; otherwise the comma stays part of
-// the name, protecting "Apellido, Nombre"). `, N` with pure digits means
-// cupos intent even when out of range: the split happens and the range
-// validation below produces the "Cupos inválido" error.
+// is a pure integer — then it means cupos; otherwise the comma stays in the
+// segment, protecting "Apellido, Nombre"). `, N` with pure digits means
+// cupos intent even out of range: the split happens and the range validation
+// below produces the "Cupos inválido" error.
 
 export interface GuestParseError {
   /** 1-based line number in the textarea. */
@@ -29,6 +32,7 @@ export interface GuestItem {
   email?: string;
   phone?: string;
   cupos: number;
+  treatment?: string;
 }
 
 export interface GuestParseResult {
@@ -39,6 +43,8 @@ export interface GuestParseResult {
 const NAME_MAX = 120;
 const FIELD_INVALID_MESSAGE =
   "Campo inválido: debe ser un email, teléfono o cupos (entero 1-999)";
+const TREATMENT_INVALID_MESSAGE =
+  "Tratamiento inválido: debe ser a, d, fam o grupo";
 
 // Phone minimum ({2,} after the leading +/digit = 3 chars total) aligns with
 // the guests table CHECK (3..160). Bare digits are cupos, never a phone.
@@ -48,26 +54,29 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CUPOS_MIN = 1;
 const CUPOS_MAX = 999;
 
+// Salutation keys (migration 20260825000006) — column CHECK enforces the same.
+const TREATMENTS = ["a", "d", "fam", "grupo"] as const;
+
 function isEmailLike(field: string): boolean {
   return field.includes("@");
 }
 
-/** Priority separator scan — see the priority comment above. */
-function splitLine(trimmed: string): { name: string; field: string } {
+/** Priority separator scan — returns [before, after]; see priority comment. */
+function splitSegments(segment: string): [string, string] {
   for (const sep of [";", "|", "\t"]) {
-    const idx = trimmed.indexOf(sep);
+    const idx = segment.indexOf(sep);
     if (idx !== -1) {
-      return { name: trimmed.slice(0, idx).trim(), field: trimmed.slice(idx + 1).trim() };
+      return [segment.slice(0, idx).trim(), segment.slice(idx + 1).trim()];
     }
   }
-  const commaIdx = trimmed.indexOf(",");
+  const commaIdx = segment.indexOf(",");
   if (commaIdx !== -1) {
-    const after = trimmed.slice(commaIdx + 1).trim();
+    const after = segment.slice(commaIdx + 1).trim();
     if (CUPOS_REGEX.test(after)) {
-      return { name: trimmed.slice(0, commaIdx).trim(), field: after };
+      return [segment.slice(0, commaIdx).trim(), after];
     }
   }
-  return { name: trimmed, field: "" };
+  return [segment, ""];
 }
 
 export function parseGuestLinesWithCupos(textarea: string): GuestParseResult {
@@ -79,7 +88,9 @@ export function parseGuestLinesWithCupos(textarea: string): GuestParseResult {
     const trimmed = rawLine.trim();
     if (!trimmed) return; // blank lines are skipped silently
 
-    const { name, field } = splitLine(trimmed);
+    // First separator: name | rest. Second separator (same priority): field | treatment.
+    const [name, rest] = splitSegments(trimmed);
+    const [field, rawTreatment] = rest ? splitSegments(rest) : ["", ""];
 
     if (!name) {
       errors.push({ line, message: "Falta el nombre del invitado" });
@@ -117,6 +128,14 @@ export function parseGuestLinesWithCupos(textarea: string): GuestParseResult {
       } else {
         item.phone = field;
       }
+    }
+    if (rawTreatment) {
+      const treatment = rawTreatment.toLowerCase();
+      if (!(TREATMENTS as readonly string[]).includes(treatment)) {
+        errors.push({ line, message: TREATMENT_INVALID_MESSAGE });
+        return;
+      }
+      item.treatment = treatment;
     }
 
     items.push(item);

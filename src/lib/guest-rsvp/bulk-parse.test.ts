@@ -178,4 +178,62 @@ describe("guest-rsvp bulk-parse — parseGuestLines", () => {
     expect(result.errors[0].line).toBe(1);
     expect(result.errors[0].message).toMatch(/inválido/i);
   });
+
+  it("parses an optional third segment as the treatment (a|d|fam|grupo)", () => {
+    const result = parseGuestLines(
+      "Ana; 2; a\nJuan; 1; d\nFlia X; 2; fam\nCarlos y Ana; 2; grupo\nSolo Nombre"
+    );
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 2, treatment: "a" },
+      { name: "Juan", cupos: 1, treatment: "d" },
+      { name: "Flia X", cupos: 2, treatment: "fam" },
+      { name: "Carlos y Ana", cupos: 2, treatment: "grupo" },
+      { name: "Solo Nombre", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("accepts treatment case-insensitively and stores it lowercase", () => {
+    const result = parseGuestLines("Ana; 2; A\nJuan; 1; FAM");
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 2, treatment: "a" },
+      { name: "Juan", cupos: 1, treatment: "fam" },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("parses the treatment after a `|` second separator too", () => {
+    const result = parseGuestLines("Pedro | 2 | d\nLuis | 3 | grupo");
+    expect(result.items).toEqual([
+      { name: "Pedro", cupos: 2, treatment: "d" },
+      { name: "Luis", cupos: 3, treatment: "grupo" },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("keeps `nombre` and `nombre | cupos` working without a treatment", () => {
+    const result = parseGuestLines("Ana\nJuan; 3");
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 1 },
+      { name: "Juan", cupos: 3 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("reports a per-row error for an invalid treatment (x)", () => {
+    const result = parseGuestLines("Ana; 1; x\nJuan; 2; a");
+    expect(result.items).toEqual([{ name: "Juan", cupos: 2, treatment: "a" }]);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0].line).toBe(1);
+    expect(result.errors[0].message).toMatch(/tratamiento/i);
+  });
+
+  it("allows an empty treatment segment (trailing separator) as absent", () => {
+    const result = parseGuestLines("Ana; 2;\nJuan");
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 2 },
+      { name: "Juan", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
 });

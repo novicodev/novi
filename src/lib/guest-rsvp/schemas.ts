@@ -4,7 +4,7 @@
 // name 1..120, email/phone optional (null or 3..160), status enum.
 
 import { z } from "zod";
-import { GUEST_STATUSES } from "./types";
+import { GUEST_STATUSES, GUEST_TREATMENTS } from "./types";
 
 const GUEST_NAME_MAX = 120;
 const GUEST_CONTACT_MAX = 160;
@@ -13,6 +13,11 @@ const EMAIL_INVALID_MESSAGE = "Email inválido";
 const CUPOS_MIN = 1;
 const CUPOS_MAX = 999;
 const CUPOS_INVALID_MESSAGE = `Cupos inválido: debe ser un entero entre ${CUPOS_MIN} y ${CUPOS_MAX}`;
+
+/** Salutation key `a|d|fam|grupo` (nullable column — null = frontend infers). */
+export const GuestTreatmentSchema = z.enum(GUEST_TREATMENTS);
+
+export type GuestTreatmentValue = z.infer<typeof GuestTreatmentSchema>;
 
 export const GuestInputSchema = z.object({
   name: z
@@ -44,6 +49,10 @@ export const GuestInputSchema = z.object({
     .min(CUPOS_MIN, CUPOS_INVALID_MESSAGE)
     .max(CUPOS_MAX, CUPOS_INVALID_MESSAGE)
     .default(1),
+  // Salutation key (migration 20260825000006): `a|d|fam|grupo`, optional.
+  // The parser lowercases the third segment BEFORE this enum — the schema
+  // only sees already-normalized lowercase values.
+  treatment: GuestTreatmentSchema.nullable().optional(),
 });
 
 export type GuestInput = z.infer<typeof GuestInputSchema>;
