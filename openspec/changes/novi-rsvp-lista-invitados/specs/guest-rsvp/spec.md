@@ -8,12 +8,12 @@ RSVP rastreable sin formulario (MVP Flujo B). El host registra manualmente el es
 ## Requirements
 
 ### Requirement: Guests Data Model
-The system MUST persistir `public.guests` con `id uuid PK default gen_random_uuid()`, `slug text NOT NULL` (contexto de la página de invitación; novi escribe `event.slug`, Astro escribe su propio slug), `token text NOT NULL unique check (char_length(token) >= 24)` url-safe, `name text NOT NULL check (char_length(name) between 1 and 120)`, `email`/`phone` opcionales (`null` o checks de longitud, consistente con `service_requests`), `status text NOT NULL default 'pending' check (status in ('pending','confirmed','declined'))`, `created_at timestamptz default now()` y `updated_at timestamptz default now()` con trigger de actualización. Debe crear índices en `slug` y `token`. NO debe existir FK a `events` (los invitados sobreviven a la eliminación del evento — huérfanos aceptados para MVP).
+The system MUST persistir `public.guests` con `id uuid PK default gen_random_uuid()`, `slug text NOT NULL` (contexto de la página de invitación; novi escribe `event.slug`, Astro escribe su propio slug), `token text NOT NULL unique check (char_length(token) >= 24)` url-safe, `name text NOT NULL check (char_length(name) between 1 and 120)`, `email`/`phone` opcionales (`null` o checks de longitud, consistente con `service_requests`), `cupos integer NOT NULL default 1 check (cupos between 1 and 999)` (asientos reservados por invitado — migración `20260825000005`), `status text NOT NULL default 'pending' check (status in ('pending','confirmed','declined'))`, `created_at timestamptz default now()` y `updated_at timestamptz default now()` con trigger de actualización. Debe crear índices en `slug` y `token`. NO debe existir FK a `events` (los invitados sobreviven a la eliminación del evento — huérfanos aceptados para MVP).
 
 #### Scenario: Mint guest row
-- GIVEN evento existente e input `name="Ana María"`, contacto opcional
+- GIVEN evento existente e input `name="Ana María"`, contacto opcional, cupos opcional
 - WHEN el admin inserta
-- THEN persiste con `status='pending'`, token único ≥24 chars url-safe y `slug` = slug del evento (Astro puede insertar con su propio slug, sin evento novi)
+- THEN persiste con `status='pending'`, token único ≥24 chars url-safe, `cupos` (default 1, rango 1–999) y `slug` = slug del evento (Astro puede insertar con su propio slug, sin evento novi)
 
 #### Scenario: Event deletion leaves guest orphans
 - GIVEN evento con invitados keyed por su slug
@@ -24,6 +24,11 @@ The system MUST persistir `public.guests` con `id uuid PK default gen_random_uui
 - GIVEN token de 8 chars
 - WHEN se inserta
 - THEN CHECK `char_length >= 24` rechaza la fila
+
+#### Scenario: Reject out-of-range cupos
+- GIVEN `cupos = 0` o `cupos = 1000`
+- WHEN se inserta
+- THEN CHECK `cupos between 1 and 999` rechaza la fila
 
 ### Requirement: RLS Table-Level Security (anon revoke + admin)
 The system MUST habilitar RLS en `guests`, MUST `revoke all on public.guests from anon, authenticated`, y MUST incluir `REVOKE SELECT ON guests FROM anon` explícito (guard CHAR-002 contra `auto_expose_new_tables=true`). MUST crear policy admin `(auth.jwt() -> 'app_metadata' ->> 'role') = 'admin'` para select/insert/update. MUST NOT otorgar ninguna lectura/write row-level a anon.
@@ -57,12 +62,12 @@ The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token te
 - THEN retorna vacío
 
 ### Requirement: Pure Framework-Agnostic Core
-The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generación/validación de token, parse masivo de textarea `nombre | tel/email` con errores por fila, wrapper `getGuestByToken(client, token)` con `SupabaseClient` inyectado y `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`). MUST tener cero imports de React/Next/`@/lib/supabase/*`.
+The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generación/validación de token, parse masivo de textarea `nombre | campo` con errores por fila donde el campo opcional es email, teléfono O cupos entero 1–999 — los dígitos puros se interpretan como cupos, default 1, wrapper `getGuestByToken(client, token)` con `SupabaseClient` inyectado y `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`). MUST tener cero imports de React/Next/`@/lib/supabase/*`.
 
 #### Scenario: Bulk parse per-line errors
-- GIVEN textarea `"Ana | +54 11 5555\nJuan\nMaría | ana@x.com"`
+- GIVEN textarea `"Ana | +54 11 5555\nJuan | 3\nMaría | ana@x.com"`
 - WHEN se parsea
-- THEN genera 3 invitados, línea sin contacto válido reporta error por fila, sin lanzar parcial
+- THEN genera 3 invitados (cupos: 1, 3, 1), línea con campo inválido reporta error por fila, sin lanzar parcial
 
 #### Scenario: Token entropy uniqueness
 - GIVEN generación de token
@@ -92,8 +97,26 @@ The system MUST proveer `src/app/(admin)/events/[id]/guests/`: textarea de mint 
 - WHEN admin cambia a `confirmed`
 - THEN persiste y actualiza conteos
 
+### Requirement: guest-admin Edge Function (Astro organizer API)
+The system MUST proveer `supabase/functions/guest-admin/index.ts` — función Deno self-contained para la página organizadora del sitio Astro externo (estático, sin SSR). Auth MUST ser header `x-admin-secret` === `Deno.env.get('ADMIN_SECRET')` (401 si falta/incorrecto); usa `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` auto-inyectados (service role — bypass RLS intencional; la superficie anon pública sigue teniendo solo el RPC `get_guest_rsvp`). MUST exponer UN solo endpoint POST con `action` en el body JSON: `list { slug }` (todos los guests del slug ordenados por created_at con `id, name, cupos, status, token, created_at`), `mint { slug, lines }` (parse `nombre | campo` con cupos — lógica copiada self-contained en `parse.ts`/`token.ts`, sin importar de `src`; inserta con token único 24-char url-safe; errores por línea sin abortar), `set_status { id, status }` (valida `pending|confirmed|declined`, update, retorna la fila). MUST incluir README del función (env vars, shapes, curl).
+
+#### Scenario: Secret-gated organizer calls
+- GIVEN header `x-admin-secret` correcto
+- WHEN el organizador Astro llama `list`/`mint`/`set_status`
+- THEN las operaciones resuelven contra `guests` por slug (service role); header ausente/incorrecto ⇒ 401
+
+#### Scenario: Astro mints without a novi event
+- GIVEN slug propio de Astro (sin evento en novi)
+- WHEN `mint` inserta líneas
+- THEN se crean guests keyed por ese slug con token único y cupos por línea; `list` los retorna
+
+#### Scenario: Invalid inputs rejected
+- GIVEN `action` desconocido, `status` fuera del enum, `cupos` fuera de 1–999 o JSON malformado
+- WHEN se llama la función
+- THEN retorna 400 con `{ ok: false, error, code }`; `set_status` con id inexistente ⇒ 404
+
 ### Requirement: Documentation (README + ADR-0005)
-The system MUST documentar la capability en `features/invitations/README.md` (tabla `guests`, RPC `get_guest_rsvp`, núcleo puro, transporte `?invitacion=`, guard `REVOKE SELECT` anon) y crear `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md` (contrato novi⇄Astro: RPC read-only anon + transporte identidad-vía-token).
+The system MUST documentar la capability en `features/invitations/README.md` (tabla `guests` con `cupos`, RPC `get_guest_rsvp`, edge function `guest-admin`, núcleo puro, transporte `?invitacion=`, guard `REVOKE SELECT` anon) y crear `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md` (contrato novi⇄Astro: RPC read-only anon + transporte identidad-vía-token).
 
 #### Scenario: Feature README updated
 - GIVEN cambio implementado
@@ -106,4 +129,4 @@ The system MUST documentar la capability en `features/invitations/README.md` (ta
 - THEN `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md` documenta la frontera de seguridad y el contrato
 
 ## Out of Scope
-Sin `submit_guest_rsvp`, form UI de invitado, nota, sí/no/tal vez, honeypot, rate-limit, email/SMS, seating ni multi-host.
+Sin `submit_guest_rsvp` (sin write anónimo de invitados), form UI de invitado, nota, sí/no/tal vez, honeypot, rate-limit, email/SMS, seating ni multi-host. Los únicos paths de escritura son el admin de novi (server actions + policy admin) y el edge function `guest-admin` (secret-authed, para el organizador Astro).

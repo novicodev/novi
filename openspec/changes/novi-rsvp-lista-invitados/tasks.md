@@ -73,3 +73,16 @@ El proyecto Astro externo es la superficie de producción activa y necesita la l
 - [x] **D1 (Mod)** — acciones admin slug-derived: `createGuests` resuelve slug del evento primero e inserta `slug`; `listGuests` filtra por `slug = event.slug`; `updateGuestStatus` intacta por guestId. NOT_FOUND por evento no resoluble (reemplaza el mapeo FK 23503). Units actualizados.
 - [x] **D3 (Mod)** — seeds e2e usan `slug` en vez de `event_id` (public-invitation-token + admin-guests).
 - [x] **D4 (Mod)** — spec guest-rsvp (data model slug, RPC `(guest_name, slug)` sin join ni published, admin slug-derived, huérfanos), ADR-0005 (Consequences: slug key para Astro sin eventos novi + huérfanos), README invitations.
+
+## Amendment 2 (2026-08-25) — cupos column + guest-admin Edge Function (Astro organizer)
+
+Segundo amendment: (1) columna `cupos` (asientos por invitado) y (2) Edge Function `guest-admin` para la página organizadora del sitio Astro externo (estático, sin SSR). Forward migrations/código sobre la rama actual, sin reescribir historia.
+
+- [x] **A7** `supabase/migrations/20260825000005_guests_cupos.sql` (New) — `add column cupos integer not null default 1 check (cupos between 1 and 999)`; aplicada al stack local. **RED test**: integración (insert/select cupos falla antes de la migración).
+- [x] **B1/B3/B4 (Mod)** — `GuestRow` + `GuestInput` con `cupos` (int); `GuestInputSchema` cupos zod int min 1 max 999 default 1; `parseGuestLines` acepta `nombre | cupos` (dígitos puros = cupos, default 1; email/teléfono intactos; errores por línea para cupos inválidos `abc`, `0`, `-2`). Units actualizados (schemas/bulk-parse/types).
+- [x] **D1 (Mod)** — `createGuests` inserta `cupos`; `listGuests` selecciona `cupos`. Units actualizados.
+- [x] **E1** `supabase/functions/guest-admin/index.ts` (New) — Deno self-contained: auth header `x-admin-secret` vs `ADMIN_SECRET` (401), service role auto-inyectado (bypass RLS intencional), `action` en body: `list {slug}`, `mint {slug, lines}` (parse con cupos + token 24-char copiados self-contained en `parse.ts`/`token.ts`), `set_status {id, status}` (valida enum, 404 si no existe). CORS para preflight. Verificado local vía `supabase functions serve --no-verify-jwt` + curl (401/400/404/200 + mint/list/set_status contra stack local).
+- [x] **E2** `supabase/functions/guest-admin/README.md` (New) — env vars (ADMIN_SECRET; SUPABASE_URL/SERVICE_ROLE_KEY auto-inyectados), shapes, curl, deploy `--no-verify-jwt`, notas de seguridad.
+- [x] **E3** `tests/guest-admin-parse.test.ts` (New) — vitest de la lógica pura copiada (`parseGuestLinesWithCupos`, `generateToken`/`isTokenShape`) sin deps Deno. **RED test**: imports a módulos inexistentes antes de crearlos.
+- [x] **E4** `tsconfig.json` (Mod) — excluye `supabase/functions` (código Deno fuera del programa tsc del app Next; los módulos puros se typecheckean vía el import del test).
+- [x] **D4 (Mod)** — spec guest-rsvp (cupos en data model + bulk-parse `nombre | cupos`, requirement Edge Function con escenarios), tasks.md, README invitations.
