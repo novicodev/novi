@@ -110,4 +110,72 @@ describe("guest-rsvp bulk-parse — parseGuestLines", () => {
     expect(parseGuestLines("")).toEqual({ items: [], errors: [] });
     expect(parseGuestLines("   \n  ")).toEqual({ items: [], errors: [] });
   });
+
+  it("prefers `;` as the separator: name; cupos, name; phone, name; email", () => {
+    const result = parseGuestLines("Ana; 3\nCarlos\nPérez; +54 11 5555\nMaría; ana@x.com");
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 3 },
+      { name: "Carlos", cupos: 1 },
+      { name: "Pérez", phone: "+54 11 5555", cupos: 1 },
+      { name: "María", email: "ana@x.com", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("keeps `|` working as a compatibility separator", () => {
+    const result = parseGuestLines("Pedro | 2\nLuis | ana@x.com");
+    expect(result.items).toEqual([
+      { name: "Pedro", cupos: 2 },
+      { name: "Luis", email: "ana@x.com", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("accepts a tab as a spreadsheet-paste separator", () => {
+    const result = parseGuestLines("Ana\t3\nJuan\tana@x.com");
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 3 },
+      { name: "Juan", email: "ana@x.com", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("does NOT split on a comma followed by non-integer text (name keeps the comma)", () => {
+    const result = parseGuestLines("Rodríguez, María\nPérez, Juan; 2");
+    expect(result.items).toEqual([
+      { name: "Rodríguez, María", cupos: 1 },
+      { name: "Pérez, Juan", cupos: 2 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("splits on a comma ONLY when the text after it is a pure integer (cupos)", () => {
+    const result = parseGuestLines("Pérez, 3\nAna, 12");
+    expect(result.items).toEqual([
+      { name: "Pérez", cupos: 3 },
+      { name: "Ana", cupos: 12 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
+
+  it("reports a per-line error when a comma-intent cupos is out of range (Ana, 0 / Ana, 1000)", () => {
+    // `, N` with pure digits means cupos even when out of range — the split
+    // happens and the range validation produces the cupos error (a name
+    // ending in ", 0" is not a plausible person's name).
+    const result = parseGuestLines("Ana, 0\nJuan, 1000");
+    expect(result.items).toEqual([]);
+    expect(result.errors).toHaveLength(2);
+    expect(result.errors[0].line).toBe(1);
+    expect(result.errors[0].message).toMatch(/cupos/i);
+    expect(result.errors[1].line).toBe(2);
+    expect(result.errors[1].message).toMatch(/cupos/i);
+  });
+
+  it("reports a per-row error for an invalid `;` field without aborting the batch", () => {
+    const result = parseGuestLines("Juan; abc\nAna");
+    expect(result.items).toEqual([{ name: "Ana", cupos: 1 }]);
+    expect(result.errors).toHaveLength(1);
+    expect(result.errors[0].line).toBe(1);
+    expect(result.errors[0].message).toMatch(/inválido/i);
+  });
 });

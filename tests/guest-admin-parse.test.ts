@@ -56,6 +56,32 @@ describe("guest-admin edge parse — parseGuestLinesWithCupos", () => {
     expect(parseGuestLinesWithCupos("Ana\r\nJuan | 2").items).toHaveLength(2);
     expect(parseGuestLinesWithCupos("")).toEqual({ items: [], errors: [] });
   });
+
+  it("prefers `;` as the separator; keeps `|` and tab; comma splits only for integer cupos", () => {
+    const result = parseGuestLinesWithCupos(
+      "Ana; 3\nPedro | 2\nLuis\t4\nPérez, 5\nRodríguez, María\nAna, 0"
+    );
+    expect(result.items).toEqual([
+      { name: "Ana", cupos: 3 },
+      { name: "Pedro", cupos: 2 },
+      { name: "Luis", cupos: 4 },
+      { name: "Pérez", cupos: 5 },
+      // comma NOT a separator here — the comma stays part of the name
+      { name: "Rodríguez, María", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([
+      { line: 6, message: expect.stringMatching(/cupos/i) },
+    ]);
+  });
+
+  it("semicolon separators still accept email/phone fields", () => {
+    const result = parseGuestLinesWithCupos("María; ana@x.com\nJuan; +54 11 5555");
+    expect(result.items).toEqual([
+      { name: "María", email: "ana@x.com", cupos: 1 },
+      { name: "Juan", phone: "+54 11 5555", cupos: 1 },
+    ]);
+    expect(result.errors).toEqual([]);
+  });
 });
 
 describe("guest-admin edge token — generateToken / isTokenShape", () => {

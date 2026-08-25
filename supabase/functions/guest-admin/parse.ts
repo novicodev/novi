@@ -1,15 +1,22 @@
 // Pure line parser for the `guest-admin` Edge Function (external Astro
 // organizer API). SELF-CONTAINED copy of src/lib/guest-rsvp/bulk-parse.ts
-// adapted to cupos — Deno-free (no zod, no Deno globals) so it can be unit
-// tested with vitest and imported by the Deno entry without app imports.
+// (separator logic + cupos) — Deno-free (no zod, no Deno globals) so it can
+// be unit tested with vitest and imported by the Deno entry without app
+// imports.
 //
-// One guest per line: `nombre | campo` where the field after the FIRST `|`
-// is ONE of:
+// One guest per line: `nombre <sep> campo` where the optional field is ONE of:
 //   - an email (contains `@`, light format check)
 //   - a phone (starts with +/digit and is >=3 chars, non-digit-only)
 //   - a cupos integer 1..999 (bare digits — disambiguated from phones)
 // The field is OPTIONAL: a name-only line gets cupos=1. Invalid lines report
 // a per-row error and parsing continues — never a partial throw.
+//
+// Separator priority for ONE line (split at the FIRST separator of the first
+// matching type): `;` > `|` > tab > `,` (ONLY when the text after the comma
+// is a pure integer — then it means cupos; otherwise the comma stays part of
+// the name, protecting "Apellido, Nombre"). `, N` with pure digits means
+// cupos intent even when out of range: the split happens and the range
+// validation below produces the "Cupos inválido" error.
 
 export interface GuestParseError {
   /** 1-based line number in the textarea. */
@@ -41,6 +48,28 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CUPOS_MIN = 1;
 const CUPOS_MAX = 999;
 
+function isEmailLike(field: string): boolean {
+  return field.includes("@");
+}
+
+/** Priority separator scan — see the priority comment above. */
+function splitLine(trimmed: string): { name: string; field: string } {
+  for (const sep of [";", "|", "\t"]) {
+    const idx = trimmed.indexOf(sep);
+    if (idx !== -1) {
+      return { name: trimmed.slice(0, idx).trim(), field: trimmed.slice(idx + 1).trim() };
+    }
+  }
+  const commaIdx = trimmed.indexOf(",");
+  if (commaIdx !== -1) {
+    const after = trimmed.slice(commaIdx + 1).trim();
+    if (CUPOS_REGEX.test(after)) {
+      return { name: trimmed.slice(0, commaIdx).trim(), field: after };
+    }
+  }
+  return { name: trimmed, field: "" };
+}
+
 export function parseGuestLinesWithCupos(textarea: string): GuestParseResult {
   const items: GuestItem[] = [];
   const errors: GuestParseError[] = [];
@@ -50,9 +79,7 @@ export function parseGuestLinesWithCupos(textarea: string): GuestParseResult {
     const trimmed = rawLine.trim();
     if (!trimmed) return; // blank lines are skipped silently
 
-    const separator = trimmed.indexOf("|");
-    const name = (separator === -1 ? trimmed : trimmed.slice(0, separator)).trim();
-    const field = (separator === -1 ? "" : trimmed.slice(separator + 1)).trim();
+    const { name, field } = splitLine(trimmed);
 
     if (!name) {
       errors.push({ line, message: "Falta el nombre del invitado" });
@@ -68,7 +95,7 @@ export function parseGuestLinesWithCupos(textarea: string): GuestParseResult {
 
     const item: GuestItem = { name, cupos: 1 };
     if (field) {
-      if (field.includes("@")) {
+      if (isEmailLike(field)) {
         if (!EMAIL_REGEX.test(field)) {
           errors.push({ line, message: "Email inválido" });
           return;

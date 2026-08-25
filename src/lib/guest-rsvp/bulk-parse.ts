@@ -1,6 +1,5 @@
 // Bulk-parse of the admin mint textarea (MVP Flujo B).
-// One guest per line: `nombre | tel/email | cupos`-style single field where
-// the field after the FIRST `|` is ONE of:
+// One guest per line: `nombre <sep> campo` where the optional field is ONE of:
 //   - an email (contains `@`)
 //   - a phone (starts with +/digit and is ≥3 chars, non-digit-only)
 //   - a cupos integer 1..999 (bare digits — disambiguated from phones)
@@ -27,9 +26,14 @@ const NAME_MAX = 120;
 const FIELD_INVALID_MESSAGE =
   "Campo inválido: debe ser un email, teléfono o cupos (entero 1-999)";
 
-// Separator is the FIRST `|`: `nombre | campo`. A name containing a `|`
-// is split at that first pipe — the part before it becomes the name, the
-// rest is treated as the field (contact or cupos).
+// Separator priority for ONE line (split at the FIRST separator of the first
+// matching type): `;` (primary — same key as comma on es keyboards, standard
+// es CSV) > `|` (legacy compat) > tab (spreadsheet pastes) > `,` (ONLY when
+// the text after the comma is a pure integer — then it means cupos; a comma
+// followed by anything else stays part of the name, protecting
+// "Apellido, Nombre"). `, N` with pure digits means cupos intent even when
+// out of range: the split happens and the range validation below produces
+// the "Cupos inválido" error.
 //
 // Phone minimum ({2,} after the leading +/digit = 3 chars total) is aligned
 // with the schema/DB 3..160 bound; the max is enforced by GuestInputSchema.
@@ -44,6 +48,24 @@ function isEmailLike(field: string): boolean {
   return field.includes("@");
 }
 
+/** Priority separator scan — see the priority comment above. */
+function splitLine(trimmed: string): { name: string; field: string } {
+  for (const sep of [";", "|", "\t"]) {
+    const idx = trimmed.indexOf(sep);
+    if (idx !== -1) {
+      return { name: trimmed.slice(0, idx).trim(), field: trimmed.slice(idx + 1).trim() };
+    }
+  }
+  const commaIdx = trimmed.indexOf(",");
+  if (commaIdx !== -1) {
+    const after = trimmed.slice(commaIdx + 1).trim();
+    if (CUPOS_REGEX.test(after)) {
+      return { name: trimmed.slice(0, commaIdx).trim(), field: after };
+    }
+  }
+  return { name: trimmed, field: "" };
+}
+
 export function parseGuestLines(textarea: string): GuestParseResult {
   const items: GuestInput[] = [];
   const errors: GuestParseError[] = [];
@@ -53,9 +75,7 @@ export function parseGuestLines(textarea: string): GuestParseResult {
     const trimmed = rawLine.trim();
     if (!trimmed) return; // blank lines are skipped silently
 
-    const separator = trimmed.indexOf("|");
-    const name = (separator === -1 ? trimmed : trimmed.slice(0, separator)).trim();
-    const field = (separator === -1 ? "" : trimmed.slice(separator + 1)).trim();
+    const { name, field } = splitLine(trimmed);
 
     if (!name) {
       errors.push({ line, message: "Falta el nombre del invitado" });

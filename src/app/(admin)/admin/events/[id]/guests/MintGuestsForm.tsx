@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { createGuests, type GuestParseErrorRow } from "@/lib/actions/guests";
 
 /**
- * Bulk-mint island: `nombre | tel/email` per line. Valid lines are inserted
- * (token + status pending) and per-line errors are reported; the list
- * refreshes via router.refresh() so counts update (design 5c).
+ * Bulk-mint island: `nombre; campo` per line (separators: `;` preferred,
+ * `|` and tab also work; `, N` = cupos). Valid lines are inserted (token +
+ * status pending) and per-line errors are reported; the list refreshes via
+ * router.refresh() so counts update (design 5c).
  */
 export function MintGuestsForm({ eventId }: { eventId: string }) {
   const router = useRouter();
@@ -44,7 +45,7 @@ export function MintGuestsForm({ eventId }: { eventId: string }) {
         Invitados (uno por línea)
       </label>
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        Formato: nombre | teléfono o email
+        Formato: nombre; teléfono, email o cupos (también | y &quot;, N&quot;)
       </p>
       <textarea
         id="mint-guests"
@@ -52,7 +53,7 @@ export function MintGuestsForm({ eventId }: { eventId: string }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         disabled={isPending}
-        placeholder={"Ana María | +54 11 5555\nJuan\nMaría | ana@x.com"}
+        placeholder={"Ana María; +54 11 5555\nJuan; 3\nMaría; ana@x.com"}
         className="w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 dark:focus:ring-white/10"
       />
       <button
