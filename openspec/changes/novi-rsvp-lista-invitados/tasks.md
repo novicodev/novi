@@ -52,8 +52,8 @@ Chain strategy: stacked-to-main
 ## Slice D — Admin guests + actions + e2e + docs
 
 - [x] **D1** `src/lib/validation/guests.ts` + `src/lib/actions/guests.ts` (New) — `ActionResult<T>` (patrón events.ts), `createGuests`/`listGuests`/`updateGuestStatus` con `getAuthorizedClient()`; usa schemas del núcleo. **RED test**: unit actions mock.
-- [ ] **D2** `src/app/(admin)/admin/events/[id]/guests/` (New) — `page.tsx` RSC lista+conteos por status; islands `MintGuestsForm.tsx`, `GuestStatusToggle.tsx`, `CopyLinkButton.tsx`. **RED test**: admin e2e mint/toggle/counts.
-- [ ] **D3** `e2e/admin-guests.spec.ts` (New) — mint textarea con error por línea, lista+conteos, copy link `<site>/<slug>?invitacion=<token>`, toggle persiste+conteos. **RED test**: e2e red.
+- [x] **D2** `src/app/(admin)/admin/events/[id]/guests/` (New) — `page.tsx` RSC lista+conteos por status; islands `MintGuestsForm.tsx`, `GuestStatusToggle.tsx`, `CopyLinkButton.tsx`. **RED test**: admin e2e mint/toggle/counts.
+- [x] **D3** `e2e/admin-guests.spec.ts` (New) — mint textarea con error por línea, lista+conteos, copy link `<site>/<slug>?invitacion=<token>`, toggle persiste+conteos. **RED test**: e2e red.
 - [ ] **D4** Docs — update `features/invitations/README.md` (tabla, RPC, núcleo, `?invitacion=`, guard REVOKE SELECT); create `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md`; sync root `README.md` (modelo/rutas/ADR). **RED test**: doc-review gate.
 - Dep: D1→D2→D3; D4 al final; requiere A+B+C. Slice D.
 
