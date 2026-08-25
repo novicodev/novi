@@ -82,8 +82,8 @@ test.describe("admin guest management", () => {
     pendingToken = generateToken();
     confirmedToken = generateToken();
     const guests = await service.from("guests").insert([
-      { event_id: manageEventId, token: pendingToken, name: "Pendiente A", status: "pending" },
-      { event_id: manageEventId, token: confirmedToken, name: "Confirmada B", status: "confirmed" },
+      { slug: manageSlug, token: pendingToken, name: "Pendiente A", status: "pending" },
+      { slug: manageSlug, token: confirmedToken, name: "Confirmada B", status: "confirmed" },
     ]);
     if (guests.error) throw new Error(`guest seed failed: ${guests.error.message}`);
   });
@@ -166,7 +166,7 @@ test.describe("admin guest management", () => {
     const { data, error } = await service
       .from("guests")
       .select("status")
-      .eq("event_id", manageEventId)
+      .eq("slug", manageSlug)
       .eq("name", "Pendiente A")
       .maybeSingle();
     expect(error).toBeNull();

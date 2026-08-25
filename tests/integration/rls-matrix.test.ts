@@ -313,8 +313,8 @@ describe("RLS matrix: service_requests authenticated select (admin inbox)", () =
 describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", () => {
   let anon: SupabaseClient;
   let service: SupabaseClient;
-  let publishedEventId: string;
   let publishedSlug: string;
+  let draftSlug: string;
   let validToken: string;
   let draftToken: string;
   let unknownToken: string;
@@ -354,21 +354,22 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
         status: "draft",
         draft_config: buildPublishableConfig("Invitados borrador"),
       })
-      .select("id")
+      .select("id, slug")
       .single();
     if (published.error || draft.error) {
       throw new Error(`event fixture failed: ${published.error?.message ?? draft.error?.message}`);
     }
-    publishedEventId = published.data.id;
     publishedSlug = published.data.slug;
+    draftSlug = draft.data.slug;
     validToken = guestToken("v");
     draftToken = guestToken("d");
     unknownToken = guestToken("x");
 
-    // Seed guests via the service client (bypasses RLS).
+    // Seed guests via the service client (bypasses RLS). Guests are keyed by
+    // SLUG (migration 20260825000003) — no events FK, no event_id column.
     const seed = await service.from("guests").insert([
-      { event_id: publishedEventId, token: validToken, name: "Invitada Confirmada" },
-      { event_id: draft.data.id, token: draftToken, name: "Invitado Borrador" },
+      { slug: publishedSlug, token: validToken, name: "Invitada Confirmada" },
+      { slug: draftSlug, token: draftToken, name: "Invitado Borrador" },
     ]);
     if (seed.error) throw new Error(`guest seed failed: ${seed.error.message}`);
   });
@@ -380,14 +381,13 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(data).toBeNull();
   });
 
-  it("anonymous get_guest_rsvp returns identity for a valid token of a published event", async () => {
+  it("anonymous get_guest_rsvp returns identity (guest_name, slug) for a valid token", async () => {
     const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
     expect(error).toBeNull();
     expect(data).toHaveLength(1);
     expect(data![0]).toEqual({
       guest_name: "Invitada Confirmada",
-      event_id: publishedEventId,
-      event_slug: publishedSlug,
+      slug: publishedSlug,
     });
   });
 
@@ -397,33 +397,36 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(data).toHaveLength(0);
   });
 
-  it("anonymous get_guest_rsvp returns empty for a token of an unpublished (draft) event", async () => {
+  it("a guest's token resolves regardless of event status — the RPC has NO published filter", async () => {
+    // The draft event's guest resolves too: publication is the CALLER's
+    // decision (novi's /[slug] page gates status='published' itself). This
+    // REPLACES the pre-amendment "draft token returns empty" + "status flip"
+    // tests, which pinned the removed published-join behavior.
     const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: draftToken });
     expect(error).toBeNull();
-    expect(data).toHaveLength(0);
+    expect(data).toHaveLength(1);
+    expect(data![0]).toEqual({ guest_name: "Invitado Borrador", slug: draftSlug });
   });
 
-  it("anonymous get_guest_rsvp returns empty while the event is unpublished (status flip gate)", async () => {
-    // Flip the SAME published event to draft and back via the service client
-    // (bypasses RLS): proves the RPC's `status='published'` join filter is a
-    // live gate on the token that resolves when published.
-    const flip = await service.from("events").update({ status: "draft" }).eq("id", publishedEventId);
+  it("a published event's guest keeps resolving while the event is flipped to draft", async () => {
+    // Live proof the RPC no longer gates on event status: flip the published
+    // event to draft and the token STILL resolves (the /[slug] page's own
+    // published gate is what would stop a draft from rendering).
+    const publishedId = await publishedIdOf(service, publishedSlug);
+    const flip = await service.from("events").update({ status: "draft" }).eq("id", publishedId);
     expect(flip.error).toBeNull();
     try {
       const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
       expect(error).toBeNull();
-      expect(data).toHaveLength(0);
+      expect(data).toHaveLength(1);
+      expect(data![0]).toEqual({ guest_name: "Invitada Confirmada", slug: publishedSlug });
     } finally {
       const restore = await service
         .from("events")
         .update({ status: "published" })
-        .eq("id", publishedEventId);
+        .eq("id", publishedId);
       expect(restore.error).toBeNull();
     }
-    // Prove the restore landed (idempotent re-run safety — other tests rely
-    // on this event being published).
-    const { data: back } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
-    expect(back).toHaveLength(1);
   });
 
   it("anonymous get_guest_rsvp returns empty for malformed tokens (short, non-url-safe, null)", async () => {
@@ -463,7 +466,7 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     const tok = guestToken("a");
     const created = await admin
       .from("guests")
-      .insert({ event_id: publishedEventId, token: tok, name: "Invitado Admin" })
+      .insert({ slug: publishedSlug, token: tok, name: "Invitado Admin" })
       .select("id, status")
       .single();
     expect(created.error).toBeNull();
@@ -490,14 +493,16 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(gone.data).toBeNull();
   });
 
-  it("deleting an event cascades to its guests (FK on delete cascade)", async () => {
-    // Fresh event + guests via the service client (bypasses RLS; anon never
-    // writes). Unique slug per run keeps the test idempotent on re-runs.
-    const config = buildPublishableConfig("Cascada invitados");
+  it("deleting an event leaves its guests behind (no FK — orphans survive)", async () => {
+    // REPLACES the pre-amendment "event delete cascades guests" test: the FK
+    // no longer exists (migration 20260825000003), so event deletion must NOT
+    // remove the guest rows. Orphans are acceptable for MVP — the guest is
+    // still resolvable by token + slug.
+    const config = buildPublishableConfig("Huérfanos invitados");
     const created = await service
       .from("events")
       .insert({
-        name: "Cascada invitados",
+        name: "Huérfanos invitados",
         slug: uniqueSlug(config.event.slug),
         type: "event",
         template: "basic-event-v1",
@@ -505,33 +510,47 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
         draft_config: config,
         published_config: config,
       })
-      .select("id")
+      .select("id, slug")
       .single();
     expect(created.error).toBeNull();
     const eventId = created.data!.id;
+    const eventSlug = created.data!.slug;
 
     const seed = await service.from("guests").insert([
-      { event_id: eventId, token: guestToken("c"), name: "Cascada Uno" },
-      { event_id: eventId, token: guestToken("c"), name: "Cascada Dos" },
+      { slug: eventSlug, token: guestToken("o"), name: "Huérfano Uno" },
+      { slug: eventSlug, token: guestToken("o"), name: "Huérfano Dos" },
     ]);
     expect(seed.error).toBeNull();
 
     const pre = await service
       .from("guests")
       .select("id", { count: "exact", head: true })
-      .eq("event_id", eventId);
+      .eq("slug", eventSlug);
     expect(pre.count).toBe(2);
 
     const removed = await service.from("events").delete().eq("id", eventId);
     expect(removed.error).toBeNull();
 
-    // Cascade proof: a direct service-role count on guests for that event
-    // returns 0 rows after the event delete (spec "Cascade delete").
+    // Orphan-survival proof: the guests still exist after the event delete.
     const post = await service
       .from("guests")
       .select("id", { count: "exact", head: true })
-      .eq("event_id", eventId);
+      .eq("slug", eventSlug);
     expect(post.error).toBeNull();
-    expect(post.count).toBe(0);
+    expect(post.count).toBe(2);
   });
 });
+
+/** Resolve an event id by slug via the service client (test-local helper). */
+async function publishedIdOf(
+  service: SupabaseClient,
+  slug: string
+): Promise<string> {
+  const { data, error } = await service
+    .from("events")
+    .select("id")
+    .eq("slug", slug)
+    .single();
+  if (error || !data) throw new Error(`event lookup for ${slug} failed: ${error?.message}`);
+  return data.id;
+}
