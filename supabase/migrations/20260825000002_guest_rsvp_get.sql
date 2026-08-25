@@ -10,8 +10,9 @@ security definer
 set search_path = public
 as $$
 begin
-  -- Cheap guard: reject malformed tokens before touching any row.
-  if p_token !~ '^[A-Za-z0-9_-]{24,}$' then
+  -- Cheap guard: reject malformed tokens before touching any row. Bounds stay
+  -- consistent with the table CHECK (^[A-Za-z0-9_-]{24,64}$).
+  if p_token !~ '^[A-Za-z0-9_-]{24,64}$' then
     return;
   end if;
 

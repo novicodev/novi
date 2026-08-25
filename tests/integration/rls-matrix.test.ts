@@ -403,11 +403,59 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(data).toHaveLength(0);
   });
 
+  it("anonymous get_guest_rsvp returns empty while the event is unpublished (status flip gate)", async () => {
+    // Flip the SAME published event to draft and back via the service client
+    // (bypasses RLS): proves the RPC's `status='published'` join filter is a
+    // live gate on the token that resolves when published.
+    const flip = await service.from("events").update({ status: "draft" }).eq("id", publishedEventId);
+    expect(flip.error).toBeNull();
+    try {
+      const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
+      expect(error).toBeNull();
+      expect(data).toHaveLength(0);
+    } finally {
+      const restore = await service
+        .from("events")
+        .update({ status: "published" })
+        .eq("id", publishedEventId);
+      expect(restore.error).toBeNull();
+    }
+    // Prove the restore landed (idempotent re-run safety — other tests rely
+    // on this event being published).
+    const { data: back } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
+    expect(back).toHaveLength(1);
+  });
+
+  it("anonymous get_guest_rsvp returns empty for malformed tokens (short, non-url-safe, null)", async () => {
+    // Short token (< 24 chars) — rejected by the guard regex.
+    const short = await anon.rpc("get_guest_rsvp", { p_token: "short" });
+    expect(short.error).toBeNull();
+    expect(short.data).toHaveLength(0);
+
+    // 24 chars but NOT url-safe (contains `!` outside [A-Za-z0-9_-]).
+    const nonUrlSafe = await anon.rpc("get_guest_rsvp", { p_token: `${"a".repeat(23)}!` });
+    expect(nonUrlSafe.error).toBeNull();
+    expect(nonUrlSafe.data).toHaveLength(0);
+
+    // NULL token — matches no row (never an existence oracle).
+    const nullToken = await anon.rpc("get_guest_rsvp", { p_token: null });
+    expect(nullToken.error).toBeNull();
+    expect(nullToken.data).toHaveLength(0);
+  });
+
   it("authenticated non-admin sees 0 rows of guests", async () => {
     const plain = await plainUserClient();
     const { data, error } = await plain.from("guests").select("id");
     expect(error).toBeNull();
     expect(data).toHaveLength(0);
+  });
+
+  it("authenticated non-admin cannot execute get_guest_rsvp (execute revoked from authenticated)", async () => {
+    const plain = await plainUserClient();
+    const { data, error } = await plain.rpc("get_guest_rsvp", { p_token: validToken });
+    expect(error).not.toBeNull();
+    expect((error as { code?: string } | null)?.code).toBe("42501");
+    expect(data).toBeNull();
   });
 
   it("admin performs full CRUD on guests and toggles status", async () => {
