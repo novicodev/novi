@@ -19,6 +19,10 @@ export interface GuestParseErrorRow {
   message: string;
 }
 
+export type CreateGuestsResult =
+  | { success: true; data: { created: number; errors: GuestParseErrorRow[] } }
+  | { success: false; error: string; code?: string; errors: GuestParseErrorRow[] };
+
 export interface GuestListData {
   guests: GuestRow[];
   counts: GuestCounts;
@@ -30,21 +34,23 @@ export interface GuestListData {
  * Bulk-mint guests from the admin textarea. Valid lines are inserted with a
  * fresh url-safe token and status 'pending'; invalid lines are reported
  * per-row without aborting the batch (spec "Bulk parse per-line errors").
+ * On a DB failure the parsed per-line errors are still returned in the
+ * failure payload so the user keeps the parse diagnostics.
  */
 export async function createGuests(
   eventId: string,
   rawLines: string
-): Promise<ActionResult<{ created: number; errors: GuestParseErrorRow[] }>> {
+): Promise<CreateGuestsResult> {
   const supabase = await getAuthorizedClient();
-  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED", errors: [] };
 
   if (typeof rawLines !== "string") {
-    return { success: false, error: "Texto inválido", code: "VALIDATION_ERROR" };
+    return { success: false, error: "Texto inválido", code: "VALIDATION_ERROR", errors: [] };
   }
 
   const { items, errors } = parseGuestLines(rawLines);
   if (items.length === 0) {
-    return { success: false, error: "Ninguna línea válida", code: "VALIDATION_ERROR" };
+    return { success: false, error: "Ninguna línea válida", code: "VALIDATION_ERROR", errors };
   }
 
   const rows = items.map((item) => ({
@@ -61,9 +67,9 @@ export async function createGuests(
   if (error) {
     // FK violation 23503 → the event id does not exist (or the table is unreachable).
     if (error.code === "23503") {
-      return { success: false, error: "Evento no encontrado", code: "NOT_FOUND" };
+      return { success: false, error: "Evento no encontrado", code: "NOT_FOUND", errors };
     }
-    return { success: false, error: error.message, code: "DB_ERROR" };
+    return { success: false, error: error.message, code: "DB_ERROR", errors };
   }
 
   return { success: true, data: { created: rows.length, errors } };

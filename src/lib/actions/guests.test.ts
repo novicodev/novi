@@ -133,7 +133,23 @@ describe("createGuests", () => {
 
     const result = await createGuests("evt-999", "Ana");
 
-    expect(result).toMatchObject({ success: false, code: "NOT_FOUND" });
+    expect(result).toMatchObject({ success: false, code: "NOT_FOUND", errors: [] });
+  });
+
+  it("keeps the parsed per-line errors in the failure payload when the DB insert fails", async () => {
+    const { supabase } = supabaseMock({
+      insert: () => ({ error: { code: "42P01", message: 'relation "guests" does not exist' } }),
+    });
+    getAuthorizedClient.mockResolvedValue(supabase);
+
+    const result = await createGuests("evt-1", "Ana\nMal | zz");
+
+    expect(result).toMatchObject({
+      success: false,
+      code: "DB_ERROR",
+      error: expect.any(String),
+      errors: [{ line: 2, message: expect.any(String) }],
+    });
   });
 });
 

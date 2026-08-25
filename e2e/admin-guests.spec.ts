@@ -16,8 +16,12 @@ import { loginAsAdmin } from "./helpers/auth";
  *  - manual status toggle pending|confirmed|declined persists + refreshes
  *    counts.
  * The admin user comes from `pnpm seed:admin` (helpers/auth.ts login). Events
- * and guests are seeded via the service-role client in beforeAll; each retry
- * re-runs beforeAll in a fresh worker with a new runId, so state is fresh.
+ * and guests are seeded via the service-role client in beforeEach: retry
+ * semantics are NOT guaranteed to re-run beforeAll-seeded state — Playwright
+ * may retry in a fresh worker or reuse the same one depending on version and
+ * config, so beforeAll-seeded rows could be polluted on retry. beforeEach
+ * re-seeds with a fresh runId for every attempt, keeping retries deterministic
+ * regardless of worker reuse.
  */
 const WHATSAPP_NUMBER = "521234567890";
 
@@ -35,7 +39,9 @@ test.describe("admin guest management", () => {
   let pendingToken: string;
   let confirmedToken: string;
 
-  test.beforeAll(async () => {
+  // Fresh fixtures per test AND per retry attempt (see file header): Playwright
+  // retries re-run the failed test in the same worker, so this must re-seed.
+  test.beforeEach(async () => {
     const env = loadTestEnv();
     const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },

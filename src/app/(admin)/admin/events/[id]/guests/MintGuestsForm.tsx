@@ -22,6 +22,8 @@ export function MintGuestsForm({ eventId }: { eventId: string }) {
     startTransition(async () => {
       const result = await createGuests(eventId, text);
       if (!result.success) {
+        // Keep the per-line parse diagnostics visible even when the insert fails.
+        setErrors(result.errors ?? []);
         setNotice(result.error);
         return;
       }

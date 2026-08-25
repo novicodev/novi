@@ -60,6 +60,18 @@ describe("guest-rsvp schemas — GuestInputSchema", () => {
     expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+5" }).success).toBe(false);
   });
 
+  it("rejects a phone with no digits at all (punctuation-only garbage)", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+++" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "---" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "()()" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "(+)" }).success).toBe(false);
+  });
+
+  it("accepts a phone containing at least one digit", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+54 11 5555" }).success).toBe(true);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "555-1234" }).success).toBe(true);
+  });
+
   it("accepts explicit null contacts", () => {
     const result = GuestInputSchema.safeParse({ name: "Ana", email: null, phone: null });
     expect(result.success).toBe(true);

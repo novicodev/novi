@@ -30,6 +30,7 @@ export const GuestInputSchema = z.object({
     .trim()
     .min(GUEST_CONTACT_MIN, "Teléfono inválido")
     .max(GUEST_CONTACT_MAX, "Teléfono inválido")
+    .refine((value) => /\d/.test(value), "Teléfono inválido")
     .nullable()
     .optional(),
 });

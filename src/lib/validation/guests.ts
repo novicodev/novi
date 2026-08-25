@@ -31,8 +31,12 @@ export function countGuestStatuses(
  * NEXT_PUBLIC_SITE_URL (.env.example — currently documented but not yet
  * consumed anywhere else); falls back to localhost:3000 for local dev.
  * Read at call time so tests can override it.
+ *
+ * A scheme-less value (e.g. `invita.example.com`) is scheme-defaulted to
+ * `https://` so buildRsvpLink's `new URL()` never throws on the guests page.
  */
 export function resolveSiteUrl(): string {
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  return configured ? configured : "http://localhost:3000";
+  if (!configured) return "http://localhost:3000";
+  return configured.includes("://") ? configured : `https://${configured}`;
 }
