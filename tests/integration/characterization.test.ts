@@ -1,28 +1,28 @@
 import { describe, it, expect } from "vitest";
-import { anonClient, serviceClient, uniqueSlug } from "./helpers";
+import { anonClient, adminClient, serviceClient, uniqueSlug } from "./helpers";
 import { buildPublishableConfig } from "../helpers/invitation-fixtures";
 
 /**
  * R4 "Characterization Tests Pin Known Findings" — this file concentrates
- * the characterization IDs and their current pinned behavior, cross-
- * referencing the specs that exercise them. `grep -rn "@characterization"
- * tests/` must find CHAR-001 and CHAR-002 here (and CHAR-002 again in
- * e2e/characterization.spec.ts). The mirror table ID→description lives in
- * README "Testing".
+ * the characterization IDs and their pinned behavior, cross-referencing the
+ * specs that exercise them. `grep -rn "@characterization" tests/` must find
+ * CHAR-001 here and CHAR-002 in the e2e spec (resolved). The mirror table
+ * ID→description lives in README "Testing".
  *
  * @characterization CHAR-001 — updateDraftConfig returns success for a
  * nonexistent event id (no affected-row check). Pinned in
  * draft-config-rows.test.ts. Fix futuro: verificar ≥1 fila afectada.
- * @characterization CHAR-002 — anonymous visitors can receive `draft_config`
- * for a published event. Root cause is RLS being ROW-level only (no column
- * security): anon SELECT on a published row returns EVERY column including
- * draft_config. The E2E spec (e2e/characterization.spec.ts) pins the leak
- * through the editor route payload; this test pins it at the DB layer.
- * Fix futuro: column-level security / separar draft en tabla o columna
- * restringida; al aterrizar, ambos tests se revierten conscientemente.
+ *
+ * CHAR-002 was pinned here and in e2e/characterization.spec.ts: anonymous
+ * visitors could receive `draft_config` for a published event (RLS is
+ * ROW-level only — no column security). Resolved by fix-char002-draft-leak
+ * (2026-08-24): column-level revoke of `draft_config` from `anon` (migration
+ * 20260824000006) + editor-page auth gate. The assertions below are the
+ * consciously INVERTED regression: no-leak (42501 / admin still OK), per
+ * requirement "Characterization Tests Pin Known Findings".
  */
-describe("characterization: CHAR-001/CHAR-002 pinned at DB layer", () => {
-  it("CHAR-002: anonymous SELECT of a published event exposes draft_config", async () => {
+describe("characterization: CHAR-001 pinned, CHAR-002 fixed (no-leak)", () => {
+  it("CHAR-002 fixed: anonymous SELECT of draft_config is denied, admin still reads it", async () => {
     const service = serviceClient();
     const config = buildPublishableConfig("CHAR-002 db");
     const { data, error } = await service
@@ -39,17 +39,37 @@ describe("characterization: CHAR-001/CHAR-002 pinned at DB layer", () => {
       .select("id")
       .single();
     expect(error).toBeNull();
+    const eventId = data!.id;
 
-    // Anon read is allowed by `events public can read published only`…
+    // Anon explicit select of draft_config → column privilege denied (42501).
     const anon = anonClient();
-    const { data: row, error: anonErr } = await anon
+    const { data: draft, error: anonErr } = await anon
       .from("events")
-      .select("id, status, draft_config, published_config")
-      .eq("id", data!.id)
+      .select("draft_config")
+      .eq("id", eventId)
+      .maybeSingle();
+    expect(anonErr).not.toBeNull();
+    expect((anonErr as { code?: string } | null)?.code).toBe("42501");
+    expect(draft).toBeNull();
+
+    // Anon non-sensitive projection still resolves (published surface intact).
+    const { data: row, error: safeErr } = await anon
+      .from("events")
+      .select("id, status, published_config")
+      .eq("id", eventId)
       .single();
-    expect(anonErr).toBeNull();
+    expect(safeErr).toBeNull();
     expect(row?.status).toBe("published");
-    // …but RLS has no column control: draft_config travels with the row.
-    expect(row?.draft_config).toEqual(config);
+    expect(row?.published_config).toEqual(config);
+
+    // Admin reads draft_config — regression against revoking the wrong role.
+    const admin = await adminClient();
+    const { data: adminRow, error: adminErr } = await admin
+      .from("events")
+      .select("draft_config")
+      .eq("id", eventId)
+      .maybeSingle();
+    expect(adminErr).toBeNull();
+    expect(adminRow?.draft_config).toEqual(config);
   });
 });

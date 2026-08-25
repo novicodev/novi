@@ -108,6 +108,69 @@ describe("RLS matrix: events public can read published only", () => {
     // At least one of the two paths must have actually denied the write.
     expect(updErr !== null || insErr !== null).toBe(true);
   });
+
+  // Column-level regression (CHAR-002 fix, migration 20260824000006):
+  // `revoke select (draft_config) on public.events from anon` — RLS is
+  // row-level only, so the column privilege is the draft_config boundary.
+  it("anonymous select of draft_config is denied by column privilege (42501)", async () => {
+    const { data, error } = await anon
+      .from("events")
+      .select("draft_config")
+      .eq("id", publishedId);
+    expect(error).not.toBeNull();
+    expect((error as { code?: string } | null)?.code).toBe("42501");
+    expect(data).toBeNull();
+  });
+
+  it("anonymous select=* omits draft_config (PostgREST observable outcome)", async () => {
+    const { data, error } = await anon
+      .from("events")
+      .select("*")
+      .eq("id", publishedId)
+      .single();
+    expect(error).toBeNull();
+    expect(data).not.toBeNull();
+    // The revoked column must not travel with the row (select=* expansion).
+    expect(data).not.toHaveProperty("draft_config");
+    // The published surface stays intact.
+    expect(data).toHaveProperty("status", "published");
+    expect(data).toHaveProperty("published_config");
+  });
+
+  it("authenticated without admin role reads 0 rows of draft_config (row-level, not 42501)", async () => {
+    const plain = await plainUserClient();
+    const { data, error } = await plain
+      .from("events")
+      .select("draft_config")
+      .eq("id", publishedId);
+    // RLS filters the row; the column privilege is still granted to
+    // authenticated — so no 42501, just zero rows (delta spec assumption).
+    expect(error).toBeNull();
+    expect(data).toHaveLength(0);
+  });
+
+  it("admin reads draft_config (column privilege intact for the editor role)", async () => {
+    const admin = await adminClient();
+    const { data, error } = await admin
+      .from("events")
+      .select("draft_config")
+      .eq("id", publishedId)
+      .maybeSingle();
+    expect(error).toBeNull();
+    expect(data).not.toBeNull();
+    expect(data).toHaveProperty("draft_config");
+  });
+
+  it("service_role reads draft_config (ground truth — bypasses grants)", async () => {
+    const { data, error } = await service
+      .from("events")
+      .select("draft_config")
+      .eq("id", publishedId)
+      .maybeSingle();
+    expect(error).toBeNull();
+    expect(data).not.toBeNull();
+    expect(data).toHaveProperty("draft_config");
+  });
 });
 
 describe("RLS matrix: events authenticated admin all", () => {
