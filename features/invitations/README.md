@@ -12,7 +12,7 @@ Domain for the Novi invitation production lifecycle: create → edit → publish
 | `invitation-template` | Typed registry `templates/registry.ts` (`Record<TemplateId, TemplateDefinition>`) + `basic-event-v1` (Hero, Countdown, EventInfo, Gallery, Location, RSVP, Footer) |
 | `invitation-editor` | `/admin/events/[id]/edit` — Zustand single store + RHF + live preview (same `InvitationRenderer`) + explicit Save + Publish |
 | `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets. `?invitacion=<token>` carve-out: a valid token of a `published` event resolves the guest identity server-side (greeting + WhatsApp prefill); absent/invalid token renders identically; `?guest=` reactive island preserved. |
-| `guest-rsvp` | RSVP trackable without a form: `guests` table keyed by `slug` (invitation-page context; no events FK — an external Astro app mints guests under its own slug without creating novi events), per-guest url-safe token, `cupos` seats per guest (default 1, 1–999), read-only anon RPC `get_guest_rsvp(p_token)` returning `(guest_name, slug)` (novi ⇄ Astro contract; publication is the caller's decision — novi gates `status='published'` on `/[slug]`), pure core `src/lib/guest-rsvp/` (injected `SupabaseClient`), admin guest management (bulk mint `nombre | campo` with cupos, list + counts, copy link, status toggle), Edge Function `guest-admin` (secret-authed organizer API for the Astro site: mint/list/confirm by slug). No guest write surface. Event deletion leaves guest orphans (no FK cascade — accepted for MVP). |
+| `guest-rsvp` | RSVP trackable without a form: `guests` table keyed by `slug` (invitation-page context; no events FK — an external Astro app mints guests under its own slug without creating novi events), per-guest url-safe token, `cupos` seats per guest (default 1, 1–999), read-only anon RPC `get_guest_rsvp(p_token)` returning `(guest_name, slug)` (novi ⇄ Astro contract; publication is the caller's decision — novi gates `status='published'` on `/[slug]`), pure core `src/lib/guest-rsvp/` (injected `SupabaseClient`), admin guest management (bulk mint `nombre; campo` — separators `;` | `|` | tab | `, N` for cupos — with per-line errors, list + counts, copy link, status toggle), Edge Function `guest-admin` (secret-authed organizer API for the Astro site: mint/list/confirm by slug). No guest write surface. Event deletion leaves guest orphans (no FK cascade — accepted for MVP). |
 
 ## Private-first boundary
 
@@ -71,7 +71,7 @@ Upload → `lib/storage/paths.ts` → `events/{eventId}/gallery/{uuid}.{ext}` or
 
 The host records each guest's status manually; a personalized link identifies the guest server-side:
 
-1. **Mint** — `/admin/events/[id]/guests` → textarea `nombre | campo` per line (`createGuests`); the optional field is an email, a phone, or **cupos** (bare integer 1–999, default 1). The event's slug is resolved first and becomes each guest's `slug`; valid lines insert with `status='pending'` + a fresh url-safe token; invalid lines report a per-row error without aborting the batch.
+1. **Mint** — `/admin/events/[id]/guests` → textarea `nombre; campo` per line (`createGuests`); separator priority is `;` (preferred) · `|` (compat) · tab (spreadsheet pastes) · `,` only when the text after it is a pure integer (cupos) — any other comma stays in the name. The optional field is an email, a phone, or **cupos** (bare integer 1–999, default 1). The event's slug is resolved first and becomes each guest's `slug`; valid lines insert with `status='pending'` + a fresh url-safe token; invalid lines report a per-row error without aborting the batch.
 2. **Copy link** — each row shows a button that copies `<site>/<slug>?invitacion=<token>` (`buildRsvpLink`, site URL from `NEXT_PUBLIC_SITE_URL`, fallback `http://localhost:3000`).
 3. **Guest opens it** — `/[slug]` RSC resolves the token server-side via `getGuestByToken` (anon RPC) and prefills greeting + WhatsApp; absent/invalid token renders identically (see `public-invitation`).
 4. **Toggle** — per-row select `pending|confirmed|declined` (`updateGuestStatus`); counts refresh after each change.
@@ -102,7 +102,7 @@ type SectionId = 'hero'|'countdown'|'eventInfo'|'gallery'|'location'|'rsvp'|'foo
 - `updateDraftConfig(eventId, draftConfig)` — validates Zod, writes only `draft_config`
 - `publishEvent(eventId)` — validates `publishableSchema`, atomic `draft→published` copy
 - `uploadGalleryImage(eventId, file)` — validates size/type, writes to Storage, returns URL to store in `draft_config`
-- `createGuests(eventId, rawLines)` (admin) — resolve event slug → bulk-mint `nombre | campo` (email/teléfono/cupos) with per-line errors, `status='pending'`, guests keyed by `slug` with `cupos`
+- `createGuests(eventId, rawLines)` (admin) — resolve event slug → bulk-mint `nombre; campo` (separators `;`/`|`/tab/`, N`; email/teléfono/cupos) with per-line errors, `status='pending'`, guests keyed by `slug` with `cupos`
 - `listGuests(eventId)` (admin) — guests by `slug = event.slug` + per-status counts + slug (for `buildRsvpLink`), includes `cupos`
 - `updateGuestStatus(guestId, status)` (admin) — toggle `pending|confirmed|declined` by guestId
 

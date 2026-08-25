@@ -62,12 +62,19 @@ The system MUST definir UNA función SECURITY DEFINER `get_guest_rsvp(p_token te
 - THEN retorna vacío
 
 ### Requirement: Pure Framework-Agnostic Core
-The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generación/validación de token, parse masivo de textarea `nombre | campo` con errores por fila donde el campo opcional es email, teléfono O cupos entero 1–999 — los dígitos puros se interpretan como cupos, default 1, wrapper `getGuestByToken(client, token)` con `SupabaseClient` inyectado y `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`). MUST tener cero imports de React/Next/`@/lib/supabase/*`.
+The system MUST implementar `src/lib/guest-rsvp/` (tipos, schemas Zod, generación/validación de token, parse masivo de textarea `nombre <sep> campo` con errores por fila donde el campo opcional es email, teléfono O cupos entero 1–999 — los dígitos puros se interpretan como cupos, default 1, wrapper `getGuestByToken(client, token)` con `SupabaseClient` inyectado y `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`). MUST tener cero imports de React/Next/`@/lib/supabase/*`.
+
+Separadores por línea (prioridad, primer separador del primer tipo encontrado): `;` (primario — misma tecla que la coma en teclados es, separador estándar CSV es), `|` (compatibilidad), tab (`\t`, pegado de planillas) y `,` SOLO cuando el texto después de la coma es un entero puro (entonces significa cupos; `, N` fuera de rango reporta "Cupos inválido"); cualquier otra coma permanece en el nombre (protege "Apellido, Nombre").
 
 #### Scenario: Bulk parse per-line errors
-- GIVEN textarea `"Ana | +54 11 5555\nJuan | 3\nMaría | ana@x.com"`
+- GIVEN textarea `"Ana; +54 11 5555\nJuan; 3\nMaría; ana@x.com"`
 - WHEN se parsea
 - THEN genera 3 invitados (cupos: 1, 3, 1), línea con campo inválido reporta error por fila, sin lanzar parcial
+
+#### Scenario: Separator priority protects names with commas
+- GIVEN `"Rodríguez, María"` (coma seguida de texto no numérico) y `"Pérez, 3"` (coma seguida de entero)
+- WHEN se parsea
+- THEN la primera es nombre completo "Rodríguez, María" con cupos 1 (la coma no separa); la segunda se separa en nombre "Pérez" con cupos 3
 
 #### Scenario: Token entropy uniqueness
 - GIVEN generación de token

@@ -86,3 +86,12 @@ Segundo amendment: (1) columna `cupos` (asientos por invitado) y (2) Edge Functi
 - [x] **E3** `tests/guest-admin-parse.test.ts` (New) — vitest de la lógica pura copiada (`parseGuestLinesWithCupos`, `generateToken`/`isTokenShape`) sin deps Deno. **RED test**: imports a módulos inexistentes antes de crearlos.
 - [x] **E4** `tsconfig.json` (Mod) — excluye `supabase/functions` (código Deno fuera del programa tsc del app Next; los módulos puros se typecheckean vía el import del test).
 - [x] **D4 (Mod)** — spec guest-rsvp (cupos en data model + bulk-parse `nombre | cupos`, requirement Edge Function con escenarios), tasks.md, README invitations.
+
+## Amendment 3 (2026-08-25) — friendly mint separators (`;` primary)
+
+Separadores amigables en el textarea de mint: `;` (primario — misma tecla que la coma en teclados es, CSV es estándar), `|` (compat), tab (pegado de planillas) y `,` SOLO cuando el texto después es un entero puro (cupos). Cualquier otra coma queda en el nombre (protege "Apellido, Nombre"); `, N` fuera de rango reporta "Cupos inválido" (el split ocurre, la validación de rango falla). Lógica aplicada IDÉNTICA en ambos parsers.
+
+- [x] **B4 (Mod)** — `splitLine()` con scan de prioridad en `src/lib/guest-rsvp/bulk-parse.ts`; campo con semántica previa (email/teléfono/cupos, vacío → cupos 1). **RED test**: 6 casos nuevos en `bulk-parse.test.ts` (`Ana; 3`, `Rodríguez, María` no split, `Pérez, 3` split, `Ana, 0` error cupos, tab, `|` compat).
+- [x] **E3 (Mod)** — espejo idéntico en `supabase/functions/guest-admin/parse.ts` (copy self-contained). **RED test**: 2 casos nuevos en `tests/guest-admin-parse.test.ts`.
+- [x] **D2 (Mod)** — placeholder/ayuda de `MintGuestsForm.tsx`: "Formato: nombre; teléfono, email o cupos (también | y ", N")"; placeholder `Ana María; +54 11 5555\nJuan; 3\nMaría; ana@x.com`.
+- [x] **D4 (Mod)** — spec (separadores con prioridad + escenario "Separator priority protects names with commas"), README edge function (formato mint + prioridad), README invitations.

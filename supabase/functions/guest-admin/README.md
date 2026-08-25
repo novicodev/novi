@@ -53,15 +53,21 @@ ordered by `created_at` ascending.
 
 ### mint — bulk create guests from textarea lines
 
-One guest per line: `nombre | campo` where the optional field is an **email**,
+One guest per line: `nombre <sep> campo` where the optional field is an **email**,
 a **phone**, or **cupos** (bare integer 1–999). Name-only lines default to
 `cupos=1`. Invalid lines are reported per-row without aborting the batch.
+
+Separator priority (first separator of the first matching type wins):
+`;` (preferred — same key as comma on es keyboards) · `|` (compat) · tab
+(spreadsheet pastes) · `,` ONLY when the text after it is a pure integer
+(`Pérez, 3` → cupos 3; `Rodríguez, María` → the comma stays in the name;
+`Ana, 0` → "Cupos inválido" error, since `, N` means cupos intent).
 
 ```bash
 curl -X POST ... -d '{
   "action": "mint",
   "slug": "mi-evento",
-  "lines": "Ana María\nJuan | 3\nMaría | ana@x.com\nLuis | +54 11 5555"
+  "lines": "Ana María\nJuan; 3\nMaría; ana@x.com\nLuis | +54 11 5555"
 }'
 ```
 
