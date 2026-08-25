@@ -489,4 +489,49 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     const gone = await service.from("guests").select("id").eq("id", guestId).maybeSingle();
     expect(gone.data).toBeNull();
   });
+
+  it("deleting an event cascades to its guests (FK on delete cascade)", async () => {
+    // Fresh event + guests via the service client (bypasses RLS; anon never
+    // writes). Unique slug per run keeps the test idempotent on re-runs.
+    const config = buildPublishableConfig("Cascada invitados");
+    const created = await service
+      .from("events")
+      .insert({
+        name: "Cascada invitados",
+        slug: uniqueSlug(config.event.slug),
+        type: "event",
+        template: "basic-event-v1",
+        status: "published",
+        draft_config: config,
+        published_config: config,
+      })
+      .select("id")
+      .single();
+    expect(created.error).toBeNull();
+    const eventId = created.data!.id;
+
+    const seed = await service.from("guests").insert([
+      { event_id: eventId, token: guestToken("c"), name: "Cascada Uno" },
+      { event_id: eventId, token: guestToken("c"), name: "Cascada Dos" },
+    ]);
+    expect(seed.error).toBeNull();
+
+    const pre = await service
+      .from("guests")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId);
+    expect(pre.count).toBe(2);
+
+    const removed = await service.from("events").delete().eq("id", eventId);
+    expect(removed.error).toBeNull();
+
+    // Cascade proof: a direct service-role count on guests for that event
+    // returns 0 rows after the event delete (spec "Cascade delete").
+    const post = await service
+      .from("guests")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", eventId);
+    expect(post.error).toBeNull();
+    expect(post.count).toBe(0);
+  });
 });
