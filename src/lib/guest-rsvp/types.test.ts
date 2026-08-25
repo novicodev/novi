@@ -36,21 +36,20 @@ describe("guest-rsvp types — GuestContact", () => {
 });
 
 describe("guest-rsvp types — GuestIdentity", () => {
-  it("models the RPC identity shape (name, eventId, eventSlug)", () => {
+  it("models the RPC identity shape (name, slug) — slug is the invitation-page context", () => {
     const identity: GuestIdentity = {
       name: "Ana",
-      eventId: "evt-1",
-      eventSlug: "ana-xv",
+      slug: "ana-xv",
     };
-    expect(identity).toEqual({ name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" });
+    expect(identity).toEqual({ name: "Ana", slug: "ana-xv" });
   });
 });
 
 describe("guest-rsvp types — GuestRow", () => {
-  it("models the guests table row shape", () => {
+  it("models the guests table row shape (slug-keyed, no event FK)", () => {
     const row: GuestRow = {
       id: "row-1",
-      event_id: "evt-1",
+      slug: "ana-xv",
       token: "a".repeat(24),
       name: "Ana",
       email: null,
@@ -60,7 +59,7 @@ describe("guest-rsvp types — GuestRow", () => {
       updated_at: "2026-08-25T00:00:00Z",
     };
     expect(row.status).toBe("pending");
-    expect(row.event_id).toBe("evt-1");
+    expect(row.slug).toBe("ana-xv");
     expect(row.email).toBeNull();
     expect(row.token).toHaveLength(24);
   });

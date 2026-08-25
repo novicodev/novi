@@ -31,11 +31,13 @@ export interface GuestListData {
 }
 
 /**
- * Bulk-mint guests from the admin textarea. Valid lines are inserted with a
- * fresh url-safe token and status 'pending'; invalid lines are reported
- * per-row without aborting the batch (spec "Bulk parse per-line errors").
- * On a DB failure the parsed per-line errors are still returned in the
- * failure payload so the user keeps the parse diagnostics.
+ * Bulk-mint guests from the admin textarea. The event's slug is resolved
+ * FIRST and becomes each guest's `slug` (the invitation-page context — the
+ * guests table has no events FK, migration 20260825000003). Valid lines are
+ * inserted with a fresh url-safe token and status 'pending'; invalid lines
+ * are reported per-row without aborting the batch (spec "Bulk parse
+ * per-line errors"). On a DB failure the parsed per-line errors are still
+ * returned in the failure payload so the user keeps the parse diagnostics.
  */
 export async function createGuests(
   eventId: string,
@@ -53,8 +55,20 @@ export async function createGuests(
     return { success: false, error: "Ninguna línea válida", code: "VALIDATION_ERROR", errors };
   }
 
+  // Resolve the event's slug first: it is the guests' context key. An event
+  // that cannot be resolved (missing, or unreachable for this admin) yields
+  // NOT_FOUND — this replaces the pre-slug FK-violation mapping.
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("slug")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR", errors };
+  if (!event) return { success: false, error: "Evento no encontrado", code: "NOT_FOUND", errors };
+
   const rows = items.map((item) => ({
-    event_id: eventId,
+    slug: event.slug,
     token: generateToken(),
     name: item.name,
     email: item.email ?? null,
@@ -65,10 +79,6 @@ export async function createGuests(
   const { error } = await supabase.from("guests").insert(rows);
 
   if (error) {
-    // FK violation 23503 → the event id does not exist (or the table is unreachable).
-    if (error.code === "23503") {
-      return { success: false, error: "Evento no encontrado", code: "NOT_FOUND", errors };
-    }
     return { success: false, error: error.message, code: "DB_ERROR", errors };
   }
 
@@ -77,7 +87,8 @@ export async function createGuests(
 
 /**
  * List guests of an event with per-status counts and the event slug.
- * The RSC computes each guest's personalized link server-side with
+ * Guests are read by `slug = event.slug` (no event FK). The RSC computes
+ * each guest's personalized link server-side with
  * buildRsvpLink(resolveSiteUrl(), slug, token).
  */
 export async function listGuests(eventId: string): Promise<ActionResult<GuestListData>> {
@@ -95,8 +106,8 @@ export async function listGuests(eventId: string): Promise<ActionResult<GuestLis
 
   const { data: guests, error } = await supabase
     .from("guests")
-    .select("id, event_id, token, name, email, phone, status, created_at, updated_at")
-    .eq("event_id", eventId)
+    .select("id, slug, token, name, email, phone, status, created_at, updated_at")
+    .eq("slug", event.slug)
     .order("created_at", { ascending: true });
 
   if (error) return { success: false, error: error.message, code: "DB_ERROR" };

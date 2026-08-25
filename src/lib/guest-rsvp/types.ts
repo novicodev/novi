@@ -1,7 +1,12 @@
 // Pure core domain types for guest RSVP (MVP Flujo B).
 // Framework-agnostic: zero React/Next/@/lib/supabase imports.
-// Mirrors the `guests` table (migration 20260825000001) and the
-// `get_guest_rsvp` RPC contract (migration 20260825000002).
+// Mirrors the `guests` table (migrations 20260825000001 + 20260825000003)
+// and the `get_guest_rsvp` RPC contract (migration 20260825000004).
+//
+// Guests are keyed by SLUG (the invitation-page context), NOT by an events FK:
+// novi writes `event.slug`, an external Astro app mints its own slug without
+// creating a novi event. The RPC returns the guest's own slug so the caller
+// decides publication (novi's /[slug] page gates status='published' itself).
 
 export const GUEST_STATUSES = ["pending", "confirmed", "declined"] as const;
 
@@ -16,14 +21,14 @@ export interface GuestContact {
 /** Identity resolved by the anon RPC `get_guest_rsvp(p_token)`. */
 export interface GuestIdentity {
   name: string;
-  eventId: string;
-  eventSlug: string;
+  /** The invitation-page context the guest belongs to (page slug binding). */
+  slug: string;
 }
 
 /** A full row of the `guests` table (as returned by Supabase, snake_case). */
 export interface GuestRow {
   id: string;
-  event_id: string;
+  slug: string;
   token: string;
   name: string;
   email: string | null;

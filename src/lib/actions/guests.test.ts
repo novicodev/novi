@@ -42,7 +42,7 @@ function supabaseMock(
 
 const GUEST_ROW = {
   id: "g1",
-  event_id: "evt-1",
+  slug: "demo",
   token: "t".repeat(24),
   name: "Ana",
   email: null,
@@ -80,19 +80,26 @@ describe("createGuests", () => {
     getAuthorizedClient.mockReset();
   });
 
-  it("mints only valid lines with url-safe tokens and status pending, reporting per-line errors", async () => {
-    const { supabase, calls } = supabaseMock({ insert: () => ({ error: null }) });
+  it("mints only valid lines with url-safe tokens and status pending, bound to the event slug", async () => {
+    const { supabase, calls } = supabaseMock({
+      maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
+      insert: () => ({ error: null }),
+    });
     getAuthorizedClient.mockResolvedValue(supabase);
 
     const result = await createGuests("evt-1", "Ana María | +54 11 5555\nJuan\nMal | zz");
 
     expect(result.success).toBe(true);
+
+    // The event's slug is resolved FIRST (the guest's context key — no FK).
+    expect(supabase.from).toHaveBeenCalledWith("events");
+    expect(calls.eq.mock.calls[0]).toEqual(["id", "evt-1"]);
     expect(supabase.from).toHaveBeenCalledWith("guests");
 
     const rows = calls.insert.mock.calls[0][0] as Array<{
       name: string;
       status: string;
-      event_id: string;
+      slug: string;
       token: string;
       email: string | null;
       phone: string | null;
@@ -102,7 +109,8 @@ describe("createGuests", () => {
     expect(rows.map((r) => r.phone)).toEqual(["+54 11 5555", null]);
     expect(rows.map((r) => r.email)).toEqual([null, null]);
     for (const row of rows) {
-      expect(row.event_id).toBe("evt-1");
+      expect(row.slug).toBe("demo");
+      expect(row).not.toHaveProperty("event_id");
       expect(row.status).toBe("pending");
       expect(row.token).toMatch(/^[A-Za-z0-9_-]{24,64}$/);
     }
@@ -125,19 +133,22 @@ describe("createGuests", () => {
     expect(supabase.from).not.toHaveBeenCalled();
   });
 
-  it("maps a foreign-key violation to NOT_FOUND", async () => {
+  it("returns NOT_FOUND when the event does not resolve (no slug to bind)", async () => {
     const { supabase } = supabaseMock({
-      insert: () => ({ error: { code: "23503", message: "violates foreign key constraint" } }),
+      maybeSingle: () => ({ data: null, error: null }),
     });
     getAuthorizedClient.mockResolvedValue(supabase);
 
     const result = await createGuests("evt-999", "Ana");
 
     expect(result).toMatchObject({ success: false, code: "NOT_FOUND", errors: [] });
+    expect(supabase.from).toHaveBeenCalledWith("events");
+    expect(supabase.from).not.toHaveBeenCalledWith("guests");
   });
 
   it("keeps the parsed per-line errors in the failure payload when the DB insert fails", async () => {
     const { supabase } = supabaseMock({
+      maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
       insert: () => ({ error: { code: "42P01", message: 'relation "guests" does not exist' } }),
     });
     getAuthorizedClient.mockResolvedValue(supabase);
@@ -158,13 +169,13 @@ describe("listGuests", () => {
     getAuthorizedClient.mockReset();
   });
 
-  it("returns guests with per-status counts and the event slug", async () => {
+  it("returns guests with per-status counts and the event slug, filtered by slug", async () => {
     const rows = [
       { ...GUEST_ROW, status: "pending" },
       { ...GUEST_ROW, id: "g2", status: "confirmed" },
       { ...GUEST_ROW, id: "g3", status: "pending" },
     ];
-    const { supabase } = supabaseMock({
+    const { supabase, calls } = supabaseMock({
       maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
       order: () => ({ data: rows, error: null }),
     });
@@ -183,6 +194,13 @@ describe("listGuests", () => {
         total: 3,
       });
     }
+
+    // Guests are read by `slug = event.slug` (no event FK), and the select
+    // never references the dropped event_id column.
+    expect(calls.eq.mock.calls).toContainEqual(["slug", "demo"]);
+    const guestSelect = calls.select.mock.calls[1]?.[0] as string;
+    expect(guestSelect).toContain("slug");
+    expect(guestSelect).not.toContain("event_id");
   });
 
   it("returns NOT_FOUND when the event does not exist", async () => {

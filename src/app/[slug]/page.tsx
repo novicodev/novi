@@ -111,12 +111,16 @@ export default async function PublicInvitationPage({
   // guest identity SERVER-SIDE via the read-only anon RPC `get_guest_rsvp`,
   // invoked through the page's own cookie anon client (NEVER the anon RPC
   // from the client bundle — the RPC is the novi⇄Astro contract). The RPC
-  // itself only joins `events.status='published'`, so a draft never leaks;
-  // getGuestByToken also short-circuits malformed tokens. Only the templates
-  // that consume identityName trigger the RPC (registry supportsGuestIdentity
-  // gate — no wasted call on templates that ignore it). Invalid/absent/
-  // not_found/rpc_error all yield null → the page renders EXACTLY as today
-  // (generic, no error, no partial identity, never notFound()).
+  // returns the guest's own `slug` with NO events join and NO published
+  // filter (migration 20260825000004): publication is THIS PAGE's decision —
+  // the query above already gates `status='published'`, so a draft never
+  // renders. resolveIdentityName binds the resolved slug to the page's own
+  // slug param, and getGuestByToken short-circuits malformed tokens. Only
+  // the templates that consume identityName trigger the RPC
+  // (registry supportsGuestIdentity gate — no wasted call on templates that
+  // ignore it). Invalid/absent/not_found/rpc_error all yield null → the page
+  // renders EXACTLY as today (generic, no error, no partial identity, never
+  // notFound()).
   let identityName: string | null = null;
   if (
     templateId !== null &&
