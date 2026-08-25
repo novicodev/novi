@@ -120,7 +120,7 @@ Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it
 |---------|------|--------------------|
 | `pnpm test` | vitest unit suites (hermetic — no docker, no network) | No |
 | `pnpm test:e2e` | Playwright (Chromium) against the **prod build** (`pnpm build && pnpm start` on :3100) | Yes (`supabase start`) |
-| `pnpm test:integration` | vitest + supabase-js against the real local DB (RLS matrix by policy name, storage, publish atomicity, CHAR-001/002) | Yes (`supabase start` + seed) |
+| `pnpm test:integration` | vitest + supabase-js against the real local DB (RLS matrix by policy name, storage, publish atomicity, CHAR-001 + regresión column-level) | Yes (`supabase start` + seed) |
 | `pnpm seed:admin` | idempotent admin user from `.env.test.local` credentials | Yes |
 
 ```bash
@@ -143,7 +143,8 @@ Known-but-unfixed behaviors are pinned by tests tagged `@characterization` (grep
 | ID | Pinned behavior | Layer |
 |----|-----------------|-------|
 | `CHAR-001` | `updateDraftConfig` returns success for a nonexistent event id (does not verify affected rows) | integration |
-| `CHAR-002` | anonymous visitor receives `draft_config` from the published editor shell | e2e |
+
+CHAR-002 resuelto en fix-char002-draft-leak (2026-08-24); aserciones invertidas en integration y e2e.
 
 ### Selector contract (E2E)
 

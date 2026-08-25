@@ -3,28 +3,22 @@ import { loginAsAdmin } from "./helpers/auth";
 import { makeRunId, eventTitle } from "./helpers/naming";
 
 /**
- * @characterization CHAR-002 — an anonymous visitor RECEIVES `draft_config`
- * in the editor route payload of a published event (finding CONFIRMED).
+ * CHAR-002 fixed regression — an anonymous visitor NO LONGER receives
+ * `draft_config` in the editor route payload of a published event.
  *
  * Hallazgo original (exploration §F): `edit/page.tsx` renderizaba el editor
- * sin gate y la policy anon permitía SELECT row-level de eventos publicados.
- * Mitigación parcial ya aterrizada: el gate fail-closed `requireAdmin()` del
- * route group (admin) devuelve **status 404** y no renderiza el shell del
- * editor. SIN EMBARGO (E2E verificado, 4/4 observaciones): la página hija
- * sigue ejecutándose y su payload RSC — que incluye `eventMeta` +
- * `initialConfig` con `draft_config` — se emite en el body del response 404
- * (carrera de streaming layout-async/page-async). El DOM no muestra el
- * editor, pero el HTML contiene el config completo del borrador.
- *
- * Fix futuro: gate en la propia página (o column-level security / dejar de
- * streamear children tras notFound del layout). Al aterrizar, ESTE test debe
- * revertirse conscientemente: las aserciones de "leak presente" se invierten
- * a "ausente". Ver requirement "Characterization Tests Pin Known Findings"
- * en openspec/specs/test-safety-net/spec.md (CHAR-001 vive en integración,
- * PR3).
+ * sin gate y la policy anon permitía SELECT row-level de eventos publicados;
+ * el payload RSC del 404 (carrera layout-async/page-async) contenía
+ * `eventMeta` + `initialConfig` con `draft_config`. Resuelto por
+ * fix-char002-draft-leak (2026-08-24) en dos capas: (1) revoke column-level
+ * de `draft_config` a anon (migración 20260824000006) y (2) gate
+ * `getAuthorizedClient()` antes del fetch en `edit/page.tsx` (defensa en
+ * profundidad). Este test es la INVERSIÓN consciente del pin: las aserciones
+ * de "leak presente" pasan a "ausente". Ver requirement "Characterization
+ * Tests Pin Known Findings" en openspec/specs/test-safety-net/spec.md.
  */
-test.describe("CHAR-002 characterization", () => {
-  test("404 gate shell still streams draft_config to anonymous visitors", async ({
+test.describe("CHAR-002 fixed regression", () => {
+  test("404 gate no longer streams draft_config to anonymous visitors", async ({
     page,
     browser,
   }) => {
@@ -56,13 +50,14 @@ test.describe("CHAR-002 characterization", () => {
     const anonPage = await anonContext.newPage();
     try {
       const resp = await anonPage.goto(editorUrl);
-      // Mitigation present: the gate returns a 404 shell…
+      // Gate keeps returning a 404 shell…
       expect(resp?.status()).toBe(404);
       await expect(anonPage.getByTestId("editor-shell")).toHaveCount(0);
-      // …but the streamed HTML still carries the draft_config payload.
-      // Pinned current behavior — revert consciously when the fix lands.
+      // …and the streamed HTML must NOT carry the draft_config payload
+      // anymore (inverted pin — CHAR-002 fixed). Same 10s toPass budget to
+      // let the stream settle before asserting absence.
       await expect(async () => {
-        expect(await anonPage.content()).toContain(draftMarker);
+        expect(await anonPage.content()).not.toContain(draftMarker);
       }).toPass({ timeout: 10_000 });
     } finally {
       await anonContext.close();
