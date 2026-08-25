@@ -30,6 +30,7 @@ Supabase (events table) → Event row (Zod-validated jsonb) → InvitationRender
 - **Data-only registry + wrapper-injected theming** — template registries export data only; themes are CSS vars injected by compose wrappers; no per-template token blocks in `globals.css`. See `docs/adr/0002-data-only-registry-compose-themevars.md`.
 - **Scoped tokens for non-template surfaces** — brand constants for the public landing live in a named `.landing` scope in `globals.css`, never `:root`; hexes confined to that block and contract-guarded. See `docs/adr/0003-scoped-token-injection-non-template-surfaces.md`.
 - **Private-first intake boundary** — the public surface captures a minimal service request; it never exposes the editor or internal data. Requests are separate from `events` and are handed off manually. See `docs/adr/0004-private-first-intake-separated-from-events.md`.
+- **Shared read-only anon RPC + identity-via-token transport** — RSVP is trackable without a form: a `guests` table with per-guest url-safe tokens, one read-only SECURITY DEFINER RPC `get_guest_rsvp(p_token)` executable only by `anon` (the novi ⇄ Astro contract), and an explicit `REVOKE SELECT ON guests FROM anon` guard against `auto_expose_new_tables=true`. No anon write surface (`submit_guest_rsvp` does not exist). See `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md`.
 - **Security prerequisite** — the P1 gate implementation now fails closed for the admin route group and event/editor/storage server actions unless the authenticated user has the `admin` app-metadata role. A forward migration tightens `events` and preserves published invitation reads. Apply and verify that migration against Supabase before real customer data, production operations, or calling the editor private.
 - **Intake abuse controls** — submissions use a Supabase-backed atomic rate-limit RPC keyed only by an HMAC fingerprint. The window and maximum are configured with `SERVICE_REQUEST_RATE_LIMIT_WINDOW_SECONDS` (default 600) and `SERVICE_REQUEST_RATE_LIMIT_MAX` (default 3); invalid values fail closed. Structured logs contain only `requestId`, `code`, `latencyMs`, and `status`.
 
@@ -49,9 +50,22 @@ events(
   updated_at timestamptz,
   published_at timestamptz
 )
+
+guests(
+  id uuid PK,
+  event_id uuid FK → events ON DELETE CASCADE,
+  token text UNIQUE,                   -- ^[A-Za-z0-9_-]{24,64}$ url-safe, per-guest
+  name text,                           -- 1..120
+  email text NULL,                     -- 3..160 when present
+  phone text NULL,                     -- 3..160 when present
+  status text,                         -- 'pending' | 'confirmed' | 'declined' (default 'pending')
+  created_at timestamptz,
+  updated_at timestamptz
+)
 ```
 
 - `slug` has `UNIQUE` index + blocklist (`admin`, `api`, `_next`, `favicon.ico`, `supabase`).
+- `guests` RLS: anon fully revoked (explicit `REVOKE SELECT` guard) + admin-only policy; read identity via anon RPC `get_guest_rsvp(p_token)` (published events only).
 - `basic-event-v1` sections: `Hero`, `Countdown`, `EventInfo`, `Gallery`, `Location`, `RSVP`, `Footer`.
 - Storage bucket `invitation-assets` (public read): `events/{eventId}/gallery/{uuid}.{ext}`, `events/{eventId}/hero/{uuid}.{ext}`. Limits: 12 images, 5 MB each.
 
@@ -63,7 +77,8 @@ app/
   request/page.tsx                         # Public service-request intake
   (admin)/admin/requests                    # Private request inbox and handoff
   (admin)/admin/events/[id]/edit/page.tsx   # Editor — Client Component, Zustand
-  [slug]/page.tsx                            # Public — RSC, only published_config, 404 + generateMetadata
+  (admin)/admin/events/[id]/guests/         # Guest management — mint, list + counts, copy link, toggle
+  [slug]/page.tsx                            # Public — RSC, only published_config, 404 + generateMetadata; ?invitacion= carve-out
   layout.tsx + globals.css                   # Tailwind 4 theme per invitation
 ```
 
@@ -71,6 +86,8 @@ app/
 - `lib/storage/paths.ts` — single source for Storage prefixes (`events/{id}/gallery|hero/{uuid}.{ext}`).
 - `lib/storage/upload.ts` — upload validators (12 / 5 MB / MIME `image/*`).
 - `lib/actions/events.ts` — `createEvent`, `updateDraftConfig`, `publishEvent` (atomic `published_config = draft_config`).
+- `lib/actions/guests.ts` — admin guest actions: `createGuests` (bulk mint), `listGuests` (rows + counts), `updateGuestStatus` (toggle). `lib/validation/guests.ts` — `resolveSiteUrl` (NEXT_PUBLIC_SITE_URL fallback localhost:3000), `countGuestStatuses`.
+- `lib/guest-rsvp/` — pure framework-agnostic core (types, Zod schemas, token gen/validate, bulk parse, `getGuestByToken`, `buildRsvpLink`); `SupabaseClient` injected.
 - `lib/actions/service-requests.ts` — public intake action: server-side Zod validation and minimal `service_requests` insert.
 - `lib/actions/service-request-admin.ts` — admin-only request list/detail, status, notes, and event association; never writes `draft_config`.
 - `lib/actions/storage.ts` — `uploadGalleryImage(eventId, FormData)` → `{ path, publicUrl }` with `GALLERY_LIMIT` / `FILE_TOO_LARGE` / `INVALID_MIME_TYPE`.
@@ -200,6 +217,7 @@ See `.env.example` for all variables and `next.config.ts` for `remotePatterns` (
 
 - `openspec/specs/*` — source-of-truth specs (generated in `sdd-spec`; `event-management`, `invitation-template`, `invitation-editor`, `public-invitation`, `shared-primitives`, `template-editorial-calida`, `public-landing`).
 - `docs/adr/0001-jsonb-dual-rsc-zustand.md` — architecture decision for dual-jsonb + RSC + Zustand.
+- `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md` — read-only anon RPC + identity-via-token transport (novi ⇄ Astro).
 - `features/invitations/README.md` — domain documentation (actions, types, stores, flows).
 - `supabase/migrations/*` — schema, RLS, bucket policies (created in PR1).
 
