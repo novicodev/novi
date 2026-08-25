@@ -114,15 +114,14 @@ app/
 
 ## Testing
 
-Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it can run alongside other local projects (e.g. hidrohuertos-app on 543xx): API `55321`, DB `55322`, Studio `55323`.
+Local Supabase stack on **dedicated ports 553xx** (`supabase/config.toml`) so it can run alongside other local projects (e.g. hidrohuertos-app on 543xx): API `55321`, DB `55322`, Studio `55323`. `auto_expose_new_tables = true` keeps fresh CLI stacks granting tables like hosted (current CLIs no longer auto-grant).
 
 | Command | What | Needs local stack? |
 |---------|------|--------------------|
 | `pnpm test` | vitest unit suites (hermetic — no docker, no network) | No |
 | `pnpm test:e2e` | Playwright (Chromium) against the **prod build** (`pnpm build && pnpm start` on :3100) | Yes (`supabase start`) |
+| `pnpm test:integration` | vitest + supabase-js against the real local DB (RLS matrix by policy name, storage, publish atomicity, CHAR-001/002) | Yes (`supabase start` + seed) |
 | `pnpm seed:admin` | idempotent admin user from `.env.test.local` credentials | Yes |
-
-> The integration suite (RLS/Storage/rows against the real local DB) arrives with PR3 as `pnpm test:integration`.
 
 ```bash
 supabase start          # prerequisite for e2e — prints the 553xx URLs

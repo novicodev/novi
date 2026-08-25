@@ -240,7 +240,7 @@ export function EditorClientWrapper({
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-testid="editor-shell">
       {/* Top bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -262,6 +262,7 @@ export function EditorClientWrapper({
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-testid="toast-message">
           {saveMessage ? (
             <span className="text-xs text-zinc-600 dark:text-zinc-400">{saveMessage}</span>
           ) : null}
@@ -270,6 +271,7 @@ export function EditorClientWrapper({
               {publishMessage}
             </span>
           ) : null}
+        </div>
           <button
             onClick={handleSave}
             disabled={!isDirty || isSaving || isPending}

@@ -59,26 +59,26 @@ Depende de nada. Orden interno: 1.2 → 1.3 → 1.4(R) → 1.5(G) → resto.
 
 Depende de PR1 (config, seed, harness).
 
-- [ ] 2.1 Testids mínimos (D7, únicos cambios de producto): `(admin)/.../EditorClientWrapper.tsx` raíz `data-testid="editor-shell"`; contenedor del toast autodestructivo `data-testid="toast-message"`. Cero en `CreateEventButton`. Verify: `grep -rn "data-testid" src/ | wc -l` == 2.
-- [ ] 2.2 Helper de sesión E2E `e2e/helpers/auth.ts`: login REAL vía `/login` con credenciales del admin sembrado (inyección de cookies descartada, D4).
-- [ ] 2.3 Spec crear→editar→guardar→publicar (R5): título `E2E-{runId}-{caso}` con `runId = Date.now().toString(36)` (D9); espera de montaje por `editor-shell`; aserciones de toast por texto DENTRO de `toast-message` sin carrera; Publicar habilitado solo tras guardar (gating).
-- [ ] 2.4 Spec aislamiento draft/público + 404 (R5 *Published isolation and 404*): modificar draft DESPUÉS de publicar → anónimo en `/{slug}` ve lo publicado ANTERIOR (no borrador); slug nunca publicado → 404 anónimo.
-- [ ] 2.5 Spec re-run isolation (R5 *Suite green twice*): correr la suite DOS veces seguidas sin choque UNIQUE ni residuos (slugs únicos por run, D9; sin teardown destructivo entre corridas).
-- [ ] 2.6 Characterization capa E2E (R4, D8): CHAR-002 (anónimo abre el shell del editor de evento publicado y recibe `draft_config`) como spec etiquetado con bloque cabecera greppable `@characterization` citando change absorbente futuro. CHAR-001 vive en PR3 (capa integración). Verify: `grep -r "@characterization" e2e/` encuentra el bloque.
-- [ ] 2.7 Colisión de slug (public-invitation L107, D10): dos creaciones con mismo título → la segunda da URL pública distinta (sufijo) O mensaje `SLUG_TAKEN` visible; el caso acepta cualquiera de las dos vías especificadas. **Fallback honesto**: si NINGUNA vía es observable en UI al aplicar, NO fingir el caso — registrar aquí la deferral explícita (amend de este tasks.md citando el intento y el porqué), como exige el spec ("deferencia MUST constar en tasks").
-- [ ] 2.8 GATE PR2: `pnpm lint && pnpm tsc --noEmit && pnpm test` verde; `pnpm test:e2e` verde DOS corridas contra prod-build; diff de producto limitado a los 2 testids.
+- [x] 2.1 Testids mínimos (D7, únicos cambios de producto): `(admin)/.../EditorClientWrapper.tsx` raíz `data-testid="editor-shell"`; contenedor del toast autodestructivo `data-testid="toast-message"`. Cero en `CreateEventButton`. Verify: `grep -rn "data-testid" src/ | wc -l` == 2.
+- [x] 2.2 Helper de sesión E2E `e2e/helpers/auth.ts`: login REAL vía `/login` con credenciales del admin sembrado (inyección de cookies descartada, D4).
+- [x] 2.3 Spec crear→editar→guardar→publicar (R5): título `E2E-{runId}-{caso}` con `runId = Date.now().toString(36)` (D9); espera de montaje por `editor-shell`; aserciones de toast por texto DENTRO de `toast-message` sin carrera; Publicar habilitado solo tras guardar (gating).
+- [x] 2.4 Spec aislamiento draft/público + 404 (R5 *Published isolation and 404*): modificar draft DESPUÉS de publicar → anónimo en `/{slug}` ve lo publicado ANTERIOR (no borrador); slug nunca publicado → 404 anónimo.
+- [x] 2.5 Spec re-run isolation (R5 *Suite green twice*): correr la suite DOS veces seguidas sin choque UNIQUE ni residuos (slugs únicos por run, D9; sin teardown destructivo entre corridas).
+- [x] 2.6 Characterization capa E2E (R4, D8): CHAR-002 (anónimo abre el shell del editor de evento publicado y recibe `draft_config`) como spec etiquetado con bloque cabecera greppable `@characterization` citando change absorbente futuro. CHAR-001 vive en PR3 (capa integración).
+- [x] 2.7 Colisión de slug (public-invitation L107, D10): dos creaciones con mismo título → la segunda da URL pública distinta (sufijo) O mensaje `SLUG_TAKEN` visible; el caso acepta cualquiera de las dos vías especificadas. **Fallback honesto**: si NINGUNA vía es observable en UI al aplicar, NO fingir el caso — registrar aquí la deferral explícita (amend de este tasks.md citando el intento y el porqué), como exige el spec ("deferencia MUST constar en tasks"). → **Vía observada**: `createEvent` devuelve `SLUG_TAKEN` y el UI muestra "Slug already taken" (error inline). Sin deferral.
+- [x] 2.8 GATE PR2: `pnpm lint && pnpm tsc --noEmit && pnpm test` verde; `pnpm test:e2e` verde DOS corridas contra prod-build; diff de producto limitado a los 2 testids.
 
 ## Phase 3: PR3 — Suite integración RLS/Storage/filas (base PR2 branch, ~280–420 líneas)
 
 Depende de PR1 (helper/guard, config, seed) — independiente de PR2 salvo orden de cadena.
 
-- [ ] 3.1 Crear `tests/integration/vitest.config.ts` (D5): `include:["tests/integration/**/*.test.ts"]`, `environment:"node"`, setupFiles cargan `.env.test.local` vía `tests/helpers/test-env.ts` y corren `assertLocalNoviStack` ANTES de toda suite. Verify: sin stack, `pnpm test:integration` falla rápido con mensaje accionable del guard (NO bootea docker).
-- [ ] 3.2 `rls-matrix.test.ts` (R3 *Matrix enforced by policy name*, ancla POR NOMBRE — nunca conteos): `events` — anon lee published ✅ / draft ❌ / muta ❌; authenticated-sin-rol ❌; admin CRUD ✅; policies citadas: `events public can read published only`, `events authenticated admin all`.
-- [ ] 3.3 `storage-policies.test.ts` (R3): bucket `invitation-assets` — anon upload ❌, admin ✅; policies `invitation-assets authenticated admin {insert,update,delete}`; archivos generados como buffers en memoria (sin avatar sembrado, D4).
-- [ ] 3.4 `draft-config-rows.test.ts` (R3 *Draft save verifies affected rows* + CHAR-001): `updateDraftConfig` con draft válido para id existente verifica ≥1 fila realmente afectada; con id INEXISTENTE retorna success → **CHAR-001 pinned** con bloque `@characterization` (D8) citando el fix futuro.
-- [ ] 3.5 `publish-atomicity.test.ts` (R3): tras publish, `published_config` == `draft_config` (fila completa).
-- [ ] 3.6 `characterization.test.ts` (R4 *Current behavior pinned*): concentra/etiqueta CHAR-001 y CHAR-002 (referencia cruzada al spec E2E de PR2); tabla espejo ID→descripción ya en README (1.10). Verify: `grep -rn "@characterization" tests/` encuentra ambos IDs.
-- [ ] 3.7 GATE PR3 (y del change): con `supabase start` + seed → `pnpm test:integration` verde; SIN docker/stack → `pnpm test` sigue verde hermético (R2 ambos escenarios); `pnpm lint && pnpm tsc --noEmit` verde. Éxito total = Success Criteria del proposal completados.
+- [x] 3.1 Crear `tests/integration/vitest.config.ts` (D5): `include:["tests/integration/**/*.test.ts"]`, `environment:"node"`, setupFiles cargan `.env.test.local` vía `tests/helpers/test-env.ts` y corren `assertLocalNoviStack` ANTES de toda suite. Verify: sin stack, `pnpm test:integration` falla rápido con mensaje accionable del guard (NO bootea docker).
+- [x] 3.2 `rls-matrix.test.ts` (R3 *Matrix enforced by policy name*, ancla POR NOMBRE — nunca conteos): `events` — anon lee published ✅ / draft ❌ / muta ❌; authenticated-sin-rol ❌; admin CRUD ✅; policies citadas: `events public can read published only`, `events authenticated admin all`.
+- [x] 3.3 `storage-policies.test.ts` (R3): bucket `invitation-assets` — anon upload ❌, admin ✅; policies `invitation-assets authenticated admin {insert,update,delete}`; archivos generados como buffers en memoria (sin avatar sembrado, D4).
+- [x] 3.4 `draft-config-rows.test.ts` (R3 *Draft save verifies affected rows* + CHAR-001): `updateDraftConfig` con draft válido para id existente verifica ≥1 fila realmente afectada; con id INEXISTENTE retorna success → **CHAR-001 pinned** con bloque `@characterization` (D8) citando el fix futuro.
+- [x] 3.5 `publish-atomicity.test.ts` (R3): tras publish, `published_config` == `draft_config` (fila completa).
+- [x] 3.6 `characterization.test.ts` (R4 *Current behavior pinned*): concentra/etiqueta CHAR-001 y CHAR-002 (referencia cruzada al spec E2E de PR2); tabla espejo ID→descripción ya en README (1.10). Verify: `grep -rn "@characterization" tests/` encuentra ambos IDs.
+- [x] 3.7 GATE PR3 (y del change): con `supabase start` + seed → `pnpm test:integration` verde; SIN docker/stack → `pnpm test` sigue verde hermético (R2 ambos escenarios); `pnpm lint && pnpm tsc --noEmit` verde. Éxito total = Success Criteria del proposal completados.
 
 ## Rollback Notes (todo aditivo; revertir PR3→PR1)
 
