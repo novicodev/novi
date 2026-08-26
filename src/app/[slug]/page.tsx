@@ -5,8 +5,13 @@ import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
+import { getTemplate } from "@/templates/registry";
+import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
 
 type Params = { slug: string };
+
+// Next 16 yields `string | string[]` for repeated params (e.g. `?invitacion=a&invitacion=b`).
+type SearchParams = { invitacion?: string | string[] };
 
 export async function generateMetadata({
   params,
@@ -51,10 +56,13 @@ export async function generateMetadata({
 
 export default async function PublicInvitationPage({
   params,
+  searchParams,
 }: {
   params: Promise<Params>;
+  searchParams: Promise<SearchParams>;
 }) {
   const { slug } = await params;
+  const { invitacion } = await searchParams;
 
   // Blocklist check FIRST — before any DB query
   if (isBlockedSlug(slug)) {
@@ -99,5 +107,30 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  return <Renderer config={parsed.data} />;
+  // Slice C carve-out (public-invitation delta): resolve `?invitacion=` →
+  // guest identity SERVER-SIDE via the read-only anon RPC `get_guest_rsvp`,
+  // invoked through the page's own cookie anon client (NEVER the anon RPC
+  // from the client bundle — the RPC is the novi⇄Astro contract). The RPC
+  // itself only joins `events.status='published'`, so a draft never leaks;
+  // getGuestByToken also short-circuits malformed tokens. Only the templates
+  // that consume identityName trigger the RPC (registry supportsGuestIdentity
+  // gate — no wasted call on templates that ignore it). Invalid/absent/
+  // not_found/rpc_error all yield null → the page renders EXACTLY as today
+  // (generic, no error, no partial identity, never notFound()).
+  let identityName: string | null = null;
+  if (
+    templateId !== null &&
+    getTemplate(templateId)?.supportsGuestIdentity === true &&
+    typeof invitacion === "string"
+  ) {
+    try {
+      identityName = resolveIdentityName(await getGuestByToken(supabase, invitacion), slug);
+    } catch {
+      // Token failure never 500s the page — the invariant is LOCAL to this
+      // resolution, independent of the core's own error handling.
+      identityName = null;
+    }
+  }
+
+  return <Renderer config={parsed.data} identityName={identityName} />;
 }

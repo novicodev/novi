@@ -4,9 +4,11 @@ import { GuestGreeting } from "@/invitations/shared/components/GuestGreeting";
 
 type Props = {
   intro?: InvitationConfig["intro"];
+  /** Server-resolved guest identity (`?invitacion=` carve-out) — forwarded to GuestGreeting. */
+  identityName?: string | null;
 };
 
-export function Intro({ intro }: Props) {
+export function Intro({ intro, identityName }: Props) {
   const story = intro?.story?.trim() || null;
   const guestLabel = intro?.guestLabel?.trim() || null;
 
@@ -19,7 +21,7 @@ export function Intro({ intro }: Props) {
       >
         <div className="mx-auto max-w-2xl">
           <Suspense fallback={null}>
-            <GuestGreeting label={guestLabel ?? "Para"} className="font-serif text-xl italic text-[var(--text-main)] sm:text-2xl" />
+            <GuestGreeting label={guestLabel ?? "Para"} className="font-serif text-xl italic text-[var(--text-main)] sm:text-2xl" identityName={identityName} />
           </Suspense>
         </div>
       </section>
@@ -38,6 +40,7 @@ export function Intro({ intro }: Props) {
           <GuestGreeting
             label={guestLabel ?? "Para"}
             className="font-serif text-xl italic leading-relaxed text-[var(--text-main)] sm:text-2xl"
+            identityName={identityName}
           />
         </Suspense>
 

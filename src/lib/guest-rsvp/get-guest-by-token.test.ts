@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getGuestByToken } from "./get-guest-by-token";
+import { getGuestByToken, resolveIdentityName } from "./get-guest-by-token";
 
 function mockClient(rpc: ReturnType<typeof vi.fn>): SupabaseClient {
   return { rpc } as unknown as SupabaseClient;
@@ -76,5 +76,33 @@ describe("guest-rsvp get-guest-by-token — getGuestByToken", () => {
       ok: true,
       data: { name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" },
     });
+  });
+});
+
+describe("guest-rsvp resolveIdentityName — page binding for the RSC carve-out", () => {
+  it("returns the name when the resolved identity belongs to the requested slug", () => {
+    expect(
+      resolveIdentityName(
+        { ok: true, data: { name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" } },
+        "ana-xv"
+      )
+    ).toBe("Ana");
+  });
+
+  it("returns null when the resolved identity belongs to a DIFFERENT event slug", () => {
+    expect(
+      resolveIdentityName(
+        { ok: true, data: { name: "Ana", eventId: "evt-1", eventSlug: "ana-xv" } },
+        "otro-evento"
+      )
+    ).toBeNull();
+  });
+
+  it("returns null when the token did not resolve (not_found)", () => {
+    expect(resolveIdentityName({ ok: false, reason: "not_found" }, "ana-xv")).toBeNull();
+  });
+
+  it("returns null when the RPC failed (rpc_error) — never a partial identity", () => {
+    expect(resolveIdentityName({ ok: false, reason: "rpc_error" }, "ana-xv")).toBeNull();
   });
 });

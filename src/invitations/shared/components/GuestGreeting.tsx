@@ -1,22 +1,25 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { sanitizeGuest } from "../utils/guest";
+import { resolveGuestDisplay } from "../utils/guest";
 
 type Props = {
   label?: string | null;
   className?: string;
   fallback?: string | null;
+  /** Server-injected identity from `?invitacion=` (RSC carve-out); wins over `?guest=`. */
+  identityName?: string | null;
 };
 
 /**
  * Client island: reads ?guest= from URL, sanitizes 80ch trim,
  * renders "Para {guest}" or fallback. Null render if no guest and no fallback.
+ * identityName (server-resolved token identity) takes precedence; ?guest=
+ * remains the reactive fallback source.
  */
-export function GuestGreeting({ label, className, fallback }: Props) {
+export function GuestGreeting({ label, className, fallback, identityName }: Props) {
   const searchParams = useSearchParams();
-  const raw = searchParams.get("guest");
-  const guest = sanitizeGuest(raw);
+  const guest = resolveGuestDisplay(identityName, searchParams.get("guest"));
 
   if (!guest) {
     if (fallback) {

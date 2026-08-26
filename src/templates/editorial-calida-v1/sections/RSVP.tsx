@@ -4,9 +4,11 @@ import { WhatsAppRSVP } from "@/invitations/shared/components/WhatsAppRSVP";
 
 type Props = {
   rsvp: InvitationConfig["rsvp"];
+  /** Server-resolved guest identity (`?invitacion=` carve-out) — forwarded to WhatsAppRSVP. */
+  identityName?: string | null;
 };
 
-export function RSVP({ rsvp }: Props) {
+export function RSVP({ rsvp, identityName }: Props) {
   if (rsvp.enabled === false) return null;
 
   const text = rsvp.text?.trim() || null;
@@ -49,6 +51,7 @@ export function RSVP({ rsvp }: Props) {
             <WhatsAppRSVP
               number={number}
               message={message}
+              identityName={identityName}
               fallbackText="Escríbenos para confirmar tu asistencia."
               className="inline-flex items-center justify-center rounded-full border border-[var(--accent-gold)] bg-transparent px-8 py-3 font-sans text-xs uppercase tracking-[0.2em] text-[var(--text-main)] transition-colors hover:bg-[var(--accent-gold)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
               dataWhatsAppNumber={number ?? undefined}

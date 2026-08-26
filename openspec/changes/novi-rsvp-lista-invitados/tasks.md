@@ -44,9 +44,9 @@ Chain strategy: stacked-to-main
 
 ## Slice C — `/[slug]` carve-out + islas + e2e público
 
-- [ ] **C1** `src/invitations/shared/components/{GuestGreeting,WhatsAppRSVP}.tsx` (Mod) — prop `identityName?: string|null`; greeting prefiere identityName, whatsapp `identityName ?? guest`; `?guest=` intacto. **RED test**: unit/e2e personalización.
-- [ ] **C2** `src/app/[slug]/page.tsx` (Mod) — `searchParams: Promise<{invitacion?}>` (await); si token válido vía `getGuestByToken` (client anon server-side) inyecta `guestName` a islands; ausente/inválido ⇒ render idéntico, nunca `notFound()`. **RED test**: e2e valid-token.
-- [ ] **C3** `e2e/public-invitation-token.spec.ts` (New) — valid-token personaliza greeting+prefill; invalid/absent degrada idéntico sin error; `?guest=` sigue ok. **RED test**: e2e red antes de green.
+- [x] **C1** `src/invitations/shared/components/{GuestGreeting,WhatsAppRSVP}.tsx` (Mod) — prop `identityName?: string|null`; greeting prefiere identityName, whatsapp `identityName ?? guest`; `?guest=` intacto. **RED test**: unit/e2e personalización.
+- [x] **C2** `src/app/[slug]/page.tsx` (Mod) — `searchParams: Promise<{invitacion?}>` (await); si token válido vía `getGuestByToken` (client anon server-side) inyecta `guestName` a islands; ausente/inválido ⇒ render idéntico, nunca `notFound()`. **RED test**: e2e valid-token.
+- [x] **C3** `e2e/public-invitation-token.spec.ts` (New) — valid-token personaliza greeting+prefill; invalid/absent degrada idéntico sin error; `?guest=` sigue ok. **RED test**: e2e red antes de green.
 - Dep: C1→C2→C3; C2 requiere A (RPC) y B (núcleo). Slice C.
 
 ## Slice D — Admin guests + actions + e2e + docs

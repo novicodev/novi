@@ -7,6 +7,8 @@ export const EditorialCalidaTemplate = {
   defaultConfig,
   defaultTheme,
   renderOrder,
+  /** RSC `?invitacion=` carve-out: intro/rsvp adapters consume identityName. */
+  supportsGuestIdentity: true,
   sections: {
     hero: "Hero",
     intro: "Intro",
