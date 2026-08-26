@@ -309,3 +309,184 @@ describe("RLS matrix: service_requests authenticated select (admin inbox)", () =
     expect(plainRead.data).toHaveLength(0);
   });
 });
+
+describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", () => {
+  let anon: SupabaseClient;
+  let service: SupabaseClient;
+  let publishedEventId: string;
+  let publishedSlug: string;
+  let validToken: string;
+  let draftToken: string;
+  let unknownToken: string;
+
+  /** 24-char url-safe token matching the DB check `^[A-Za-z0-9_-]{24,}$`. */
+  function guestToken(prefix: string): string {
+    const rnd = crypto.getRandomValues(new Uint8Array(12));
+    const hex = Array.from(rnd, (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${prefix}${hex}`.slice(0, 24);
+  }
+
+  beforeAll(async () => {
+    anon = anonClient();
+    service = serviceClient();
+    const slugBase = `guests-${Date.now().toString(36)}`;
+    const pubCfg = buildPublishableConfig("Invitados publicado");
+    const published = await service
+      .from("events")
+      .insert({
+        name: "Invitados publicado",
+        slug: `${slugBase}-pub`,
+        type: "event",
+        template: "basic-event-v1",
+        status: "published",
+        draft_config: pubCfg,
+        published_config: pubCfg,
+      })
+      .select("id, slug")
+      .single();
+    const draft = await service
+      .from("events")
+      .insert({
+        name: "Invitados borrador",
+        slug: `${slugBase}-draft`,
+        type: "event",
+        template: "basic-event-v1",
+        status: "draft",
+        draft_config: buildPublishableConfig("Invitados borrador"),
+      })
+      .select("id")
+      .single();
+    if (published.error || draft.error) {
+      throw new Error(`event fixture failed: ${published.error?.message ?? draft.error?.message}`);
+    }
+    publishedEventId = published.data.id;
+    publishedSlug = published.data.slug;
+    validToken = guestToken("v");
+    draftToken = guestToken("d");
+    unknownToken = guestToken("x");
+
+    // Seed guests via the service client (bypasses RLS).
+    const seed = await service.from("guests").insert([
+      { event_id: publishedEventId, token: validToken, name: "Invitada Confirmada" },
+      { event_id: draft.data.id, token: draftToken, name: "Invitado Borrador" },
+    ]);
+    if (seed.error) throw new Error(`guest seed failed: ${seed.error.message}`);
+  });
+
+  it("anonymous select(*) on guests is denied with 42501 (CHAR-002 pin)", async () => {
+    const { data, error } = await anon.from("guests").select("*").limit(1);
+    expect(error).not.toBeNull();
+    expect((error as { code?: string } | null)?.code).toBe("42501");
+    expect(data).toBeNull();
+  });
+
+  it("anonymous get_guest_rsvp returns identity for a valid token of a published event", async () => {
+    const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
+    expect(error).toBeNull();
+    expect(data).toHaveLength(1);
+    expect(data![0]).toEqual({
+      guest_name: "Invitada Confirmada",
+      event_id: publishedEventId,
+      event_slug: publishedSlug,
+    });
+  });
+
+  it("anonymous get_guest_rsvp returns empty for an unknown token", async () => {
+    const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: unknownToken });
+    expect(error).toBeNull();
+    expect(data).toHaveLength(0);
+  });
+
+  it("anonymous get_guest_rsvp returns empty for a token of an unpublished (draft) event", async () => {
+    const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: draftToken });
+    expect(error).toBeNull();
+    expect(data).toHaveLength(0);
+  });
+
+  it("anonymous get_guest_rsvp returns empty while the event is unpublished (status flip gate)", async () => {
+    // Flip the SAME published event to draft and back via the service client
+    // (bypasses RLS): proves the RPC's `status='published'` join filter is a
+    // live gate on the token that resolves when published.
+    const flip = await service.from("events").update({ status: "draft" }).eq("id", publishedEventId);
+    expect(flip.error).toBeNull();
+    try {
+      const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
+      expect(error).toBeNull();
+      expect(data).toHaveLength(0);
+    } finally {
+      const restore = await service
+        .from("events")
+        .update({ status: "published" })
+        .eq("id", publishedEventId);
+      expect(restore.error).toBeNull();
+    }
+    // Prove the restore landed (idempotent re-run safety — other tests rely
+    // on this event being published).
+    const { data: back } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
+    expect(back).toHaveLength(1);
+  });
+
+  it("anonymous get_guest_rsvp returns empty for malformed tokens (short, non-url-safe, null)", async () => {
+    // Short token (< 24 chars) — rejected by the guard regex.
+    const short = await anon.rpc("get_guest_rsvp", { p_token: "short" });
+    expect(short.error).toBeNull();
+    expect(short.data).toHaveLength(0);
+
+    // 24 chars but NOT url-safe (contains `!` outside [A-Za-z0-9_-]).
+    const nonUrlSafe = await anon.rpc("get_guest_rsvp", { p_token: `${"a".repeat(23)}!` });
+    expect(nonUrlSafe.error).toBeNull();
+    expect(nonUrlSafe.data).toHaveLength(0);
+
+    // NULL token — matches no row (never an existence oracle).
+    const nullToken = await anon.rpc("get_guest_rsvp", { p_token: null });
+    expect(nullToken.error).toBeNull();
+    expect(nullToken.data).toHaveLength(0);
+  });
+
+  it("authenticated non-admin sees 0 rows of guests", async () => {
+    const plain = await plainUserClient();
+    const { data, error } = await plain.from("guests").select("id");
+    expect(error).toBeNull();
+    expect(data).toHaveLength(0);
+  });
+
+  it("authenticated non-admin cannot execute get_guest_rsvp (execute revoked from authenticated)", async () => {
+    const plain = await plainUserClient();
+    const { data, error } = await plain.rpc("get_guest_rsvp", { p_token: validToken });
+    expect(error).not.toBeNull();
+    expect((error as { code?: string } | null)?.code).toBe("42501");
+    expect(data).toBeNull();
+  });
+
+  it("admin performs full CRUD on guests and toggles status", async () => {
+    const admin = await adminClient();
+    const tok = guestToken("a");
+    const created = await admin
+      .from("guests")
+      .insert({ event_id: publishedEventId, token: tok, name: "Invitado Admin" })
+      .select("id, status")
+      .single();
+    expect(created.error).toBeNull();
+    expect(created.data?.status).toBe("pending");
+    const guestId = created.data!.id;
+
+    const read = await admin.from("guests").select("id, name").eq("id", guestId).single();
+    expect(read.error).toBeNull();
+    expect(read.data?.name).toBe("Invitado Admin");
+
+    const toggled = await admin
+      .from("guests")
+      .update({ status: "confirmed" })
+      .eq("id", guestId)
+      .select("status")
+      .single();
+    expect(toggled.error).toBeNull();
+    expect(toggled.data?.status).toBe("confirmed");
+
+    const removed = await admin.from("guests").delete().eq("id", guestId).select("id");
+    expect(removed.error).toBeNull();
+    expect(removed.data).toHaveLength(1);
+    const gone = await service.from("guests").select("id").eq("id", guestId).maybeSingle();
+    expect(gone.data).toBeNull();
+  });
+});
