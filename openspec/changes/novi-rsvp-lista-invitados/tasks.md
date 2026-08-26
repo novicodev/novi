@@ -34,12 +34,12 @@ Chain strategy: stacked-to-main
 
 ## Slice B — Núcleo puro + units
 
-- [ ] **B1** `src/lib/guest-rsvp/types.ts` — `GuestStatus`, `GuestContact`, `GuestIdentity`, `GuestRow`. **RED test**: tipado compila (tsc).
-- [ ] **B2** `src/lib/guest-rsvp/token.ts` — `generateToken()` 24+ url-safe (`crypto.getRandomValues`), `validateToken`, `isTokenShape`. **RED test**: longitud/entropía/unicidad; rechaza <24.
-- [ ] **B3** `src/lib/guest-rsvp/schemas.ts` — `GuestInputSchema` (name 1..120, email/phone opt), `GuestStatusSchema`. **RED test**: zod parse valida/falla según spec.
-- [ ] **B4** `src/lib/guest-rsvp/bulk-parse.ts` — `parseGuestLines(textarea)` → `{items, errors[]}` por línea, sin throw parcial. **RED test**: escenario `:60-63` (3 líneas, error por fila).
-- [ ] **B5** `src/lib/guest-rsvp/get-guest-by-token.ts` — `getGuestByToken(client, token)` con `SupabaseClient` inyectado (mock `client.rpc`). **RED test**: mock assert arg+map resultado.
-- [ ] **B6** `src/lib/guest-rsvp/build-rsvp-link.ts` — `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`. **RED test**: formato exacto.
+- [x] **B1** `src/lib/guest-rsvp/types.ts` — `GuestStatus`, `GuestContact`, `GuestIdentity`, `GuestRow`. **RED test**: tipado compila (tsc).
+- [x] **B2** `src/lib/guest-rsvp/token.ts` — `generateToken()` 24+ url-safe (`crypto.getRandomValues`), `validateToken`, `isTokenShape`. **RED test**: longitud/entropía/unicidad; rechaza <24.
+- [x] **B3** `src/lib/guest-rsvp/schemas.ts` — `GuestInputSchema` (name 1..120, email/phone opt), `GuestStatusSchema`. **RED test**: zod parse valida/falla según spec.
+- [x] **B4** `src/lib/guest-rsvp/bulk-parse.ts` — `parseGuestLines(textarea)` → `{items, errors[]}` por línea, sin throw parcial. **RED test**: escenario `:60-63` (3 líneas, error por fila).
+- [x] **B5** `src/lib/guest-rsvp/get-guest-by-token.ts` — `getGuestByToken(client, token)` con `SupabaseClient` inyectado (mock `client.rpc`). **RED test**: mock assert arg+map resultado.
+- [x] **B6** `src/lib/guest-rsvp/build-rsvp-link.ts` — `buildRsvpLink(siteUrl, slug, token)` → `<site>/<slug>?invitacion=<token>`. **RED test**: formato exacto.
 - Dep: B1→B2..B6 (independientes tras B1). Cero imports React/Next/`@/lib/supabase/*`. Slice B.
 
 ## Slice C — `/[slug]` carve-out + islas + e2e público

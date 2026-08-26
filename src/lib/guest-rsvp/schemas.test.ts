@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { GuestInputSchema, GuestStatusSchema } from "./schemas";
+import { GUEST_STATUSES } from "./types";
+
+describe("guest-rsvp schemas — GuestInputSchema", () => {
+  it("accepts a name with optional email", () => {
+    const result = GuestInputSchema.safeParse({ name: "Ana María", email: "ana@x.com" });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.name).toBe("Ana María");
+      expect(result.data.email).toBe("ana@x.com");
+      expect(result.data.phone).toBeUndefined();
+    }
+  });
+
+  it("accepts a name with optional phone", () => {
+    const result = GuestInputSchema.safeParse({ name: "Juan", phone: "+54 11 5555" });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.phone).toBe("+54 11 5555");
+    }
+  });
+
+  it("accepts a bare name (contact optional, matches DB nullable columns)", () => {
+    const result = GuestInputSchema.safeParse({ name: "Juan" });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts name at the 120-char boundary", () => {
+    expect(GuestInputSchema.safeParse({ name: "a".repeat(120) }).success).toBe(true);
+  });
+
+  it("rejects a missing or whitespace-only name", () => {
+    expect(GuestInputSchema.safeParse({}).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "   " }).success).toBe(false);
+  });
+
+  it("rejects a name longer than 120 chars", () => {
+    const result = GuestInputSchema.safeParse({ name: "a".repeat(121) });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a malformed email format", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", email: "not-an-email" }).success).toBe(
+      false
+    );
+    expect(GuestInputSchema.safeParse({ name: "Ana", email: "ana@x@y.com" }).success).toBe(
+      false
+    );
+  });
+
+  it("rejects an email shorter than 3 or longer than 160 chars", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", email: "ab" }).success).toBe(false);
+    expect(
+      GuestInputSchema.safeParse({ name: "Ana", email: `${"a".repeat(155)}@x.com` }).success
+    ).toBe(false);
+  });
+
+  it("rejects a phone shorter than 3 chars", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+5" }).success).toBe(false);
+  });
+
+  it("accepts explicit null contacts", () => {
+    const result = GuestInputSchema.safeParse({ name: "Ana", email: null, phone: null });
+    expect(result.success).toBe(true);
+  });
+});
+
+describe("guest-rsvp schemas — GuestStatusSchema", () => {
+  it("accepts the three statuses of the DB CHECK", () => {
+    for (const status of GUEST_STATUSES) {
+      expect(GuestStatusSchema.safeParse(status).success).toBe(true);
+    }
+  });
+
+  it("rejects any other status", () => {
+    expect(GuestStatusSchema.safeParse("maybe").success).toBe(false);
+    expect(GuestStatusSchema.safeParse("yes").success).toBe(false);
+    expect(GuestStatusSchema.safeParse("").success).toBe(false);
+  });
+});
