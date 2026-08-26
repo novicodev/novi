@@ -17,10 +17,12 @@
 //   { action: "list", slug }                    → all guests for slug
 //   { action: "mint", slug, lines }             → parse + insert (cupos per line)
 //   { action: "set_status", id, status }        → pending|confirmed|declined
+//   { action: "update_guest", id, name?, cupos?, treatment? } → edit guest
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { parseGuestLinesWithCupos } from "./parse.ts";
 import { generateToken } from "./token.ts";
+import { buildGuestUpdatePatch } from "./guest-update.ts";
 
 const ADMIN_SECRET = Deno.env.get("ADMIN_SECRET") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -164,9 +166,28 @@ Deno.serve(async (req: Request) => {
         return json({ ok: true, guest: data });
       }
 
+      case "update_guest": {
+        const update = buildGuestUpdatePatch(body);
+        if (!update.ok) {
+          return json({ ok: false, error: update.error, code: update.code }, 400);
+        }
+        const id = body.id;
+        const { data, error } = await supabase
+          .from("guests")
+          .update(update.patch)
+          .eq("id", id)
+          .select("id, name, cupos, treatment, status, token, created_at")
+          .maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          return json({ ok: false, error: "Guest not found", code: "NOT_FOUND" }, 404);
+        }
+        return json({ ok: true, guest: data });
+      }
+
       default:
         return json(
-          { ok: false, error: "Unknown action (list|mint|set_status)", code: "BAD_REQUEST" },
+          { ok: false, error: "Unknown action (list|mint|set_status|update_guest)", code: "BAD_REQUEST" },
           400
         );
     }
