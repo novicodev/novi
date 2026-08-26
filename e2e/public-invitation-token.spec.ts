@@ -59,7 +59,7 @@ test.describe("public invitation token personalization", () => {
     if (event.error) throw new Error(`event seed failed: ${event.error.message}`);
 
     const guest = await service.from("guests").insert({
-      event_id: event.data.id,
+      slug: event.data.slug,
       token: validToken,
       name: GUEST_NAME,
     });
@@ -87,7 +87,7 @@ test.describe("public invitation token personalization", () => {
       .single();
     if (otherEvent.error) throw new Error(`other event seed failed: ${otherEvent.error.message}`);
     const otherGuest = await service.from("guests").insert({
-      event_id: otherEvent.data.id,
+      slug: otherEvent.data.slug,
       token: otherToken,
       name: OTHER_GUEST_NAME,
     });

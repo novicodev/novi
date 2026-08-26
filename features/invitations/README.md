@@ -11,7 +11,8 @@ Domain for the Novi invitation production lifecycle: create → edit → publish
 | `event-management` | `events` row: `id`, `slug` (unique + blocklist), `name`, `type`, `template_id`, `status` (`draft`/`published`), `draft_config`/`published_config` (jsonb), `created_at`/`updated_at`/`published_at`. Single shared Zod schema. |
 | `invitation-template` | Typed registry `templates/registry.ts` (`Record<TemplateId, TemplateDefinition>`) + `basic-event-v1` (Hero, Countdown, EventInfo, Gallery, Location, RSVP, Footer) |
 | `invitation-editor` | `/admin/events/[id]/edit` — Zustand single store + RHF + live preview (same `InvitationRenderer`) + explicit Save + Publish |
-| `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets |
+| `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets. `?invitacion=<token>` carve-out: a valid token of a `published` event resolves the guest identity server-side (greeting + WhatsApp prefill); absent/invalid token renders identically; `?guest=` reactive island preserved. |
+| `guest-rsvp` | RSVP trackable without a form: `guests` table keyed by `slug` (invitation-page context; no events FK — an external Astro app mints guests under its own slug without creating novi events), per-guest url-safe token, `cupos` seats per guest (default 1, 1–999), `treatment` salutation (a|d|fam|grupo, nullable — NULL = frontend infers), read-only anon RPC `get_guest_rsvp(p_token)` returning `(guest_name, slug, treatment)` (novi ⇄ Astro contract; publication is the caller's decision — novi gates `status='published'` on `/[slug]`), pure core `src/lib/guest-rsvp/` (injected `SupabaseClient`), admin guest management (bulk mint `nombre; campo; tratamiento` — separators `;` | `|` | tab | `, N` for cupos — with per-line errors, list + counts, copy link, status toggle), Edge Function `guest-admin` (secret-authed organizer API for the Astro site: mint/list/confirm by slug). No guest write surface. Event deletion leaves guest orphans (no FK cascade — accepted for MVP). |
 
 ## Private-first boundary
 
@@ -66,6 +67,22 @@ Upload → `lib/storage/paths.ts` → `events/{eventId}/gallery/{uuid}.{ext}` or
 
 `/admin/requests` → inspect `service_requests` → update status/add internal notes → associate an existing `events.id` when production begins → continue in `/admin/events/[id]/edit`. The handoff action does not create an event, mutate event configuration, or expose request data publicly.
 
+### 7. Guest RSVP (manual, no form)
+
+The host records each guest's status manually; a personalized link identifies the guest server-side:
+
+1. **Mint** — `/admin/events/[id]/guests` → textarea `nombre; campo; tratamiento` per line (`createGuests`); separator priority is `;` (preferred) · `|` (compat) · tab (spreadsheet pastes) · `,` only when the text after it is a pure integer (cupos) — any other comma stays in the name. The optional field is an email, a phone, or **cupos** (bare integer 1–999, default 1); the optional third segment is the **treatment** (`a|d|fam|grupo`, case-insensitive, stored lowercase). The event's slug is resolved first and becomes each guest's `slug`; valid lines insert with `status='pending'` + a fresh url-safe token; invalid lines report a per-row error without aborting the batch.
+2. **Copy link** — each row shows a button that copies `<site>/<slug>?invitacion=<token>` (`buildRsvpLink`, site URL from `NEXT_PUBLIC_SITE_URL`, fallback `http://localhost:3000`).
+3. **Guest opens it** — `/[slug]` RSC resolves the token server-side via `getGuestByToken` (anon RPC) and prefills greeting + WhatsApp; absent/invalid token renders identically (see `public-invitation`).
+4. **Toggle** — per-row select `pending|confirmed|declined` (`updateGuestStatus`); counts refresh after each change.
+5. **Confirm** — guest taps WhatsApp to the organizer (out-of-band); the host toggles the status.
+
+**Shared RPC contract (novi ⇄ Astro)** — `get_guest_rsvp(p_token)` is `SECURITY DEFINER` (`set search_path = public`), reads `guests` by token and returns `(guest_name, slug)` — no `events` join, no published filter (publication is the caller's decision; novi's `/[slug]` page gates `status='published'` itself); `revoke execute from public, authenticated` + `grant execute to anon`. A future Astro app calls the same RPC with its own Supabase client and mints guests under its own slug context (migrations `20260825000003`/`00004`). **Guard CHAR-002**: the `guests` table has an explicit `REVOKE SELECT ON guests FROM anon` (auto-expose trap for `auto_expose_new_tables=true`) — pinned by the integration test asserting anon `select(*)` → 42501. See `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md`.
+
+**Núcleo puro** — `src/lib/guest-rsvp/` (types, Zod schemas with `cupos` + `treatment`, `generateToken`/`validateToken`, `parseGuestLines` with `nombre; campo; tratamiento`, `getGuestByToken`, `buildRsvpLink`) has zero React/Next/`@/lib/supabase/*` imports; the `SupabaseClient` is injected by the caller.
+
+**Edge Function `guest-admin` (Astro organizer)** — `supabase/functions/guest-admin/` is a self-contained Deno function for the external Astro site (static, no SSR): auth via `x-admin-secret` header (`ADMIN_SECRET` env), service role (bypasses RLS intentionally — the anon surface still only has `get_guest_rsvp`), single POST endpoint with `action` in the body: `list {slug}` / `mint {slug, lines}` / `set_status {id, status}`. `mint` parses `nombre; campo; tratamiento` (treatment `a|d|fam|grupo`) and `list` returns `treatment` for the Astro salutation. The parse + token logic is copied self-contained into `parse.ts`/`token.ts` (Deno-free, vitest-covered at `tests/guest-admin-parse.test.ts`). Deploy: `supabase functions deploy guest-admin --no-verify-jwt`; set `ADMIN_SECRET` via `supabase secrets set`. See `supabase/functions/guest-admin/README.md`.
+
 ## Types & Conventions
 
 ### Core Types
@@ -85,8 +102,11 @@ type SectionId = 'hero'|'countdown'|'eventInfo'|'gallery'|'location'|'rsvp'|'foo
 - `updateDraftConfig(eventId, draftConfig)` — validates Zod, writes only `draft_config`
 - `publishEvent(eventId)` — validates `publishableSchema`, atomic `draft→published` copy
 - `uploadGalleryImage(eventId, file)` — validates size/type, writes to Storage, returns URL to store in `draft_config`
+- `createGuests(eventId, rawLines)` (admin) — resolve event slug → bulk-mint `nombre; campo; tratamiento` (separators `;`/`|`/tab/`, N`; email/teléfono/cupos; treatment a|d|fam|grupo) with per-line errors, `status='pending'`, guests keyed by `slug` with `cupos` + `treatment`
+- `listGuests(eventId)` (admin) — guests by `slug = event.slug` + per-status counts + slug (for `buildRsvpLink`), includes `cupos` + `treatment`
+- `updateGuestStatus(guestId, status)` (admin) — toggle `pending|confirmed|declined` by guestId
 
-All actions validate with the shared Zod schema; never trust client payload.
+All actions validate with the shared Zod schema; never trust client payload. Admin actions use `ActionResult<T>` + `getAuthorizedClient()` (admin RLS policy) — never the anon RPC.
 
 ### Zustand Store (`stores/editorStore.ts`)
 
@@ -109,7 +129,8 @@ Selectors must be shallow per Slice to avoid whole-editor re-renders on each key
 
 - `app/(admin)/admin/events/page.tsx` — list + create
 - `app/(admin)/admin/events/[id]/edit/page.tsx` — editor (`"use client"`)
-- `app/[slug]/page.tsx` — public (`RSC`, `generateMetadata`, `notFound()`)
+- `app/(admin)/admin/events/[id]/guests/page.tsx` — guest management (mint, list + counts, copy link, toggle)
+- `app/[slug]/page.tsx` — public (`RSC`, `generateMetadata`, `notFound()`; `?invitacion=` carve-out)
 - `lib/slug.ts` — `generateSlug(name)`, `isValidSlug(slug)`, `isBlockedSlug(slug)`, `blocklist`
 
 ### Storage Helpers (`lib/storage/*`)

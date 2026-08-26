@@ -69,13 +69,13 @@ Down-migrations eliminan función, policy, RLS y tabla `guests`; revertir el car
 - [x] Update: documentar la costura de extracción (núcleo puro ⇄ RPC contrato ⇄ consumo Astro futuro) como convención.
 
 ### ADR
-- [ ] Not required
+- [x] Create: `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md` — contrato novi⇄Astro (RPC anon read-only `get_guest_rsvp` + transporte identidad-vía-token), rationale de seguridad, alternativas y consecuencias (doc-review: el ADR marcado "Not required" se recomienda y se autoriza aquí).
 
 ### Feature Documentation
-- [x] Update: `features/event-management/README.md` — gestión de invitados, transporte `?invitacion=`, toggle manual de estado, contrato RPC compartido novi⇄Astro.
+- [x] Update: `features/invitations/README.md` — gestión de invitados, transporte `?invitacion=`, toggle manual de estado, contrato RPC compartido novi⇄Astro. (doc-review: corrige el path drift `features/event-management/README.md` → `features/invitations/README.md`; el dominio real es `features/invitations/`.)
 
 ### Other Documentation
-- [ ] None
+- [x] Update: `README.md` — sincroniza Data Model (tabla `guests`), Routing (rutas admin guests), Core Decisions y lista de documentación con ADR-0005 (doc-review: drift risk).
 
 ## Dependencies
 

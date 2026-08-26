@@ -60,9 +60,68 @@ describe("guest-rsvp schemas — GuestInputSchema", () => {
     expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+5" }).success).toBe(false);
   });
 
+  it("rejects a phone with no digits at all (punctuation-only garbage)", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+++" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "---" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "()()" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "(+)" }).success).toBe(false);
+  });
+
+  it("accepts a phone containing at least one digit", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "+54 11 5555" }).success).toBe(true);
+    expect(GuestInputSchema.safeParse({ name: "Ana", phone: "555-1234" }).success).toBe(true);
+  });
+
   it("accepts explicit null contacts", () => {
     const result = GuestInputSchema.safeParse({ name: "Ana", email: null, phone: null });
     expect(result.success).toBe(true);
+  });
+
+  it("defaults cupos to 1 when omitted (name-only line)", () => {
+    const result = GuestInputSchema.safeParse({ name: "Juan" });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.cupos).toBe(1);
+    }
+  });
+
+  it("accepts an explicit cupos between 1 and 999", () => {
+    const result = GuestInputSchema.safeParse({ name: "Ana", cupos: 3 });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.cupos).toBe(3);
+    }
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 999 }).success).toBe(true);
+  });
+
+  it("rejects cupos below 1, above 999, and non-integers", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 0 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: -2 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 1000 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: 1.5 }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", cupos: "3" }).success).toBe(false);
+  });
+
+  it("accepts a treatment in a|d|fam|grupo and null/absent", () => {
+    for (const treatment of ["a", "d", "fam", "grupo"]) {
+      const result = GuestInputSchema.safeParse({ name: "Ana", treatment });
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.treatment).toBe(treatment);
+      }
+    }
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: null }).success).toBe(true);
+    const absent = GuestInputSchema.safeParse({ name: "Ana" });
+    expect(absent.success).toBe(true);
+    if (absent.success) {
+      expect(absent.data.treatment).toBeUndefined();
+    }
+  });
+
+  it("rejects a treatment outside a|d|fam|grupo", () => {
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: "x" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: "señora" }).success).toBe(false);
+    expect(GuestInputSchema.safeParse({ name: "Ana", treatment: 1 }).success).toBe(false);
   });
 });
 
