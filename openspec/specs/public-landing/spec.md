@@ -224,7 +224,7 @@ Una suite vitest (`src/components/landing/source-contracts.test.ts`; lecturas fs
 | 3 | js-ready prohibido | String `js-ready` ausente bajo `src/components/landing/` y en page.tsx |
 | 4 | Hex confinado | Todo hex crudo de globals.css dentro del bloque `.landing {…}` (brace-depth scan; ≥4 dentro, 0 fuera) |
 | 5 | Moodboard ausente | `!exists("public/moodboard.html")` ∧ snapshot presente (change folder o glob archivado) |
-| 6 | TemplateIdSchema intacto | `TemplateIdSchema.options` deep-equals `["basic-event-v1","editorial-calida-v1"]` |
+| 6 | TemplateIdSchema intacto | `TemplateIdSchema.options` deep-equals the shipped template ids (registry parity — the landing introduces none) |
 | 7 | Pureza de landing | Cero directivas `"use client"` bajo `src/components/landing/**` |
 
 #### Scenario: Self-reference guard detects violation
@@ -261,7 +261,7 @@ Una suite vitest (`src/components/landing/source-contracts.test.ts`; lecturas fs
 
 - GIVEN registry y TemplateIdSchema
 - WHEN corre caso 6
-- THEN deep-equal de options; la landing no introduce templates nuevos
+- THEN deep-equal de options frente a los ids shipped (3 tras `elegante-v1`); la landing no introduce templates nuevos
 
 #### Scenario: Purity guard
 
