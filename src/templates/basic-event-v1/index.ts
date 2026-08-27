@@ -1,4 +1,5 @@
 import { defaultConfig, renderOrder } from "./config";
+import { basicEventV1Definitions } from "./definitions";
 import { defaultTheme } from "./theme";
 
 export const BasicEventTemplate = {
@@ -7,6 +8,8 @@ export const BasicEventTemplate = {
   defaultConfig,
   defaultTheme,
   renderOrder,
+  /** Data-only editor surface (spec: component-definitions) — flows through the registry entry. */
+  definitions: basicEventV1Definitions,
   /** RSC `?invitacion=` carve-out: no compose adapter consumes identityName. */
   supportsGuestIdentity: false,
   sections: {
