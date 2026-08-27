@@ -10,7 +10,7 @@ Domain for the Novi invitation production lifecycle: create → edit → publish
 |---|---|
 | `event-management` | `events` row: `id`, `slug` (unique + blocklist), `name`, `type`, `template_id`, `status` (`draft`/`published`), `draft_config`/`published_config` (jsonb), `created_at`/`updated_at`/`published_at`. Single shared Zod schema. |
 | `invitation-template` | Typed registry `templates/registry.ts` (`Record<TemplateId, TemplateDefinition>`) + `basic-event-v1` (Hero, Countdown, EventInfo, Gallery, Location, RSVP, Footer) |
-| `invitation-editor` | `/admin/events/[id]/edit` — Zustand single store + RHF + live preview (same `InvitationRenderer`) + explicit Save + Publish |
+| `invitation-editor` | `/admin/events/[id]/edit` — schema-driven editor: tabs and field controls generated from the template's `definitions` (Zustand single store + live preview with the same `InvitationRenderer` + explicit Save + Publish). Bespoke gallery panel (Storage upload + reorder) survives as a declared bespoke slot. |
 | `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets. `?invitacion=<token>` carve-out: a valid token of a `published` event resolves the guest identity server-side (greeting + WhatsApp prefill); absent/invalid token renders identically; `?guest=` reactive island preserved. |
 | `guest-rsvp` | RSVP trackable without a form: `guests` table keyed by `slug` (invitation-page context; no events FK — an external Astro app mints guests under its own slug without creating novi events), per-guest url-safe token, `cupos` seats per guest (default 1, 1–999), `treatment` salutation (a|d|fam|grupo, nullable — NULL = frontend infers), read-only anon RPC `get_guest_rsvp(p_token)` returning `(guest_name, slug, treatment)` (novi ⇄ Astro contract; publication is the caller's decision — novi gates `status='published'` on `/[slug]`), pure core `src/lib/guest-rsvp/` (injected `SupabaseClient`), admin guest management (bulk mint `nombre; campo; tratamiento` — separators `;` | `|` | tab | `, N` for cupos — with per-line errors, list + counts, copy link, status toggle), Edge Function `guest-admin` (secret-authed organizer API for the Astro site: mint/list/confirm by slug). No guest write surface. Event deletion leaves guest orphans (no FK cascade — accepted for MVP). |
 
@@ -28,7 +28,7 @@ Out of scope for the invitation lifecycle: custom domains, Canva, multi-template
 
 ```
 Supabase events table
-  ├─ draft_config (jsonb)  ← Zustand store (editor) ← RHF panels
+  ├─ draft_config (jsonb)  ← Zustand store (editor) ← generated panels (definitions.ts → buildEditorModel → DefinitionField)
   │         │ publish: UPDATE SET published_config = draft_config
   │         ▼
   └─ published_config (jsonb) → app/[slug]/page.tsx (RSC) → InvitationRenderer (RSC) → sections
@@ -36,10 +36,22 @@ Supabase events table
                               app/(admin)/admin/events/[id]/edit (Client, Zustand)
 ```
 
-- **Single Zod source** (`lib/validation/invitation.ts`): `InvitationConfig` is `z.infer<typeof invitationSchema>`. Validated on client (RHF) and server (Server Action before `UPDATE`). No drift.
+- **Single Zod source** (`lib/validation/invitation.ts`): `InvitationConfig` is `z.infer<typeof invitationSchema>`. Validated in the editor (controlled inputs on the store) and on the server (Server Action before `UPDATE`). No drift.
 - **Template registry** (`templates/registry.ts`): each template declares `id`, `name`, `sections: SectionId[]`, `defaultConfig`, `renderOrder`, and `definitions` — a data-only editor surface (`src/templates/<id>/definitions.ts`, types in `src/lib/editor/definitions.ts`) declaring every editor-editable field: control enum (`text|textarea|color|date|time|toggle|image`), Spanish labels (e2e compatibility contract), `nullable` commit semantics, `fallbackKey` cross-field defaults, and a `bespoke` panel slot for galleries. A completeness test (`src/templates/definitions.test.ts`) fails `pnpm test` when a schema leaf lacks a definition or explicit exemption, or a definition names a dead key. Adding a template = new entry + `templates/<id>/` folder (incl. `definitions.ts`). No DB change.
 - **Shared renderer** (`invitations/renderer/InvitationRenderer.tsx`): zero queries; compiled into both the RSC graph and the editor preview. `getRenderer(id)` dispatches through each template's compose adapters — adding a section means appending to its `renderOrder` AND adding an adapter in `templates/<id>/compose.tsx`. Static sections render server-side; `Countdown`, guest greeting and RSVP islands hydrate `"use client"`.
 - **Store** (`stores/editorStore.ts`): `create<EditorState>` with `event`, `draftConfig`, `isDirty`, `isSaving`, `updateSection(path, value)`, selectors per slice (e.g., `s => s.draftConfig.hero`). Explicit Save; `beforeunload` if `isDirty`.
+
+### Authoring template definitions (schema-driven editor)
+
+The editor has ZERO hand-written field JSX: every tab and control is generated from `src/templates/<id>/definitions.ts` (types in `src/lib/editor/definitions.ts`, generation in `src/lib/editor/generateEditorModel.ts`). Rules for new/changed definitions:
+
+- **Controls** — `control` ∈ `text | textarea | color | date | time | toggle | image` (`image` renders as a URL text input; Storage upload lives in the gallery panel). `time` exists for hora inputs (`event.time`).
+- **Panels** — a `ComponentDefinition` is either `panel: { kind: "fields", fields: [...] }` or `panel: { kind: "bespoke", bespokeId: "gallery" }`. Bespoke is the ONLY exception to generated fields (gallery: Storage upload + add-via-URL + reorder + limit-12) and resolves through `BESPOKE_PANELS` in `EditorClientWrapper.tsx` — a bespoke id without a registered panel renders nothing, and the definitions completeness test cross-checks both directions.
+- **Tabs** — group by `tab: { id, label }`; tab order and labels are the first-appearance order across definitions (template authors reorder/rename by editing data only — zero editor edits).
+- **Null coercion** — `nullable: true` means clearing the input stores `null` (`"" → null`), matching the schema's `nullable().optional()` leaves and keeping the JSON-deep-equal `isDirty` sound. Non-nullable fields (`event.name`, `hero.title` — schema defaults `""`) commit the raw string. The `nullable` flag is pinned against `InvitationConfigSchema` `isNullable()` by test.
+- **Fallback display** — `fallbackKey` is a display-only cross-field default: the field shows the referenced config value while its own is null (`countdown.targetDate` ← `event.date`). It never writes.
+- **Dead surfaces** — a schema leaf without a definition must be declared in the completeness test's `EXEMPTIONS` with a reason (`musicUrl` is pinned as a dead surface: no renderer section consumes it, so it must NOT gain a control; `gallery`/`footer`/identity leaves are exempted likewise). Exemption growth fails `pnpm test`.
+- **Spanish labels are the e2e compatibility contract — do not reword.** `Fecha`, `Título`, the tab named exactly `Hero`, the `Guardar`/`Publicar` buttons, the `editor-shell`/`toast-message` testids, and the `theme.fontFamily` placeholder `"Georgia, serif"` are asserted by the e2e suite; renaming any of them breaks the editor contract, not just copy.
 
 ## Flows
 
@@ -49,7 +61,7 @@ Supabase events table
 
 ### 2. Edit → Preview → Save
 
-Load `draft_config` into Zustand → panels (`useForm` + `watch` → `updateSection`) → `InvitationRenderer` preview re-renders on store change → Save → Server Action validates full Zod → `UPDATE draft_config` → `isDirty = false`. Draft edits never affect `published_config`.
+Load `draft_config` into Zustand → generated panels (`definitions.ts` → `buildEditorModel` → `DefinitionField` controlled inputs → `updateSection`) → `InvitationRenderer` preview re-renders on store change → Save → Server Action validates full Zod → `UPDATE draft_config` → `isDirty = false`. Draft edits never affect `published_config`.
 
 ### 3. Publish
 
