@@ -49,6 +49,7 @@ const baseConfig: InvitationConfig = {
     secondaryColor: null,
     fontFamily: null,
   },
+  config_version: 1,
 };
 
 // ── resolveFieldValue ─────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ import { defaultTheme } from "./theme";
  * Default InvitationConfig for editorial-calida-v1.
  * Mirrors basic-event-v1 structure but seeds editorial theme tokens
  * and optional intro/photoShare subsystems. Keep in sync with
- * InvitationConfigSchema (theme 7 tokens + intro/photoShare nullable).
+ * InvitationConfigSchema (theme 11 tokens + intro/photoShare nullable).
  */
 export const defaultConfig: InvitationConfig = {
   event: {
@@ -61,7 +61,9 @@ export const defaultConfig: InvitationConfig = {
     url: null,
     pending: null,
   },
-  musicUrl: null,
+  // Blob-embedded schema version — keep in sync with CURRENT_CONFIG_VERSION
+  // (src/lib/validation/invitation.ts). New configs are born at current.
+  config_version: 1,
 };
 
 /**
