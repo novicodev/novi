@@ -31,6 +31,19 @@ The system MUST persistir con `updateDraftConfig(eventId, draftConfig)` validado
 - WHEN Guardar valida
 - THEN retorna error sin UPDATE y mantiene `isDirty=true`
 
+### Requirement: Multi-Issue Save Error Surfacing
+On editor save, a validation failure MUST surface ALL issues with their field paths (never only `issues[0].message`), MUST NOT write `draft_config`, and MUST keep `isDirty=true`. This strictness exists ONLY at the editor save boundary (see config-migration).
+
+#### Scenario: All issues returned by the action
+- GIVEN a draft with two invalid fields
+- WHEN `updateDraftConfig` validates
+- THEN it returns both issues with paths and performs no UPDATE
+
+#### Scenario: All issues shown in UI
+- GIVEN a failed save
+- WHEN the toast/panel renders
+- THEN every issue is listed with its field path; `isDirty` remains true
+
 ### Requirement: Publish Flow Validated and Atomic
 The system MUST validar `publishableSchema` (`eventDate` presente ∧ `hero.title` no vacío) antes de copiar. Publish MUST ser `UPDATE SET published_config=draft_config, status='published', published_at=now()` atómico. UI MUST deshabilitar Publicar con tooltip si inválido.
 
