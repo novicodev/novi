@@ -1,12 +1,12 @@
 # invitation-editor Specification
 
 ## Purpose
-Editor visual `/admin/events/[id]/edit` con Zustand, RHF, preview instantáneo vía `InvitationRenderer` puro y flujos explícitos Guardar/Publicar. Supabase es fuente de verdad.
+Editor visual `/admin/events/[id]/edit` con Zustand, paneles generados desde las definiciones del template (schema-driven editor) y preview instantáneo vía `InvitationRenderer` puro. Supabase es fuente de verdad.
 
 ## Requirements
 
 ### Requirement: Zustand Hydration and Live Preview
-The system MUST cargar `draft_config` desde Supabase → hidratar `editorStore` → renderizar `InvitationRenderer` preview. Cada panel RHF MUST hacer `watch → updateSection` y el preview MUST reflejar el cambio sin request.
+The system MUST cargar `draft_config` desde Supabase → hidratar `editorStore` → renderizar `InvitationRenderer` preview. Cada campo del editor (generated from definitions) MUST sincronizar su edición hacia `updateSection` — whether via RHF `watch` or controlled inputs is an implementation detail — y el preview MUST reflejar el cambio sin request.
 
 #### Scenario: Load and preview on edit
 - GIVEN evento con `draft_config` persistido
