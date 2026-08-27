@@ -3,6 +3,7 @@ import { templateRegistry, getTemplate } from "./registry";
 import { TemplateIdSchema } from "@/lib/validation/event";
 import { basicEventV1Compose } from "./basic-event-v1/compose";
 import { editorialCalidaV1Compose } from "./editorial-calida-v1/compose";
+import { eleganteV1Compose } from "./elegante-v1/compose";
 
 describe("registry ↔ TemplateIdSchema parity (ADR-0002 rule 1)", () => {
   it("registry keys equal the static enum options, same order", () => {
@@ -18,6 +19,7 @@ describe("compose adapter completeness (ADR-0002 rule 2)", () => {
   const COMPOSES = {
     "basic-event-v1": basicEventV1Compose,
     "editorial-calida-v1": editorialCalidaV1Compose,
+    "elegante-v1": eleganteV1Compose,
   } as const;
 
   it.each(Object.keys(COMPOSES) as (keyof typeof COMPOSES)[])(
@@ -31,6 +33,7 @@ describe("compose adapter completeness (ADR-0002 rule 2)", () => {
   it("every compose exposes a callable wrap", () => {
     expect(typeof basicEventV1Compose.wrap).toBe("function");
     expect(typeof editorialCalidaV1Compose.wrap).toBe("function");
+    expect(typeof eleganteV1Compose.wrap).toBe("function");
   });
 });
 

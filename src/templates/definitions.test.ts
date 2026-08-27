@@ -33,13 +33,17 @@ type AnyDef = {
     | { kind: "bespoke"; bespokeId: string };
 };
 
-const TEMPLATE_IDS = ["basic-event-v1", "editorial-calida-v1"] as const;
+const TEMPLATE_IDS = ["basic-event-v1", "editorial-calida-v1", "elegante-v1"] as const;
 type DefTemplateId = (typeof TEMPLATE_IDS)[number];
 
 async function loadDefs(id: DefTemplateId): Promise<readonly AnyDef[]> {
   if (id === "basic-event-v1") {
     const m = await import("./basic-event-v1/definitions");
     return m.basicEventV1Definitions;
+  }
+  if (id === "elegante-v1") {
+    const m = await import("./elegante-v1/definitions");
+    return m.eleganteV1Definitions;
   }
   const m = await import("./editorial-calida-v1/definitions");
   return m.editorialCalidaV1Definitions;
@@ -200,11 +204,14 @@ const SHARED_SECTION_EXEMPTIONS: LeafExemption[] = [
 const EXEMPT_LEAF_KEYS: Record<DefTemplateId, string[]> = {
   "basic-event-v1": [...SHARED_LEAF_EXEMPTIONS.map((e) => e.key), ...EDITORIAL_ONLY_LEAVES],
   "editorial-calida-v1": SHARED_LEAF_EXEMPTIONS.map((e) => e.key),
+  // elegante-v1 reuses basic's 7 sections → inherits basic's documented set.
+  "elegante-v1": [...SHARED_LEAF_EXEMPTIONS.map((e) => e.key), ...EDITORIAL_ONLY_LEAVES],
 };
 
 const EXEMPT_SECTIONS: Record<DefTemplateId, string[]> = {
   "basic-event-v1": SHARED_SECTION_EXEMPTIONS.map((e) => e.key),
   "editorial-calida-v1": SHARED_SECTION_EXEMPTIONS.map((e) => e.key),
+  "elegante-v1": SHARED_SECTION_EXEMPTIONS.map((e) => e.key),
 };
 
 // ── 1. Control enum validity ──────────────────────────────────────────────
