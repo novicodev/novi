@@ -310,10 +310,17 @@ describe("editable-surface coverage", () => {
     }
   });
 
-  it("editorial theme definition carries all 11 tokens", async () => {
+  it("editorial theme definition carries all 14 tokens (11 colors + typography trio)", async () => {
     const theme = (await loadDefs("editorial-calida-v1")).find((d) => d.sectionId === "theme");
     expect(theme?.panel.kind).toBe("fields");
-    if (theme?.panel.kind === "fields") expect(theme.panel.fields).toHaveLength(11);
+    if (theme?.panel.kind === "fields") expect(theme.panel.fields).toHaveLength(14);
+  });
+
+  it.each(TEMPLATE_IDS)("%s: typography trio defined in the theme panel (not exempted)", async (id) => {
+    const paths = fieldsOf(await loadDefs(id)).map((f) => f.path);
+    for (const path of ["theme.fontSerif", "theme.fontSans", "theme.fontScript"]) {
+      expect(paths).toContain(path);
+    }
   });
 
   it("basic-event-v1 gallery is a bespoke panel slot (not simple fields)", async () => {

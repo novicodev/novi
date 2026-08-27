@@ -59,6 +59,11 @@ export const themeSchema = z.object({
   accentGold: z.string().nullable().optional(),
   accentBurgundy: z.string().nullable().optional(),
   accentPink: z.string().nullable().optional(),
+  // Typography trio (astro-pattern-system, A1): additive nullable().optional()
+  // tokens — no config_version bump, no migrator (ADR-0006).
+  fontSerif: z.string().nullable().optional(),
+  fontSans: z.string().nullable().optional(),
+  fontScript: z.string().nullable().optional(),
 });
 
 export const introSchema = z.object({
