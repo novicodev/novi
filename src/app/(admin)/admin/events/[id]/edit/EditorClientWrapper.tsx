@@ -142,7 +142,17 @@ export function EditorClientWrapper({
       const result = await updateDraftConfig(eventMeta.id, current);
       setSaving(false);
       if (!result.success) {
-        setSaveMessage(`Error: ${result.error}`);
+        // Multi-issue surfacing (spec: invitation-editor): list EVERY
+        // validation issue with its field path — never only issues[0]
+        // (result.error). Non-validation failures (DB/auth) keep the
+        // plain error message.
+        const detail =
+          result.issues && result.issues.length > 0
+            ? result.issues
+                .map((issue) => `${issue.path}: ${issue.message}`)
+                .join(" · ")
+            : result.error;
+        setSaveMessage(`Error: ${detail}`);
         return;
       }
       markSaved();
