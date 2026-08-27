@@ -10,6 +10,10 @@ export const defaultTheme = {
   accentGold: "#D4AF37",
   accentBurgundy: "#6B1D2F",
   accentPink: "#F8E2E2",
+  // Typography trio defaults (design D3 — editorial corpus XV)
+  fontSerif: "Playfair Display",
+  fontSans: "DM Sans",
+  fontScript: "Parisienne",
 } as const;
 
 export type ThemeConfig = {
@@ -24,4 +28,7 @@ export type ThemeConfig = {
   accentGold: string | null | undefined;
   accentBurgundy: string | null | undefined;
   accentPink: string | null | undefined;
+  fontSerif: string | null | undefined;
+  fontSans: string | null | undefined;
+  fontScript: string | null | undefined;
 };

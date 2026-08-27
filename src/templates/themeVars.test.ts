@@ -24,6 +24,10 @@ const EXPECTED_DEFAULTS = {
   "--accent-burgundy": "#6B1D2F",
   "--accent-pink": "#F8E2E2",
   "--invitation-font-family": "var(--font-serif)",
+  // Typography trio defaults (design D3 — editorial: Playfair/DM Sans/Parisienne)
+  "--invitation-font-serif": "Playfair Display",
+  "--invitation-font-sans": "DM Sans",
+  "--invitation-font-script": "Parisienne",
 };
 
 describe("themeVars mapper", () => {
@@ -101,6 +105,39 @@ describe("themeVars mapper", () => {
       expect(vars["--invitation-font-family"]).toBe("var(--font-serif)");
       expect(Object.keys(vars)).not.toContain("--font-serif");
       expect(Object.keys(vars)).not.toContain("--font-sans-editorial");
+    });
+
+    it("trio slot with event value emits the configured family; null trio falls back to defaults", () => {
+      const theme: ThemeTokens = {
+        fontSans: "DM Sans",
+        fontSerif: null,
+        fontScript: null,
+      };
+      const vars = readVars(themeVars(theme, defaultTheme, EDITORIAL_THEME_VARS));
+      expect(vars["--invitation-font-sans"]).toBe("DM Sans");
+      // event-null trio tokens fall back to the template defaults
+      expect(vars["--invitation-font-serif"]).toBe("Playfair Display");
+      expect(vars["--invitation-font-script"]).toBe("Parisienne");
+      // the reserved general slot keeps emitting fontFamily independently
+      expect(vars["--invitation-font-family"]).toBe("var(--font-serif)");
+    });
+
+    it("cycle guard covers all 4 --invitation-font-* slots (never self-reference)", () => {
+      const selfReferencing: ThemeTokens = {
+        fontFamily: "var(--invitation-font-family)",
+        fontSerif: "var(--invitation-font-serif)",
+        fontSans: "var(--invitation-font-sans)",
+        fontScript: "var(--invitation-font-script)",
+      };
+      const vars = readVars(themeVars(selfReferencing, {}, EDITORIAL_THEME_VARS));
+      const fontSlots = Object.keys(EDITORIAL_THEME_VARS).filter((k) =>
+        k.startsWith("--invitation-font-")
+      );
+      expect(fontSlots).toHaveLength(4);
+      for (const slot of fontSlots) {
+        expect(Object.keys(vars)).not.toContain(slot);
+      }
+      expect(vars).toEqual({});
     });
 
     it("synthetic self-reference: value referencing its own var name is skipped", () => {
