@@ -36,7 +36,7 @@ Supabase events table
                               app/(admin)/admin/events/[id]/edit (Client, Zustand)
 ```
 
-- **Single Zod source** (`lib/validation/invitation.ts`): `InvitationConfig` is `z.infer<typeof invitationSchema>`. Validated in the editor (controlled inputs on the store) and on the server (Server Action before `UPDATE`). No drift.
+- **Single Zod source** (`lib/validation/invitation.ts`): `InvitationConfig` is `z.infer<typeof InvitationConfigSchema>`. Validated in the editor (controlled inputs on the store) and on the server (Server Action before `UPDATE`). No drift. The root carries a blob-embedded `config_version` (`z.number().int().default(1)`; `CURRENT_CONFIG_VERSION` exported by the schema), and a pure forward-only migrator (`lib/validation/migrations/invitationConfig.ts`) runs at the 3 DB read boundaries (edit loader, `publishEvent`, `/[slug]` public read) — un-versioned blobs gain `config_version: 1` in memory, future-version blobs pass through untouched, and every successful save persists the version (blobs self-upgrade). See ADR-0006.
 - **Template registry** (`templates/registry.ts`): each template declares `id`, `name`, `sections: SectionId[]`, `defaultConfig`, `renderOrder`, and `definitions` — a data-only editor surface (`src/templates/<id>/definitions.ts`, types in `src/lib/editor/definitions.ts`) declaring every editor-editable field: control enum (`text|textarea|color|date|time|toggle|image`), Spanish labels (e2e compatibility contract), `nullable` commit semantics, `fallbackKey` cross-field defaults, and a `bespoke` panel slot for galleries. A completeness test (`src/templates/definitions.test.ts`) fails `pnpm test` when a schema leaf lacks a definition or explicit exemption, or a definition names a dead key. Adding a template = new entry + `templates/<id>/` folder (incl. `definitions.ts`). No DB change.
 - **Shared renderer** (`invitations/renderer/InvitationRenderer.tsx`): zero queries; compiled into both the RSC graph and the editor preview. `getRenderer(id)` dispatches through each template's compose adapters — adding a section means appending to its `renderOrder` AND adding an adapter in `templates/<id>/compose.tsx`. Static sections render server-side; `Countdown`, guest greeting and RSVP islands hydrate `"use client"`.
 - **Store** (`stores/editorStore.ts`): `create<EditorState>` with `event`, `draftConfig`, `isDirty`, `isSaving`, `updateSection(path, value)`, selectors per slice (e.g., `s => s.draftConfig.hero`). Explicit Save; `beforeunload` if `isDirty`.
@@ -61,7 +61,7 @@ The editor has ZERO hand-written field JSX: every tab and control is generated f
 
 ### 2. Edit → Preview → Save
 
-Load `draft_config` into Zustand → generated panels (`definitions.ts` → `buildEditorModel` → `DefinitionField` controlled inputs → `updateSection`) → `InvitationRenderer` preview re-renders on store change → Save → Server Action validates full Zod → `UPDATE draft_config` → `isDirty = false`. Draft edits never affect `published_config`.
+Load `draft_config` through the migrator + Zod (`migrateConfig` → `safeParse`) into Zustand → generated panels (`definitions.ts` → `buildEditorModel` → `DefinitionField` controlled inputs → `updateSection`) → `InvitationRenderer` preview re-renders on store change → Save → Server Action validates full Zod (strict boundary: ALL issues with field paths returned, nothing written on failure) → `UPDATE draft_config` → `isDirty = false`. Draft edits never affect `published_config`. If the stored draft fails migration+parse, the editor shows an explicit invalid-config panel (`config-invalid`) — the stored blob is never silently replaced with `defaultConfig`.
 
 ### 3. Publish
 
@@ -69,7 +69,7 @@ Validate `publishableSchema` (requires `eventDate` + `hero.title` at minimum) �
 
 ### 4. Public View
 
-`GET /{slug}` (RSC) → `getPublishedEventBySlug(slug)` (reads only `published_config`; returns `null` if `status !== 'published'`) → blocklist check → `notFound()` if missing/blocked/draft → `generateMetadata` from `published_config` → `InvitationRenderer` (RSC) + islands hydrate.
+`GET /{slug}` (RSC) → reads only `published_config` where `status='published'` → blocklist check → `notFound()` if missing/blocked/draft → `migrateConfig` + permissive Zod parse (a stray key is stripped and the page renders; `notFound()` only on a hard-invalid blob; `generateMetadata` stays migrator-free and failure-tolerant) → `InvitationRenderer` (RSC) + islands hydrate.
 
 ### 5. Gallery / Storage
 
@@ -111,8 +111,8 @@ type SectionId = 'hero'|'countdown'|'eventInfo'|'gallery'|'location'|'rsvp'|'foo
 ### Server Actions (`"use server"`)
 
 - `createEvent(input)` → `{ id, slug }`
-- `updateDraftConfig(eventId, draftConfig)` — validates Zod, writes only `draft_config`
-- `publishEvent(eventId)` — validates `publishableSchema`, atomic `draft→published` copy
+- `updateDraftConfig(eventId, draftConfig)` — strict editor save boundary: validates Zod and on failure returns ALL issues as structured `{ path, message }[]` with NO DB write; writes only `draft_config` on success
+- `publishEvent(eventId)` — migrates the stored draft (`migrateConfig`), validates `publishableSchema`, atomic `draft→published` copy (permissive single-message `PUBLISH_VALIDATION_FAILED` on invalid)
 - `uploadGalleryImage(eventId, file)` — validates size/type, writes to Storage, returns URL to store in `draft_config`
 - `createGuests(eventId, rawLines)` (admin) — resolve event slug → bulk-mint `nombre; campo; tratamiento` (separators `;`/`|`/tab/`, N`; email/teléfono/cupos; treatment a|d|fam|grupo) with per-line errors, `status='pending'`, guests keyed by `slug` with `cupos` + `treatment`
 - `listGuests(eventId)` (admin) — guests by `slug = event.slug` + per-status counts + slug (for `buildRsvpLink`), includes `cupos` + `treatment`
