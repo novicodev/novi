@@ -1,6 +1,7 @@
 import type { TemplateCompose } from "@/templates/registry";
 import { themeVars, EDITORIAL_THEME_VARS } from "@/templates/themeVars";
 import { Reveal } from "@/invitations/shared/components/Reveal";
+import { FontLinks } from "@/invitations/shared/components/FontLinks";
 import type { SectionId } from "./config";
 import { defaultTheme } from "./theme";
 import { Hero as EditorialHero } from "./sections/Hero";
@@ -59,6 +60,7 @@ export const editorialCalidaV1Compose: TemplateCompose<SectionId> = {
         )}
       >
         <Reveal />
+        <FontLinks theme={config.theme} defaults={defaultTheme} />
         <div id="invitation-content">{children}</div>
       </div>
     );
