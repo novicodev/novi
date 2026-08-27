@@ -21,7 +21,7 @@ This decision **reverses the previously specced styling mechanism** (`invitation
 
 Three coupled rules, effective with `personalizacion-step-1`:
 
-1. **Registry stays data-only.** `templates/{id}/index.ts` exports labels, `renderOrder`, `defaultConfig`, `defaultTheme` — never components or functions. Everything outside `src/templates/**` resolves ids, labels, options, and seed configs via registry exports (`getTemplate`, `DEFAULT_TEMPLATE_ID`). A static `TemplateIdSchema` (`z.enum`) remains the validation literal, guarded by a parity test asserting `Object.keys(templateRegistry) ≡ TemplateIdSchema.options`; drift fails `pnpm test`. The DB `CHECK (template IN (...))` stays the second line of defense and is updated only by a future migration.
+1. **Registry stays data-only.** `templates/{id}/index.ts` exports labels, `renderOrder`, `defaultConfig`, `defaultTheme`, and `definitions` (editor-editable field data per the component-definitions spec) — never components or functions. Everything outside `src/templates/**` resolves ids, labels, options, seed configs, and editor definitions via registry exports (`getTemplate`, `DEFAULT_TEMPLATE_ID`). A static `TemplateIdSchema` (`z.enum`) remains the validation literal, guarded by a parity test asserting `Object.keys(templateRegistry) ≡ TemplateIdSchema.options`; drift fails `pnpm test`. The DB `CHECK (template IN (...))` stays the second line of defense and is updated only by a future migration.
 
 2. **Composition lives in `templates/{id}/compose.tsx`, imported only by the renderer.** Each compose module exports `{ adapters: Record<SectionId, (ctx) => ReactNode>, wrap(children, config) }`. The renderer iterates the entry's `renderOrder` through the adapter map and applies `wrap()`, preserving RSC + client islands (adapters are plain functions returning elements from statically analyzable imports). Invariant pinned by test: `Object.keys(adapters)` deep-equals `renderOrder`.
 
@@ -45,11 +45,16 @@ Three coupled rules, effective with `personalizacion-step-1`:
 
 **Template #3 recipe** (e.g. `template-elegante-v1`)
 
-1. Create `src/templates/<id>/` with `config.ts` (`defaultConfig` + `renderOrder` + `SectionId`), `theme.ts` (`defaultTheme`), `sections/*`, data-only `index.ts`.
+1. Create `src/templates/<id>/` with `config.ts` (`defaultConfig` + `renderOrder` + `SectionId`), `theme.ts` (`defaultTheme`), `definitions.ts` (editor surface as pure data — types from `src/lib/editor/definitions.ts`, labels/controls/fallbackKeys; the definitions completeness test enforces schema coverage), `sections/*`, data-only `index.ts` exposing `definitions`.
 2. Add `compose.tsx`: one adapter per `SectionId` + `wrap()` declaring its own `ThemeVarTable` (fonts only ever into `--invitation-font-family`).
 3. Register the entry in `templates/registry.ts`; add the id to `TemplateIdSchema` and export any new default. Parity test enforces sync.
 4. Ship a migration updating the `events.template` CHECK constraint **later, before rows with the new key exist** — code-side keys must match it (parity test guards code; CHECK guards data).
-5. Renderer needs zero changes: dispatch is generic over the registry + static compose record.
+5. Renderer **logic** needs zero changes: dispatch is generic over the registry + static compose record; registration means exactly **one `COMPOSES` line** added to the renderer's static record (plus the definitions test picks the new entry up automatically).
+
+**Recorded follow-ups (intentionally deferred, do not silently drop)**
+
+- `musicUrl` control: the schema leaf stays exempt from the definitions completeness guard until a renderer section actually consumes it — an editor control today would be a dead surface.
+- `imageList` control type: future extension for galleries expressed as list-of-URL fields; until then galleries stay bespoke panels (Storage upload + reorder + limit-12).
 
 **Alternatives Considered**
 
