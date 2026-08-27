@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
+import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
 import { getTemplate } from "@/templates/registry";
 import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
@@ -93,8 +94,13 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  // Validate published_config with Zod — drift guard
-  const parsed = InvitationConfigSchema.safeParse(data.published_config);
+  // Migrator at the published READ boundary (spec: config-migration), then a
+  // PERMISSIVE parse: a stray/unknown key is stripped by Zod and the page
+  // renders — notFound() only on a hard-invalid blob. generateMetadata above
+  // deliberately stays migrator-free: it is failure-tolerant (title falls
+  // back to the slug) and its permissive parse keeps v0 blobs' titles working.
+  const { config: migratedPublished } = migrateConfig(data.published_config);
+  const parsed = InvitationConfigSchema.safeParse(migratedPublished);
   if (!parsed.success) {
     notFound();
   }

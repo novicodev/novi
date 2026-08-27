@@ -5,14 +5,37 @@ import {
   InvitationConfigSchema,
   publishableSchema,
 } from "@/lib/validation/invitation";
+import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 import { generateSlug, isBlockedSlug } from "@/lib/slug";
 import { getTemplate } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 
+export interface ValidationIssue {
+  path: string;
+  message: string;
+}
+
 export type ActionResult<T = unknown> =
   | { success: true; data: T }
-  | { success: false; error: string; code?: string };
+  | {
+      success: false;
+      error: string;
+      code?: string;
+      /**
+       * Structured multi-issue validation report. Populated ONLY at the
+       * editor save boundary (updateDraftConfig) — render/publish paths stay
+       * permissive single-message.
+       */
+      issues?: ValidationIssue[];
+    };
+
+function allIssues(error: { issues: { path: (string | number | symbol)[]; message: string }[] }): ValidationIssue[] {
+  return error.issues.map((issue) => ({
+    path: issue.path.map(String).join("."),
+    message: issue.message,
+  }));
+}
 
 /**
  * Create a new event as draft.
@@ -87,7 +110,8 @@ export async function createEvent(
 /**
  * Update only draft_config + updated_at.
  * Validates against InvitationConfigSchema; never touches published_config.
- * Returns validation error without DB write if Zod fails.
+ * STRICT boundary: on validation failure returns ALL issues with their field
+ * paths (never only the first) and performs NO DB write.
  */
 export async function updateDraftConfig(
   eventId: string,
@@ -98,7 +122,12 @@ export async function updateDraftConfig(
 
   const parsed = InvitationConfigSchema.safeParse(config);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+    return {
+      success: false,
+      error: parsed.error.issues[0].message,
+      code: "VALIDATION_ERROR",
+      issues: allIssues(parsed.error),
+    };
   }
 
   if (parsed.data.gallery.length > 12) {
@@ -147,7 +176,12 @@ export async function publishEvent(
     return { success: false, error: "Event not found", code: "NOT_FOUND" };
   }
 
-  const configParsed = InvitationConfigSchema.safeParse(event.draft_config);
+  // Migrator at the draft READ boundary (spec: config-migration) — v0 blobs
+  // gain config_version; future-version blobs pass through and boundary Zod
+  // decides. Publish stays permissive single-message (PUBLISH_VALIDATION_FAILED).
+  const { config: migratedDraft } = migrateConfig(event.draft_config);
+
+  const configParsed = InvitationConfigSchema.safeParse(migratedDraft);
   if (!configParsed.success) {
     return {
       success: false,

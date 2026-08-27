@@ -170,6 +170,7 @@ const SHARED_LEAF_EXEMPTIONS: LeafExemption[] = [
   { key: "musicUrl", reason: "deferred — no consuming renderer section; must NOT gain a control in v1" },
   { key: "event.slug", reason: "deferred identity leaf — owned by the events row (slug service), not editor config" },
   { key: "event.type", reason: "deferred identity leaf — owned by the events row, not editor config" },
+  { key: "config_version", reason: "blob-embedded schema version marker — machine-managed by the migrator, never editor-editable" },
 ];
 
 /**

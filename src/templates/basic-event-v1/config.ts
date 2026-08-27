@@ -45,6 +45,9 @@ export const defaultConfig: InvitationConfig = {
     secondaryColor: defaultTheme.secondaryColor,
     fontFamily: defaultTheme.fontFamily,
   },
+  // Blob-embedded schema version — keep in sync with CURRENT_CONFIG_VERSION
+  // (src/lib/validation/invitation.ts). New configs are born at current.
+  config_version: 1,
 };
 
 /**

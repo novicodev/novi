@@ -75,6 +75,16 @@ export const photoShareSchema = z.object({
 // Single source of truth for draft_config / published_config.
 // Used by: Server Actions, Zustand editor, InvitationRenderer, publish validation.
 
+/**
+ * Current blob-embedded schema version. The SCHEMA owns "current": the
+ * migrator (lib/validation/migrations/invitationConfig.ts) reads this
+ * constant, so a version bump happens here first and the chain-completeness
+ * test fails until a migration step is added. `.default(1)` means blobs
+ * persisted before versioning existed parse as v1 (additive back-compat —
+ * no DB migration ever needed for additive schema changes).
+ */
+export const CURRENT_CONFIG_VERSION = 1;
+
 export const InvitationConfigSchema = z.object({
   event: eventSchema,
   hero: heroSchema,
@@ -86,6 +96,7 @@ export const InvitationConfigSchema = z.object({
   intro: introSchema.nullable().optional(),
   photoShare: photoShareSchema.nullable().optional(),
   musicUrl: z.string().nullable().optional(),
+  config_version: z.number().int().default(1),
 });
 
 export type InvitationConfig = z.infer<typeof InvitationConfigSchema>;

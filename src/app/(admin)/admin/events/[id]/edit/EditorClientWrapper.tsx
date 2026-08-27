@@ -16,9 +16,16 @@ import { GalleryPanel, type GalleryPanelProps } from "./GalleryPanel";
 
 type Props = {
   eventMeta: EditorEventMeta;
-  initialConfig: InvitationConfig;
+  /** Parsed draft config. Omitted when configInvalid (no data to edit). */
+  initialConfig?: InvitationConfig;
   eventName: string;
   eventStatus: string;
+  /**
+   * Explicit invalid-config state (spec: config-migration / No Silent Draft
+   * Reset): the stored draft_config failed migration + parse, so the editor
+   * renders an explanatory panel instead of silently substituting defaults.
+   */
+  configInvalid?: boolean;
 };
 
 /**
@@ -37,6 +44,7 @@ export function EditorClientWrapper({
   initialConfig,
   eventName,
   eventStatus,
+  configInvalid = false,
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -70,9 +78,10 @@ export function EditorClientWrapper({
     setTimeout(() => setSaveMessage(null), timeoutMs);
   };
 
-  // Hydrate Zustand once on mount (and when initialConfig identity changes)
+  // Hydrate Zustand once on mount (and when initialConfig identity changes).
+  // Guarded: the invalid-config state has no config to hydrate.
   useEffect(() => {
-    initialize(eventMeta, initialConfig);
+    if (initialConfig) initialize(eventMeta, initialConfig);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventMeta.id]);
 
@@ -86,6 +95,35 @@ export function EditorClientWrapper({
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
   }, [isDirty]);
+
+  // Explicit invalid-config state — BEFORE the loading branch: there is no
+  // config to load. The stored draft was NOT modified or replaced (the user
+  // is informed; recovery is a manual/ops decision, not a silent overwrite).
+  if (configInvalid) {
+    return (
+      <div className="space-y-4" data-testid="config-invalid">
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-6 dark:border-amber-700 dark:bg-amber-950/40">
+          <h1 className="text-lg font-semibold text-amber-900 dark:text-amber-200">
+            Configuración inválida
+          </h1>
+          <p className="mt-2 max-w-prose text-sm text-amber-800 dark:text-amber-300">
+            El borrador de <strong>{eventName}</strong> no se pudo interpretar
+            (posible dato corrupto o de una versión incompatible). No se
+            modificó nada: el contenido guardado permanece intacto.
+          </p>
+          <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+            Estado del evento: {eventStatus}
+          </p>
+          <Link
+            href="/admin/events"
+            className="mt-4 inline-block rounded-md border bg-white px-3 py-1.5 text-xs dark:bg-zinc-900 dark:border-zinc-700"
+          >
+            ← Volver a eventos
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (!config) {
     return (

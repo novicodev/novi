@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  CURRENT_CONFIG_VERSION,
   InvitationConfigSchema,
   publishableSchema,
+  themeSchema,
 } from "./invitation";
 import { defaultConfig } from "@/templates/basic-event-v1/config";
 
@@ -47,6 +49,99 @@ describe("InvitationConfigSchema", () => {
   it("rejects raw defaultConfig with empty name/slug (draft seed without identity)", () => {
     const result = InvitationConfigSchema.safeParse(defaultConfig);
     expect(result.success).toBe(false);
+  });
+});
+
+describe("config_version (PR-3 migration contract)", () => {
+  it("defaults an un-versioned blob to 1", () => {
+    const unVersioned = {
+      ...validBase,
+      event: { ...validBase.event, name: "Sin versión", slug: "sin-version" },
+    };
+    delete (unVersioned as { config_version?: number }).config_version;
+
+    const result = InvitationConfigSchema.safeParse(unVersioned);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.config_version).toBe(1);
+    }
+  });
+
+  it("preserves an explicit config_version from the blob", () => {
+    const versioned = { ...validBase, config_version: 1 };
+    const result = InvitationConfigSchema.safeParse(versioned);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.config_version).toBe(1);
+    }
+  });
+
+  it("exports CURRENT_CONFIG_VERSION from the schema module (schema owns current)", () => {
+    expect(CURRENT_CONFIG_VERSION).toBe(1);
+  });
+
+  it("keeps CURRENT_CONFIG_VERSION an integer (forward-only chain versions)", () => {
+    expect(Number.isInteger(CURRENT_CONFIG_VERSION)).toBe(true);
+  });
+});
+
+describe("themeSchema (11 editorial tokens)", () => {
+  const TOKENS = [
+    "primaryColor",
+    "secondaryColor",
+    "fontFamily",
+    "bgPrimary",
+    "bgSurface",
+    "textMain",
+    "textMuted",
+    "brandPrimary",
+    "accentGold",
+    "accentBurgundy",
+    "accentPink",
+  ] as const;
+
+  it("declares exactly the 11 editorial tokens", () => {
+    expect(Object.keys(themeSchema.shape).sort()).toEqual([...TOKENS].sort());
+  });
+
+  it("every token is nullable-optional (additive back-compat)", () => {
+    for (const token of TOKENS) {
+      expect(themeSchema.shape[token].isNullable()).toBe(true);
+    }
+  });
+});
+
+describe("backward compatibility (additive schema evolution)", () => {
+  it("an old v0-shaped blob (theme partially null) validates without migration", () => {
+    const oldBlob = {
+      event: { name: "Evento viejo", slug: "evento-viejo", type: "event" },
+      hero: { title: "Título viejo" },
+      countdown: { enabled: true },
+      gallery: [],
+      location: {},
+      rsvp: { enabled: true },
+      theme: { primaryColor: "#111827" },
+    };
+
+    const result = InvitationConfigSchema.safeParse(oldBlob);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.theme.primaryColor).toBe("#111827");
+      expect(result.data.theme.accentGold).toBeUndefined();
+      expect(result.data.config_version).toBe(1);
+    }
+  });
+
+  it("a stray unknown key does not break validation (permissive render semantics)", () => {
+    const withStrayKey = {
+      ...validBase,
+      someFutureKey: { nested: "value" },
+    };
+    const result = InvitationConfigSchema.safeParse(withStrayKey);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect((result.data as Record<string, unknown>).someFutureKey).toBeUndefined();
+    }
   });
 });
 
