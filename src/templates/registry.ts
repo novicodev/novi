@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { BasicEventTemplate } from "./basic-event-v1";
 import { EditorialCalidaTemplate } from "./editorial-calida-v1";
+import { EleganteV1Template } from "./elegante-v1";
 
 /**
  * Typed template registry — string key, NOT a DB table.
@@ -15,6 +16,7 @@ import { EditorialCalidaTemplate } from "./editorial-calida-v1";
 export const templateRegistry = {
   "basic-event-v1": BasicEventTemplate,
   "editorial-calida-v1": EditorialCalidaTemplate,
+  "elegante-v1": EleganteV1Template,
 } as const;
 
 export type TemplateId = keyof typeof templateRegistry;
