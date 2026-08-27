@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isBlockedSlug, SLUG_REGEX } from "@/lib/slug";
 
-export const TemplateIdSchema = z.enum(["basic-event-v1", "editorial-calida-v1"]);
+export const TemplateIdSchema = z.enum(["basic-event-v1", "editorial-calida-v1", "elegante-v1"]);
 
 /** Default registry key for new events (parity-guarded against templateRegistry). */
 export const DEFAULT_TEMPLATE_ID = "basic-event-v1" as const;

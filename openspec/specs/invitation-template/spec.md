@@ -1,15 +1,15 @@
 # invitation-template Specification
 
 ## Purpose
-Registro tipado de templates y definición de `basic-event-v1` + `editorial-calida-v1`. Prueba de extensibilidad sin tabla `templates` y contrato Zod compartido con renderer puro y factory RSC + islands. Source of truth actualizado vía `novi-template-editorial-calida` (2026-08-21) y `personalizacion-step-1` (2026-08-21): registry data-only como fuente única de superficies admin, factory genérica iterando `renderOrder`, styling config-driven vía `themeVars`. Actualizado vía `novi-landing-editorial` (2026-08-23): ciclo de la variable Geist declarado (literal colgante kept-as-is en registry data, placeholder del editor `"Georgia, serif"`). Actualizado vía `novi-component-definition-layer` (2026-08-27): `config_version` embebida en el blob con migrador puro forward-only y evolución de schema estrictamente aditiva (ver ADR-0006).
+Registro tipado de templates y definición de `basic-event-v1` + `editorial-calida-v1` + `elegante-v1`. Prueba de extensibilidad sin tabla `templates` y contrato Zod compartido con renderer puro y factory RSC + islands. Source of truth actualizado vía `novi-template-editorial-calida` (2026-08-21) y `personalizacion-step-1` (2026-08-21): registry data-only como fuente única de superficies admin, factory genérica iterando `renderOrder`, styling config-driven vía `themeVars`. Actualizado vía `novi-landing-editorial` (2026-08-23): ciclo de la variable Geist declarado (literal colgante kept-as-is en registry data, placeholder del editor `"Georgia, serif"`). Actualizado vía `novi-component-definition-layer` (2026-08-27): `config_version` embebida en el blob con migrador puro forward-only y evolución de schema estrictamente aditiva (ver ADR-0006). Actualizado vía `novi-template-3-demo` (2026-08-27): registry 3 ids (`elegante-v1` demo); parity/CHECK notes corregidos; añadir template incluye migración CHECK pre-rows.
 
 ## Requirements
 
 ### Requirement: Typed Template Registry (String Key)
-The system MUST expose `const templateRegistry = { "basic-event-v1": BasicEventTemplate, "editorial-calida-v1": EditorialCalidaTemplate } as const` con `TemplateId = keyof typeof templateRegistry`. Event `template TEXT` MUST resolver vía registry en código, no vía FK. Registry MUST ser fuente única para renderer factory y validación.
+The system MUST expose `const templateRegistry = { "basic-event-v1": BasicEventTemplate, "editorial-calida-v1": EditorialCalidaTemplate, "elegante-v1": EleganteV1Template } as const` con `TemplateId = keyof typeof templateRegistry`. Event `template TEXT` MUST resolver vía registry en código, no vía FK. Registry MUST ser fuente única para renderer factory y validación.
 
 #### Scenario: Resolve template for renderer
-- GIVEN `event.template="basic-event-v1"` o `"editorial-calida-v1"`
+- GIVEN `event.template="basic-event-v1"`, `"editorial-calida-v1"` o `"elegante-v1"`
 - WHEN `getTemplate(event.template)` o `getRenderer(templateId)` resuelve registry
 - THEN retorna `sections` y `defaultConfig` tipados sin query DB
 
@@ -31,10 +31,10 @@ The system MUST definir `basic-event-v1` con secciones ordenadas `['hero','count
 - WHEN `InvitationRenderer` itera secciones
 - THEN renderiza en ese orden exacto; añadir sección requiere solo actualizar registry
 
-#### Scenario: Add second template without migration
-- GIVEN nueva entrada `"elegant-v1"` en `templateRegistry`
+#### Scenario: Add template with pre-rows CHECK migration
+- GIVEN nueva entrada `"elegante-v1"` en `templateRegistry`
 - WHEN se despliega
-- THEN eventos pueden usar nuevo key sin ALTER TABLE
+- THEN eventos pueden usar el nuevo key sin ALTER de columnas ni tabla `templates`; la migración CHECK pre-rows actualiza `events_template_check`
 
 ### Requirement: InvitationConfigSchema Single Source
 The system MUST centralizar `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme, intro?, photoShare?, musicUrl?, config_version })` en `lib/validation/invitation.ts` e inferir `type InvitationConfig = z.infer<typeof InvitationConfigSchema>`. Toda validación MUST importar de ahí. `config_version` MUST ser `z.number().int().default(1)` en la raíz: blobs sin versión validan con `1`. `themeSchema` MUST extender a 11 tokens editoriales todos `z.string().nullable().optional()`: `primaryColor, secondaryColor, fontFamily, bgPrimary, bgSurface, textMain, textMuted, brandPrimary, accentGold, accentBurgundy, accentPink`. Subsistemas opcionales `intro: {story, guestLabel}`, `photoShare: {url, pending}`, `musicUrl: string|null` MUST ser `nullable().optional()` con defaults en template, MUST NOT romper validación `basic-event-v1`. `publishableSchema` MUST permanecer `event.date && hero.title.trim()` únicamente.
@@ -160,7 +160,7 @@ Tema config-driven: mapper puro `themeVars(theme)` (`src/templates/themeVars.ts`
 
 ### Requirement: TemplateIdSchema ↔ Registry Parity Guard
 
-`TemplateIdSchema` MUST permanecer `z.enum` estático (literal inference intacta). Un test MUST afirmar `Object.keys(templateRegistry)` ≡ `TemplateIdSchema.options`; la deriva MUST fallar `pnpm test`. CHECK de DB sin cambios.
+`TemplateIdSchema` MUST permanecer `z.enum` estático (literal inference intacta). Un test MUST afirmar `Object.keys(templateRegistry)` ≡ `TemplateIdSchema.options`; la deriva MUST fallar `pnpm test`. CHECK de DB actualizado por migración pre-rows al añadir un template (ver `event-management`).
 
 #### Scenario: Parity green
 
@@ -223,4 +223,4 @@ Tras retirar el import `Geist` del root layout (`novi-landing-editorial`), la va
 
 - GIVEN las suites de contratos y parity tests
 - WHEN corren post-cambio
-- THEN pasan sin requerir `--font-geist-sans`; `TemplateIdSchema.options` ≡ `["basic-event-v1","editorial-calida-v1"]`
+- THEN pasan sin requerir `--font-geist-sans`; `TemplateIdSchema.options` ≡ `["basic-event-v1","editorial-calida-v1","elegante-v1"]`

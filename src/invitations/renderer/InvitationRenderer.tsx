@@ -9,6 +9,7 @@ import {
 } from "@/templates/registry";
 import { basicEventV1Compose } from "@/templates/basic-event-v1/compose";
 import { editorialCalidaV1Compose } from "@/templates/editorial-calida-v1/compose";
+import { eleganteV1Compose } from "@/templates/elegante-v1/compose";
 
 type RendererProps = {
   config: InvitationConfig;
@@ -26,6 +27,7 @@ type RendererFC = React.FC<RendererProps>;
 const COMPOSES: Record<TemplateId, TemplateCompose> = {
   "basic-event-v1": basicEventV1Compose,
   "editorial-calida-v1": editorialCalidaV1Compose,
+  "elegante-v1": eleganteV1Compose,
 };
 
 /**

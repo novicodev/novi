@@ -185,10 +185,11 @@ describe("public-landing source contracts (R8)", () => {
   });
 
   describe("case 6 — template registry schema stays untouched", () => {
-    it("TemplateIdSchema.options deep-equals the two shipped templates", () => {
+    it("TemplateIdSchema.options deep-equals the three shipped templates", () => {
       expect([...TemplateIdSchema.options]).toEqual([
         "basic-event-v1",
         "editorial-calida-v1",
+        "elegante-v1",
       ]);
     });
   });
