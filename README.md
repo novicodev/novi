@@ -92,7 +92,7 @@ app/
 - `lib/actions/service-request-admin.ts` — admin-only request list/detail, status, notes, and event association; never writes `draft_config`.
 - `lib/actions/storage.ts` — `uploadGalleryImage(eventId, FormData)` → `{ path, publicUrl }` with `GALLERY_LIMIT` / `FILE_TOO_LARGE` / `INVALID_MIME_TYPE`.
 - `lib/validation/*` — shared Zod schemas (client + server). Single source of truth; inferred `InvitationConfig` type.
-- `templates/registry.ts` — typed `Record<TemplateId, TemplateDefinition>`; extensible without DB changes.
+- `templates/registry.ts` — typed `Record<TemplateId, TemplateDefinition>`; registry-driven (new templates ship a pre-rows CHECK migration).
 - `invitations/renderer/InvitationRenderer.tsx` — shared renderer factory (`getRenderer`), no queries (receives data).
 
 ## Flows

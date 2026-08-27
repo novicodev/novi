@@ -48,8 +48,8 @@ Three coupled rules, effective with `personalizacion-step-1`:
 1. Create `src/templates/<id>/` with `config.ts` (`defaultConfig` + `renderOrder` + `SectionId`), `theme.ts` (`defaultTheme`), `definitions.ts` (editor surface as pure data — types from `src/lib/editor/definitions.ts`, labels/controls/fallbackKeys; the definitions completeness test enforces schema coverage), `sections/*`, data-only `index.ts` exposing `definitions`.
 2. Add `compose.tsx`: one adapter per `SectionId` + `wrap()` declaring its own `ThemeVarTable` (fonts only ever into `--invitation-font-family`).
 3. Register the entry in `templates/registry.ts`; add the id to `TemplateIdSchema` and export any new default. Parity test enforces sync.
-4. Ship a migration updating the `events.template` CHECK constraint **later, before rows with the new key exist** — code-side keys must match it (parity test guards code; CHECK guards data).
-5. Renderer **logic** needs zero changes: dispatch is generic over the registry + static compose record; registration means exactly **one `COMPOSES` line** added to the renderer's static record (plus the definitions test picks the new entry up automatically).
+4. Ship a migration updating the `events.template` CHECK constraint **pre-rows — same change for the demo, later for future templates** — code-side keys must match it (parity test guards code; CHECK guards data).
+5. Renderer **logic** needs zero changes: dispatch is generic over the registry + static compose record; registration means exactly **one `COMPOSES` line** added to the renderer's static record. The only genuinely automatic pick-ups are the parity guard (enum ↔ registry) and the registration-economy check (entry `.definitions` ≡ module import); the remaining guards need scoped syncs — `definitions.test.ts` (TEMPLATE_IDS + `loadDefs` branch + exemption sets), `registry.test.ts` (local COMPOSES map) and `source-contracts.test.ts` (case-6 pin) — guards, not editor/renderer logic.
 
 **Recorded follow-ups (intentionally deferred, do not silently drop)**
 
