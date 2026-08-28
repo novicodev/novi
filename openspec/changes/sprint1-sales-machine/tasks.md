@@ -96,7 +96,7 @@ Chain strategy: stacked-to-main
 
 ## WU-3: Slug collision fix
 
-- [ ] **WU3-1** Extend `src/lib/slug.ts` with `generateUniqueProjectSlug(base, existsFn?)`: base=`generateSlug(input)`; loop `base`, `base-2`, `base-3`; `existsFn` is a short-circuit only, not authoritative.
+- [x] **WU3-1** Extend `src/lib/slug.ts` with `generateUniqueProjectSlug(base, existsFn?)`: base=`generateSlug(input)`; loop `base`, `base-2`, `base-3`; `existsFn` is a short-circuit only, not authoritative.
   - *Files*: `src/lib/slug.ts`, reuse `generateSlug`/`isBlockedSlug`
   - *Depends on*: none
   - *Tests*: `src/lib/slug.test.ts` (unit, hermetic `pnpm test`) — sequence `salome-port`,`-2`,`-3`; deterministic mock existsFn; never trusts pre-check.

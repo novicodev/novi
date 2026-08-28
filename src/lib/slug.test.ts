@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   BLOCKED_SLUGS,
   generateSlug,
+  generateUniqueProjectSlug,
   isBlockedSlug,
   isValidSlug,
   SLUG_REGEX,
@@ -94,5 +95,59 @@ describe("slug — generateSlug", () => {
 
   it("handles mixed separators", () => {
     expect(generateSlug("a_b.c d")).toBe("a-b-c-d");
+  });
+});
+
+describe("slug — generateUniqueProjectSlug", () => {
+  it("returns base when no collision exists", async () => {
+    const existsFn = async () => false;
+    const slug = await generateUniqueProjectSlug("salome-port", existsFn);
+    expect(slug).toBe("salome-port");
+  });
+
+  it("returns base-2 when base collides once", async () => {
+    const seen = new Set(["salome-port"]);
+    const existsFn = async (s: string) => seen.has(s);
+    const slug = await generateUniqueProjectSlug("salome-port", existsFn);
+    expect(slug).toBe("salome-port-2");
+  });
+
+  it("returns base-3 when base and base-2 collide", async () => {
+    const seen = new Set(["salome-port", "salome-port-2"]);
+    const existsFn = async (s: string) => seen.has(s);
+    const slug = await generateUniqueProjectSlug("salome-port", existsFn);
+    expect(slug).toBe("salome-port-3");
+  });
+
+  it("handles up to 10 collisions", async () => {
+    const slugs = new Set(["mi-fiesta"]);
+    for (let i = 2; i <= 10; i++) slugs.add(`mi-fiesta-${i}`);
+    const existsFn = async (s: string) => slugs.has(s);
+    const slug = await generateUniqueProjectSlug("mi-fiesta", existsFn);
+    expect(slug).toBe("mi-fiesta-11");
+  });
+
+  it("falls back to evento when base is empty or whitespace", async () => {
+    const existsFn = async () => false;
+    expect(await generateUniqueProjectSlug("", existsFn)).toBe("evento");
+    expect(await generateUniqueProjectSlug("   ", existsFn)).toBe("evento");
+  });
+
+  it("works without existsFn (always returns a string)", async () => {
+    const slug = await generateUniqueProjectSlug("test-slug");
+    expect(typeof slug).toBe("string");
+    expect(slug.length).toBeGreaterThan(0);
+  });
+
+  it("calls existsFn with each candidate in order", async () => {
+    const seen = new Set(["salome-port", "salome-port-2"]);
+    const calls: string[] = [];
+    const existsFn = async (s: string) => {
+      calls.push(s);
+      return seen.has(s);
+    };
+    const slug = await generateUniqueProjectSlug("salome-port", existsFn);
+    expect(slug).toBe("salome-port-3");
+    expect(calls).toEqual(["salome-port", "salome-port-2", "salome-port-3"]);
   });
 });
