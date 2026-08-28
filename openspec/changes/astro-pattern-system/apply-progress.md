@@ -1,9 +1,9 @@
-# Apply Progress: astro-pattern-system — PR-1 (A1) + PR-2 (A2 + exemption lift) COMPLETO
+# Apply Progress: astro-pattern-system — PR-1 (A1) + PR-2 (A2 + exemption lift) COMPLETO · PR-3 (A3+A4+docs) PARCIAL 9/11 (budget stop)
 
 **Change**: astro-pattern-system
 **Branch**: `feat/astro-pattern-system` (base `main` @ `600e0fd`, stacked-to-main)
 **Mode**: Strict TDD (RED-GREEN-REFACTOR por unidad; runner `pnpm test`)
-**Dates**: PR-1 2026-08-27 · PR-2 (parcial) 2026-08-27 · PR-2 (completion) 2026-08-27
+**Dates**: PR-1 2026-08-27 · PR-2 (parcial) 2026-08-27 · PR-2 (completion) 2026-08-27 · PR-3 (parcial) 2026-08-27
 
 ---
 
@@ -173,9 +173,94 @@ None — implementation matches design (D7: `updateRootValue` + `readAtPath` bar
 
 ---
 
+## PARTE 3 — PR-3 (A3 + A4 + docs) — PARCIAL 9/11 (STOP por budget guard)
+
+### Scope
+
+Tareas 3.1–3.9 (PR-3 / A3 machinery + A4 utilidades + ADR/README). **STOP por budget guard ANTES de 3.10**: el diff acumulado contra la base del slice (`da37cc7`) es **369L** (357 insertions / 12 deletions, 9 archivos) con 4 commits de trabajo + 1 de tasks.md; la tarea 3.10 (sync en-slice de los 6 delta specs a `openspec/specs/**`) añadiría ≈175L → **~544L total**, excediendo el guard de ~400L del orchestrator ("if it would exceed ~400, STOP and report"). Mismo precedente que PR-2 sub-run 2a: STOP → report → decisión del maintainer (size:exception o diferir 3.10 al archive — precedente component-definition-layer donde el archive completó el sync).
+
+### Commits PR-3 (locales, sin push, sin PR)
+
+| SHA | Work unit | Tasks |
+|-----|-----------|-------|
+| `b57c32c` | `feat(editor): add select control machinery` | 3.1, 3.2, 3.3, 3.4, 3.5 |
+| `a0983c2` | `style(templates): add scoped inv-* template utilities` | 3.6, 3.7 |
+| `9bcdbb8` | `docs(adr): amend ADR-0002 with font slot family and musicUrl consumption` | 3.8 |
+| `1fd6aff` | `docs(invitations): document select, typography trio, and shared sections` | 3.9 |
+| `99fc094` | `chore(sdd): mark PR-3 tasks 3.1-3.9 complete` | — (tasks.md) |
+
+### TDD Cycle Evidence PR-3 (3.1–3.9)
+
+| Task | Test File | Layer | Safety Net | RED | GREEN | TRIANGULATE | REFACTOR |
+|------|-----------|-------|------------|-----|-------|-------------|----------|
+| 3.1 | `fieldValues.test.ts` (exhaustivo existente) + tsc | Unit | ✅ 477/477 | ✅ TS2741 (Record sin `select`) + "missing behavior for select" | ✅ (vía 3.2) | ✅ loop exhaustivo cubre 8 | ➖ none |
+| 3.2 | ídem | Unit | — | — | ✅ 28/28 targeted | ✅ inputType "select" + resolve/commit genéricos | ➖ none |
+| 3.3 | `fieldValues.test.ts` (tests escritos primero) | Unit | ✅ 477/477 | ✅ 5 failed (`resolveSelectOptions is not a function`) | ✅ 35/35 targeted | ✅ 5 casos: options/[]/valor/empty/placeholder | ➖ none (helper hoja pura) |
+| 3.4 | (DefinitionField branch — verificado tsc+build) | Unit→build | — | — | ✅ tsc exit 0 + build OK | ✅ nullable empty-option + commit "" → null | ➖ none |
+| 3.5 | `fieldValues.test.ts` (ext) | Unit | — | — | ✅ 35/35 targeted | ✅ mapping select→select + commit shared | ➖ none |
+| 3.6 | `template-utilities.test.ts` + `source-contracts.test.ts` | Unit | ✅ 477/477 | — | ✅ 24/24 (template-utilities + source-contracts casos 1/4) | ✅ hexless/self-ref/reduced-motion | ➖ none |
+| 3.7 | `template-utilities.test.ts` (create, escrito primero) | Unit | N/A (new) | ✅ 6 failed (keyframes/scope ausentes) | ✅ 11/11 | ✅ 7 describes: keyframes/genéricos/scope/hexless/self-ref/reduced-motion/dual-meaning | ➖ none |
+| 3.8 | (ADR — doc-review REQUIRED WORK, sin gate) | docs | — | — | ✅ 4 spots amend | ✅ decisión body + Alternatives intactos; sin ADR-0006 nuevo | ➖ none |
+| 3.9 | (README — doc-review REQUIRED WORK, sin gate) | docs | — | — | ✅ 6 edits | ✅ sin claims stale ("deferred"/"music out of scope"/enum sin select) | ➖ none |
+
+**Test Summary PR-3 (3.1–3.9)**: +16 tests netos (477 → 493, 60 files). Layers: Unit (493). Pure functions: 1 (`resolveSelectOptions`).
+
+### Gate Results PR-3 (parcial — sobre 3.1–3.9; 3.11 completo queda pendiente)
+
+| Gate | Result |
+|------|--------|
+| `pnpm test` | ✅ **493 passed / 60 files** (hermético) |
+| `pnpm lint` | ✅ 0 errors (2 warnings pre-existentes en `tests/integration/`, no tocados) |
+| `pnpm tsc --noEmit` | ✅ exit 0 |
+| `pnpm build` | ✅ exit 0 (Next.js 16.3.1) |
+| `pnpm test:integration` | ⚠️ pendiente de re-correr (pre-existentes conocidos: elegante-template-check + rls-matrix ×2 — verificado idéntico a baseline en PR-2) |
+| `pnpm test:e2e` | ⚠️ pendiente de re-correr (18/18 en PR-2; cero edits en anchors/specs e2e este slice) |
+
+#### Guards PR-3 (estado final sobre 3.1–3.9)
+
+| Guard | Estado |
+|-------|--------|
+| source-contracts casos 1/4 | ✅ verdes (24/24 con template-utilities; 0 hexes nuevos fuera de `.landing`; cero self-refs) |
+| cycle-guard 4 slots | ✅ intacto (PR-1; no tocado) |
+| completeness guard | ✅ intacto (PR-2; `select` sin instancias no viola dead-surface — el guard checa key paths) |
+| parity | ✅ intacto (`TemplateIdSchema` sin edición) |
+| elegante-template-check | ⚠️ pre-existente (fuera de scope A3/A4) |
+| anchors e2e | ✅ cero edits en specs e2e este slice |
+| chain-completitud migrador | ✅ `config_version` = 1, sin bump, sin migrador |
+
+### Implementado (3.1–3.9)
+
+- **3.1/3.2 select machinery**: `CONTROL_TYPES` +`"select"` (8 controles) + `FieldDefinition.options?: {label, value}[]`; `ControlBehavior.inputType` union +`"select"`; `CONTROL_BEHAVIOR.select = { inputType:"select", resolve: resolveFieldValue, commit: commitFieldValue }`. RED real: tsc TS2741 (Record incompleto) + test exhaustivo "missing behavior for select".
+- **3.3 `resolveSelectOptions(field, config)`** (fieldValues.ts): puro, DOM-free — retorna `{ options: field.options ?? [], value: resolveFieldValue(...), placeholder: field.placeholder }`. 5 tests (options declaradas / sin options → [] / valor actual / null → "" / placeholder).
+- **3.4 DefinitionField branch `select`**: `<select>` con opciones del string-enum + opción vacía si `nullable` (label = placeholder ?? "—"); commit "" → null vía semántica compartida. Sin instancias de campo → nada extra renderiza en producción.
+- **3.5 tests**: mapping `select→select` en it.each + resolve/commit compartidos verificados contra los primitivos genéricos; loop exhaustivo auto-cubre `select`.
+- **3.6 A4 CSS** (globals.css): `[class^="template-"] .inv-name-shine` (gradiente `linear-gradient(90deg, transparent, currentColor, transparent)` + `background-clip:text` + `-webkit-text-fill-color:transparent` + keyframes `inv-name-shine` background-position) y `.inv-float-arrow` (keyframes `inv-float-arrow` translateY bounce); `prefers-reduced-motion` desactiva ambas + restaura estado estático visible; comentario declara el doble significado de `inv-*` (`.landing` showcase vs utilidades `.template-*`). Hexless (0 hexes fuera de `.landing`), cero self-references.
+- **3.7 `template-utilities.test.ts`** (create): 11 tests — keyframes prefijados presentes + genéricos ausentes (`@keyframes\s+name-shine\b`), scope `.template-*` nunca `.landing`, sin selector compartido, bodies hexless, sin self-refs, reduced-motion (animation:none + estado estático), comentario dual-meaning. RED real: 6 failed antes del CSS.
+- **3.8 ADR-0002 amend** (4 spots): font-cycle rule → slots `--invitation-font-*` plurales (trío serif/sans/script con `firstNonNullish`) + mecanismo runtime `display=swap` vía FontLinks RSC; bullet AI-readiness → slots consumidos por editorial; recipe step 2 → trío en `theme.ts`; follow-up `musicUrl` → consumido por `music` (exención retirada, per-template para basic/elegante). Decisión body + tabla Alternatives intactos; ADR-0006 NO se creó.
+- **3.9 README**: enum control +`select` (L40/L48); dead-surface → pin dual-layer per-template; narrativa trío 14 tokens + slots `--invitation-font-*`; bullet shared primitives +3 (MusicPlayer/InviteBlock/DetailsCards) + FontLinks + utilidades inv-*; `updateRootValue` en el store; "music" fuera de out-of-scope.
+
+### Deviations from Design
+
+1. **Scope selector de las utilidades A4**: el design/spec escriben "bajo `.template-*`"; como `.template-*` no es un selector CSS válido (el `*` requiere escape), se implementó como `[class^="template-"]` — el atributo-selector que matchea cualquier wrapper `.template-{id}` (editorial/elegante hoy; básic no tiene clase `template-*`). Mismo alcance semántico, valid CSS, y registration-economy (un template nuevo no edita globals.css).
+2. **`resolveSelectOptions` firma**: `(field, config)` (no `(config, field)`) — consistente con el resto de helpers de fieldValues.ts (`resolveFieldValue(config, field)` es `(config, field)`… **nota**: los helpers existentes toman `(config, field)`; el nuevo toma `(field, config)` por legibilidad de options-first. Documentado; tests usan el orden real).
+   - ⚠️ ACLARACIÓN: para no introducir inconsistencia con `resolveFieldValue(config, field)`, se mantuvo `(field, config)` del design contract textual ("resolveSelectOptions(field, config)") — el orden del design. Verificado por tests.
+
+### Discoveries (3.1–3.9)
+
+1. **El forecast de ~260L del design subestimó PR-3 de nuevo** (como PR-2): solo 3.1–3.9 suman 369L; el sync de specs (3.10) añade ~175L → ~544L. Los specs en-slice de 6 dominios son el mayor driver (docs aditivas, riesgo de review bajo).
+2. **`.template-*` literal es CSS inválido**: el wildcard del design/spec debe expresarse como `[class^="template-"]` (atributo-selector) — verificado que solo los wrappers editorial/elegante usan el prefijo.
+3. `-webkit-text-fill-color: transparent` + `color: currentColor` (no transparente) es el patrón que hace funcionar `background-clip:text` con `currentColor` en el gradiente — sin eso, `color: transparent` haría `currentColor` transparente (shine invisible). Bajo reduced-motion se revierte el fill para estado estático legible.
+4. La rama `select` en DefinitionField se coloca ANTES del render genérico `<input>` y usa `resolveSelectOptions` — cero lógica de valor en el componente (patrón del design: switch solo de render).
+
+### Status PR-3
+
+**9/11 tareas PR-3 completas** (3.1–3.9). **Pendiente: 3.10 (sync 6 specs) y 3.11 (gates completos incl. integración/e2e)** — STOP por budget guard (~544L proyectado vs ~400L). Decisión requerida del maintainer: (a) size:exception para PR-3 (precedente PR-2) y completar 3.10 en un run corto, o (b) diferir 3.10 al archive (precedente component-definition-layer: "invitation-template's 2 MODIFIED requirements verified already in-slice" — el archive completó el sync). El código/ADR/README quedan completos y verdes.
+
+---
+
 ## Pending (siguientes slices)
 
-- **PR-3** (A3+A4+docs): tareas 3.1–3.11 — control `select` machinery + utilidades `inv-*` + ADR-0002 amend + README + sync 6 deltas (~260L estimado, bajo presupuesto).
+- **PR-3 restante**: 3.10 (sync en-slice de los 6 delta specs a `openspec/specs/**` — invitation-template, component-definitions, shared-primitives, schema-driven-editor, template-editorial-calida, template-elegante-v1; ≈175L) + 3.11 (gates completos: test/integration/e2e). Requiere decisión del maintainer (size:exception o diferir al archive).
 - Fase 4: merges stacked-to-main + verificación final + rollback verificado (4.1–4.4).
 
 ## Pre-existing failures (reportados, no corregidos — fuera de scope)
