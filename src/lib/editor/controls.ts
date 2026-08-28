@@ -15,7 +15,7 @@ import { commitFieldValue, readAtPath, resolveFieldValue } from "./fieldValues";
 
 export type ControlBehavior = {
   /** HTML element mapping consumed by DefinitionField (the only render switch). */
-  inputType: "text" | "textarea" | "date" | "time" | "color" | "checkbox";
+  inputType: "text" | "textarea" | "date" | "time" | "color" | "checkbox" | "select";
   /** Config → display value for the input. */
   resolve: (config: InvitationConfig, field: FieldDefinition) => string | boolean;
   /** Raw input value → config value ("" → null iff field.nullable). */
@@ -43,4 +43,7 @@ export const CONTROL_BEHAVIOR: Record<ControlType, ControlBehavior> = {
   image: { inputType: "text", resolve: resolveFieldValue, commit: commitFieldValue },
   color: { inputType: "color", resolve: resolveColorValue, commit: commitFieldValue },
   toggle: { inputType: "checkbox", resolve: resolveToggleValue, commit: commitFieldValue },
+  // String-enum dropdown (machinery-only in Opción A — zero field instances):
+  // shares the generic resolve/commit; rendering branches on control === "select".
+  select: { inputType: "select", resolve: resolveFieldValue, commit: commitFieldValue },
 };

@@ -56,3 +56,24 @@ export function commitFieldValue(
   if (raw === "" && field.nullable) return null;
   return raw;
 }
+
+/**
+ * Select machinery (control:"select" — Opción A, zero field instances).
+ * Pure, DOM-free: returns the declared string-enum options plus the current
+ * display value (via the generic resolver) and the placeholder, so the
+ * DefinitionField `<select>` branch needs no value logic of its own.
+ */
+export function resolveSelectOptions(
+  field: FieldDefinition,
+  config: InvitationConfig
+): {
+  options: { label: string; value: string }[];
+  value: string;
+  placeholder: string | undefined;
+} {
+  return {
+    options: field.options ?? [],
+    value: resolveFieldValue(config, field),
+    placeholder: field.placeholder,
+  };
+}
