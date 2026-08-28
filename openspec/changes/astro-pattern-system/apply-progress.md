@@ -242,8 +242,7 @@ Tareas 3.1–3.9 (PR-3 / A3 machinery + A4 utilidades + ADR/README). **STOP por 
 ### Deviations from Design
 
 1. **Scope selector de las utilidades A4**: el design/spec escriben "bajo `.template-*`"; como `.template-*` no es un selector CSS válido (el `*` requiere escape), se implementó como `[class^="template-"]` — el atributo-selector que matchea cualquier wrapper `.template-{id}` (editorial/elegante hoy; básic no tiene clase `template-*`). Mismo alcance semántico, valid CSS, y registration-economy (un template nuevo no edita globals.css).
-2. **`resolveSelectOptions` firma**: `(field, config)` (no `(config, field)`) — consistente con el resto de helpers de fieldValues.ts (`resolveFieldValue(config, field)` es `(config, field)`… **nota**: los helpers existentes toman `(config, field)`; el nuevo toma `(field, config)` por legibilidad de options-first. Documentado; tests usan el orden real).
-   - ⚠️ ACLARACIÓN: para no introducir inconsistencia con `resolveFieldValue(config, field)`, se mantuvo `(field, config)` del design contract textual ("resolveSelectOptions(field, config)") — el orden del design. Verificado por tests.
+2. **`resolveSelectOptions` firma `(field, config)`**: se mantuvo el orden literal del contrato design/task ("resolveSelectOptions(field, config)") — field primero — aunque los helpers pre-existentes de fieldValues.ts toman `(config, field)`. Inconsistencia menor documentada (verificada por tests); no se renombró para no desviar del contrato textual.
 
 ### Discoveries (3.1–3.9)
 
