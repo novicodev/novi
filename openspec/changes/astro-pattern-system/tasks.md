@@ -1,0 +1,92 @@
+# Tasks: astro-pattern-system — tokens tipográficos + 3 secciones shared + control `select` (Opción A)
+
+## Review Workload Forecast
+
+| Field | Value |
+|-------|-------|
+| Estimated changed lines | ~900 total en 3 PRs chained (PR-1 A1 ≈270 · PR-2 A2+exemption ≈370 · PR-3 A3+A4+docs ≈260) — cada slice < 400 |
+| 400-line budget risk | Medium (Low por slice vía chaining; sin chaining el total ≈900 excedería) |
+| Chained PRs recommended | Yes |
+| Suggested split | PR-1 (A1) → PR-2 (A2+exemption) → PR-3 (A3+A4+docs) |
+| Delivery strategy | ask-always |
+| Chain strategy | stacked-to-main |
+
+Decision needed before apply: Yes
+Chained PRs recommended: Yes
+Chain strategy: stacked-to-main
+400-line budget risk: Medium
+
+*Decision note: `Yes` driven by delivery strategy `ask-always` (orchestrator confirma antes de apply), NOT por riesgo. `Medium` refleja que el total solo es seguro vía chaining; cada slice queda Low (< 400L). PR-2 es el más cercano al techo (~370L): la separación componentes-thin vs puros+test es lo que lo mantiene bajo presupuesto.*
+
+### Suggested Work Units (3 PRs chained, stacked-to-main — cada uno base `main`, merge en orden)
+
+| Unit | Goal | Likely PR | Notes |
+|------|------|-----------|-------|
+| 1 (A1) | Trío tipográfico aditivo: schema 14 tokens + slots `--invitation-font-*` + FontLinks runtime + defaults 3 `theme.ts` | PR-1 (~270L) | RED (guard uncovered trío) → GREEN. Commits: `feat(templates): add additive typography trio tokens` · `feat(invitations): add runtime FontLinks loading` |
+| 2 (A2) | MusicPlayer/InviteBlock/DetailsCards + lift exemption `musicUrl` (RootScalarPath + updateRootValue + readAtPath) + sección `music` editorial | PR-2 (~370L) | RED (renderOrder +music → tsc/registry ✗) → GREEN. Componentes thin separados de puros+test (patrón useCountdown). Commits: `feat(invitations): add shared MusicPlayer/InviteBlock/DetailsCards` · `feat(editor): lift musicUrl exemption with root-scalar path support` |
+| 3 (A3+A4+docs) | `select` machinery-only + utilidades `inv-*` hexless + ADR-0002 amend + README + 6 spec syncs | PR-3 (~260L) | Sin RED (aditivo). Commits: `feat(editor): add select control machinery` · `style(templates): add scoped inv-* utilities` · `docs(adr): amend ADR-0002 font slots` |
+
+## Guards — must stay green en CADA PR (regresión)
+
+| Guard | Archivo | Qué lo mantiene verde |
+|-------|---------|-----------------------|
+| source-contracts caso 1 | `src/components/landing/source-contracts.test.ts` (~L56) | cero custom properties self-referencing (`--x: var(--x)`) — A4 no las introduce |
+| source-contracts caso 4 | ídem (~L97) | 0 hexes fuera de `.landing` — A4 hexless (`currentColor`/`transparent`) |
+| cycle-guard 4 slots | `src/templates/themeVars.test.ts` | guard extendido de 1 → 4 slots `--invitation-font-*`; `--font-serif` (Playfair) nunca reescrito |
+| completeness guard | `src/templates/definitions.test.ts` | trío DEFINIDO en 3 templates (no exento); `musicUrl` editorial definido, basic/elegante exención per-template; drift bidireccional + stale |
+| parity | `src/templates/registry.test.ts` + `TemplateIdSchema` | cero ids nuevos → sin edición; adapters↔renderOrder auto-cubre `music` vía Record |
+| elegante-template-check | `tests/integration/elegante-template-check.test.ts` | sin migración/CHECK → intacto (regresión) |
+| anchors e2e | 4 specs Playwright (`pnpm test:e2e`) | `Fecha`/`Título`/tab `Hero`/`Guardar`/`Publicar`/`"Georgia, serif"` byte-idénticos — cero edits |
+| chain-completitud migrador | `src/lib/validation/migrations` test | `config_version` permanece `= 1` — sin bump, sin migrador (ADR-0006) |
+
+## Phase 1: PR-1 — A1 trío tipográfico aditivo (~270L, stacked-to-main)
+
+- [x] 1.1 (RED) `src/lib/validation/invitation.ts` — themeSchema (L50–62) +3 tokens `fontSerif/fontSans/fontScript` (`z.string().nullable().optional()`, aditivo, sin bump `config_version`). Spec: invitation-template "Single Source"/"Trio additive without version bump". Verify: `pnpm test` → RED (guard completitud nombra fontSerif/fontSans/fontScript uncovered en los 3 templates). Acceptance: suite RED por drift del guard, no por error de compilación.
+- [x] 1.2 (GREEN) `src/templates/{basic,editorial,elegante}-v1/definitions.ts` — panel theme +3 fields trío (control `"text"`, `nullable:true`, placeholders "Playfair Display"/"DM Sans"/"Great Vibes|Parisienne" por template). Spec: component-definitions "Editable-surface coverage"; el guard exige definir (no exentas). Verify: `pnpm tsc --noEmit`; `pnpm test` guard GREEN. Acceptance: trío definido en los 3, sin exenciones.
+- [x] 1.3 `src/templates/themeVars.ts` — export `firstNonNullish`; `EDITORIAL_THEME_VARS` +3 slots (`--invitation-font-serif/sans/script`, cadenas `["fontSerif"]` etc.); ciclo-guard genérico ya cubre los 4. Spec: invitation-template "Template-Scoped Styling Contract"/"Font slots emitted at wrapper". Verify: `pnpm tsc --noEmit`. Acceptance: `--invitation-font-family` intacto; `--font-serif` nunca reescrito.
+- [x] 1.4 `src/templates/themeVars.test.ts` — defaults del trío en `EXPECTED_DEFAULTS`; caso "Font slots emitted" (override evento + fallback defaults); ciclo-guard extendido a los 4 slots; purity intacta. Spec: ídem scenarios "Font slots emitted"/"Font-cycle avoided"/"Mapper purity". Verify: `pnpm test`. Acceptance: caso cycle-guard itera los 4 `--invitation-font-*`.
+- [x] 1.5 `src/templates/{basic,editorial,elegante}-v1/theme.ts` — +3 defaults trío por template (editorial: Playfair/DM Sans/Parisienne · basic+elegante: Playfair/DM Sans/Great Vibes) + tipos `ThemeConfig`; literal `fontFamily` de basic (`var(--font-geist-sans)`) byte-idéntico (kept-as-is). Spec: invitation-template "Registry data stays untouched except trio defaults". Verify: `pnpm test` (nullability/parity intactos). Acceptance: solo el literal `fontFamily` de basic intacto; defaults aditivos.
+- [x] 1.6 `src/invitations/shared/utils/fonts.ts` (create) — puros: `googleFontsCssUrl(family)` ("DM Sans" → `css2?family=DM+Sans&display=swap`), `NEXT_FONT_FAMILIES` (Playfair, Instrument Sans/Serif, Geist Mono), `resolveTrioFonts(theme, defaults)` (evento → defaults → null). Spec: invitation-template "Typography Trio Font Loading". Verify: `pnpm tsc --noEmit`. Acceptance: cero imports de componentes; módulo hoja.
+- [x] 1.7 `src/invitations/shared/utils/fonts.test.ts` (create) — encoding (+ → `%2B`, espacios), skip `NEXT_FONT_FAMILIES`, precedencia del trío (evento > defaults > null). Spec: ídem scenario "Trio loads without blocking render". Verify: `pnpm test`. Acceptance: Playfair (next/font) nunca genera link runtime.
+- [x] 1.8 `src/invitations/shared/components/FontLinks.tsx` (create) — RSC: preconnects + stylesheet links deduped (`display=swap`); `null` si sin familias. Spec: ídem. Verify: `pnpm tsc --noEmit` + `pnpm build`. Acceptance: sin `@import googleapis`; React 19 hoistea `<link>` a `<head>`.
+- [x] 1.9 `src/templates/editorial-calida-v1/compose.tsx` — `wrap()` + `<FontLinks theme={theme} defaults={defaultTheme} />` (solo editorial — único template con tabla consumidora). Spec: invitation-template "Trio loads without blocking render". Verify: `pnpm test` + build. Acceptance: loader presente solo en wrap editorial.
+- [x] 1.10 `src/templates/definitions.test.ts` — `toHaveLength(11)` → 14 (editorial theme, ~L316); cobertura trío en los 3 (sin exenciones). Spec: invitation-template "Single Source". Verify: `pnpm test` → suite completa GREEN. Acceptance: guard + nullability + anchors intactos.
+- [x] 1.11 PR-1 gates — `pnpm test` + `pnpm lint` + `pnpm tsc --noEmit` + `pnpm build` + `pnpm test:integration` + `pnpm test:e2e` verdes. Acceptance: guards de la tabla intactos; diff solo A1.
+
+## Phase 2: PR-2 — A2 componentes shared + lift exemption `musicUrl` (~370L, stacked-to-main)
+
+- [ ] 2.1 (RED) `src/templates/editorial-calida-v1/config.ts` — renderOrder 7→8 +`"music"` (índice 6: `['hero','intro','reserve','location','rsvp','photoShare','music','footer']`). Spec: template-editorial-calida "Section Contract"/"Render order respected" (pin 8). Verify: `pnpm tsc --noEmit` ✗ (adapters `Record<SectionId>` sin `music`) + `pnpm test` RED (registry.test adapters↔renderOrder; guard section sin def). Acceptance: RED por los 3 frentes (tsc/registry/completeness).
+- [ ] 2.2 (GREEN) `src/templates/editorial-calida-v1/sections/Music.tsx` (create) — envuelve `MusicPlayer` con diseño editorial (`var(--brand)`/`var(--accent-gold)`); data-driven `musicUrl`. Spec: template-editorial-calida "MusicPlayer floating only when musicUrl set". Verify: `pnpm tsc --noEmit`. Acceptance: componente delgado, diseño inyectado vía props.
+- [ ] 2.3 `src/templates/editorial-calida-v1/compose.tsx` — adapter `music` en `adapters` (`({ config }) => <Music />`). Spec: invitation-template "Adapter map completeness". Verify: `pnpm test` (registry adapters↔renderOrder GREEN). Acceptance: `Object.keys(adapters)` ≡ renderOrder 8.
+- [ ] 2.4 `src/templates/editorial-calida-v1/index.ts` — sections map +`music: "Music"` (línea 1). Spec: invitation-template "Factory dispatches correct template". Verify: `pnpm tsc --noEmit`. Acceptance: entry data-only (index sin value imports).
+- [ ] 2.5 `src/templates/editorial-calida-v1/definitions.ts` — +ComponentDefinition sección `music` (tab "Música", field `musicUrl`, control `"text"`, `nullable:true`). Spec: component-definitions "Editable-surface coverage"/pin iff. Verify: `pnpm test` (guard completeness). Acceptance: editorial DEFINE musicUrl — sin exención.
+- [ ] 2.6 `src/lib/editor/definitions.ts` — `type RootScalarPath = "musicUrl"` (config_version excluido, machine-managed); `type FieldPath = FieldPaths | RootScalarPath`. Spec: schema-driven-editor "MusicUrl control present in consuming template". Verify: `pnpm tsc --noEmit`. Acceptance: widening tipado; top-level scalars siguen excluidos salvo `musicUrl`.
+- [ ] 2.7 `src/stores/editorStore.ts` — acción `updateRootValue(key: keyof InvitationConfig, value: string|boolean|null)` (set directo de scalar raíz; recomputa `isDirty`/`hasPublishableChanges` vía `computeDerived`). Spec: schema-driven-editor "Generated editor exposes the hidden surface". Verify: `pnpm tsc --noEmit`. Acceptance: única mutación nueva del store; `updateSection` shallow-merge intacto.
+- [ ] 2.8 `src/lib/editor/fieldValues.ts` — `readAtPath`: `dot < 0` → `config[path]` (bare root, hoy `dot <= 0` → undefined). Spec: ídem. Verify: `pnpm tsc --noEmit`. Acceptance: `musicUrl` lee config raíz; paths con `.` intactos.
+- [ ] 2.9 `src/app/(admin)/admin/events/[id]/edit/DefinitionField.tsx` — commit: `path.indexOf(".") === -1` → `updateRootValue` (rama raíz antes del split de sección). Spec: schema-driven-editor "MusicUrl control present". Verify: `pnpm tsc --noEmit` + `pnpm build`. Acceptance: campos section-key usan `updateSection` como hoy.
+- [ ] 2.10 `src/lib/editor/fieldValues.test.ts` (ext) + `src/stores/editorStore.test.ts` (create, node-env) — `readAtPath` bare-key `musicUrl`, commit `musicUrl`, `updateRootValue` recomputa derived. Spec: schema-driven-editor "Field Value Semantics". Verify: `pnpm test`. Acceptance: cobertura root-path sin DOM.
+- [ ] 2.11 `src/invitations/shared/utils/{music,invite,details}.ts` + `.test.ts` (create) — puros: `musicUrlPresent(url)`, `inviteSegments(familia,nombres,cta)`, `parseDetailPairs(items)` ("detalle; valor"). Spec: shared-primitives scenarios "MusicPlayer renders only when musicUrl set"/"DetailsCards parses pairs"/"InviteBlock composes hierarchy". Verify: `pnpm test`. Acceptance: patrón useCountdown — lógica pura testable, componentes thin.
+- [ ] 2.12 `src/invitations/shared/components/{MusicPlayer,InviteBlock,DetailsCards}.tsx` (create) — MusicPlayer `"use client"` (early-return si `!musicUrlPresent`, botón flotante fijo + `<audio loop>`, gate click SIN autoplay, `motion-reduce:animate-none`, props `variant`/`className`); InviteBlock (props familia/nombres[]/cta, jerarquía familia→nombres→CTA); DetailsCards (items `string[]`, tarjetas con símbolo). Spec: shared-primitives "Shared Components (+3)". Verify: `pnpm tsc --noEmit` + `pnpm build`. Acceptance: componentes thin, cero tokens editoriales hardcodeados, diseño vía className/variant.
+- [ ] 2.13 `src/templates/definitions.test.ts` — exemption rework: SHARED_LEAF sin `musicUrl` (~L174); `PER_TEMPLATE_LEAF_EXEMPTIONS` = basic/elegante `musicUrl` razón **"not consumed by this template's renderOrder"** + editorial `[]`; pin dual-layer iff (field `musicUrl` presente ⇔ `renderOrder` incluye `music`); ~L345 invertido (editorial SÍ define; basic/elegante NO); ~L389 triangulación `expect(missing).toContain("musicUrl")` scopeado a template no-consumidor; razón vieja "deferred" sin reemplazo falla como stale. Spec: component-definitions "MusicPlayer pin test (dual-layer)"/"Exemption drift caught". Verify: `pnpm test` → suite GREEN. Acceptance: `pnpm test` RED si se reintroduce "deferred" o si editorial exenta.
+- [ ] 2.14 PR-2 gates — `pnpm test` + `pnpm lint` + `pnpm tsc --noEmit` + `pnpm build` + `pnpm test:integration` + `pnpm test:e2e` verdes (anchors byte-idénticos). Acceptance: diff solo A2; rollback atómico (exemption+field+sección juntos).
+
+## Phase 3: PR-3 — A3 `select` machinery + A4 utilidades + docs (~260L, stacked-to-main)
+
+- [ ] 3.1 `src/lib/editor/definitions.ts` — `CONTROL_TYPES` +`"select"`; `FieldDefinition.options?: { label: string; value: string }[]` (string-enum de variantes). Spec: component-definitions "FieldDefinition Shapes"/"Control enum validity". Verify: `pnpm tsc --noEmit`. Acceptance: cero instancias de campo (Opción A — variantes = Opción C).
+- [ ] 3.2 `src/lib/editor/controls.ts` — `ControlBehavior.inputType` union +`"select"`; `CONTROL_BEHAVIOR.select = { inputType:"select", resolve: resolveFieldValue, commit: commitFieldValue }`. Spec: component-definitions "Control enum validity" (entrada exhaustiva). Verify: `pnpm test`. Acceptance: Record<ControlType,…> completo — tsc exige la entrada.
+- [ ] 3.3 `src/lib/editor/fieldValues.ts` — helper puro `resolveSelectOptions(field, config)` (options + valor actual + placeholder). Spec: schema-driven-editor "select renders as dropdown when declared". Verify: `pnpm tsc --noEmit`. Acceptance: puro, testable sin DOM.
+- [ ] 3.4 `src/app/(admin)/admin/events/[id]/edit/DefinitionField.tsx` — branch `control === "select"` → `<select>` con options + opción vacía si `nullable`. Spec: ídem. Verify: `pnpm tsc --noEmit` + `pnpm build`. Acceptance: sin instancias → nada extra renderiza en producción.
+- [ ] 3.5 `src/lib/editor/fieldValues.test.ts` — entrada exhaustiva (loop existente auto-cubre `select` en `CONTROL_BEHAVIOR`), mapping `inputType`, resolve/commit select, `resolveSelectOptions` sin options. Spec: component-definitions "Control type without instances is not dead surface". Verify: `pnpm test`. Acceptance: guard dead-surface intacto (checa key paths, no tipos sin uso).
+- [ ] 3.6 `src/app/globals.css` — utilidades `.template-* .inv-name-shine` / `.template-* .inv-float-arrow` + keyframes prefijados `inv-name-shine`/`inv-float-arrow` + `prefers-reduced-motion` (desactiva) + comentario doble-significado `inv-*` (`.landing` showcase vs utilidades `.template-*`). **Hexless** (`linear-gradient(90deg, transparent, currentColor, transparent)`; bounce translateY) y **cero self-references**. Spec: shared-primitives "Template-Scoped CSS Utilities (inv-*)". Verify: `pnpm test` → source-contracts casos 1 y 4 verdes. Acceptance: 0 hexes fuera de `.landing`; ningún keyframe genérico sin prefijo.
+- [ ] 3.7 `src/invitations/shared/template-utilities.test.ts` (create) — keyframes `inv-name-shine`/`inv-float-arrow` presentes + genéricos ausentes, scope `.template-*`, bloques inv-* hexless, reduced-motion presente, sin self-refs. Spec: shared-primitives "Prefixed keyframes avoid collision"/"Reduced motion respected"/"Dual meaning declared". Verify: `pnpm test`. Acceptance: suite falla si se añade hex o keyframe genérico.
+- [ ] 3.8 `docs/adr/0002-data-only-registry-compose-themevars.md` — amend ~6L / 4 spots: L30 slots plural (`--invitation-font-*`) + mecanismo runtime `display=swap`; L35 slot consumido (editorial); L49 recipe step 2 (trío en tabla); L56 follow-up `musicUrl` consumido (exención retirada). Spec: spec-format-decisions "Decisions delegated to design" (mecanismo de carga). Verify: doc-review REQUIRED WORK (sin gate de test). Acceptance: decisión body (L20–44) y tabla Alternatives intactos; ADR-0006 NO se crea (existe — mecanismo aditivo referenciado, `config_version` = 1).
+- [ ] 3.9 `features/invitations/README.md` — L40/L48 control enum +`select`; L53 dead-surface `musicUrl` → pin dual-layer per-template; narrative L39-40 + trío `fontSerif/fontSans/fontScript` + slots `--invitation-font-*`; bullet secciones shared +3 (MusicPlayer/InviteBlock/DetailsCards). Spec: doc-review findings #1–#3. Verify: doc-review REQUIRED WORK. Acceptance: sin claims stale ("deferred"/"11 tokens"/enum sin select).
+- [ ] 3.10 6 delta specs → `openspec/specs/**` — sync en-slice (convención repo, precedente component-definition-layer): `invitation-template`, `component-definitions`, `shared-primitives`, `schema-driven-editor`, `template-editorial-calida`, `template-elegante-v1`. Spec: spec-format-decisions (deltas viven en el change folder hasta archive; sync en-slice en apply). Verify: diff contra deltas del change folder. Acceptance: 0 requirements eliminados (merge no destructivo).
+- [ ] 3.11 PR-3 gates — `pnpm test` + `pnpm lint` + `pnpm tsc --noEmit` + `pnpm build` + `pnpm test:integration` + `pnpm test:e2e` verdes. Acceptance: anchors e2e intactos (select/music sin specs nuevas e2e — cubiertos por machinery + lint/tsc/build, patrón `image`/Countdown).
+
+## Phase 4: Verificación final stacked-to-main
+
+- [ ] 4.1 Merge PR-1 → main → rebase/recreate PR-2 sobre main limpio (diff sin PR-1).
+- [ ] 4.2 Merge PR-2 → main → rebase/recreate PR-3 sobre main limpio (diff sin PR-2).
+- [ ] 4.3 Tras PR-3: suite completa en main — 211+ unit · 22+ integration · 6+ e2e · lint · tsc · build verdes; guard inventory de la tabla arriba confirmado por grep/diff (cero edits en anchors, `TemplateIdSchema`, CHECK, `source-contracts` casos 1/4).
+- [ ] 4.4 Rollback verificado por PR (revert por slice, stacked-to-main; PR-2 revert atómico sin estado intermedio RED). Acceptance: blobs intactos — trío `null` → defaults; `musicUrl` optional; A4 revert CSS solo.
