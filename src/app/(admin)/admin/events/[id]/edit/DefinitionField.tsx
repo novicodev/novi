@@ -31,11 +31,19 @@ type Props = {
 
 export function DefinitionField({ field, config }: Props) {
   const updateSection = useEditorStore((s) => s.updateSection);
+  const updateRootValue = useEditorStore((s) => s.updateRootValue);
   const behavior = CONTROL_BEHAVIOR[field.control];
   const value = behavior.resolve(config, field);
 
   function commit(raw: string | boolean) {
     const committed = behavior.commit(field, raw);
+    // Bare root scalars (RootScalarPath — musicUrl) are written via
+    // updateRootValue: updateSection shallow-merges OBJECT sections and would
+    // corrupt a string leaf. Section-key fields keep the shallow-merge below.
+    if (field.path.indexOf(".") === -1) {
+      updateRootValue(field.path as keyof InvitationConfig, committed);
+      return;
+    }
     // field.path is schema-derived at the data site (FieldPath types make dead
     // keys fail tsc where fields are DECLARED), so the runtime split is valid
     // by construction; the local widening keeps this generic component typed.
