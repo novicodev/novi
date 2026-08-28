@@ -1,5 +1,6 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { CreateEventInputSchema } from "@/lib/validation/event";
 import {
   InvitationConfigSchema,
@@ -10,6 +11,16 @@ import { generateSlug, isBlockedSlug } from "@/lib/slug";
 import { getTemplate } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
+import { hashRequestValue } from "@/lib/service-requests";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { isValidTemplateId } from "@/templates/registry";
+import {
+  buildProjectDraftRpcParams,
+  CreateProjectDraftSchema,
+  fingerprintSource,
+  isLoopbackUrl,
+  normalizeCreateProjectDraftInput,
+} from "@/lib/validation/project";
 
 export interface ValidationIssue {
   path: string;
@@ -216,4 +227,133 @@ export async function publishEvent(
   }
 
   return { success: true, data: { publishedAt: now } };
+}
+
+// ── WU-5: createProjectDraft (sprint1-sales-machine) ──────────────────────
+// Public sales intake. Reuses submitServiceRequest's private-first safeguards
+// (idempotency hash, rate-limit, honeypot), the local-stack guard, validates
+// the definition_ref against the template registry (app-side enum, no FK) and
+// calls the SECURITY INVOKER RPC create_project_draft ONLY via the service-role
+// client (bypassrls) — never the anon/browser client.
+
+export type CreateProjectDraftResult =
+  | { success: true; data: { projectId: string; slug: string; secureDraftLink: string } }
+  | { success: false; code: string; error: string };
+
+const DEFAULT_RATE_LIMIT_MAX = 3;
+const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 600;
+
+/** Local-stack guard (private-first): refuses hosted URLs and foreign stacks. */
+async function assertLocalNoviStack(): Promise<void> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url || !isLoopbackUrl(url)) {
+    throw new Error("createProjectDraft is restricted to the local Novi stack");
+  }
+  const supabase = createServiceRoleClient();
+  const { error } = await supabase
+    .from("service_requests")
+    .select("id", { head: true, count: "exact" })
+    .limit(1);
+  // 42501/ok = the novi table exists (identity proven); PGRST205 = foreign stack.
+  if (error && error.code === "PGRST205") {
+    throw new Error("createProjectDraft: foreign stack (no service_requests identity)");
+  }
+}
+
+function rateLimitConfig(): { maxRequests: number; windowSeconds: number } | null {
+  const readPositiveInt = (name: string, fallback: number, max: number) => {
+    const raw = process.env[name]?.trim();
+    if (!raw) return fallback;
+    if (!/^\d+$/.test(raw)) return null;
+    const value = Number(raw);
+    return Number.isSafeInteger(value) && value > 0 && value <= max ? value : null;
+  };
+  const maxRequests = readPositiveInt("PROJECT_DRAFT_RATE_LIMIT_MAX", DEFAULT_RATE_LIMIT_MAX, 100);
+  const windowSeconds = readPositiveInt("PROJECT_DRAFT_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_RATE_LIMIT_WINDOW_SECONDS, 86_400);
+  return maxRequests === null || windowSeconds === null ? null : { maxRequests, windowSeconds };
+}
+
+export async function createProjectDraft(input: unknown): Promise<CreateProjectDraftResult> {
+  const parsed = CreateProjectDraftSchema.safeParse(input);
+  if (!parsed.success) {
+    return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
+  }
+  const request = normalizeCreateProjectDraftInput(parsed.data);
+  if (request.honeypot) {
+    return { success: false, code: "ABUSE_REJECTED", error: "Solicitud rechazada." };
+  }
+
+  let idempotencyHash: string;
+  try {
+    idempotencyHash = hashRequestValue(request.idempotencyKey);
+  } catch {
+    return { success: false, code: "CONFIGURATION_ERROR", error: "No pudimos procesar la solicitud." };
+  }
+  const limits = rateLimitConfig();
+  if (!limits) {
+    return { success: false, code: "CONFIGURATION_ERROR", error: "No pudimos procesar la solicitud." };
+  }
+
+  try {
+    await assertLocalNoviStack();
+  } catch {
+    return { success: false, code: "GUARD_REJECTED", error: "No pudimos procesar la solicitud." };
+  }
+
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return { success: false, code: "CONFIGURATION_ERROR", error: "No pudimos procesar la solicitud." };
+  }
+
+  // App-side enum: validate the template row's definition_ref against the registry.
+  const { data: templateRow, error: templateError } = await supabase
+    .from("templates")
+    .select("definition_ref")
+    .eq("id", request.templateId)
+    .maybeSingle();
+  if (templateError) {
+    return { success: false, code: "DB_ERROR", error: "No pudimos procesar la solicitud." };
+  }
+  if (!templateRow || !isValidTemplateId(templateRow.definition_ref)) {
+    return { success: false, code: "INVALID_TEMPLATE", error: "Plantilla no disponible." };
+  }
+
+  const fingerprint = hashRequestValue(fingerprintSource(request, idempotencyHash));
+  let allowed: boolean | null = null;
+  try {
+    const { data, error } = await supabase.rpc("consume_service_request_rate_limit", {
+      p_fingerprint_hash: fingerprint,
+      p_window_seconds: limits.windowSeconds,
+      p_max_requests: limits.maxRequests,
+    });
+    if (error) throw error;
+    allowed = data;
+  } catch {
+    allowed = null;
+  }
+  if (allowed === null) {
+    return { success: false, code: "DB_ERROR", error: "No pudimos procesar la solicitud." };
+  }
+  if (!allowed) {
+    return { success: false, code: "RATE_LIMITED", error: "Demasiadas solicitudes. Intenta más tarde." };
+  }
+
+  // Strict boundary: the hydrated blob must be a valid InvitationConfig.
+  const rpcParams = buildProjectDraftRpcParams(request);
+  const configParsed = InvitationConfigSchema.safeParse(rpcParams.p_invitation_config);
+  if (!configParsed.success) {
+    return { success: false, code: "VALIDATION_ERROR", error: "Configuración de invitación inválida." };
+  }
+
+  const { data, error } = await supabase.rpc("create_project_draft", rpcParams);
+  if (error) {
+    return { success: false, code: "DB_ERROR", error: "No pudimos procesar la solicitud." };
+  }
+  const out = data as { project_id: string; slug: string };
+  return {
+    success: true,
+    data: { projectId: out.project_id, slug: out.slug, secureDraftLink: `/${out.slug}` },
+  };
 }

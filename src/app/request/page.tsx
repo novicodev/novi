@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RequestForm } from "./RequestForm";
+import { ProjectForm } from "./ProjectForm";
 
 export const metadata: Metadata = {
   title: "Solicita tu invitación — Novi",
@@ -17,7 +18,14 @@ export default function RequestPage() {
           <h1 className="text-4xl font-medium tracking-tight md:text-6xl">Solicita tu invitación.</h1>
           <p className="max-w-xl text-lg text-[var(--muted-warm)]">Cuéntanos lo esencial. Nosotros nos encargamos de convertirlo en una experiencia digital memorable.</p>
         </header>
-        <RequestForm />
+        <section className="flex flex-col gap-6">
+          <h2 className="text-xl font-medium">Crea tu proyecto al instante</h2>
+          <ProjectForm />
+        </section>
+        <section className="flex flex-col gap-6">
+          <h2 className="text-xl font-medium">¿Prefieres que te asesoremos?</h2>
+          <RequestForm />
+        </section>
       </div>
     </main>
   );

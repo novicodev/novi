@@ -111,13 +111,13 @@ Chain strategy: stacked-to-main
 
 ## WU-5: Server Action + form
 
-- [ ] **WU5-1** Add `createProjectDraft` Server Action in `src/lib/actions/events.ts`: reuse `submitServiceRequest` safeguards (idempotency/rate-limit/honeypot), `assertLocalNoviStack()`, validate RHF+zod payload, validate `definition_ref` against `templateRegistry` (`src/templates/registry.ts`), call `create_project_draft` via `createServiceRoleClient()`; return `{projectId, slug, secureDraftLink}`.
+- [x] **WU5-1** Add `createProjectDraft` Server Action in `src/lib/actions/events.ts`: reuse `submitServiceRequest` safeguards (idempotency/rate-limit/honeypot), `assertLocalNoviStack()`, validate RHF+zod payload, validate `definition_ref` against `templateRegistry` (`src/templates/registry.ts`), call `create_project_draft` via `createServiceRoleClient()`; return `{projectId, slug, secureDraftLink}`.
   - *Files*: `src/lib/actions/events.ts`, reuse `src/lib/actions/service-requests.ts`, `src/lib/supabase/server.ts`
   - *Depends on*: WU4-1
   - *Tests*: integration `tests/integration/create-project-draft.test.ts` (service-role path); unit for zod schema.
   - *Acceptance*: action creates customer+order+project(draft)+event(draft); status='draft'; invalid `definition_ref` rejected.
 
-- [ ] **WU5-2** Build public RHF+zod form island: package select → templates filtered by `package_templates` → structured event fields (`type/celebrant/date/time/location`) + `InvitationConfig` blob (editor `updateSection`/`updateRootValue` semantics, bootstrap from `getTemplate(id).defaultConfig`) → `event.invitation_config`; submit to `createProjectDraft`.
+- [x] **WU5-2** Build public RHF+zod form island: package select → templates filtered by `package_templates` → structured event fields (`type/celebrant/date/time/location`) + `InvitationConfig` blob (editor `updateSection`/`updateRootValue` semantics, bootstrap from `getTemplate(id).defaultConfig`) → `event.invitation_config`; submit to `createProjectDraft`.
   - *Files*: new `src/app/request/ProjectForm.tsx` (+ zod schema in `src/lib/validation/project.ts`), reuse `RequestForm.tsx`, `src/lib/editor/fieldValues.ts`
   - *Depends on*: WU5-1
   - *Tests*: e2e `e2e/create-project-draft.spec.ts` — form → draft; 404 while draft; collision yields distinct URLs; legacy `/[slug]` resolves.
