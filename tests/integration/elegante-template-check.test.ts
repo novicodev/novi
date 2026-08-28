@@ -12,8 +12,13 @@ const UNKNOWN_ID = "unknown-v99";
  * registry keys; the CHECK is the DB second line of defense behind the Zod
  * TemplateIdSchema validation in createEvent.
  *
- * Pre-rows proof: beforeAll asserts zero rows with template='elegante-v1' —
- * the migration ships pre-rows, so the rollback block needs no data cleanup.
+ * Order-independence: the migration's original "pre-rows proof" (asserting 0
+ * rows with template='elegante-v1' before the constraint shipped) was a
+ * PRE-MERGE gate for the elegante migration and no longer holds on a shared
+ * local stack — other suites (e.g. the e2e create-edit-publish "caso2" flow)
+ * legitimately create elegante-v1 events. The suite therefore scopes its
+ * state to its own run-unique fixtures (uniqueSlug) and cleans them up in
+ * afterAll.
  */
 describe("events.template CHECK accepts the three registry keys", () => {
   let admin: SupabaseClient;
@@ -23,14 +28,6 @@ describe("events.template CHECK accepts the three registry keys", () => {
   beforeAll(async () => {
     admin = await adminClient();
     service = serviceClient();
-
-    // Pre-rows proof: 0 events may exist with the new id before merge.
-    const { data, error } = await service
-      .from("events")
-      .select("id")
-      .eq("template", "elegante-v1");
-    expect(error).toBeNull();
-    expect(data ?? []).toHaveLength(0);
   });
 
   afterAll(async () => {

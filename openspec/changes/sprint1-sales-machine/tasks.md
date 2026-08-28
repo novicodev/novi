@@ -133,19 +133,19 @@ Chain strategy: stacked-to-main
 
 ## WU-7: Tests & verify
 
-- [ ] **WU7-1** RLS matrix: extend `tests/integration/rls-matrix.test.ts` — anon no-read private tables, anon reads catalog, `published_invitations` no-leak (only published_config), draft invisible.
+- [x] **WU7-1** RLS matrix: extend `tests/integration/rls-matrix.test.ts` — anon no-read private tables, anon reads catalog, `published_invitations` no-leak (only published_config), draft invisible.
   - *Files*: `tests/integration/rls-matrix.test.ts`
   - *Depends on*: WU2-5
   - *Tests*: run `pnpm test:integration`.
   - *Acceptance*: all assertions green; 0 draft rows to anon.
 
-- [ ] **WU7-2** Atomicity + slug retry integration: `tests/integration/create-project-draft.test.ts` (WU4-1) — failure rolls back all; 23505 yields `-2`.
+- [x] **WU7-2** Atomicity + slug retry integration: `tests/integration/create-project-draft.test.ts` (WU4-1) — failure rolls back all; 23505 yields `-2`.
   - *Files*: `tests/integration/create-project-draft.test.ts`
   - *Depends on*: WU4-1
   - *Tests*: `pnpm test:integration`.
   - *Acceptance*: rollback verified; retry suffix verified.
 
-- [ ] **WU7-3** E2E suite: `e2e/create-project-draft.spec.ts` form→draft, 404-while-draft, collision distinct URLs, legacy slug. Run `pnpm test:e2e` + `pnpm lint` + `pnpm tsc --noEmit`.
+- [x] **WU7-3** E2E suite: `e2e/create-project-draft.spec.ts` form→draft, 404-while-draft, collision distinct URLs, legacy slug. Run `pnpm test:e2e` + `pnpm lint` + `pnpm tsc --noEmit`.
   - *Files*: `e2e/create-project-draft.spec.ts`
   - *Depends on*: WU5-2, WU6-1
   - *Tests*: `pnpm test:e2e`.
