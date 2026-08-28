@@ -27,12 +27,12 @@ Three coupled rules, effective with `personalizacion-step-1`:
 
 3. **Theming is wrapper-injected CSS variables produced by one pure mapper.** `src/templates/themeVars.ts` maps theme tokens to custom properties via a per-template table with preference chains (`--brand`: brandPrimary ?? primaryColor; `--accent-gold`: accentGold ?? secondaryColor), falling back per token to the registry entry's `defaultTheme`, skipping emission when nothing resolves. `wrap()` injects the result onto the wrapper root; `globals.css` MUST NOT declare per-template token blocks (noise overlay, Reveal, scroll-lock rules stay). Basic adopts the mapper contract with an empty table and keeps reading `theme.*` inline in sections.
 
-   **Font-cycle rule (do not regress):** a value containing `var(--x)` MUST NEVER be written into custom property `--x` on the same element — direct or indirect cycles invalidate the property subtree-wide and silently disable font utilities. Fonts map exclusively into the distinct name `--invitation-font-family`; the next/font-provided `--font-serif` / `--font-sans-editorial` definitions on `<html>` must inherit untouched (this is what re-enables Playfair).
+   **Font-cycle rule (do not regress):** a value containing `var(--x)` MUST NEVER be written into custom property `--x` on the same element — direct or indirect cycles invalidate the property subtree-wide and silently disable font utilities. Fonts map into the distinct `--invitation-font-*` slot family — `--invitation-font-family` plus the typography trio `--invitation-font-serif` / `--invitation-font-sans` / `--invitation-font-script` (astro-pattern-system), each resolved by a `firstNonNullish` preference chain — and the next/font-provided `--font-serif` / `--font-sans-editorial` definitions on `<html>` must inherit untouched (this is what re-enables Playfair). Runtime loading of the trio (Google Fonts OFL, config-driven per template) uses `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=…&display=swap">` emitted by an RSC `FontLinks` (React 19 head-hoisting) — non-blocking first paint, `display=swap`.
 
 **Why (the non-obvious part)**
 
 - Inert config was worse than absent config: users could type theme values that silently did nothing. Making stored values apply is a declared, intentional visible change.
-- AI-readiness path: STEP-2 lets AI edit `config.theme` safely only if the render contract is deterministic — pure mapper, named fallbacks, no hidden hardcodes. `--invitation-font-family` is deliberately a reserved slot: declared now, consumed when a template needs runtime fonts.
+- AI-readiness path: STEP-2 lets AI edit `config.theme` safely only if the render contract is deterministic — pure mapper, named fallbacks, no hidden hardcodes. The `--invitation-font-*` slots are now consumed by `editorial-calida-v1` (trio emitted at its wrapper; loaded at runtime via `FontLinks` with `display=swap`).
 - Bundle boundary: component-carrying registries would drag all 14 section components into every admin page's client bundle via `CreateEventButton`. Data-only indexes keep that payload unchanged; sections load only where rendering happens (public RSC graph, editor preview graph).
 
 **Consequences**
@@ -46,14 +46,14 @@ Three coupled rules, effective with `personalizacion-step-1`:
 **Template #3 recipe** (e.g. `template-elegante-v1`)
 
 1. Create `src/templates/<id>/` with `config.ts` (`defaultConfig` + `renderOrder` + `SectionId`), `theme.ts` (`defaultTheme`), `definitions.ts` (editor surface as pure data — types from `src/lib/editor/definitions.ts`, labels/controls/fallbackKeys; the definitions completeness test enforces schema coverage), `sections/*`, data-only `index.ts` exposing `definitions`.
-2. Add `compose.tsx`: one adapter per `SectionId` + `wrap()` declaring its own `ThemeVarTable` (fonts only ever into `--invitation-font-family`).
+2. Add `compose.tsx`: one adapter per `SectionId` + `wrap()` declaring its own `ThemeVarTable` (fonts into the `--invitation-font-*` slots; the trio's defaults live in the template's `theme.ts`).
 3. Register the entry in `templates/registry.ts`; add the id to `TemplateIdSchema` and export any new default. Parity test enforces sync.
 4. Ship a migration updating the `events.template` CHECK constraint **pre-rows — same change for the demo, later for future templates** — code-side keys must match it (parity test guards code; CHECK guards data).
 5. Renderer **logic** needs zero changes: dispatch is generic over the registry + static compose record; registration means exactly **one `COMPOSES` line** added to the renderer's static record. The only genuinely automatic pick-ups are the parity guard (enum ↔ registry) and the registration-economy check (entry `.definitions` ≡ module import); the remaining guards need scoped syncs — `definitions.test.ts` (TEMPLATE_IDS + `loadDefs` branch + exemption sets), `registry.test.ts` (local COMPOSES map) and `source-contracts.test.ts` (case-6 pin) — guards, not editor/renderer logic.
 
 **Recorded follow-ups (intentionally deferred, do not silently drop)**
 
-- `musicUrl` control: the schema leaf stays exempt from the definitions completeness guard until a renderer section actually consumes it — an editor control today would be a dead surface.
+- `musicUrl` control: consumed by `editorial-calida-v1`'s `music` section (shared `MusicPlayer`) — the v1 dead-surface exemption is lifted; basic/elegante keep a per-template exemption ("not consumed by this template's renderOrder").
 - `imageList` control type: future extension for galleries expressed as list-of-URL fields; until then galleries stay bespoke panels (Storage upload + reorder + limit-12).
 
 **Alternatives Considered**
