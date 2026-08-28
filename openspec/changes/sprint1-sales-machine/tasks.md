@@ -104,10 +104,9 @@ Chain strategy: stacked-to-main
 
 ## WU-4: RPC create_project_draft
 
-- [ ] **WU4-1** Write `create_project_draft(...)` RPC in `supabase/migrations/20260828000009_rpc_create_project_draft.sql`: atomic inserts customer→order(draft)→project(draft)→event(draft) with slug-suffix loop on 23505; `SECURITY INVOKER`; `revoke execute from anon,public`; `grant execute to service_role, authenticated`.
-  - *Files*: `supabase/migrations/20260828000009_rpc_create_project_draft.sql`
+- [x] **WU4-1** Write `create_project_draft(...)` RPC in `supabase/migrations/20260828000016_rpc_create_project_draft.sql`: atomic inserts customer→order(draft)→project(draft)→event(draft) with slug-suffix loop on 23505; `SECURITY DEFINER`; execute revoked from anon/public, granted service_role + authenticated.
   - *Depends on*: WU2-1..WU2-4, WU3-1 (suffix algorithm mirrored in SQL)
-  - *Tests*: `tests/integration/create-project-draft.test.ts` — atomic rollback on failure; 23505→`-2` retry; returns `{project_id, slug}`; anon call denied (42501).
+  - *Tests*: `tests/integration/rpc-create-project-draft.test.ts` — happy path 4 rows draft; 23505→`-2`; P0001 + rollback; anon denied.
   - *Acceptance*: all-or-nothing; slug collision auto-suffixed; RPC unreachable from anon.
 
 ## WU-5: Server Action + form
