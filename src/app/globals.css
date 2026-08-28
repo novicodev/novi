@@ -394,3 +394,59 @@ html.js-ready body:not(.is-open) {
 body.js-ready:not(.is-open) {
   overflow: hidden;
 }
+
+/* ── Template-scoped inv-* utilities (astro-pattern-system, A4) ─────────
+   SECOND meaning of the inv-* prefix (declared): .landing owns the
+   showcase classes inv-editorial/inv-xv/inv-photo and the --inv-* tokens;
+   these utilities re-use the prefix in a DIFFERENT scope — .template-*
+   wrappers ([class^="template-"], the ADR-0003 sibling scope). No selector
+   is shared between the two scopes, so there is no runtime collision.
+   Binding constraints (source-contracts cases 1/4): hexless (zero raw hexes
+   outside .landing) and zero custom-property self-references. Keyframes are
+   document-global, so the names are prefixed inv-name-shine/inv-float-arrow
+   (the landing-* discipline by analogy). ── */
+
+[class^="template-"] .inv-name-shine {
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: inv-name-shine 3s ease-in-out infinite;
+}
+
+[class^="template-"] .inv-float-arrow {
+  animation: inv-float-arrow 2s ease-in-out infinite;
+}
+
+@keyframes inv-name-shine {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes inv-float-arrow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class^="template-"] .inv-name-shine,
+  [class^="template-"] .inv-float-arrow {
+    animation: none;
+  }
+  /* Static visible text: drop the transparent fill so the shine gradient
+     cannot leave a ghost of the glyphs. */
+  [class^="template-"] .inv-name-shine {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
