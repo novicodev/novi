@@ -71,3 +71,25 @@ export function generateSlug(input: string): string {
 
   return slug || "evento";
 }
+
+/**
+ * Generate a unique project slug by appending -2, -3, ... when collisions occur.
+ * The `existsFn` is an optional short-circuit optimisation (skip DB hit when slug
+ * is known to exist). It is NOT authoritative — the DB UNIQUE constraint
+ * (`idx_projects_slug_unique`) is the real enforcer.
+ */
+export async function generateUniqueProjectSlug(
+  base: string,
+  existsFn?: (slug: string) => Promise<boolean>,
+): Promise<string> {
+  const slug = generateSlug(base);
+  if (!existsFn) return slug;
+
+  let candidate = slug;
+  let suffix = 2;
+  while (await existsFn(candidate)) {
+    candidate = `${slug}-${suffix}`;
+    suffix++;
+  }
+  return candidate;
+}

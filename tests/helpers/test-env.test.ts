@@ -18,6 +18,7 @@ const LOCAL_ENV = {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321",
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_local",
   SUPABASE_SECRET_KEY: "local-secret-key",
+  SERVICE_REQUEST_HMAC_SECRET: "local-hmac-secret",
 };
 
 type Route = { match: (url: string) => boolean; status: number; body: unknown };

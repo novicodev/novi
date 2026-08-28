@@ -96,7 +96,7 @@ Chain strategy: stacked-to-main
 
 ## WU-3: Slug collision fix
 
-- [ ] **WU3-1** Extend `src/lib/slug.ts` with `generateUniqueProjectSlug(base, existsFn?)`: base=`generateSlug(input)`; loop `base`, `base-2`, `base-3`; `existsFn` is a short-circuit only, not authoritative.
+- [x] **WU3-1** Extend `src/lib/slug.ts` with `generateUniqueProjectSlug(base, existsFn?)`: base=`generateSlug(input)`; loop `base`, `base-2`, `base-3`; `existsFn` is a short-circuit only, not authoritative.
   - *Files*: `src/lib/slug.ts`, reuse `generateSlug`/`isBlockedSlug`
   - *Depends on*: none
   - *Tests*: `src/lib/slug.test.ts` (unit, hermetic `pnpm test`) — sequence `salome-port`,`-2`,`-3`; deterministic mock existsFn; never trusts pre-check.
@@ -104,21 +104,20 @@ Chain strategy: stacked-to-main
 
 ## WU-4: RPC create_project_draft
 
-- [ ] **WU4-1** Write `create_project_draft(...)` RPC in `supabase/migrations/20260828000009_rpc_create_project_draft.sql`: atomic inserts customer→order(draft)→project(draft)→event(draft) with slug-suffix loop on 23505; `SECURITY INVOKER`; `revoke execute from anon,public`; `grant execute to service_role, authenticated`.
-  - *Files*: `supabase/migrations/20260828000009_rpc_create_project_draft.sql`
+- [x] **WU4-1** Write `create_project_draft(...)` RPC in `supabase/migrations/20260828000016_rpc_create_project_draft.sql`: atomic inserts customer→order(draft)→project(draft)→event(draft) with slug-suffix loop on 23505; `SECURITY DEFINER`; execute revoked from anon/public, granted service_role + authenticated.
   - *Depends on*: WU2-1..WU2-4, WU3-1 (suffix algorithm mirrored in SQL)
-  - *Tests*: `tests/integration/create-project-draft.test.ts` — atomic rollback on failure; 23505→`-2` retry; returns `{project_id, slug}`; anon call denied (42501).
+  - *Tests*: `tests/integration/rpc-create-project-draft.test.ts` — happy path 4 rows draft; 23505→`-2`; P0001 + rollback; anon denied.
   - *Acceptance*: all-or-nothing; slug collision auto-suffixed; RPC unreachable from anon.
 
 ## WU-5: Server Action + form
 
-- [ ] **WU5-1** Add `createProjectDraft` Server Action in `src/lib/actions/events.ts`: reuse `submitServiceRequest` safeguards (idempotency/rate-limit/honeypot), `assertLocalNoviStack()`, validate RHF+zod payload, validate `definition_ref` against `templateRegistry` (`src/templates/registry.ts`), call `create_project_draft` via `createServiceRoleClient()`; return `{projectId, slug, secureDraftLink}`.
+- [x] **WU5-1** Add `createProjectDraft` Server Action in `src/lib/actions/events.ts`: reuse `submitServiceRequest` safeguards (idempotency/rate-limit/honeypot), `assertLocalNoviStack()`, validate RHF+zod payload, validate `definition_ref` against `templateRegistry` (`src/templates/registry.ts`), call `create_project_draft` via `createServiceRoleClient()`; return `{projectId, slug, secureDraftLink}`.
   - *Files*: `src/lib/actions/events.ts`, reuse `src/lib/actions/service-requests.ts`, `src/lib/supabase/server.ts`
   - *Depends on*: WU4-1
   - *Tests*: integration `tests/integration/create-project-draft.test.ts` (service-role path); unit for zod schema.
   - *Acceptance*: action creates customer+order+project(draft)+event(draft); status='draft'; invalid `definition_ref` rejected.
 
-- [ ] **WU5-2** Build public RHF+zod form island: package select → templates filtered by `package_templates` → structured event fields (`type/celebrant/date/time/location`) + `InvitationConfig` blob (editor `updateSection`/`updateRootValue` semantics, bootstrap from `getTemplate(id).defaultConfig`) → `event.invitation_config`; submit to `createProjectDraft`.
+- [x] **WU5-2** Build public RHF+zod form island: package select → templates filtered by `package_templates` → structured event fields (`type/celebrant/date/time/location`) + `InvitationConfig` blob (editor `updateSection`/`updateRootValue` semantics, bootstrap from `getTemplate(id).defaultConfig`) → `event.invitation_config`; submit to `createProjectDraft`.
   - *Files*: new `src/app/request/ProjectForm.tsx` (+ zod schema in `src/lib/validation/project.ts`), reuse `RequestForm.tsx`, `src/lib/editor/fieldValues.ts`
   - *Depends on*: WU5-1
   - *Tests*: e2e `e2e/create-project-draft.spec.ts` — form → draft; 404 while draft; collision yields distinct URLs; legacy `/[slug]` resolves.

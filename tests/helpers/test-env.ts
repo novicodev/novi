@@ -27,6 +27,7 @@ export interface TestEnv {
   NEXT_PUBLIC_SUPABASE_URL: string;
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: string;
   SUPABASE_SECRET_KEY: string;
+  SERVICE_REQUEST_HMAC_SECRET: string;
 }
 
 const REQUIRED_KEYS: Array<keyof TestEnv> = [
@@ -39,6 +40,7 @@ const REQUIRED_KEYS: Array<keyof TestEnv> = [
   "NEXT_PUBLIC_SUPABASE_URL",
   "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
   "SUPABASE_SECRET_KEY",
+  "SERVICE_REQUEST_HMAC_SECRET",
 ];
 
 const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
