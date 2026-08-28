@@ -10,6 +10,7 @@ import { Reserve as EditorialReserve } from "./sections/Reserve";
 import { Location as EditorialLocation } from "./sections/Location";
 import { RSVP as EditorialRSVP } from "./sections/RSVP";
 import { PhotoShare as EditorialPhotoShare } from "./sections/PhotoShare";
+import { Music as EditorialMusic } from "./sections/Music";
 import { Footer as EditorialFooter } from "./sections/Footer";
 
 /**
@@ -45,6 +46,7 @@ export const editorialCalidaV1Compose: TemplateCompose<SectionId> = {
         eventName={config.event.name}
       />
     ),
+    music: ({ config }) => <EditorialMusic musicUrl={config.musicUrl} />,
     footer: ({ config }) => (
       <EditorialFooter event={config.event} hero={config.hero} />
     ),

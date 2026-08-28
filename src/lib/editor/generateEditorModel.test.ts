@@ -84,7 +84,7 @@ describe("buildEditorModel basic-event-v1", () => {
 // ── editorial-calida-v1: the previously hidden surface becomes tabs ───────
 
 describe("buildEditorModel editorial-calida-v1", () => {
-  it("generates 7 tabs including intro and photoShare in first-appearance order", async () => {
+  it("generates 8 tabs including intro, photoShare and music in first-appearance order", async () => {
     const tabs = await modelOf(editorialCalidaV1Definitions);
     expect(tabs.map((t) => t.id)).toEqual([
       "hero",
@@ -93,8 +93,19 @@ describe("buildEditorModel editorial-calida-v1", () => {
       "location",
       "rsvp",
       "photoShare",
+      "music",
       "theme",
     ]);
+  });
+
+  it("the music tab exposes the root-scalar musicUrl field", async () => {
+    const tabs = await modelOf(editorialCalidaV1Definitions);
+    const musicTab = tabs.find((t) => t.id === "music");
+    const musicPanel = musicTab?.panels[0];
+    expect(musicPanel?.kind).toBe("fields");
+    if (musicPanel?.kind === "fields") {
+      expect(musicPanel.fields.map((f) => f.path)).toEqual(["musicUrl"]);
+    }
   });
 
   it("intro and photoShare tabs expose the hidden surface fields", async () => {
@@ -124,14 +135,17 @@ describe("buildEditorModel editorial-calida-v1", () => {
 // ── No dead controls in the generated surface ─────────────────────────────
 
 describe("generated model exposes no dead controls", () => {
-  it("no musicUrl control exists in either template's generated model", async () => {
-    for (const defs of [basicEventV1Definitions, editorialCalidaV1Definitions]) {
+  it("musicUrl control is generated only for the consuming template (editorial yes, basic no)", async () => {
+    const pathsOf = async (defs: readonly ComponentDefinition[]) => {
       const tabs = await modelOf(defs);
-      const paths = tabs.flatMap((t) =>
+      return tabs.flatMap((t) =>
         t.panels.flatMap((p) => (p.kind === "fields" ? p.fields.map((f) => f.path) : []))
       );
-      expect(paths.some((p) => p.startsWith("musicUrl"))).toBe(false);
-    }
+    };
+    const basicPaths = await pathsOf(basicEventV1Definitions);
+    const editorialPaths = await pathsOf(editorialCalidaV1Definitions);
+    expect(basicPaths.some((p) => p.startsWith("musicUrl"))).toBe(false);
+    expect(editorialPaths).toContain("musicUrl");
   });
 });
 

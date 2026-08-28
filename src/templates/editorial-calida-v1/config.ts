@@ -67,9 +67,10 @@ export const defaultConfig: InvitationConfig = {
 };
 
 /**
- * Ordered section ids for editorial-calida-v1.
+ * Ordered section ids for editorial-calida-v1 (8 sections — spec pin).
  * The renderer iterates this order through this template's compose adapters —
  * adding a section requires appending here AND adding its adapter in compose.tsx.
+ * `music` (index 6) is the shared MusicPlayer section — data-driven musicUrl.
  */
 export const renderOrder = [
   "hero",
@@ -78,6 +79,7 @@ export const renderOrder = [
   "location",
   "rsvp",
   "photoShare",
+  "music",
   "footer",
 ] as const;
 

@@ -102,6 +102,18 @@ export const editorialCalidaV1Definitions: ComponentDefinition<SectionId>[] = [
     },
   },
   {
+    sectionId: "music",
+    label: "Música",
+    tab: { id: "music", label: "Música" },
+    panel: {
+      kind: "fields",
+      fields: [
+        // Root-scalar path (RootScalarPath "musicUrl") — written via updateRootValue.
+        { path: "musicUrl", label: "URL de música", control: "text", nullable: true, placeholder: "https://.../track.mp3" },
+      ],
+    },
+  },
+  {
     sectionId: "theme",
     label: "Tema",
     tab: { id: "theme", label: "Tema" },

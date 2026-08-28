@@ -19,6 +19,7 @@ export const EditorialCalidaTemplate = {
     location: "Location",
     rsvp: "RSVP",
     photoShare: "PhotoShare",
+    music: "Music",
     footer: "Footer",
   },
 } as const;
