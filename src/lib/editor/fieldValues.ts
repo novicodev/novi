@@ -18,7 +18,9 @@ export function readAtPath(
   path: FieldPath
 ): unknown {
   const dot = path.indexOf(".");
-  if (dot <= 0) return undefined;
+  // Bare root scalars (RootScalarPath — musicUrl) read the config root directly.
+  if (dot < 0) return config[path as keyof InvitationConfig];
+  if (dot === 0) return undefined; // defensive: FieldPath has no leading-dot values
   const section = config[path.slice(0, dot) as keyof InvitationConfig];
   if (section == null || typeof section !== "object") return undefined;
   return (section as Record<string, unknown>)[path.slice(dot + 1)];

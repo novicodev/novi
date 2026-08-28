@@ -139,6 +139,50 @@ describe("resolveFieldValue", () => {
   });
 });
 
+// ── readAtPath bare root-scalar keys (musicUrl — task 2.8/2.10) ────────────
+
+describe("readAtPath — bare root-scalar keys", () => {
+  it("reads a root scalar directly when the path has no dot (musicUrl)", async () => {
+    const { readAtPath } = await loadFieldValues();
+    const config = {
+      ...baseConfig,
+      musicUrl: "https://cdn.example.com/track.mp3",
+    } as InvitationConfig;
+    expect(readAtPath(config, "musicUrl")).toBe("https://cdn.example.com/track.mp3");
+  });
+
+  it("returns null for an explicitly nulled root scalar (not undefined)", async () => {
+    const { readAtPath } = await loadFieldValues();
+    const config = { ...baseConfig, musicUrl: null } as InvitationConfig;
+    expect(readAtPath(config, "musicUrl")).toBeNull();
+  });
+
+  it("keeps dot paths intact (section.key still resolves)", async () => {
+    const { readAtPath } = await loadFieldValues();
+    expect(readAtPath(baseConfig, "event.date")).toBe("2026-12-31");
+    expect(readAtPath(baseConfig, "theme.fontFamily")).toBeNull();
+  });
+
+  it("resolves a bare musicUrl field through resolveFieldValue", async () => {
+    const { resolveFieldValue } = await loadFieldValues();
+    const musicUrl = field({ path: "musicUrl", nullable: true });
+    const config = {
+      ...baseConfig,
+      musicUrl: "https://cdn.example.com/track.mp3",
+    } as InvitationConfig;
+    expect(resolveFieldValue(config, musicUrl)).toBe("https://cdn.example.com/track.mp3");
+  });
+
+  it("commits musicUrl with nullable semantics (cleared → null, kept → raw)", async () => {
+    const { commitFieldValue } = await loadFieldValues();
+    const musicUrl = field({ path: "musicUrl", nullable: true });
+    expect(commitFieldValue(musicUrl, "")).toBeNull();
+    expect(commitFieldValue(musicUrl, "https://cdn.example.com/track.mp3")).toBe(
+      "https://cdn.example.com/track.mp3"
+    );
+  });
+});
+
 // ── CONTROL_BEHAVIOR table ────────────────────────────────────────────────
 
 describe("CONTROL_BEHAVIOR", () => {
