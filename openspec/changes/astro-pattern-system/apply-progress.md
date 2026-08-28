@@ -177,7 +177,7 @@ None — implementation matches design (D7: `updateRootValue` + `readAtPath` bar
 
 ### Scope
 
-Tareas 3.1–3.9 (PR-3 / A3 machinery + A4 utilidades + ADR/README). **STOP por budget guard ANTES de 3.10**: el diff acumulado contra la base del slice (`da37cc7`) es **369L** (357 insertions / 12 deletions, 9 archivos) con 4 commits de trabajo + 1 de tasks.md; la tarea 3.10 (sync en-slice de los 6 delta specs a `openspec/specs/**`) añadiría ≈175L → **~544L total**, excediendo el guard de ~400L del orchestrator ("if it would exceed ~400, STOP and report"). Mismo precedente que PR-2 sub-run 2a: STOP → report → decisión del maintainer (size:exception o diferir 3.10 al archive — precedente component-definition-layer donde el archive completó el sync).
+Tareas 3.1–3.9 (PR-3 / A3 machinery + A4 utilidades + ADR/README). **STOP por budget guard ANTES de 3.10**: el diff acumulado contra la base del slice (`da37cc7`) es **478L** (454 insertions / 24 deletions, 11 archivos, 7 commits — 5 de trabajo + 2 chore sdd); la tarea 3.10 (sync en-slice de los 6 delta specs a `openspec/specs/**`) añadiría ≈175L → **~650L total**, excediendo el guard de ~400L del orchestrator ("if it would exceed ~400, STOP and report"). Mismo precedente que PR-2 sub-run 2a: STOP → report → decisión del maintainer (size:exception o diferir 3.10 al archive — precedente component-definition-layer donde el archive completó el sync).
 
 ### Commits PR-3 (locales, sin push, sin PR)
 
@@ -188,6 +188,8 @@ Tareas 3.1–3.9 (PR-3 / A3 machinery + A4 utilidades + ADR/README). **STOP por 
 | `9bcdbb8` | `docs(adr): amend ADR-0002 with font slot family and musicUrl consumption` | 3.8 |
 | `1fd6aff` | `docs(invitations): document select, typography trio, and shared sections` | 3.9 |
 | `99fc094` | `chore(sdd): mark PR-3 tasks 3.1-3.9 complete` | — (tasks.md) |
+| `80ab131` | `chore(sdd): record PR-3 partial apply-progress (9/11, budget stop)` | — (apply-progress) |
+| `097b989` | `chore(sdd): clarify resolveSelectOptions signature deviation note` | — (apply-progress) |
 
 ### TDD Cycle Evidence PR-3 (3.1–3.9)
 
