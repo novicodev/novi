@@ -64,31 +64,31 @@ Chain strategy: stacked-to-main
 
 ## WU-2: Commercial tables (private-first)
 
-- [ ] **WU2-1** Create `customers` table + trigger in `supabase/migrations/20260828000001_create_customers.sql` (id, name, email/phone CHECKs, timestamps).
+- [x] **WU2-1** Create `customers` table + trigger in `supabase/migrations/20260828000011_create_customers.sql` (id, name, email/phone CHECKs, timestamps).
   - *Files*: `supabase/migrations/20260828000001_create_customers.sql`
   - *Depends on*: none
   - *Tests*: `tests/integration/rls-matrix.test.ts` (anon no access)
   - *Acceptance*: table exists; anon SELECT/INSERT denied (42501).
 
-- [ ] **WU2-2** Create `orders` table + FKs + `order_status` CHECK + trigger in `supabase/migrations/20260828000005_create_orders.sql` (total numeric NOT NULL, deposit_amount, currency default 'COP').
+- [x] **WU2-2** Create `orders` table + FKs + `order_status` CHECK + trigger in `supabase/migrations/20260828000012_create_orders.sql` (total numeric NOT NULL, deposit_amount, currency default 'COP').
   - *Files*: `supabase/migrations/20260828000005_create_orders.sql`
   - *Depends on*: WU2-1, WU1-1
   - *Tests*: integration — anon no access; admin insert ok; CHECK rejects bad status.
   - *Acceptance*: FKs enforce; currency defaults COP; anon denied.
 
-- [ ] **WU2-3** Create `projects` table + FKs + `project_status` CHECK + **UNIQUE slug index** `idx_projects_slug_unique` + indexes + trigger in `supabase/migrations/20260828000006_create_projects.sql` (keeps package_id + template_id denormalization).
+- [x] **WU2-3** Create `projects` table + FKs + `project_status` CHECK + **UNIQUE slug index** `idx_projects_slug_unique` + indexes + trigger in `supabase/migrations/20260828000013_create_projects.sql` (keeps package_id + template_id denormalization).
   - *Files*: `supabase/migrations/20260828000006_create_projects.sql`
   - *Depends on*: WU2-2, WU1-1, WU1-2
   - *Tests*: integration — UNIQUE slug enforced (23505 on dup); anon no table access.
   - *Acceptance*: slug UNIQUE; status CHECK; anon denied table-level.
 
-- [ ] **WU2-4** ALTER `events` in `supabase/migrations/20260828000007_alter_events_add_project.sql`: add `project_id` FK (ON DELETE CASCADE) + idx, `type/celebrant/date/time/location` columns, `invitation_config jsonb not null default '{}'`, idempotent; grant SELECT(project_id) to anon (CHAR-002-safe).
+- [x] **WU2-4** ALTER `events` in `supabase/migrations/20260828000014_alter_events_add_project.sql`: add `project_id` FK (ON DELETE CASCADE) + idx, `type/celebrant/date/time/location` columns, `invitation_config jsonb not null default '{}'`, idempotent; grant SELECT(project_id) to anon (CHAR-002-safe).
   - *Files*: `supabase/migrations/20260828000007_alter_events_add_project.sql`
   - *Depends on*: WU2-3
   - *Tests*: integration — `project_id` anon-readable; `invitation_config` NOT granted to anon.
   - *Acceptance*: columns added; FK cascade; only `project_id` anon-exposed; `draft_config` retained.
 
-- [ ] **WU2-5** Private-first RLS for `customers`/`orders`/`projects` + `projects` anon published-read policy + column grant; create `published_invitations` view (`security_invoker=true`, UNION ALL legacy events) + anon grant — in `supabase/migrations/20260828000008_rls_commercial.sql`.
+- [x] **WU2-5** Private-first RLS for `customers`/`orders`/`projects` + `projects` anon published-read policy + column grant; create `published_invitations` view (`security_invoker=true`, UNION ALL legacy events) + anon grant — in `supabase/migrations/20260828000015_private_rls_view.sql`.
   - *Files*: `supabase/migrations/20260828000008_rls_commercial.sql`
   - *Depends on*: WU2-1..WU2-4
   - *Tests*: `tests/integration/rls-matrix.test.ts` (draft project → 0 rows to anon via view; only published_config exposed, never invitation_config); `tests/integration/published-invitations.test.ts` (new).
