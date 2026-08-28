@@ -125,10 +125,10 @@ Chain strategy: stacked-to-main
 
 ## WU-6: Public routing
 
-- [ ] **WU6-1** Update `src/app/[slug]/page.tsx` to resolve `projects.slug` via `published_invitations` (anon client), `migrateConfig` + `InvitationConfigSchema.safeParse`, `getRenderer(template_key)` (no template-id literals); keep legacy `events.slug` resolution via view UNION ALL; `isBlockedSlug` first.
-  - *Files*: `src/app/[slug]/page.tsx`, reuse `InvitationRenderer.tsx`, `registry.ts`
+- [x] **WU6-1** Update `src/app/[slug]/page.tsx` to resolve `projects.slug` via `published_invitations` (anon client), `migrateConfig` + `InvitationConfigSchema.safeParse`, `getRenderer(template_key)` (no template-id literals); keep legacy `events.slug` resolution via view UNION ALL; `isBlockedSlug` first.
+  - *Files*: `src/app/[slug]/page.tsx`, `src/lib/public-invitation.ts` (read-boundary parse helper), reuse `InvitationRenderer.tsx`, `registry.ts`
   - *Depends on*: WU2-5, WU5-2
-  - *Tests*: e2e `e2e/public-invitation-token.spec.ts` + `e2e/published-isolation.spec.ts` (extend) — 404 on draft project; published renders; legacy slug still works.
+  - *Tests*: unit `src/lib/public-invitation.test.ts` (boundary parse: valid/v0/malformed/non-object/permissive); e2e `e2e/slug-routing.spec.ts` (published project renders, legacy event resolves, collision slugs resolve to own content). Draft → 404 kept in `e2e/create-project-draft.spec.ts` (WU-5).
   - *Acceptance*: draft project → 404; published renders via definition_ref; no draft leak.
 
 ## WU-7: Tests & verify
