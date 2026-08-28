@@ -3,9 +3,10 @@
 -- Depends on: 20260828000011..20260828000015 (customers/orders/projects/events RLS)
 -- Pattern: design.md §2b (slug collision sequence) + §4 (RPC execute grants).
 --
--- SECURITY DEFINER is intentional (orchestrator decision): the function needs
--- INSERT on the private tables and the only callers are the service-role server
--- client + authenticated admins. `execute` is REVOKED from anon/public below;
+-- SECURITY INVOKER (Decision #1 / design §1 — minimum privilege): the function
+-- does NOT escalate; it runs with the caller's privileges. The only caller is the
+-- service-role server client (bypassrls), so inserts into private tables succeed
+-- without RLS interference. `execute` is REVOKED from anon/public below;
 -- `set search_path = public` prevents search-path hijack (same as 00025000002).
 --
 -- NOTE (deviation, completed in apply): events.slug/name are NOT NULL with no
@@ -27,7 +28,7 @@ create or replace function public.create_project_draft(
   p_invitation_config jsonb
 ) returns jsonb
 language plpgsql
-security definer  -- function needs INSERT into private tables; execute revoked from anon/public
+security invoker  -- Decision #1: no escalation; service-role caller bypasses RLS; execute revoked from anon/public
 set search_path = public
 as $$
 declare
