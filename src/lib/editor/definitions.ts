@@ -10,7 +10,7 @@ import type { InvitationConfig } from "@/lib/validation/invitation";
  * generically from the registry with zero template-id literals.
  */
 
-/** Runtime control vocabulary — data-only, serializable, includes `time`. */
+/** Runtime control vocabulary — data-only, serializable, includes `time` and `select`. */
 export const CONTROL_TYPES = [
   "text",
   "textarea",
@@ -19,6 +19,7 @@ export const CONTROL_TYPES = [
   "time",
   "toggle",
   "image",
+  "select",
 ] as const;
 
 export type ControlType = (typeof CONTROL_TYPES)[number];
@@ -80,6 +81,9 @@ export type FieldDefinition = {
   fallbackKey?: FieldPath;
   /** Literal display default (color swatches: "#111827"). */
   displayFallback?: string;
+  /** String-enum variants for control:"select" (machinery-only in Opción A —
+   *  zero field instances; per-section variants are Opción C, a follow-up). */
+  options?: { label: string; value: string }[];
   /** Helper line rendered under the input. */
   help?: string;
   /** Publish-gate field (display metadata; publishableSchema owns the rule). */

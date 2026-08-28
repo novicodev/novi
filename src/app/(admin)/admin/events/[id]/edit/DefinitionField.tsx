@@ -2,6 +2,7 @@
 
 import { useEditorStore } from "@/stores/editorStore";
 import { CONTROL_BEHAVIOR } from "@/lib/editor/controls";
+import { resolveSelectOptions } from "@/lib/editor/fieldValues";
 import type { FieldDefinition } from "@/lib/editor/definitions";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 
@@ -67,6 +68,38 @@ export function DefinitionField({ field, config }: Props) {
           onChange={(e) => commit(e.target.checked)}
         />
         {field.label}
+      </label>
+    );
+  }
+
+  // Select renders as a string-enum dropdown (control:"select" — machinery
+  // only in Opción A, zero field instances). Options come from the pure
+  // resolveSelectOptions helper; the empty option covers the nullable
+  // cleared state and commits "" → null via the shared commit semantics.
+  if (field.control === "select") {
+    const { options, value: selectValue } = resolveSelectOptions(field, config);
+    return (
+      <label className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          {field.label}
+        </span>
+        <select
+          className={inputClass}
+          value={selectValue}
+          onChange={(e) => commit(e.target.value)}
+        >
+          {field.nullable ? (
+            <option value="">{field.placeholder ?? "—"}</option>
+          ) : null}
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        {field.help ? (
+          <span className="text-xs text-zinc-400">{field.help}</span>
+        ) : null}
       </label>
     );
   }

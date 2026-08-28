@@ -183,6 +183,70 @@ describe("readAtPath — bare root-scalar keys", () => {
   });
 });
 
+// ── resolveSelectOptions (select machinery — task 3.3/3.5) ────────────────
+
+describe("resolveSelectOptions", () => {
+  it("returns the declared options when the field carries them", async () => {
+    const { resolveSelectOptions } = await loadFieldValues();
+    const variant = field({
+      path: "theme.fontScript",
+      control: "select",
+      options: [
+        { label: "Great Vibes", value: "Great Vibes" },
+        { label: "Parisienne", value: "Parisienne" },
+      ],
+    });
+    expect(resolveSelectOptions(variant, baseConfig).options).toEqual([
+      { label: "Great Vibes", value: "Great Vibes" },
+      { label: "Parisienne", value: "Parisienne" },
+    ]);
+  });
+
+  it("returns an empty option list when no options are declared", async () => {
+    const { resolveSelectOptions } = await loadFieldValues();
+    const plain = field({ path: "theme.fontScript", control: "select" });
+    expect(resolveSelectOptions(plain, baseConfig).options).toEqual([]);
+  });
+
+  it("resolves the current config value through the generic resolver", async () => {
+    const { resolveSelectOptions } = await loadFieldValues();
+    const variant = field({
+      path: "theme.fontScript",
+      control: "select",
+      options: [
+        { label: "Great Vibes", value: "Great Vibes" },
+        { label: "Parisienne", value: "Parisienne" },
+      ],
+    });
+    const config: InvitationConfig = {
+      ...baseConfig,
+      theme: { ...baseConfig.theme, fontScript: "Parisienne" },
+    };
+    expect(resolveSelectOptions(variant, config).value).toBe("Parisienne");
+  });
+
+  it("resolves an empty value when the config leaf is null (dropdown shows empty option)", async () => {
+    const { resolveSelectOptions } = await loadFieldValues();
+    const variant = field({
+      path: "theme.fontScript",
+      control: "select",
+      nullable: true,
+      options: [{ label: "Parisienne", value: "Parisienne" }],
+    });
+    expect(resolveSelectOptions(variant, baseConfig).value).toBe("");
+  });
+
+  it("passes the field placeholder through for the empty-option label", async () => {
+    const { resolveSelectOptions } = await loadFieldValues();
+    const variant = field({
+      path: "theme.fontScript",
+      control: "select",
+      placeholder: "Elegir variante",
+    });
+    expect(resolveSelectOptions(variant, baseConfig).placeholder).toBe("Elegir variante");
+  });
+});
+
 // ── CONTROL_BEHAVIOR table ────────────────────────────────────────────────
 
 describe("CONTROL_BEHAVIOR", () => {
@@ -204,9 +268,28 @@ describe("CONTROL_BEHAVIOR", () => {
     ["image", "text"],
     ["color", "color"],
     ["toggle", "checkbox"],
+    ["select", "select"],
   ] as const)("%s maps to inputType %s", async (control, inputType) => {
     const { CONTROL_BEHAVIOR } = await loadControls();
     expect(CONTROL_BEHAVIOR[control].inputType).toBe(inputType);
+  });
+
+  it("select resolve/commit share the generic string semantics", async () => {
+    const { CONTROL_BEHAVIOR } = await loadControls();
+    const { resolveFieldValue, commitFieldValue } = await loadFieldValues();
+    const variant = field({
+      path: "theme.fontScript",
+      control: "select",
+      nullable: true,
+      options: [{ label: "Parisienne", value: "Parisienne" }],
+    });
+    expect(CONTROL_BEHAVIOR.select.resolve(baseConfig, variant)).toBe(
+      resolveFieldValue(baseConfig, variant)
+    );
+    expect(CONTROL_BEHAVIOR.select.commit(variant, "")).toBe(
+      commitFieldValue(variant, "")
+    );
+    expect(CONTROL_BEHAVIOR.select.commit(variant, "Parisienne")).toBe("Parisienne");
   });
 
   it("toggle resolve returns real booleans (never truthy strings)", async () => {
