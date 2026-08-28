@@ -1,6 +1,7 @@
 import type { TemplateCompose } from "@/templates/registry";
 import { themeVars, EDITORIAL_THEME_VARS } from "@/templates/themeVars";
 import { Reveal } from "@/invitations/shared/components/Reveal";
+import { FontLinks } from "@/invitations/shared/components/FontLinks";
 import type { SectionId } from "./config";
 import { defaultTheme } from "./theme";
 import { Hero as EditorialHero } from "./sections/Hero";
@@ -9,6 +10,7 @@ import { Reserve as EditorialReserve } from "./sections/Reserve";
 import { Location as EditorialLocation } from "./sections/Location";
 import { RSVP as EditorialRSVP } from "./sections/RSVP";
 import { PhotoShare as EditorialPhotoShare } from "./sections/PhotoShare";
+import { Music as EditorialMusic } from "./sections/Music";
 import { Footer as EditorialFooter } from "./sections/Footer";
 
 /**
@@ -44,6 +46,7 @@ export const editorialCalidaV1Compose: TemplateCompose<SectionId> = {
         eventName={config.event.name}
       />
     ),
+    music: ({ config }) => <EditorialMusic musicUrl={config.musicUrl} />,
     footer: ({ config }) => (
       <EditorialFooter event={config.event} hero={config.hero} />
     ),
@@ -59,6 +62,7 @@ export const editorialCalidaV1Compose: TemplateCompose<SectionId> = {
         )}
       >
         <Reveal />
+        <FontLinks theme={config.theme} defaults={defaultTheme} />
         <div id="invitation-content">{children}</div>
       </div>
     );

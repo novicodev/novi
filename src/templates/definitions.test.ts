@@ -169,13 +169,30 @@ function staleExemptions(leaves: readonly string[], sections: readonly string[])
 
 type LeafExemption = { key: string; reason: string };
 
+/** Retired shared reason — the spec pins that reintroducing it fails as stale. */
+const DEFERRED_MUSIC_REASON =
+  "deferred — no consuming renderer section; must NOT gain a control in v1";
+
 const SHARED_LEAF_EXEMPTIONS: LeafExemption[] = [
   { key: "gallery", reason: "bespoke panel (Storage upload + reorder) — not expressible as simple fields" },
-  { key: "musicUrl", reason: "deferred — no consuming renderer section; must NOT gain a control in v1" },
   { key: "event.slug", reason: "deferred identity leaf — owned by the events row (slug service), not editor config" },
   { key: "event.type", reason: "deferred identity leaf — owned by the events row, not editor config" },
   { key: "config_version", reason: "blob-embedded schema version marker — machine-managed by the migrator, never editor-editable" },
 ];
+
+/**
+ * Per-template leaf exemptions (spec: component-definitions — dual-layer pin).
+ * `musicUrl` is a root scalar consumed ONLY by templates whose renderOrder
+ * includes the shared MusicPlayer section (`music`). Editorial DEFINES it
+ * (no exemption); basic/elegante exempt it with the per-template reason
+ * "not consumed by this template's renderOrder" — the old shared "deferred"
+ * reason is retired and fails as stale if reintroduced.
+ */
+const PER_TEMPLATE_LEAF_EXEMPTIONS: Record<DefTemplateId, LeafExemption[]> = {
+  "basic-event-v1": [{ key: "musicUrl", reason: "not consumed by this template's renderOrder" }],
+  "elegante-v1": [{ key: "musicUrl", reason: "not consumed by this template's renderOrder" }],
+  "editorial-calida-v1": [],
+};
 
 /**
  * Editorial-only schema leaves (optional subsystems + theme tokens) the basic
@@ -202,10 +219,18 @@ const SHARED_SECTION_EXEMPTIONS: LeafExemption[] = [
 ];
 
 const EXEMPT_LEAF_KEYS: Record<DefTemplateId, string[]> = {
-  "basic-event-v1": [...SHARED_LEAF_EXEMPTIONS.map((e) => e.key), ...EDITORIAL_ONLY_LEAVES],
-  "editorial-calida-v1": SHARED_LEAF_EXEMPTIONS.map((e) => e.key),
+  "basic-event-v1": [
+    ...SHARED_LEAF_EXEMPTIONS.map((e) => e.key),
+    ...PER_TEMPLATE_LEAF_EXEMPTIONS["basic-event-v1"].map((e) => e.key),
+    ...EDITORIAL_ONLY_LEAVES,
+  ],
+  "editorial-calida-v1": [...SHARED_LEAF_EXEMPTIONS.map((e) => e.key)],
   // elegante-v1 reuses basic's 7 sections → inherits basic's documented set.
-  "elegante-v1": [...SHARED_LEAF_EXEMPTIONS.map((e) => e.key), ...EDITORIAL_ONLY_LEAVES],
+  "elegante-v1": [
+    ...SHARED_LEAF_EXEMPTIONS.map((e) => e.key),
+    ...PER_TEMPLATE_LEAF_EXEMPTIONS["elegante-v1"].map((e) => e.key),
+    ...EDITORIAL_ONLY_LEAVES,
+  ],
 };
 
 const EXEMPT_SECTIONS: Record<DefTemplateId, string[]> = {
@@ -310,10 +335,17 @@ describe("editable-surface coverage", () => {
     }
   });
 
-  it("editorial theme definition carries all 11 tokens", async () => {
+  it("editorial theme definition carries all 14 tokens (11 colors + typography trio)", async () => {
     const theme = (await loadDefs("editorial-calida-v1")).find((d) => d.sectionId === "theme");
     expect(theme?.panel.kind).toBe("fields");
-    if (theme?.panel.kind === "fields") expect(theme.panel.fields).toHaveLength(11);
+    if (theme?.panel.kind === "fields") expect(theme.panel.fields).toHaveLength(14);
+  });
+
+  it.each(TEMPLATE_IDS)("%s: typography trio defined in the theme panel (not exempted)", async (id) => {
+    const paths = fieldsOf(await loadDefs(id)).map((f) => f.path);
+    for (const path of ["theme.fontSerif", "theme.fontSans", "theme.fontScript"]) {
+      expect(paths).toContain(path);
+    }
   });
 
   it("basic-event-v1 gallery is a bespoke panel slot (not simple fields)", async () => {
@@ -342,10 +374,41 @@ describe("definition completeness guard", () => {
     }
   });
 
-  it("no template defines a musicUrl control in v1 (deferred — dead surface)", async () => {
+  it("the retired 'deferred' musicUrl reason fails as stale if reintroduced", () => {
+    const allReasons = [
+      ...SHARED_LEAF_EXEMPTIONS,
+      ...PER_TEMPLATE_LEAF_EXEMPTIONS["basic-event-v1"],
+      ...PER_TEMPLATE_LEAF_EXEMPTIONS["editorial-calida-v1"],
+      ...PER_TEMPLATE_LEAF_EXEMPTIONS["elegante-v1"],
+      ...SHARED_SECTION_EXEMPTIONS,
+    ].map((e) => e.reason);
+    expect(allReasons).not.toContain(DEFERRED_MUSIC_REASON);
+  });
+
+  // ── Dual-layer musicUrl pin (spec: component-definitions — MusicPlayer pin) ──
+  // Layer 1 (iff): the musicUrl field is defined ⇔ renderOrder includes the
+  // consuming `music` section. Layer 2 (reasons): non-consuming templates
+  // declare the per-template exemption; editorial defines it (no exemption).
+
+  it("musicUrl field present iff the template's renderOrder includes the consuming section", async () => {
     for (const id of TEMPLATE_IDS) {
       const paths = fieldsOf(await loadDefs(id)).map((f) => f.path);
-      expect(paths.some((p) => p.startsWith("musicUrl"))).toBe(false);
+      const consumes = (templateRegistry[id].renderOrder as readonly string[]).includes("music");
+      expect(paths.includes("musicUrl"), `${id} musicUrl definition`).toBe(consumes);
+    }
+  });
+
+  it("musicUrl per-template exemption: non-consumers carry the new reason, editorial exempts nothing", async () => {
+    for (const id of TEMPLATE_IDS) {
+      const consumes = (templateRegistry[id].renderOrder as readonly string[]).includes("music");
+      const exemption = PER_TEMPLATE_LEAF_EXEMPTIONS[id].find((e) => e.key === "musicUrl");
+      if (consumes) {
+        expect(exemption, `${id} must define musicUrl, not exempt it`).toBeUndefined();
+      } else {
+        expect(exemption?.reason, `${id} musicUrl exemption reason`).toBe(
+          "not consumed by this template's renderOrder"
+        );
+      }
     }
   });
 });

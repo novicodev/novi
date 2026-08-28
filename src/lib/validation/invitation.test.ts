@@ -85,7 +85,7 @@ describe("config_version (PR-3 migration contract)", () => {
   });
 });
 
-describe("themeSchema (11 editorial tokens)", () => {
+describe("themeSchema (14 tokens: 11 editorial + typography trio)", () => {
   const TOKENS = [
     "primaryColor",
     "secondaryColor",
@@ -98,9 +98,12 @@ describe("themeSchema (11 editorial tokens)", () => {
     "accentGold",
     "accentBurgundy",
     "accentPink",
+    "fontSerif",
+    "fontSans",
+    "fontScript",
   ] as const;
 
-  it("declares exactly the 11 editorial tokens", () => {
+  it("declares exactly the 14 editorial tokens", () => {
     expect(Object.keys(themeSchema.shape).sort()).toEqual([...TOKENS].sort());
   });
 

@@ -37,14 +37,18 @@ export const EDITORIAL_THEME_VARS: ThemeVarTable = {
   "--accent-gold": ["accentGold", "secondaryColor"],
   "--accent-burgundy": ["accentBurgundy"],
   "--accent-pink": ["accentPink"],
-  // Reserved font slot (declared-but-unconsumed contract in Step 1):
-  // writing fonts into --font-serif itself would recreate the self-referencing
-  // cycle that silently disabled Playfair under .template-editorial-calida.
+  // Reserved font slots (design D2 / ADR-0002 font-cycle rule): the general
+  // family slot plus the typography trio (astro-pattern-system A1). Writing
+  // fonts into --font-serif itself would recreate the self-referencing cycle
+  // that silently disabled Playfair under .template-editorial-calida.
   "--invitation-font-family": ["fontFamily"],
+  "--invitation-font-serif": ["fontSerif"],
+  "--invitation-font-sans": ["fontSans"],
+  "--invitation-font-script": ["fontScript"],
 };
 
 /** First non-nullish token of a preference chain within one source object. */
-function firstNonNullish(
+export function firstNonNullish(
   chain: readonly (keyof ThemeTokens)[],
   source: Partial<ThemeTokens> | null | undefined,
 ): string | null | undefined {

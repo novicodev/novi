@@ -102,6 +102,18 @@ export const editorialCalidaV1Definitions: ComponentDefinition<SectionId>[] = [
     },
   },
   {
+    sectionId: "music",
+    label: "Música",
+    tab: { id: "music", label: "Música" },
+    panel: {
+      kind: "fields",
+      fields: [
+        // Root-scalar path (RootScalarPath "musicUrl") — written via updateRootValue.
+        { path: "musicUrl", label: "URL de música", control: "text", nullable: true, placeholder: "https://.../track.mp3" },
+      ],
+    },
+  },
+  {
     sectionId: "theme",
     label: "Tema",
     tab: { id: "theme", label: "Tema" },
@@ -119,6 +131,9 @@ export const editorialCalidaV1Definitions: ComponentDefinition<SectionId>[] = [
         { path: "theme.accentGold", label: "Acento dorado", control: "color", nullable: true, displayFallback: "#D4AF37" },
         { path: "theme.accentBurgundy", label: "Acento borgoña", control: "color", nullable: true, displayFallback: "#6B1D2F" },
         { path: "theme.accentPink", label: "Acento rosa", control: "color", nullable: true, displayFallback: "#F8E2E2" },
+        { path: "theme.fontSerif", label: "Fuente serif", control: "text", nullable: true, placeholder: "Playfair Display" },
+        { path: "theme.fontSans", label: "Fuente sans", control: "text", nullable: true, placeholder: "DM Sans" },
+        { path: "theme.fontScript", label: "Fuente script", control: "text", nullable: true, placeholder: "Parisienne" },
       ],
     },
   },

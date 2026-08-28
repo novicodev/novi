@@ -41,6 +41,8 @@ type EditorActions = {
     section: K,
     partial: Partial<InvitationConfig[K]>
   ) => void;
+  /** Set a root scalar directly (musicUrl) and recompute isDirty/hasPublishable */
+  updateRootValue: (key: keyof InvitationConfig, value: string | boolean | null) => void;
   /** Replace gallery array explicitly (array section has no shallow merge) */
   setGallery: (gallery: string[]) => void;
   /** Reset working config back to originalConfig */
@@ -106,6 +108,20 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         [section]: nextSection,
       } as InvitationConfig;
 
+      const derived = computeDerived(nextConfig, state.originalConfig);
+      return { config: nextConfig, ...derived };
+    }),
+
+  // Root scalars (musicUrl — the one RootScalarPath a consuming template
+  // exposes) are written directly: updateSection shallow-merges OBJECT
+  // sections and would corrupt a string leaf. Same derived recompute path.
+  updateRootValue: (key, value) =>
+    set((state) => {
+      if (!state.config) return state;
+      const nextConfig = {
+        ...state.config,
+        [key]: value,
+      } as InvitationConfig;
       const derived = computeDerived(nextConfig, state.originalConfig);
       return { config: nextConfig, ...derived };
     }),

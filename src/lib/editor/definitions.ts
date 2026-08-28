@@ -49,8 +49,17 @@ type FieldPaths = {
     : never;
 }[keyof InvitationConfig];
 
-/** e.g. "event.date", "theme.fontFamily", "intro.story" — top-level scalars (musicUrl) excluded. */
-export type FieldPath = FieldPaths;
+/**
+ * Root-level scalar leaves the editor CAN write. Top-level scalars are
+ * excluded from FieldPaths by design (updateSection shallow-merges OBJECT
+ * sections only); musicUrl is the one root scalar a consuming template
+ * exposes (editorial's `music` section — spec: schema-driven-editor).
+ * `config_version` stays machine-managed (excluded).
+ */
+export type RootScalarPath = "musicUrl";
+
+/** e.g. "event.date", "theme.fontFamily", "intro.story", or the bare root scalar "musicUrl". */
+export type FieldPath = FieldPaths | RootScalarPath;
 
 // ── Definition shapes ─────────────────────────────────────────────────────
 
