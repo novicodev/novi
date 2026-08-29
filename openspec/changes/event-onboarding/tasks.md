@@ -75,16 +75,16 @@ Files: `src/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection.tsx` (new)
 Tests RED→GREEN: integration `correctProjectEventAnswers` (both blobs consistent) → e2e correction flow.
 Deps: WU-1, WU-2.
 
-- [ ] 3.1 `edit/page.tsx` — branch: `event.project_id` → `ProjectEventCorrection`; else editor intact; template via `events.template` with fallback join `projects.template_id → templates.definition_ref` (invitation-editor R1.2; D8).
-- [ ] 3.2 `ProjectEventCorrection.tsx` — read-only `form_answers` view (empty-state if `'{}'` — pre-onboarding drafts degrade), editable structured (celebrant/date/time/location) + answers B via shared `AnswerField`, "Guardar corrección"; `invitation_config` read-only derived display (invitation-editor R1/R2; D8; ADR-0008 #3).
-- [ ] 3.3 `src/lib/actions/events.ts` — `correctProjectEventAnswers(eventId, answers)`: admin-gated (`getAuthorizedClient`), `EventFormAnswersSchema`, SAME transforms, atomic UPDATE `{form_answers, celebrant, date, time, location, invitation_config}` (transform-only writer; invitation-editor R1.3/R2; D8).
-- [ ] 3.4 `tests/integration/event-onboarding.test.ts` — +suite: correction guestCount 50→120 → transform re-derives config; both blobs consistent; atomic update (invitation-editor R1.1).
-- [ ] 3.5 `e2e/admin-correct-project-event.spec.ts` — admin opens project event, corrects guestCount, saves, derived config verified (invitation-editor R1.1; D8 sequence).
-- [ ] 3.6 Gates: `pnpm test` + `test:integration` + `test:e2e` green, `pnpm lint`, `pnpm tsc --noEmit`.
+- [x] 3.1 `edit/page.tsx` — branch: `event.project_id` → `ProjectEventCorrection`; else editor intact; template via `events.template` with fallback join `projects.template_id → templates.definition_ref` (invitation-editor R1.2; D8).
+- [x] 3.2 `ProjectEventCorrection.tsx` — read-only `form_answers` view (empty-state if `'{}'` — pre-onboarding drafts degrade), editable structured (celebrant/date/time/location) + answers B via shared `AnswerField`, "Guardar corrección"; `invitation_config` read-only derived display (invitation-editor R1/R2; D8; ADR-0008 #3).
+- [x] 3.3 `src/lib/actions/events.ts` — `correctProjectEventAnswers(eventId, answers)`: admin-gated (`getAuthorizedClient`), `EventFormAnswersSchema`, SAME transforms, atomic UPDATE `{form_answers, celebrant, date, time, location, invitation_config}` (transform-only writer; invitation-editor R1.3/R2; D8).
+- [x] 3.4 `tests/integration/event-onboarding.test.ts` — +suite: correction guestCount 50→120 → transform re-derives config; both blobs consistent; atomic update (invitation-editor R1.1).
+- [x] 3.5 `e2e/admin-correct-project-event.spec.ts` — admin opens project event, corrects guestCount, saves, derived config verified (invitation-editor R1.1; D8 sequence).
+- [x] 3.6 Gates: `pnpm test` + `test:integration` + `test:e2e` green, `pnpm lint`, `pnpm tsc --noEmit`.
 
 ## Final gates (all PRs)
 
 - [x] 4.1 `package.json` unchanged — no new deps (`@hookform/resolvers` NOT added) (design Testing Strategy).
-- [ ] 4.2 Docs hygiene per doc-review: `features/invitations/README.md` L139 `Event` core-type staleness only if file touched (optional).
-- [ ] 4.3 Rollback sanity per PR: migrations additive (17/18; 19 rollback comment restores v1 signature + grants); wizard revert restores ProjectForm with legacy branch; Slice 3 standalone revert.
-- [ ] 4.4 Full sweep: `pnpm test` + `test:integration` + `test:e2e` + `pnpm lint` + `pnpm tsc --noEmit` + `pnpm build`.
+- [x] 4.2 Docs hygiene per doc-review: `features/invitations/README.md` L139 `Event` core-type staleness only if file touched (optional) — file not touched by WU-3.
+- [x] 4.3 Rollback sanity per PR: migrations additive (17/18; 19 rollback comment restores v1 signature + grants); wizard revert restores ProjectForm with legacy branch; Slice 3 standalone revert (page branch additive — legacy editor intact; new action + panel + tests removed by revert).
+- [x] 4.4 Full sweep: `pnpm test` + `test:integration` + `test:e2e` + `pnpm lint` + `pnpm tsc --noEmit` + `pnpm build` (via e2e webServer).
