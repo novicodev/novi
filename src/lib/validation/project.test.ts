@@ -10,6 +10,7 @@ import {
   normalizeCreateProjectDraftInput,
 } from "./project";
 
+/** Canonical answers-only payload (WU-2: the legacy branch is gone). */
 const base = {
   customer: {
     name: "Ana Pérez",
@@ -18,14 +19,13 @@ const base = {
   },
   packageId: "11111111-1111-4111-8111-111111111111",
   templateId: "22222222-2222-4222-8222-222222222222",
-  event: {
+  answers: {
     type: "boda",
     celebrant: "Ana y Luis",
     date: "2030-06-15",
     time: "19:30",
     location: "Salón Central",
   },
-  invitationConfig: { hero: { title: "Nuestra boda" } },
   honeypot: "",
   idempotencyKey: "project-key-12345678",
 } as const;
@@ -87,19 +87,19 @@ describe("CreateProjectDraftSchema", () => {
     expect(
       CreateProjectDraftSchema.safeParse({
         ...base,
-        event: { ...base.event, type: "conference" },
+        answers: { ...base.answers, type: "conference" },
       }).success,
     ).toBe(false);
     expect(
       CreateProjectDraftSchema.safeParse({
         ...base,
-        event: { ...base.event, date: "2030-02-31" },
+        answers: { ...base.answers, date: "2030-02-31" },
       }).success,
     ).toBe(false);
     expect(
       CreateProjectDraftSchema.safeParse({
         ...base,
-        event: { ...base.event, time: "7:30 PM" },
+        answers: { ...base.answers, time: "7:30 PM" },
       }).success,
     ).toBe(false);
   });
@@ -115,16 +115,15 @@ describe("CreateProjectDraftSchema", () => {
 });
 
 describe("normalizeCreateProjectDraftInput", () => {
-  it("coerces empty optional strings to undefined and honeypot to empty string", () => {
+  it("coerces empty optional customer strings to undefined and honeypot to empty string", () => {
     const input = CreateProjectDraftSchema.parse({
       ...base,
       customer: { name: "Ana", email: "", phone: "" },
-      event: { ...base.event, celebrant: "", date: "", time: "", location: "" },
     });
     const normalized = normalizeCreateProjectDraftInput(input);
     expect(normalized.customer.email).toBeUndefined();
     expect(normalized.customer.phone).toBeUndefined();
-    expect(normalized.event?.celebrant).toBeUndefined();
+    expect(normalized.answers).toEqual(input.answers);
     expect(normalized.honeypot).toBe("");
   });
 });
@@ -145,9 +144,17 @@ describe("fingerprintSource", () => {
 });
 
 describe("hydrateEventConfig", () => {
+  const legacyEvent = {
+    type: "boda",
+    celebrant: "Ana y Luis",
+    date: "2030-06-15",
+    time: "19:30",
+    location: "Salón Central",
+  };
+
   it("fills event identity into the blob and preserves hero", () => {
     const config = { hero: { title: "Nuestra boda", subtitle: "Ana & Luis" } };
-    const out = hydrateEventConfig(config, base.event, {
+    const out = hydrateEventConfig(config, legacyEvent, {
       name: "Ana Pérez",
       slug: "ana-perez-boda",
     });
@@ -160,59 +167,6 @@ describe("hydrateEventConfig", () => {
       time: "19:30",
       location: "Salón Central",
     });
-  });
-});
-
-describe("buildProjectDraftRpcParams", () => {
-  const fullConfig = {
-    event: { name: "", slug: "", type: "event" },
-    hero: { title: "Nuestra boda", subtitle: "Ana & Luis" },
-    countdown: { enabled: true, targetDate: null, title: null },
-    gallery: [],
-    location: { name: null, address: null, mapsUrl: null, description: null },
-    rsvp: { enabled: true, text: null, whatsappNumber: null },
-    theme: { primaryColor: "#a8763e" },
-  };
-
-  it("maps the payload to RPC params with a valid invitation_config blob", () => {
-    const input = CreateProjectDraftSchema.parse({
-      ...base,
-      invitationConfig: fullConfig,
-    });
-    const params = buildProjectDraftRpcParams(input);
-    expect(params.p_customer_name).toBe("Ana Pérez");
-    expect(params.p_customer_email).toBe("ana@example.com");
-    expect(params.p_package_id).toBe(base.packageId);
-    expect(params.p_event_type).toBe("boda");
-    expect(params.p_event_date).toBe("2030-06-15");
-    const parsed = InvitationConfigSchema.safeParse(params.p_invitation_config);
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      expect(parsed.data.event.name).toBe("Ana Pérez");
-      expect(parsed.data.event.slug).toBe("ana-perez-boda");
-      expect(parsed.data.hero.title).toBe("Nuestra boda");
-    }
-  });
-
-  it("sends nulls for absent optional fields", () => {
-    const input = CreateProjectDraftSchema.parse({
-      ...base,
-      customer: { name: "Ana", email: "", phone: "" },
-      event: { type: "boda", celebrant: "", date: "", time: "", location: "" },
-      invitationConfig: fullConfig,
-    });
-    const params = buildProjectDraftRpcParams(input);
-    expect(params.p_customer_email).toBeNull();
-    expect(params.p_customer_phone).toBeNull();
-    expect(params.p_event_celebrant).toBeNull();
-    expect(params.p_event_date).toBeNull();
-    expect(params.p_event_location).toBeNull();
-  });
-
-  it("leaves a config without core sections invalid (strict boundary is the action)", () => {
-    const input = CreateProjectDraftSchema.parse({ ...base, invitationConfig: {} });
-    const params = buildProjectDraftRpcParams(input);
-    expect(InvitationConfigSchema.safeParse(params.p_invitation_config).success).toBe(false);
   });
 });
 
@@ -274,7 +228,7 @@ const canonicalBase = {
   idempotencyKey: "project-key-12345678",
 } as const;
 
-describe("CreateProjectDraftSchema v2 — answers XOR legacy", () => {
+describe("CreateProjectDraftSchema v2 — answers-only intake", () => {
   it("accepts a canonical answers payload", () => {
     const result = CreateProjectDraftSchema.safeParse(canonicalBase);
     expect(result.success).toBe(true);
@@ -289,17 +243,36 @@ describe("CreateProjectDraftSchema v2 — answers XOR legacy", () => {
     }
   });
 
-  it("keeps accepting the legacy payload (event + invitationConfig, no answers)", () => {
-    expect(CreateProjectDraftSchema.safeParse(base).success).toBe(true);
+  it("rejects the legacy payload (event + invitationConfig) — legacy branch removed (WU-2)", () => {
+    const legacy = {
+      customer: canonicalBase.customer,
+      packageId: canonicalBase.packageId,
+      templateId: canonicalBase.templateId,
+      event: { type: "boda", celebrant: "Ana y Luis", date: "2030-06-15" },
+      invitationConfig: { hero: { title: "Nuestra boda" } },
+      honeypot: "",
+      idempotencyKey: "project-key-12345678",
+    };
+    const result = CreateProjectDraftSchema.safeParse(legacy);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(
+        result.error.issues.some((issue) => issue.message.includes("Legacy event fields are no longer accepted")),
+        "the legacy rejection must name the removed branch",
+      ).toBe(true);
+    }
   });
 
-  it("rejects a payload with BOTH answers and legacy event (XOR)", () => {
+  it("rejects a payload carrying legacy event fields alongside answers", () => {
     expect(
-      CreateProjectDraftSchema.safeParse({ ...canonicalBase, event: base.event }).success,
+      CreateProjectDraftSchema.safeParse({
+        ...canonicalBase,
+        event: { type: "boda", celebrant: "Ana y Luis", date: "2030-06-15" },
+      }).success,
     ).toBe(false);
   });
 
-  it("rejects a payload with neither branch", () => {
+  it("rejects a payload without answers (answers are required)", () => {
     const { answers: _answers, ...withoutAnswers } = canonicalBase;
     void _answers; // destructured to assert the omission, not used further
     expect(CreateProjectDraftSchema.safeParse(withoutAnswers).success).toBe(false);
@@ -350,12 +323,24 @@ describe("CreateProjectDraftSchema v2 — refine 3 (form ≠ editor boundary)", 
     }
   });
 
-  it("still parses the legacy payload (event + invitationConfig, backward-compat)", () => {
-    const result = CreateProjectDraftSchema.safeParse(base);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data.event).toBeDefined();
-      expect(result.data.answers).toBeUndefined();
+  it("rejects the legacy payload (event + invitationConfig) — no second intake path", () => {
+    const result = CreateProjectDraftSchema.safeParse({
+      customer: canonicalBase.customer,
+      packageId: canonicalBase.packageId,
+      templateId: canonicalBase.templateId,
+      event: { type: "boda", celebrant: "Ana y Luis", date: "2030-06-15" },
+      invitationConfig: { hero: { title: "Nuestra boda" } },
+      honeypot: "",
+      idempotencyKey: "project-key-12345678",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(
+        result.error.issues.some((issue) =>
+          issue.message.includes("Legacy event fields are no longer accepted"),
+        ),
+        "refine 3 must name the legacy-branch rejection",
+      ).toBe(true);
     }
   });
 });
@@ -396,30 +381,6 @@ describe("buildProjectDraftRpcParams v2", () => {
       expect(parsed.data.rsvp.enabled).toBe(true);
       expect(parsed.data.hero.title).toBe(""); // template default untouched
     }
-  });
-
-  it("keeps the legacy mapping byte-identical and adds p_form_answers via legacyToAnswers", () => {
-    const input = CreateProjectDraftSchema.parse(base);
-    const params = buildProjectDraftRpcParams(input);
-
-    // v1 params unchanged (structure-only invitationConfig passes through —
-    // the strict boundary is the action's job, see "leaves a config without
-    // core sections invalid" above)…
-    expect(params.p_customer_name).toBe("Ana Pérez");
-    expect(params.p_event_type).toBe("boda");
-    expect(params.p_event_date).toBe("2030-06-15");
-    expect(params.p_invitation_config).toMatchObject({
-      event: { name: "Ana Pérez", type: "boda", date: "2030-06-15" },
-      hero: { title: "Nuestra boda" },
-    });
-    // …plus the canonical blob derived from the legacy event shape.
-    expect(params.p_form_answers).toEqual({
-      type: "boda",
-      celebrant: "Ana y Luis",
-      date: "2030-06-15",
-      time: "19:30",
-      location: "Salón Central",
-    });
   });
 
   it("throws when a canonical payload has no template default config (fail fast)", () => {

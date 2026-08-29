@@ -56,18 +56,18 @@ Files: `src/stores/wizardStore.ts` (new) · `src/app/request/wizard/{WizardShell
 Tests RED→GREEN: wizardStore unit (back-nav) → e2e in-slice anchors; RequestForm regression untouched.
 Deps: WU-1.
 
-- [ ] 2.1 `src/components/ui/*` — shadcn add card/input/textarea/label/select/toggle-group/field (shadcn skill; verify base-ui rules).
-- [ ] 2.2 `src/stores/wizardStore.ts` — zustand draft store (pattern editorStore): eventType, customer, packageId/templateId, answers; back-nav preserves; `wizardStore.test.ts` RED: back then forward keeps answers, hidden field never in tree (public R3/R4).
-- [ ] 2.3 `src/app/request/wizard/WizardShell.tsx` — mount `packages(id,name,price,capabilities)` fetch (anon catalog read) + templates via `package_templates`; default package = cheapest; conceptual nav state machine (no "Paso N" copy); email early-capture → `fingerprintSource` (D2/D3; ADR-0008 #5).
-- [ ] 2.4 `src/app/request/wizard/TypeScreen.tsx` — 5 visual cards Boda/Cumpleaños/XV/Bautizo/Otro, testids `type-card-*`; Bautizo = alias `otro`; sets eventType → `getEventFormDefinition` (public R1; D1).
-- [ ] 2.5 `src/app/request/wizard/SectionScreen.tsx` + `AnswerField.tsx` — RHF per section + manual `safeParse` (per-section required UX); renders `filterFormDefinition(def, capabilities)` result; hidden fields absent from tree (public R2/R4; D6).
-- [ ] 2.6 `src/app/request/wizard/ReviewScreen.tsx` — summary + `package-select`/`template-select` (junction-limited) + "Crear proyecto"; package change re-filters summary; final validation re-runs (per-section + `EventFormAnswersSchema`) (public R5; D3).
-- [ ] 2.7 `src/app/request/wizard/SuccessView.tsx` — `draft-success`/`draft-slug`/`draft-link` parity with ProjectForm current view (public R5.2).
-- [ ] 2.8 `src/app/request/page.tsx` — replace `ProjectForm` with `WizardShell`; `RequestForm` untouched (public R6; proposal D4).
-- [ ] 2.9 `src/lib/validation/project.ts` + `src/lib/actions/events.ts` — drop legacy branch (answers-only union; `legacyToAnswers` still used by tests only) (D7 Slice 2).
-- [ ] 2.10 Delete `src/app/request/ProjectForm.tsx` (revertible with 2.9 together; public R6.1).
-- [ ] 2.11 `e2e/create-project-draft.spec.ts` — in-slice anchors: `type-card-*` → "Tu evento" (contact) → "Información" → "Revisar" package/template → "Crear proyecto" → `draft-success` + slug 404; assert `RequestForm` still renders (public R6.3).
-- [ ] 2.12 Gates: `pnpm test` + `test:e2e` green, `pnpm lint`, `pnpm tsc --noEmit`; `request-form.test.tsx` unchanged.
+- [x] 2.1 `src/components/ui/*` — shadcn add card/input/textarea/label/select/toggle-group/field (shadcn skill; verify base-ui rules).
+- [x] 2.2 `src/stores/wizardStore.ts` — zustand draft store (pattern editorStore): eventType, customer, packageId/templateId, answers; back-nav preserves; `wizardStore.test.ts` RED: back then forward keeps answers, hidden field never in tree (public R3/R4).
+- [x] 2.3 `src/app/request/wizard/WizardShell.tsx` — mount `packages(id,name,price,capabilities)` fetch (anon catalog read) + templates via `package_templates`; default package = cheapest; conceptual nav state machine (no "Paso N" copy); email early-capture → `fingerprintSource` (D2/D3; ADR-0008 #5).
+- [x] 2.4 `src/app/request/wizard/TypeScreen.tsx` — 5 visual cards Boda/Cumpleaños/XV/Bautizo/Otro, testids `type-card-*`; Bautizo = alias `otro`; sets eventType → `getEventFormDefinition` (public R1; D1).
+- [x] 2.5 `src/app/request/wizard/SectionScreen.tsx` + `AnswerField.tsx` — RHF per section + manual `safeParse` (per-section required UX); renders `filterFormDefinition(def, capabilities)` result; hidden fields absent from tree (public R2/R4; D6).
+- [x] 2.6 `src/app/request/wizard/ReviewScreen.tsx` — summary + `package-select`/`template-select` (junction-limited) + "Crear proyecto"; package change re-filters summary; final validation re-runs (per-section + `EventFormAnswersSchema`) (public R5; D3).
+- [x] 2.7 `src/app/request/wizard/SuccessView.tsx` — `draft-success`/`draft-slug`/`draft-link` parity with ProjectForm current view (public R5.2).
+- [x] 2.8 `src/app/request/page.tsx` — replace `ProjectForm` with `WizardShell`; `RequestForm` untouched (public R6; proposal D4).
+- [x] 2.9 `src/lib/validation/project.ts` + `src/lib/actions/events.ts` — drop legacy branch (answers-only union; `legacyToAnswers` still used by tests only) (D7 Slice 2).
+- [x] 2.10 Delete `src/app/request/ProjectForm.tsx` (revertible with 2.9 together; public R6.1).
+- [x] 2.11 `e2e/create-project-draft.spec.ts` — in-slice anchors: `type-card-*` → "Tu evento" (contact) → "Información" → "Revisar" package/template → "Crear proyecto" → `draft-success` + slug 404; assert `RequestForm` still renders (public R6.3).
+- [x] 2.12 Gates: `pnpm test` + `test:e2e` green, `pnpm lint`, `pnpm tsc --noEmit`; `request-form.test.tsx` unchanged.
 
 ## WU-3 · Slice 3 — Corrección admin mínima (PR 3)
 

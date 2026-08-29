@@ -159,24 +159,21 @@ describe("publishEvent — migrator at the draft read boundary", () => {
   });
 });
 
-// ── createProjectDraft (sprint1-sales-machine — WU-5) ─────────────────────
-
-const fullConfig = {
-  event: { name: "", slug: "", type: "event" },
-  hero: { title: "Nuestra boda", subtitle: "Ana & Luis" },
-  countdown: { enabled: true, targetDate: null, title: null },
-  gallery: [],
-  location: { name: null, address: null, mapsUrl: null, description: null },
-  rsvp: { enabled: true, text: null, whatsappNumber: null },
-  theme: { primaryColor: "#a8763e" },
-};
+// ── createProjectDraft (canonical answers path — WU-2, legacy branch gone) ──
 
 const draftInput = {
   customer: { name: "Ana Pérez", email: "ana@example.com", phone: "+54 9 11 5555-0101" },
   packageId: "11111111-1111-4111-8111-111111111111",
   templateId: "22222222-2222-4222-8222-222222222222",
-  event: { type: "boda", celebrant: "Ana y Luis", date: "2030-06-15", time: "19:30", location: "Salón Central" },
-  invitationConfig: fullConfig,
+  answers: {
+    type: "boda",
+    celebrant: "Ana y Luis",
+    date: "2030-06-15",
+    time: "19:30",
+    location: "Salón Central",
+    guestCount: "120",
+    coupleNames: "Ana y Luis",
+  },
   honeypot: "",
   idempotencyKey: "project-key-12345678",
 };
@@ -210,7 +207,7 @@ describe("createProjectDraft", () => {
     createServiceRoleClient.mockReturnValue({ from, rpc } as never);
   });
 
-  it("creates the draft via the service-role client and returns slug + link", async () => {
+  it("creates the draft via the service-role RPC v2 (canonical params + derived config)", async () => {
     rpc
       .mockResolvedValueOnce({ data: true, error: null }) // rate limit
       .mockResolvedValueOnce({
@@ -227,16 +224,34 @@ describe("createProjectDraft", () => {
     expect(rpc).toHaveBeenCalledWith("consume_service_request_rate_limit", expect.objectContaining({
       p_fingerprint_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
     }));
-    expect(rpc).toHaveBeenLastCalledWith(
-      "create_project_draft",
-      expect.objectContaining({
-        p_customer_name: "Ana Pérez",
-        p_customer_email: "ana@example.com",
-        p_package_id: draftInput.packageId,
-        p_template_id: draftInput.templateId,
-        p_event_type: "boda",
-      }),
-    );
+    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
+    expect(lastCall[0]).toBe("create_project_draft");
+    expect(lastCall[1]).toMatchObject({
+      p_customer_name: "Ana Pérez",
+      p_customer_email: "ana@example.com",
+      p_package_id: draftInput.packageId,
+      p_template_id: draftInput.templateId,
+      p_event_type: "boda",
+      p_event_celebrant: "Ana y Luis",
+      p_event_date: "2030-06-15",
+      // Canonical answers persisted verbatim (normalized) as form_answers.
+      p_form_answers: {
+        type: "boda",
+        celebrant: "Ana y Luis",
+        date: "2030-06-15",
+        time: "19:30",
+        location: "Salón Central",
+        guestCount: "120",
+        coupleNames: "Ana y Luis",
+      },
+    });
+    // The derived projection passes the strict boundary (InvitationConfigSchema).
+    const parsed = InvitationConfigSchema.safeParse(lastCall[1].p_invitation_config);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.event).toMatchObject({ name: "Ana Pérez", type: "boda", date: "2030-06-15" });
+      expect(parsed.data.hero.title).toBe(""); // template default untouched
+    }
   });
 
   it("rejects invalid payloads and honeypot before touching the database", async () => {
@@ -246,6 +261,15 @@ describe("createProjectDraft", () => {
     const abused = await createProjectDraft({ ...draftInput, honeypot: "filled" });
     expect(abused).toMatchObject({ success: false, code: "ABUSE_REJECTED" });
 
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid answers before touching the RPC (VALIDATION_ERROR)", async () => {
+    const result = await createProjectDraft({
+      ...draftInput,
+      answers: { ...draftInput.answers, guestCount: "abc" },
+    });
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -306,112 +330,5 @@ describe("createProjectDraft", () => {
     const result = await createProjectDraft(draftInput);
     expect(result).toMatchObject({ success: false, code: "DB_ERROR" });
     expect(JSON.stringify(result)).not.toContain("secret database detail");
-  });
-});
-
-// ── createProjectDraft v2 canonical branch (event-onboarding WU-1, task 1.15) ─
-
-const canonicalDraftInput = {
-  customer: { name: "Ana Pérez", email: "ana@example.com", phone: "+54 9 11 5555-0101" },
-  packageId: "11111111-1111-4111-8111-111111111111",
-  templateId: "22222222-2222-4222-8222-222222222222",
-  answers: {
-    type: "boda",
-    celebrant: "Ana y Luis",
-    date: "2030-06-15",
-    time: "19:30",
-    location: "Salón Central",
-    guestCount: "120",
-    coupleNames: "Ana y Luis",
-  },
-  honeypot: "",
-  idempotencyKey: "project-key-12345678",
-};
-
-describe("createProjectDraft v2 canonical answers branch", () => {
-  beforeEach(() => {
-    vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:55321");
-    rpc.mockReset();
-    from.mockReset();
-    from.mockImplementation((table: string) => {
-      if (table === "service_requests") {
-        return { select: vi.fn(() => ({ limit: vi.fn().mockResolvedValue({ error: null }) })) };
-      }
-      if (table === "templates") {
-        return {
-          select: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: { definition_ref: "basic-event-v1" },
-                error: null,
-              }),
-            })),
-          })),
-        };
-      }
-      return { select: vi.fn() };
-    });
-    createServiceRoleClient.mockClear();
-    createServiceRoleClient.mockReturnValue({ from, rpc } as never);
-  });
-
-  it("creates the draft from canonical answers via RPC v2 (p_form_answers + derived config)", async () => {
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null }) // rate limit
-      .mockResolvedValueOnce({
-        data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" },
-        error: null,
-      });
-
-    const result = await createProjectDraft(canonicalDraftInput);
-
-    expect(result).toEqual({
-      success: true,
-      data: { projectId: "p-1", slug: "ana-perez-boda", secureDraftLink: "/ana-perez-boda" },
-    });
-
-    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
-    expect(lastCall[0]).toBe("create_project_draft");
-    // Guards intact + canonical params derived server-side (D7 pipeline).
-    expect(lastCall[1]).toMatchObject({
-      p_customer_name: "Ana Pérez",
-      p_package_id: canonicalDraftInput.packageId,
-      p_template_id: canonicalDraftInput.templateId,
-      p_event_type: "boda",
-      p_event_celebrant: "Ana y Luis",
-      p_event_date: "2030-06-15",
-      p_form_answers: {
-        type: "boda",
-        celebrant: "Ana y Luis",
-        date: "2030-06-15",
-        time: "19:30",
-        location: "Salón Central",
-        guestCount: "120",
-        coupleNames: "Ana y Luis",
-      },
-    });
-    // The derived projection passes the strict boundary (InvitationConfigSchema).
-    const parsed = InvitationConfigSchema.safeParse(lastCall[1].p_invitation_config);
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      expect(parsed.data.event).toMatchObject({ name: "Ana Pérez", type: "boda", date: "2030-06-15" });
-      expect(parsed.data.hero.title).toBe(""); // template default untouched
-    }
-  });
-
-  it("rejects invalid answers before touching the RPC (VALIDATION_ERROR)", async () => {
-    const result = await createProjectDraft({
-      ...canonicalDraftInput,
-      answers: { ...canonicalDraftInput.answers, guestCount: "abc" },
-    });
-    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("keeps honeypot rejection for the canonical branch (abuse guard intact)", async () => {
-    const result = await createProjectDraft({ ...canonicalDraftInput, honeypot: "filled" });
-    expect(result).toMatchObject({ success: false, code: "ABUSE_REJECTED" });
-    expect(rpc).not.toHaveBeenCalled();
   });
 });

@@ -34,14 +34,18 @@ function bool(value: unknown): boolean | null {
   return typeof value === "boolean" ? value : null;
 }
 
-/** Trim strings; drop empty-string answers; keep booleans and unknowns verbatim. */
-export function normalizeAnswers(answers: AnswersTree): AnswersTree {
+/**
+ * Trim strings; drop empty-string answers; keep booleans verbatim. Accepts raw
+ * form values (unknown leaves) — only string/boolean answers survive into the
+ * canonical tree (AnswersTree's contract).
+ */
+export function normalizeAnswers(answers: Record<string, unknown>): AnswersTree {
   const out: AnswersTree = {};
   for (const [key, value] of Object.entries(answers)) {
     if (typeof value === "string") {
       const trimmed = value.trim();
       if (trimmed) out[key] = trimmed;
-    } else {
+    } else if (typeof value === "boolean") {
       out[key] = value;
     }
   }

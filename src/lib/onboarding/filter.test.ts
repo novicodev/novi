@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { filterFormDefinition } from "./filter";
+import { dropSupersededFields, filterFormDefinition, pickVisibleAnswers, visibleFieldIds } from "./filter";
 import { baseEventFormDefinition, getEventFormDefinition } from "./registry";
-import type { EventFormDefinition } from "./types";
+import type { AnswersTree, EventFormDefinition } from "./types";
 
 /**
  * R2 / package-catalog delta — Capability-Filtered Definition Resolution.
@@ -96,5 +96,69 @@ describe("filterFormDefinition", () => {
     expect(filtered.sections.map((s) => s.id)).toEqual(["event", "content"]);
     const noCaps = filterFormDefinition(boda, []);
     expect(noCaps.sections.map((s) => s.id)).toEqual(["event", "content"]);
+  });
+});
+
+// ── WU-2 supersede rule (review carry: delta fields replace base fields) ─────
+// The boda delta adds `coupleNames` (→ event.protagonists) while the base still
+// carries `celebrant` (→ event.protagonists + the A column). Rendering BOTH
+// would drift A.celebrant vs C.protagonists; the delta field declares
+// `replaces: "celebrant"` and `dropSupersededFields` hides the base field —
+// the wizard renders only delta-appropriate fields (ADR-0008 invariant 5).
+
+describe("dropSupersededFields — delta fields replace base fields", () => {
+  it("hides the base celebrant field for boda (coupleNames replaces it)", () => {
+    const masked = dropSupersededFields(getEventFormDefinition("boda"));
+    const ids = visibleIds(masked);
+    expect(ids).not.toContain("celebrant");
+    expect(ids).toContain("coupleNames");
+    // The rest of the boda definition is untouched.
+    expect(ids).toContain("date");
+    expect(ids).toContain("ceremonyInfo");
+  });
+
+  it("leaves definitions without superseding deltas unchanged (unknown type → base)", () => {
+    const def = getEventFormDefinition("otro");
+    expect(dropSupersededFields(def)).toEqual(def);
+    expect(dropSupersededFields(baseEventFormDefinition)).toEqual(baseEventFormDefinition);
+  });
+
+  it("never mutates the input definition", () => {
+    const before = JSON.stringify(baseEventFormDefinition);
+    dropSupersededFields(getEventFormDefinition("boda"));
+    expect(JSON.stringify(baseEventFormDefinition)).toBe(before);
+  });
+});
+
+describe("visibleFieldIds + pickVisibleAnswers — hidden fields never reach the tree", () => {
+  it("lists the visible ids of a filtered definition", () => {
+    const ids = visibleFieldIds(filterFormDefinition(getEventFormDefinition("otro"), ["rsvp"]));
+    expect(ids).toContain("date");
+    expect(ids).not.toContain("hosts");
+    expect(ids).not.toContain("dressCode");
+  });
+
+  it("drops superseded + capability-hidden answers from a submitted tree", () => {
+    // Wizard pipeline: supersede first, then capability filter — the visible
+    // set is what the rendered section actually asked.
+    const visible = visibleFieldIds(
+      filterFormDefinition(dropSupersededFields(getEventFormDefinition("boda")), ["rsvp"]),
+    );
+    const values = pickVisibleAnswers(
+      {
+        celebrant: "Ana y Luis", // superseded for boda — must never land
+        coupleNames: "Ana y Luis",
+        hosts: "Familia", // capability-hidden (no hosts below rsvp) — must never land
+        date: "2030-06-15",
+      },
+      visible,
+    );
+    expect(values).toEqual({ coupleNames: "Ana y Luis", date: "2030-06-15" } satisfies AnswersTree);
+  });
+
+  it("returns an empty tree when no visible field matches", () => {
+    const visible: string[] = [];
+    const values = pickVisibleAnswers({ celebrant: "Ana y Luis" }, visible);
+    expect(values).toEqual({});
   });
 });

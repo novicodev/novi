@@ -69,6 +69,15 @@ export type FormField = {
   capability?: CapabilityId;
   /** Derived config path — the transform's projection target (D5). */
   mapsTo?: string;
+  /**
+   * Id of a BASE field this DELTA field supersedes. When a definition carries
+   * a field with `replaces`, the named base field is hidden from rendering
+   * (`dropSupersededFields`) so only the delta-appropriate field is shown —
+   * e.g. boda's `coupleNames` replaces base `celebrant` (both project to
+   * `event.protagonists`; showing both would drift A.celebrant vs
+   * C.protagonists, ADR-0008 invariant 5).
+   */
+  replaces?: string;
 };
 
 /** A wizard step's worth of related questions (one intent per screen). */

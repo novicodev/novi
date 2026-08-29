@@ -1,9 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadTestEnv } from "../tests/helpers/test-env";
 import { buildPublishableConfig } from "../tests/helpers/invitation-fixtures";
 import { generateSlug } from "../src/lib/slug";
 import { makeRunId, eventTitle } from "./helpers/naming";
+import { createDraftViaWizard } from "./helpers/wizard";
 
 /**
  * WU-6 public routing (sprint1-sales-machine): /[slug] resolves the new
@@ -18,27 +19,12 @@ import { makeRunId, eventTitle } from "./helpers/naming";
  *   UNION ALL branch (seeded like public-invitation-token.spec.ts);
  * - collision slugs (base vs base-2) each resolve to their OWN content.
  *
- * Draft → 404 is asserted in create-project-draft.spec.ts (WU-5) and kept
- * there; this spec covers the published surface.
+ * Draft → 404 is asserted in create-project-draft.spec.ts (WU-5/WU-2) and
+ * kept there; this spec covers the published surface. Drafts are created
+ * through the WIZARD (WU-2) via the shared helper; the wizard does NOT
+ * collect hero.title (template default), so tests stamp their marker title
+ * on the derived config before publishing — the editor's job in real life.
  */
-
-/** Create a draft via the public form and return its generated slug. */
-async function createDraft(
-  page: Page,
-  opts: { name: string; email: string; heroTitle: string },
-): Promise<string> {
-  await page.goto("/request");
-  await page.getByLabel("Tu nombre completo", { exact: true }).fill(opts.name);
-  await page.getByLabel("Email", { exact: true }).fill(opts.email);
-  await page.getByTestId("package-select").selectOption({ index: 1 }); // Básico
-  await page.getByTestId("template-select").selectOption({ index: 1 }); // Basic Event
-  await page.getByLabel("Título principal", { exact: true }).fill(opts.heroTitle);
-  await page.getByRole("button", { name: "Crear proyecto" }).click();
-  await expect(page.getByTestId("draft-success")).toBeVisible();
-  const slugText = await page.getByTestId("draft-slug").textContent();
-  expect(slugText).not.toBeNull();
-  return slugText!.replace(/^\//, "");
-}
 
 /**
  * Publish a draft project via the service-role client, mirroring Sprint-2/3
@@ -46,9 +32,10 @@ async function createDraft(
  * status='published' + invitation_config → published_config snapshot. The
  * event status matters for the anon view: published_invitations is
  * security_invoker, so anon RLS on events (published-only) hides the draft
- * event row from the JOIN.
+ * event row from the JOIN. `heroTitle` stamps the marker content on the
+ * derived config (the wizard never collects it — template default).
  */
-async function publishProject(slug: string): Promise<void> {
+async function publishProject(slug: string, heroTitle?: string): Promise<void> {
   const env = loadTestEnv();
   const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
@@ -67,11 +54,18 @@ async function publishProject(slug: string): Promise<void> {
     .eq("project_id", project.data!.id)
     .single();
   expect(event.error).toBeNull();
+  const config = event.data!.invitation_config as Record<string, unknown> & {
+    hero?: { title?: string };
+  };
+  if (heroTitle) {
+    config.hero = { ...(config.hero ?? {}), title: heroTitle };
+  }
   const snapshot = await service
     .from("events")
     .update({
       status: "published",
-      published_config: event.data!.invitation_config,
+      published_config: config,
+      invitation_config: config,
     })
     .eq("id", event.data!.id);
   expect(snapshot.error).toBeNull();
@@ -81,13 +75,12 @@ test.describe("public slug routing (WU-6)", () => {
   test("a published project renders its content at /[slug]", async ({ page }) => {
     const runId = makeRunId();
     const heroTitle = `Proyecto publicado ${runId}`;
-    const slug = await createDraft(page, {
+    const slug = await createDraftViaWizard(page, {
       name: `WU6 pub ${runId}`,
       email: `wu6-pub-${runId}@example.com`,
-      heroTitle,
     });
 
-    await publishProject(slug);
+    await publishProject(slug, heroTitle);
 
     // Anonymous visitor (fresh navigation, no cookies) sees the published hero
     await page.goto(`/${slug}`);
@@ -131,22 +124,20 @@ test.describe("public slug routing (WU-6)", () => {
     const heroA = `Port A ${runId}`;
     const heroB = `Port B ${runId}`;
 
-    const slugA = await createDraft(page, {
+    const slugA = await createDraftViaWizard(page, {
       name,
       email: `wu6-coll-a-${runId}@example.com`,
-      heroTitle: heroA,
     });
-    const slugB = await createDraft(page, {
+    const slugB = await createDraftViaWizard(page, {
       name, // same customer name + event type → same base slug → UNIQUE retry
       email: `wu6-coll-b-${runId}@example.com`,
-      heroTitle: heroB,
     });
 
     // The RPC's UNIQUE-index retry produced distinct URLs
     expect(slugB).toBe(`${slugA}-2`);
 
-    await publishProject(slugA);
-    await publishProject(slugB);
+    await publishProject(slugA, heroA);
+    await publishProject(slugB, heroB);
 
     await page.goto(`/${slugA}`);
     await expect(page.getByText(heroA, { exact: true })).toBeVisible();

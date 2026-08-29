@@ -229,12 +229,14 @@ export async function publishEvent(
   return { success: true, data: { publishedAt: now } };
 }
 
-// ── WU-5: createProjectDraft (sprint1-sales-machine) ──────────────────────
+// ── WU-5/WU-1: createProjectDraft (sprint1-sales-machine + event-onboarding) ─
 // Public sales intake. Reuses submitServiceRequest's private-first safeguards
 // (idempotency hash, rate-limit, honeypot), the local-stack guard, validates
-// the definition_ref against the template registry (app-side enum, no FK) and
-// calls the SECURITY INVOKER RPC create_project_draft ONLY via the service-role
-// client (bypassrls) — never the anon/browser client.
+// the definition_ref against the template registry (app-side enum, no FK),
+// runs the pure answer transforms server-side and calls the SECURITY INVOKER
+// RPC create_project_draft v2 ONLY via the service-role client (bypassrls) —
+// never the anon/browser client. Answers-only since Slice 2 (the legacy
+// `event`+`invitationConfig` branch and ProjectForm were removed together).
 
 export type CreateProjectDraftResult =
   | { success: true; data: { projectId: string; slug: string; secureDraftLink: string } }
@@ -283,15 +285,14 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
     return { success: false, code: "ABUSE_REJECTED", error: "Solicitud rechazada." };
   }
 
-  // Canonical branch: validate the full answers tree against the registry-
-  // derived permissive schema (D6) BEFORE any guard/DB work. The schema is
-  // already enforced by the zod union at parse time — this re-validation is
-  // the explicit step task 1.15 requires (final validation re-runs at submit).
-  if (request.answers !== undefined) {
-    const answersParsed = EventFormAnswersSchema.safeParse(request.answers);
-    if (!answersParsed.success) {
-      return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
-    }
+  // Canonical branch (answers-only since Slice 2): validate the full answers
+  // tree against the registry-derived permissive schema (D6) BEFORE any
+  // guard/DB work. The schema is already enforced by the zod object at parse
+  // time — this re-validation is the explicit final-validation re-run the spec
+  // requires (wizard state ≠ persisted truth; re-runs before create).
+  const answersParsed = EventFormAnswersSchema.safeParse(request.answers);
+  if (!answersParsed.success) {
+    return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
   }
 
   let idempotencyHash: string;
@@ -351,9 +352,9 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
     return { success: false, code: "RATE_LIMITED", error: "Demasiadas solicitudes. Intenta más tarde." };
   }
 
-  // The canonical branch merges the answers over the SELECTED template's
+  // The canonical path merges the answers over the SELECTED template's
   // defaultConfig (server-side pure transforms — the ONLY writer of the
-  // derived projection, ADR-0008 invariant 2). Legacy branch keeps v1.
+  // derived projection, ADR-0008 invariant 2). Answers-only since Slice 2.
   const template = getTemplate(templateRow.definition_ref);
   const templateDefaultConfig = template?.defaultConfig ?? basicDefaultConfig;
 

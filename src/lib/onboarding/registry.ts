@@ -148,6 +148,10 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
             maxLength: 100,
             mapsTo: "event.protagonists",
             placeholder: "Ej.: Ana y Luis",
+            // Supersedes the base `celebrant` field (WU-2 review carry): both
+            // project to event.protagonists — rendering both would drift
+            // A.celebrant vs C.protagonists. The wizard hides the replaced base.
+            replaces: "celebrant",
           },
         ],
       },

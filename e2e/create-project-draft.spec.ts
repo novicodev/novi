@@ -3,15 +3,16 @@ import { makeRunId } from "./helpers/naming";
 import { generateSlug } from "../src/lib/slug";
 
 /**
- * WU-5 project-draft flow (sprint1-sales-machine): the public sales form at
- * /request creates customer+order+project(draft)+event(draft) via the
- * createProjectDraft Server Action; the success view shows the generated slug,
- * and that slug 404s while the project is a draft (private-first — WU-6 will
- * make published projects resolve; collision/legacy assertions are deferred to
- * WU-7 per the apply slice).
+ * WU-2 wizard flow (event-onboarding Slice 2): the PUBLIC wizard at /request
+ * (type cards → "Tu evento" → "Información" → "Revisar" → "Crear proyecto")
+ * replaces the ProjectForm event fields as the canonical intake. The success
+ * view shows the generated slug, and that slug 404s while the project is a
+ * draft (private-first). RequestForm (asesoría) stays untouched on the same
+ * page. In-slice anchors: type-card-*, conceptual section headings, package/
+ * template selects in Revisar, draft-success/draft-slug/draft-link.
  */
-test.describe("project draft flow", () => {
-  test("public form creates a draft project; the draft slug 404s", async ({ page }) => {
+test.describe("public wizard draft flow", () => {
+  test("wizard creates a draft project; the draft slug 404s", async ({ page }) => {
     const runId = makeRunId();
     const name = `E2E ${runId}`;
     const email = `e2e-${runId}@example.com`;
@@ -19,20 +20,58 @@ test.describe("project draft flow", () => {
 
     await page.goto("/request");
 
+    // RequestForm (asesoría) is untouched on the same page (public R6.3).
+    await expect(page.getByRole("button", { name: "Enviar solicitud" })).toBeVisible();
+
+    // ── Tipo de evento: the five cards; Boda drives the boda definition ──
+    await expect(page.getByTestId("type-screen")).toBeVisible();
+    await expect(page.getByTestId("type-card-boda")).toBeVisible();
+    await expect(page.getByTestId("type-card-cumpleanos")).toBeVisible();
+    await expect(page.getByTestId("type-card-xv")).toBeVisible();
+    await expect(page.getByTestId("type-card-bautizo")).toBeVisible();
+    await expect(page.getByTestId("type-card-otro")).toBeVisible();
+    await page.getByTestId("type-card-boda").click();
+
+    // ── Tu evento: contact + boda essentials (coupleNames, celebrant hidden) ──
+    await expect(page.getByRole("heading", { name: "Tu evento" })).toBeVisible();
     await page.getByLabel("Tu nombre completo", { exact: true }).fill(name);
     await page.getByLabel("Email", { exact: true }).fill(email);
-    await page.getByTestId("package-select").selectOption({ index: 1 }); // Básico
-    await page.getByTestId("template-select").selectOption({ index: 1 }); // Basic Event
+    await page.getByLabel("Teléfono / WhatsApp", { exact: true }).fill("+54 9 11 5555-0101");
+    // Boda delta field (coupleNames) is the protagonist question…
+    await page.getByLabel("Nombres de los novios", { exact: true }).fill("Ana y Luis");
+    // …the superseded base `celebrant` field is NOT rendered (review carry).
+    await expect(page.getByLabel("Nombre del evento o protagonistas", { exact: true })).toHaveCount(0);
+    await page.getByLabel("Fecha", { exact: true }).fill("2030-06-15");
+    await page.getByLabel("Lugar", { exact: true }).fill("Salón Central");
+    await page.getByLabel("Cantidad de invitados", { exact: true }).fill("120");
+    await page.getByRole("button", { name: "Continuar" }).click();
 
-    // The minimal InvitationConfig builder bootstraps from the template defaultConfig
-    await page.getByLabel("Título principal", { exact: true }).fill(`Boda ${runId}`);
+    // ── Información: Básico capabilities (rsvp only) — gated fields hidden ──
+    await expect(page.getByRole("heading", { name: "Información" })).toBeVisible();
+    await expect(page.getByLabel("Anfitriones", { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel("Código de vestimenta", { exact: true })).toHaveCount(0);
+    await page.getByLabel("Mensaje", { exact: true }).fill("¡Hola familia!");
+    await page.getByLabel("Bienvenida", { exact: true }).fill("Gracias por acompañarnos");
+    await page.getByRole("button", { name: "Sí", exact: true }).click(); // RSVP enabled
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    // ── Revisar: summary + package/template defaults (D3: cheapest + junction) ──
+    await expect(page.getByRole("heading", { name: "Revisar" })).toBeVisible();
+    await expect(page.getByTestId("review-screen")).toBeVisible();
+    // Default package = cheapest (Básico) confirmed in Revisar…
+    await expect(page.getByTestId("package-select")).toContainText("Básico");
+    // …default template = first of the package_templates junction (Basic Event).
+    await expect(page.getByTestId("template-select")).toContainText("Basic Event");
+    // Summary reflects the answered fields.
+    await expect(page.getByText("Ana y Luis", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Crear proyecto" }).click();
 
+    // ── Success: slug + secure draft link (parity with the old success view) ──
     await expect(page.getByTestId("draft-success")).toBeVisible();
     await expect(page.getByTestId("draft-slug")).toHaveText(`/${expectedSlug}`);
 
-    // Private-first: a draft project is never served publicly → 404
+    // Private-first: a draft project is never served publicly → 404.
     const resp = await page.goto(`/${expectedSlug}`);
     expect(resp?.status()).toBe(404);
     await expect(page.getByText("This page could not be found.")).toBeVisible();
