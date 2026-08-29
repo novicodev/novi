@@ -1,5 +1,6 @@
 import { CAPABILITY_IDS } from "./types";
 import type { AnswersTree, EventFormDefinition, FormSection } from "./types";
+import { getEventFormDefinition } from "./registry";
 
 /**
  * Capability filter (R2 / package-catalog delta, design D4).
@@ -80,6 +81,37 @@ export function pickVisibleAnswers(
     if (visible.has(key) && (typeof value === "string" || typeof value === "boolean")) {
       out[key] = value;
     }
+  }
+  return out;
+}
+
+/**
+ * Canonicalize an answers tree at the TRUST BOUNDARY (WU-3 review carry):
+ * strip superseded BASE answers from a submitted tree so the persisted
+ * `form_answers` is canonical even when a client submits both a delta key and
+ * the base key it replaces (e.g. boda with `celebrant` AND `coupleNames`).
+ * The transform precedence already resolves `coupleNames ?? celebrant` — this
+ * is defense-in-depth so the stored tree never carries the superseded key
+ * (ADR-0008 invariant 1: form_answers = canonical representation). Pure: the
+ * input tree is never mutated; trees for types without a superseding delta
+ * (and unknown types, which resolve to the base) are returned unchanged.
+ */
+export function dropSupersededAnswers(eventType: string, answers: AnswersTree): AnswersTree {
+  // The replaced set comes from the definition AFTER supersede masking: the
+  // surviving delta fields still declare `replaces`, naming the base fields
+  // that must not persist.
+  const masked = dropSupersededFields(getEventFormDefinition(eventType));
+  const replaced = new Set<string>();
+  for (const section of masked.sections) {
+    for (const field of section.fields) {
+      if (field.replaces) replaced.add(field.replaces);
+    }
+  }
+  if (replaced.size === 0) return answers;
+
+  const out: AnswersTree = {};
+  for (const [key, value] of Object.entries(answers)) {
+    if (!replaced.has(key)) out[key] = value;
   }
   return out;
 }

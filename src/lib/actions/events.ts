@@ -14,6 +14,7 @@ import { hashRequestValue } from "@/lib/service-requests";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isValidTemplateId } from "@/templates/registry";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
+import { dropSupersededAnswers } from "@/lib/onboarding/filter";
 import {
   buildProjectDraftRpcParams,
   CreateProjectDraftSchema,
@@ -294,6 +295,13 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
   if (!answersParsed.success) {
     return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
   }
+
+  // WU-3 trust boundary (review carry): canonicalize the tree at the SERVER —
+  // strip superseded base answers (e.g. `celebrant` when a boda tree also
+  // carries `coupleNames`) so the PERSISTED form_answers is canonical even for
+  // a client that submits both. The transform precedence already resolves it;
+  // this is defense-in-depth (ADR-0008 invariant 1).
+  request.answers = dropSupersededAnswers(answersParsed.data.type ?? "otro", answersParsed.data);
 
   let idempotencyHash: string;
   try {

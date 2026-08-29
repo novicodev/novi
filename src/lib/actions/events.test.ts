@@ -232,12 +232,15 @@ describe("createProjectDraft", () => {
       p_package_id: draftInput.packageId,
       p_template_id: draftInput.templateId,
       p_event_type: "boda",
-      p_event_celebrant: "Ana y Luis",
+      // D5: coupleNames is B-canonical (never an A column) — the structured
+      // `celebrant` column stays null when only coupleNames answers boda.
+      p_event_celebrant: null,
       p_event_date: "2030-06-15",
       // Canonical answers persisted verbatim (normalized) as form_answers.
+      // WU-3 trust boundary: the superseded base `celebrant` is STRIPPED
+      // (coupleNames replaces it for boda) so the persisted tree is canonical.
       p_form_answers: {
         type: "boda",
-        celebrant: "Ana y Luis",
         date: "2030-06-15",
         time: "19:30",
         location: "Salón Central",
@@ -271,6 +274,37 @@ describe("createProjectDraft", () => {
     });
     expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("canonicalizes superseded answers at the trust boundary (boda tree with celebrant + coupleNames)", async () => {
+    // A hostile/legacy caller submits BOTH the superseded base key and the
+    // delta key. The transform precedence resolves them, but the PERSISTED
+    // form_answers must be canonical — `celebrant` is stripped server-side
+    // (WU-3 review carry: defense-in-depth, ADR-0008 invariant 1).
+    rpc
+      .mockResolvedValueOnce({ data: true, error: null }) // rate limit
+      .mockResolvedValueOnce({
+        data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" },
+        error: null,
+      });
+    const result = await createProjectDraft({
+      ...draftInput,
+      answers: {
+        type: "boda",
+        celebrant: "Ana y Luis", // superseded — must not persist
+        coupleNames: "Ana y Luis",
+        date: "2030-06-15",
+      },
+    });
+    expect(result).toMatchObject({ success: true });
+    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
+    const formAnswers = lastCall[1].p_form_answers as Record<string, unknown>;
+    expect(formAnswers).not.toHaveProperty("celebrant");
+    expect(formAnswers).toMatchObject({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+    });
   });
 
   it("fails safely when the HMAC secret is not configured", async () => {
