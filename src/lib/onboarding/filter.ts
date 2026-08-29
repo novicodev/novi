@@ -1,5 +1,5 @@
 import { CAPABILITY_IDS } from "./types";
-import type { EventFormDefinition, FormSection } from "./types";
+import type { AnswersTree, EventFormDefinition, FormSection } from "./types";
 
 /**
  * Capability filter (R2 / package-catalog delta, design D4).
@@ -33,4 +33,50 @@ export function filterFormDefinition(
   }));
 
   return { sections };
+}
+
+/**
+ * Hide base fields that a delta field supersedes (WU-2 review carry). A field
+ * whose id is named by any other field's `replaces` is removed from the
+ * definition — e.g. boda's `coupleNames` replaces base `celebrant`, so the
+ * wizard renders only the delta-appropriate field. Pure: the input is never
+ * mutated; definitions without superseding deltas are returned unchanged.
+ */
+export function dropSupersededFields(def: EventFormDefinition): EventFormDefinition {
+  const replaced = new Set<string>();
+  for (const section of def.sections) {
+    for (const field of section.fields) {
+      if (field.replaces) replaced.add(field.replaces);
+    }
+  }
+  if (replaced.size === 0) return def;
+
+  const sections: FormSection[] = def.sections.map((section) => ({
+    ...section,
+    fields: section.fields.filter((field) => !replaced.has(field.id)),
+  }));
+
+  return { sections };
+}
+
+/** Every field id a definition exposes (the rendered question set). */
+export function visibleFieldIds(def: EventFormDefinition): string[] {
+  return def.sections.flatMap((s) => s.fields.map((f) => f.id));
+}
+
+/**
+ * Narrow a values map to the visible field ids — the submit-side guarantee
+ * that a field hidden by definition or capabilities NEVER appears in the
+ * submitted answers tree (public spec R4 / ADR-0008 invariant 5).
+ */
+export function pickVisibleAnswers(
+  values: AnswersTree,
+  visibleIds: readonly string[],
+): AnswersTree {
+  const visible = new Set(visibleIds);
+  const out: AnswersTree = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (visible.has(key)) out[key] = value;
+  }
+  return out;
 }
