@@ -2,8 +2,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { anonClient, serviceClient, uniqueSlug } from "./helpers";
+import { adminClient, anonClient, serviceClient, uniqueSlug } from "./helpers";
 import { loadTestEnv, assertLocalNoviStack, GuardError } from "../helpers/test-env";
+import { buildCorrectedEventState } from "../../src/lib/onboarding/correction";
 
 /**
  * WU-1 event-onboarding integration (Slice 1 — Fundación).
@@ -466,6 +467,154 @@ maybe("WU-1 create_project_draft v2 RPC (answers + template fix)", () => {
         `wu1rpc-shape-str-${tag}@example.com`,
       ]);
     expect(count ?? 0).toBe(0);
+  });
+});
+
+// ── WU-3: correctProjectEventAnswers — unidirectional deterministic sync ────
+// The admin corrects the INPUT (answers/structured data); the system re-derives
+// the OUTPUT (invitation_config) through the SAME pure transforms the action
+// uses (buildCorrectedEventState). This suite proves the DB-level contract the
+// action relies on against the REAL stack: the ADMIN session (the same RLS
+// write path getAuthorizedClient uses) can read form_answers + write the
+// correction atomically, both blobs stay byte-consistent with the transform
+// output (never hand-edited), and anon STILL cannot read form_answers after
+// the correction (no RLS no-fuga regression).
+// Import of src pure modules via the "@" alias (integration vitest config now
+// mirrors the root alias) — the transform output is computed by the SAME
+// production code correctProjectEventAnswers runs.
+
+maybe("WU-3 admin correction — form_answers → transform → invitation_config (sync)", () => {
+  let service: SupabaseClient;
+  let anon: SupabaseClient;
+  let admin: SupabaseClient;
+  let basicoPackageId: string;
+  let basicTemplateId: string;
+  const tag = Date.now().toString(36);
+
+  function payload(overrides: Record<string, unknown> = {}) {
+    return {
+      p_customer_name: `WU3 ${tag}`,
+      p_customer_email: `wu3-${tag}@example.com`,
+      p_customer_phone: "+5491100000000",
+      p_package_id: basicoPackageId,
+      p_template_id: basicTemplateId,
+      p_event_type: "boda",
+      p_event_celebrant: "Ana y Luis",
+      p_event_date: "2030-06-15",
+      p_event_time: "19:30:00",
+      p_event_location: "Salón A",
+      p_invitation_config: {
+        event: { name: "", slug: "", type: "boda", date: "2030-06-15", time: "19:30", location: "Salón A" },
+        hero: { title: "Nuestra boda" },
+        countdown: { enabled: true, targetDate: null, title: null },
+        gallery: [],
+        location: { name: null, address: "Av. Siempre Viva 742", mapsUrl: null, description: null },
+        rsvp: { enabled: true, text: null, whatsappNumber: null },
+        theme: { primaryColor: "#a8763e" },
+      },
+      p_form_answers: {
+        type: "boda",
+        coupleNames: "Ana y Luis",
+        date: "2030-06-15",
+        time: "19:30",
+        location: "Salón A",
+        guestCount: "50",
+      },
+      ...overrides,
+    };
+  }
+
+  beforeAll(async () => {
+    service = serviceClient();
+    anon = anonClient();
+    admin = await adminClient();
+    const pkg = await service.from("packages").select("id").eq("slug", "basico").single();
+    if (pkg.error) throw new Error(`catalog seed missing basico: ${pkg.error.message}`);
+    basicoPackageId = pkg.data!.id;
+    const tpl = await service.from("templates").select("id").eq("slug", "basic-event").single();
+    if (tpl.error) throw new Error(`catalog seed missing basic-event: ${tpl.error.message}`);
+    basicTemplateId = tpl.data!.id;
+  });
+
+  afterAll(async () => {
+    const { data: customers } = await service.from("customers").select("id").like("name", "WU3 %");
+    const customerIds = (customers ?? []).map((c) => c.id);
+    if (customerIds.length === 0) return;
+    const { data: projects } = await service.from("projects").select("id").in("customer_id", customerIds);
+    const projectIds = (projects ?? []).map((p) => p.id);
+    if (projectIds.length > 0) await service.from("events").delete().in("project_id", projectIds);
+    await service.from("projects").delete().in("customer_id", customerIds);
+    await service.from("orders").delete().in("customer_id", customerIds);
+    await service.from("customers").delete().in("id", customerIds);
+  });
+
+  it("admin correction (guestCount 50→120 + Salón A→Jardín) re-derives the config; both blobs stay consistent", async () => {
+    // 1. Seed a project event through the RPC v2 (canonical answers persisted).
+    const res = await service.rpc("create_project_draft", payload());
+    expect(res.error, res.error?.message).toBeNull();
+    const out = res.data as DraftResult;
+
+    const event = await service
+      .from("events")
+      .select("name, slug, template")
+      .eq("id", out.event_id)
+      .single();
+    expect(event.error).toBeNull();
+    // RPC fix: events.template = definition_ref of the selected template.
+    expect(event.data!.template).toBe("basic-event-v1");
+
+    // 2. Corrected answers (guestCount 50→120, location Salón A→Jardín) —
+    //    the SAME pure function correctProjectEventAnswers runs.
+    const correctedAnswers = {
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+      time: "19:30",
+      location: "Jardín",
+      guestCount: "120",
+    };
+    const state = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: event.data!.template,
+      answers: correctedAnswers,
+      eventIdentity: { name: event.data!.name, slug: event.data!.slug },
+    });
+
+    // 3. Apply the atomic correction through the ADMIN client — the same RLS
+    //    write path the action's getAuthorizedClient uses (admin policy).
+    const upd = await admin
+      .from("events")
+      .update({
+        form_answers: state.form_answers,
+        celebrant: state.celebrant,
+        date: state.date,
+        time: state.time,
+        location: state.location,
+        invitation_config: state.invitation_config,
+      })
+      .eq("id", out.event_id);
+    expect(upd.error, upd.error?.message).toBeNull();
+
+    // 4. Read back ground truth: BOTH blobs are byte-consistent with the
+    //    transform output (derived, never hand-edited) — and the structured
+    //    columns updated together (one atomic UPDATE, no partial write).
+    const row = await service
+      .from("events")
+      .select("form_answers, invitation_config, celebrant, date, time, location")
+      .eq("id", out.event_id)
+      .single();
+    expect(row.error).toBeNull();
+    expect(row.data!.form_answers).toEqual(state.form_answers);
+    expect(row.data!.form_answers).toMatchObject({ guestCount: "120", location: "Jardín" });
+    expect(row.data!.invitation_config).toEqual(state.invitation_config);
+    expect((row.data!.invitation_config as { event: { location: string } }).event.location).toBe("Jardín");
+    expect(row.data!.location).toBe("Jardín");
+    expect(row.data!.celebrant).toBeNull(); // boda coupleNames is B-canonical
+    expect(row.data!.date).toBe("2030-06-15");
+
+    // 5. No RLS no-fuga regression: anon still cannot read form_answers.
+    const anonRead = await anon.from("events").select("form_answers").eq("id", out.event_id).maybeSingle();
+    expect((anonRead.error as { code?: string } | null)?.code).toBe("42501");
   });
 });
 
