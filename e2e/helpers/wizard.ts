@@ -6,10 +6,19 @@ import { expect, type Page } from "@playwright/test";
  * and return the generated draft slug. Used by specs that need a real draft
  * (e.g. slug-routing) without re-pinning every anchor — the canonical anchor
  * assertions live in create-project-draft.spec.ts.
+ *
+ * WU-3: optional `fields` fills extra "Tu evento" questions (location /
+ * guestCount) when a spec needs a project event with those answers persisted
+ * (e.g. the admin correction flow). Backward compatible — omitted keys are
+ * skipped.
  */
 export async function createDraftViaWizard(
   page: Page,
-  opts: { name: string; email: string },
+  opts: {
+    name: string;
+    email: string;
+    fields?: { location?: string; guestCount?: string };
+  },
 ): Promise<string> {
   await page.goto("/request");
   await page.getByTestId("type-card-boda").click();
@@ -17,6 +26,12 @@ export async function createDraftViaWizard(
   await page.getByLabel("Email", { exact: true }).fill(opts.email);
   await page.getByLabel("Nombres de los novios", { exact: true }).fill("Ana y Luis");
   await page.getByLabel("Fecha", { exact: true }).fill("2030-06-15");
+  if (opts.fields?.location) {
+    await page.getByLabel("Lugar", { exact: true }).fill(opts.fields.location);
+  }
+  if (opts.fields?.guestCount) {
+    await page.getByLabel("Cantidad de invitados", { exact: true }).fill(opts.fields.guestCount);
+  }
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Crear proyecto" }).click();
