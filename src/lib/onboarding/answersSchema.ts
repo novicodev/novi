@@ -38,44 +38,65 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const GUEST_COUNT_PATTERN = /^\d{1,5}$/;
 
 /**
- * Per-control value schema (strict when present). `guestCount` is the one
- * id-special-cased field (R5 / task 1.8): digits only, 1–5 chars.
+ * Per-control value schema. `guestCount` is the one id-special-cased field
+ * (R5 / task 1.8): digits only, 1–5 chars.
+ *
+ * `fieldSchema(field)` is PERMISSIVE (D6): strict when present, never
+ * required — an empty-string answer still parses (the wizard's unfilled
+ * optional fields submit "" and must not be rejected). `requiredFieldSchema`
+ * adds the `required` UX (min-1 after trim) that the wizard's per-section
+ * manual `safeParse` enforces at advance — the server schema stays permissive.
  */
-function fieldSchema(field: FormField): z.ZodType {
+function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
+  // zod v4: `{ error }` customizes the TYPE-level error (missing key /
+  // wrong type) so a required field reports the friendly UX message for both
+  // "absent" and "empty" (min-1 after trim handles the latter).
+  const typeError = required ? { error: "Campo obligatorio" as const } : undefined;
+
   if (field.id === "guestCount") {
     return z
       .string()
       .trim()
-      .regex(GUEST_COUNT_PATTERN, "Invitados inválido")
-      .optional();
+      .regex(GUEST_COUNT_PATTERN, "Invitados inválido");
   }
 
   switch (field.control) {
     case "text":
-    case "textarea":
-      return z
-        .string()
+    case "textarea": {
+      let schema = z
+        .string(typeError)
         .trim()
         .max(field.maxLength ?? 200, "Texto demasiado largo")
-        .refine(noMarkup, "Texto inválido")
-        .optional();
+        .refine(noMarkup, "Texto inválido");
+      if (required) schema = schema.min(1, "Campo obligatorio");
+      return schema;
+    }
     case "date":
       return z
-        .string()
+        .string(typeError)
         .regex(DATE_PATTERN, "Fecha inválida")
-        .refine(validCalendarDate, "Fecha inválida")
-        .optional();
+        .refine(validCalendarDate, "Fecha inválida");
     case "time":
-      return z.string().regex(TIME_PATTERN, "Hora inválida").optional();
+      return z.string(typeError).regex(TIME_PATTERN, "Hora inválida");
     case "select":
       if (field.options && field.options.length > 0) {
         const values = field.options.map((o) => o.value);
-        return z.enum(values as [string, ...string[]]).optional();
+        return z.enum(values as [string, ...string[]], typeError as never);
       }
-      return z.string().trim().max(100).optional();
+      return z.string(typeError).trim().max(100);
     case "toggle":
-      return z.boolean().optional();
+      return z.boolean(typeError);
   }
+}
+
+/** Permissive per-field schema (strict when present, never required) — D6. */
+export function fieldSchema(field: FormField): z.ZodType {
+  return baseFieldSchema(field, false).optional();
+}
+
+/** Required per-field schema for the wizard's per-section UX (D6, WU-2). */
+export function requiredFieldSchema(field: FormField): z.ZodType {
+  return baseFieldSchema(field, true);
 }
 
 /** Build a permissive answers schema from any definition (pure). */

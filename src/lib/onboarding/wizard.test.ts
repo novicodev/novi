@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildSectionSchema,
+  eventTypeForCard,
+  pickDefaultPackage,
+  TYPE_CARDS,
+  validateSection,
+  validateWizardTree,
+  wizardDefinition,
+  WIZARD_STEPS,
+} from "./wizard";
+import type { FormField } from "./types";
+
+/**
+ * Wizard flow helpers (WU-2, tasks 2.3/2.4/2.5/2.6 — public R1/R2/R5).
+ *
+ * Pure, DOM-free core of the wizard: the type-card vocabulary (D1 — Bautizo is
+ * a visual alias of `otro`), the conceptual unnumbered step list (ADR-0008 #5),
+ * the cheapest-package default (D3), the definition pipeline (supersede →
+ * capability filter) and the per-section / final validation (D6 — `required`
+ * is UX per section, enforced client-side via manual `safeParse`; hidden
+ * fields never block).
+ */
+
+describe("type cards (D1)", () => {
+  it("offers exactly the five visual cards with stable e2e ids", () => {
+    expect(TYPE_CARDS.map((c) => c.id)).toEqual([
+      "boda",
+      "cumpleanos",
+      "xv",
+      "bautizo",
+      "otro",
+    ]);
+    expect(TYPE_CARDS.map((c) => c.label)).toEqual([
+      "Boda",
+      "Cumpleaños",
+      "XV años",
+      "Bautizo",
+      "Otro",
+    ]);
+  });
+
+  it("maps Bautizo to the `otro` event type (visual alias, D1)", () => {
+    expect(eventTypeForCard("bautizo")).toBe("otro");
+    expect(eventTypeForCard("boda")).toBe("boda");
+    expect(eventTypeForCard("cumpleanos")).toBe("cumpleanos");
+    expect(eventTypeForCard("xv")).toBe("xv");
+    expect(eventTypeForCard("otro")).toBe("otro");
+  });
+
+  it("returns null for an unknown card id", () => {
+    expect(eventTypeForCard("baby-shower")).toBeNull();
+  });
+});
+
+describe("conceptual unnumbered navigation (ADR-0008 #5)", () => {
+  it("exposes exactly Tipo de evento → Tu evento → Información → Revisar", () => {
+    expect(WIZARD_STEPS.map((s) => s.label)).toEqual([
+      "Tipo de evento",
+      "Tu evento",
+      "Información",
+      "Revisar",
+    ]);
+  });
+
+  it("never surfaces internal step numbering as user-facing copy", () => {
+    for (const step of WIZARD_STEPS) {
+      expect(step.label).not.toMatch(/paso|step/i);
+    }
+  });
+});
+
+describe("pickDefaultPackage (D3 — cheapest at mount)", () => {
+  const pkg = (id: string, price: number | null) => ({ id, name: id, price, capabilities: [] });
+
+  it("picks the cheapest package by price", () => {
+    const packages = [pkg("premium", 399000), pkg("basico", 149000), pkg("pro", 249000)];
+    expect(pickDefaultPackage(packages)?.id).toBe("basico");
+  });
+
+  it("sorts null-price packages last (unknown price is never cheapest)", () => {
+    const packages = [pkg("premium", 399000), pkg("sin-precio", null), pkg("basico", 149000)];
+    expect(pickDefaultPackage(packages)?.id).toBe("basico");
+  });
+
+  it("returns null for an empty list", () => {
+    expect(pickDefaultPackage([])).toBeNull();
+  });
+});
+
+describe("wizardDefinition (supersede → capability filter pipeline)", () => {
+  it("resolves boda under rsvp-only: coupleNames visible, celebrant + hosts hidden", () => {
+    const def = wizardDefinition("boda", ["rsvp"]);
+    const ids = def.sections.flatMap((s) => s.fields.map((f) => f.id));
+    expect(ids).toContain("coupleNames");
+    expect(ids).not.toContain("celebrant");
+    expect(ids).not.toContain("hosts");
+    expect(ids).toContain("date");
+  });
+
+  it("resolves non-boda types with the base celebrant field", () => {
+    const def = wizardDefinition("otro", []);
+    const ids = def.sections.flatMap((s) => s.fields.map((f) => f.id));
+    expect(ids).toContain("celebrant");
+    expect(ids).not.toContain("coupleNames");
+    expect(ids).not.toContain("hosts");
+  });
+});
+
+describe("validateSection — per-section required UX (D6, manual safeParse)", () => {
+  const requiredText: FormField = { id: "celebrant", label: "Celebrante", control: "text", required: true };
+  const requiredDate: FormField = { id: "date", label: "Fecha", control: "date", required: true };
+  const optionalText: FormField = { id: "welcome", label: "Bienvenida", control: "text" };
+
+  it("flags a missing required field with a friendly message", () => {
+    const issues = validateSection([requiredText, optionalText], { welcome: "Hola" });
+    expect(issues.map((i) => i.path)).toEqual(["celebrant"]);
+    expect(issues[0].message).toMatch(/obligatorio/i);
+  });
+
+  it("rejects an empty-string required field but accepts an empty optional one", () => {
+    expect(validateSection([requiredText], { celebrant: "   " })).toHaveLength(1);
+    expect(validateSection([optionalText], { welcome: "" })).toEqual([]);
+  });
+
+  it("accepts a fully valid section", () => {
+    expect(
+      validateSection([requiredText, requiredDate], { celebrant: "Ana y Luis", date: "2030-06-15" }),
+    ).toEqual([]);
+  });
+
+  it("builds a reusable zod schema (manual safeParse target)", () => {
+    const schema = buildSectionSchema([requiredText, optionalText]);
+    expect(schema.safeParse({ celebrant: "Ana y Luis" }).success).toBe(true);
+    expect(schema.safeParse({}).success).toBe(false);
+    expect(schema.safeParse({ celebrant: "Ana y Luis", welcome: "" }).success).toBe(true);
+  });
+});
+
+describe("validateWizardTree — final validation re-runs before create (R5)", () => {
+  it("requires only visible required fields of the ACTUAL definition", () => {
+    // Boda: celebrant is superseded (not required), date is required.
+    expect(validateWizardTree("boda", ["rsvp"], { date: "2030-06-15" })).toEqual([]);
+    expect(validateWizardTree("boda", ["rsvp"], {}).map((i) => i.path)).toEqual(["event.date"]);
+  });
+
+  it("requires the base celebrant for non-boda types", () => {
+    const issues = validateWizardTree("otro", [], {});
+    expect(issues.map((i) => i.path)).toEqual(["event.celebrant", "event.date"]);
+  });
+
+  it("ignores hidden fields entirely (capability-hidden hosts never blocks)", () => {
+    // Básico package (rsvp only): hosts hidden → a tree without hosts is valid.
+    const issues = validateWizardTree("boda", ["rsvp"], { date: "2030-06-15", coupleNames: "Ana y Luis" });
+    expect(issues).toEqual([]);
+  });
+});

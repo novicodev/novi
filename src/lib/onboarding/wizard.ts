@@ -1,0 +1,138 @@
+import { z } from "zod";
+import type { AnswersTree, EventFormDefinition, EventType, FormField } from "./types";
+import { dropSupersededFields, filterFormDefinition } from "./filter";
+import { getEventFormDefinition } from "./registry";
+import { fieldSchema, requiredFieldSchema } from "./answersSchema";
+
+/**
+ * Wizard flow helpers (WU-2 — pure, DOM-free core of the public wizard).
+ *
+ * - Type-card vocabulary (design D1): 5 visual cards; `bautizo` is a VISUAL
+ *   alias of `otro` (the DB enum has no bautizo; the base definition serves it).
+ * - Conceptual unnumbered navigation (ADR-0008 #5): the step list is the UX
+ *   contract — labels read "Tu evento" / "Información" / "Revisar", never
+ *   "Paso N".
+ * - `pickDefaultPackage`: design D3 — the mount default is the CHEAPEST
+ *   package; its capabilities filter the visible fields from the start.
+ * - `wizardDefinition`: the render pipeline — `getEventFormDefinition(type)`
+ *   → `dropSupersededFields` (delta replaces base, e.g. coupleNames → celebrant)
+ *   → `filterFormDefinition` (package capabilities). Fields hidden here never
+ *   render and never block (public R2/R4).
+ * - Validation (design D6): `required` is UX per section — enforced client-side
+ *   with a manual `safeParse` (`validateSection`); the server schema stays
+ *   permissive. `validateWizardTree` re-runs the per-section check over the
+ *   STORED tree with the ACTUAL package right before create (public R5).
+ */
+
+// ── Type screen cards (design D1) ─────────────────────────────────────────
+
+export type TypeCard = {
+  /** Stable e2e anchor suffix: `type-card-{id}`. */
+  id: string;
+  label: string;
+  eventType: EventType;
+};
+
+export const TYPE_CARDS: TypeCard[] = [
+  { id: "boda", label: "Boda", eventType: "boda" },
+  { id: "cumpleanos", label: "Cumpleaños", eventType: "cumpleanos" },
+  { id: "xv", label: "XV años", eventType: "xv" },
+  { id: "bautizo", label: "Bautizo", eventType: "otro" },
+  { id: "otro", label: "Otro", eventType: "otro" },
+];
+
+/** Resolve a card id to its event type (unknown ids → null, never crash). */
+export function eventTypeForCard(cardId: string): EventType | null {
+  return TYPE_CARDS.find((card) => card.id === cardId)?.eventType ?? null;
+}
+
+// ── Conceptual unnumbered navigation (ADR-0008 #5) ─────────────────────────
+
+export const WIZARD_STEPS = [
+  { id: "tipo", label: "Tipo de evento" },
+  { id: "tu-evento", label: "Tu evento" },
+  { id: "informacion", label: "Información" },
+  { id: "revisar", label: "Revisar" },
+] as const;
+
+export type WizardStepId = (typeof WIZARD_STEPS)[number]["id"];
+
+// ── Package selection (design D3: mount default = cheapest) ────────────────
+
+export type WizardPackage = {
+  id: string;
+  name: string;
+  price: number | null;
+  capabilities: string[];
+};
+
+/** Cheapest package by price; null-price rows sort last (never "cheapest"). */
+export function pickDefaultPackage(packages: WizardPackage[]): WizardPackage | null {
+  const sorted = [...packages].sort((a, b) => {
+    const pa = a.price ?? Number.POSITIVE_INFINITY;
+    const pb = b.price ?? Number.POSITIVE_INFINITY;
+    return pa - pb;
+  });
+  return sorted[0] ?? null;
+}
+
+// ── Definition resolution for rendering (supersede → capability filter) ────
+
+export function wizardDefinition(
+  eventType: string,
+  capabilities: readonly string[],
+): EventFormDefinition {
+  return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities);
+}
+
+// ── Per-section required UX validation (manual safeParse, design D6) ────────
+
+/** One validation finding: the field path + a user-facing message. */
+export type SectionValidationIssue = { path: string; message: string };
+
+/**
+ * Per-section zod schema: required fields enforce presence (min-1 after
+ * trim), optional fields stay permissive (empty "" passes). Built manually —
+ * NO `@hookform/resolvers` dependency (design Testing Strategy).
+ */
+export function buildSectionSchema(fields: FormField[]): z.ZodType {
+  const shape: Record<string, z.ZodType> = {};
+  for (const field of fields) {
+    shape[field.id] = field.required ? requiredFieldSchema(field) : fieldSchema(field);
+  }
+  return z.object(shape);
+}
+
+/** Run the per-section UX validation over raw form values. */
+export function validateSection(
+  fields: FormField[],
+  values: Record<string, unknown>,
+): SectionValidationIssue[] {
+  const parsed = buildSectionSchema(fields).safeParse(values);
+  if (parsed.success) return [];
+  return parsed.error.issues.map((issue) => ({
+    path: issue.path.map(String).join("."),
+    message: issue.message,
+  }));
+}
+
+/**
+ * Final validation re-run at submit (public R5): per-section required over
+ * the STORED tree with the ACTUAL package's capabilities — a field hidden by
+ * definition or capabilities never blocks. The server-side
+ * `EventFormAnswersSchema` re-validation is the caller's second gate.
+ */
+export function validateWizardTree(
+  eventType: string,
+  capabilities: readonly string[],
+  answers: AnswersTree,
+): SectionValidationIssue[] {
+  const def = wizardDefinition(eventType, capabilities);
+  const issues: SectionValidationIssue[] = [];
+  for (const section of def.sections) {
+    for (const issue of validateSection(section.fields, answers)) {
+      issues.push({ path: `${section.id}.${issue.path}`, message: issue.message });
+    }
+  }
+  return issues;
+}
