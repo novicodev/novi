@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { filterFormDefinition } from "./filter";
+import { baseEventFormDefinition, getEventFormDefinition } from "./registry";
+import type { EventFormDefinition } from "./types";
+
+/**
+ * R2 / package-catalog delta — Capability-Filtered Definition Resolution.
+ *
+ * RED→GREEN contract (tasks 1.4/1.5): `filterFormDefinition(def, capabilities)`
+ * MUST hide gated fields whose capability is absent, MUST keep gated fields
+ * whose capability is present, MUST keep ungated fields, MUST treat unknown
+ * capability IDs deterministically (ignored — never crash), and MUST NOT alter
+ * the questions — only their visibility. `features` (copy display) is never a
+ * gate. All packages share the SAME definition.
+ */
+
+function visibleIds(def: EventFormDefinition): string[] {
+  return def.sections.flatMap((s) => s.fields.map((f) => f.id));
+}
+
+/** Gated field ids in the base definition (design D4 gates). */
+const GATED = ["hosts", "dressCode", "gifts", "rsvp"] as const;
+
+describe("filterFormDefinition", () => {
+  it("hides gated fields whose capability is absent and keeps ungated fields", () => {
+    const filtered = filterFormDefinition(baseEventFormDefinition, []);
+    const ids = visibleIds(filtered);
+
+    for (const id of GATED) {
+      expect(ids).not.toContain(id);
+    }
+    // Ungated group-A fields remain visible with no capability present.
+    for (const id of ["celebrant", "date", "time", "location", "address", "guestCount", "additionalInfo"]) {
+      expect(ids).toContain(id);
+    }
+    // Ungated group-B fields without a capability gate also stay.
+    for (const id of ["message", "welcome", "celebrationInfo"]) {
+      expect(ids).toContain(id);
+    }
+  });
+
+  it("keeps a gated field visible when its capability is present", () => {
+    const filtered = filterFormDefinition(baseEventFormDefinition, ["rsvp", "hosts"]);
+    const ids = visibleIds(filtered);
+    expect(ids).toContain("rsvp");
+    expect(ids).toContain("hosts");
+    expect(ids).not.toContain("dressCode");
+    expect(ids).not.toContain("gifts");
+  });
+
+  it("derives every tier's view from the SAME base definition (Básico/Pro/Premium)", () => {
+    const basico = filterFormDefinition(baseEventFormDefinition, ["rsvp"]);
+    const premium = filterFormDefinition(baseEventFormDefinition, ["rsvp", "hosts", "dress_code", "gifts"]);
+
+    // Same questions, different visibility — gated subsets differ only.
+    expect(visibleIds(basico)).toContain("rsvp");
+    expect(visibleIds(basico)).not.toContain("hosts");
+    expect(visibleIds(premium)).toEqual(
+      expect.arrayContaining(["rsvp", "hosts", "dressCode", "gifts"]),
+    );
+    // Ungated fields are identical across tiers (same definition object family).
+    const ungatedBase = visibleIds(filterFormDefinition(baseEventFormDefinition, []));
+    expect(visibleIds(basico)).toEqual(expect.arrayContaining(ungatedBase));
+    expect(visibleIds(premium)).toEqual(expect.arrayContaining(ungatedBase));
+  });
+
+  it("ignores unknown capability IDs deterministically and never crashes", () => {
+    // A features-style display string and a nonsense ID must have zero effect.
+    const filtered = filterFormDefinition(baseEventFormDefinition, [
+      "rsvp",
+      "Hasta 50 invitados", // features string — never a gate (package-catalog R1)
+      "totally-unknown-capability",
+    ]);
+    const ids = visibleIds(filtered);
+    expect(ids).toContain("rsvp"); // known ID still gates
+    expect(ids).not.toContain("gifts");
+    expect(ids).not.toContain("hosts");
+  });
+
+  it("returns a new definition and never mutates the input", () => {
+    const before = JSON.stringify(baseEventFormDefinition);
+    const filtered = filterFormDefinition(baseEventFormDefinition, ["rsvp"]);
+    expect(filtered).not.toBe(baseEventFormDefinition);
+    expect(JSON.stringify(baseEventFormDefinition)).toBe(before);
+  });
+
+  it("preserves section structure and the merged boda definition", () => {
+    const boda = getEventFormDefinition("boda");
+    const filtered = filterFormDefinition(boda, ["rsvp", "hosts", "dress_code", "gifts"]);
+    // All boda fields visible under full Premium capabilities.
+    const ids = visibleIds(filtered);
+    for (const id of ["coupleNames", "ceremonyInfo", "hosts", "dressCode", "gifts", "rsvp"]) {
+      expect(ids).toContain(id);
+    }
+    // Sections are preserved (same ids, same order) even when some fields hide.
+    expect(filtered.sections.map((s) => s.id)).toEqual(["event", "content"]);
+    const noCaps = filterFormDefinition(boda, []);
+    expect(noCaps.sections.map((s) => s.id)).toEqual(["event", "content"]);
+  });
+});
