@@ -67,16 +67,19 @@ export function visibleFieldIds(def: EventFormDefinition): string[] {
 /**
  * Narrow a values map to the visible field ids — the submit-side guarantee
  * that a field hidden by definition or capabilities NEVER appears in the
- * submitted answers tree (public spec R4 / ADR-0008 invariant 5).
+ * submitted answers tree (public spec R4 / ADR-0008 invariant 5). Accepts raw
+ * form values (unknown leaves) and keeps only string/boolean answers.
  */
 export function pickVisibleAnswers(
-  values: AnswersTree,
+  values: Record<string, unknown>,
   visibleIds: readonly string[],
 ): AnswersTree {
   const visible = new Set(visibleIds);
   const out: AnswersTree = {};
   for (const [key, value] of Object.entries(values)) {
-    if (visible.has(key)) out[key] = value;
+    if (visible.has(key) && (typeof value === "string" || typeof value === "boolean")) {
+      out[key] = value;
+    }
   }
   return out;
 }
