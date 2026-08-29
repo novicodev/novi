@@ -15,6 +15,9 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isValidTemplateId } from "@/templates/registry";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import { dropSupersededAnswers } from "@/lib/onboarding/filter";
+import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
+import type { InvitationConfig } from "@/lib/validation/invitation";
+import type { AnswersTree } from "@/lib/onboarding/types";
 import {
   buildProjectDraftRpcParams,
   CreateProjectDraftSchema,
@@ -301,7 +304,8 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
   // carries `coupleNames`) so the PERSISTED form_answers is canonical even for
   // a client that submits both. The transform precedence already resolves it;
   // this is defense-in-depth (ADR-0008 invariant 1).
-  request.answers = dropSupersededAnswers(answersParsed.data.type ?? "otro", answersParsed.data);
+  const submittedType = typeof answersParsed.data.type === "string" ? answersParsed.data.type : "otro";
+  request.answers = dropSupersededAnswers(submittedType, answersParsed.data);
 
   let idempotencyHash: string;
   try {
@@ -381,5 +385,113 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
   return {
     success: true,
     data: { projectId: out.project_id, slug: out.slug, secureDraftLink: `/${out.slug}` },
+  };
+}
+
+// ── WU-3 (Slice 3): correctProjectEventAnswers — admin correction surface ───
+// The admin corrects a PROJECT event from the INPUT side: view the original
+// `form_answers`, correct structured/answers data, and re-derive
+// `invitation_config` through the SAME pure transforms (unidirectional,
+// deterministic sync `form_answers → transform → invitation_config`, ADR-0008
+// invariant 3). `invitation_config` is NEVER hand-edited here — the transform
+// is the ONLY writer of the derived projection (no second editor). Legacy
+// events (project_id NULL) keep the existing editor flow and are refused.
+
+export async function correctProjectEventAnswers(
+  eventId: string,
+  answers: unknown,
+): Promise<ActionResult<{ form_answers: AnswersTree; invitation_config: InvitationConfig }>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) {
+    return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+  }
+
+  // Re-read the row at the trust boundary (never trust client-derived state):
+  // the event + its project join (template fallback source). The join
+  // `projects.template_id → templates.definition_ref` is the fallback for
+  // pre-fix rows whose `events.template` is stale (design D8 / RPC fix).
+  const { data: event, error: fetchError } = await supabase
+    .from("events")
+    .select(
+      "id, slug, name, type, template, project_id, projects(template_id, templates(definition_ref))",
+    )
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (fetchError) {
+    return { success: false, error: "No pudimos cargar el evento.", code: "DB_ERROR" };
+  }
+  if (!event) {
+    return { success: false, error: "Evento no encontrado.", code: "NOT_FOUND" };
+  }
+  // Legacy events keep the admin editor — the correction surface is for the
+  // commercial project flow only (branch in edit/page.tsx on project_id).
+  if (!event.project_id) {
+    return {
+      success: false,
+      error: "Este evento no pertenece a un proyecto comercial.",
+      code: "NOT_PROJECT_EVENT",
+    };
+  }
+
+  const answersParsed = EventFormAnswersSchema.safeParse(answers);
+  if (!answersParsed.success) {
+    return { success: false, error: "Revisa las respuestas corregidas.", code: "VALIDATION_ERROR" };
+  }
+  const submittedType = typeof answersParsed.data.type === "string" ? answersParsed.data.type : null;
+  const eventType = submittedType ?? event.type ?? "otro";
+
+  // Trust-boundary canonicalization (review carry): strip superseded base
+  // answers so the PERSISTED tree is canonical (defense-in-depth — the
+  // transform precedence inside buildCorrectedEventState already resolves it).
+  const canonicalAnswers = dropSupersededAnswers(eventType, answersParsed.data);
+
+  // Template: events.template (RPC fix) with the join fallback for pre-fix rows.
+  const templateKey = resolveProjectEventTemplateKey({
+    eventTemplate: event.template,
+    projectTemplateRef:
+      (event.projects as { templates?: { definition_ref?: string | null } | null } | null)
+        ?.templates?.definition_ref ?? null,
+  });
+
+  const state = buildCorrectedEventState({
+    eventType,
+    templateKey,
+    answers: canonicalAnswers,
+    eventIdentity: { name: event.name, slug: event.slug },
+  });
+
+  // Strict boundary: the re-derived projection must be a valid InvitationConfig.
+  const configParsed = InvitationConfigSchema.safeParse(state.invitation_config);
+  if (!configParsed.success) {
+    return {
+      success: false,
+      error: "Configuración de invitación inválida.",
+      code: "VALIDATION_ERROR",
+    };
+  }
+
+  // ONE atomic UPDATE writing the INPUT (form_answers + structured columns)
+  // and the re-derived OUTPUT together — the transform is the only writer of
+  // invitation_config (invitation-editor R1.3 / no manual double-write).
+  const { error: updateError } = await supabase
+    .from("events")
+    .update({
+      form_answers: state.form_answers,
+      celebrant: state.celebrant,
+      date: state.date,
+      time: state.time,
+      location: state.location,
+      invitation_config: state.invitation_config,
+    })
+    .eq("id", eventId);
+
+  if (updateError) {
+    return { success: false, error: "No pudimos guardar la corrección.", code: "DB_ERROR" };
+  }
+
+  return {
+    success: true,
+    data: { form_answers: state.form_answers, invitation_config: state.invitation_config },
   };
 }
