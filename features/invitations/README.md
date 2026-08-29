@@ -1,6 +1,6 @@
 # Feature: Invitations
 
-Domain for the Novi invitation production lifecycle: create → edit → publish (`draft` → `published`) → view `/{slug}`. Commercial requests are a separate intake domain and are handed off to this lifecycle manually.
+Domain for the Novi invitation production lifecycle: create → edit → publish (`draft` → `published`) → view `/{slug}`. Commercial requests are a separate intake domain and are handed off to this lifecycle manually. Since `event-onboarding`, the public wizard auto-creates the full project draft (`customer → order → project → event`, ADR-0007/ADR-0008) which Novi then reviews and corrects from the input side; the manual handoff flow remains for asesoría (`service_requests`).
 
 **Status**: MVP `novi-mvp-invitaciones` — scaffolding pending. This document is the domain contract for `sdd-spec` / `sdd-design` / `sdd-tasks` / `sdd-apply`.
 
@@ -13,6 +13,8 @@ Domain for the Novi invitation production lifecycle: create → edit → publish
 | `invitation-editor` | `/admin/events/[id]/edit` — schema-driven editor: tabs and field controls generated from the template's `definitions` (Zustand single store + live preview with the same `InvitationRenderer` + explicit Save + Publish). Bespoke gallery panel (Storage upload + reorder) survives as a declared bespoke slot. |
 | `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets. `?invitacion=<token>` carve-out: a valid token of a `published` event resolves the guest identity server-side (greeting + WhatsApp prefill); absent/invalid token renders identically; `?guest=` reactive island preserved. |
 | `guest-rsvp` | RSVP trackable without a form: `guests` table keyed by `slug` (invitation-page context; no events FK — an external Astro app mints guests under its own slug without creating novi events), per-guest url-safe token, `cupos` seats per guest (default 1, 1–999), `treatment` salutation (a|d|fam|grupo, nullable — NULL = frontend infers), read-only anon RPC `get_guest_rsvp(p_token)` returning `(guest_name, slug, treatment)` (novi ⇄ Astro contract; publication is the caller's decision — novi gates `status='published'` on `/[slug]`), pure core `src/lib/guest-rsvp/` (injected `SupabaseClient`), admin guest management (bulk mint `nombre; campo; tratamiento` — separators `;` | `|` | tab | `, N` for cupos — with per-line errors, list + counts, copy link, status toggle), Edge Function `guest-admin` (secret-authed organizer API for the Astro site: mint/list/confirm by slug). No guest write surface. Event deletion leaves guest orphans (no FK cascade — accepted for MVP). |
+| `event-onboarding` | Canonical declarative event-info capture: `EventFormDefinition` types + central registry (base + `boda` delta), `getEventFormDefinition`, `filterFormDefinition` vs `packages.capabilities`, `EventFormAnswersSchema`, `events.form_answers` persistence (private, canonical), pure transforms `answersToEventColumns`/`answersToInvitationConfig`, RPC v2 + `createProjectDraft` v2 (backward-compatible). Form ≠ editor: the wizard writes ANSWERS, never `invitation_config` (ADR-0008). |
+| `public-event-onboarding` | Multi-step guided wizard replacing the `ProjectForm` event fields: event-type cards (Boda/Cumpleaños/XV/Bautizo/Otro) + Tu evento + Información + Revisar → Crear proyecto. Conceptual (unnumbered) navigation, per-step RHF + Zustand draft-answer store (no new deps), non-applicable fields hidden per definition/capabilities, back navigation preserves answers, final validation re-runs before creation. |
 
 ## Private-first boundary
 
@@ -35,6 +37,19 @@ Supabase events table
                                         ↕ same renderer
                               app/(admin)/admin/events/[id]/edit (Client, Zustand)
 ```
+
+**Onboarding pipeline (event-onboarding)** — answers are canonical, config is derived (ADR-0008):
+
+```
+Event Type → getEventFormDefinition(eventType) → capabilities(packageId) → filterFormDefinition → visible sections
+wizard (Tipo de evento → Tu evento → Información → Revisar → Crear proyecto; RHF per step + Zustand draft store)
+→ createProjectDraft v2 (validate EventFormAnswersSchema; honeypot + idempotencyKey at root; pure transform server-side)
+→ events structured cols (A) + form_answers (B, canonical) + invitation_config (C, derived via updateSection merge)
+→ RPC v2 → customer → order → project → event (transaction)
+Admin (Slice 3): view form_answers + structured data → correct the INPUT → recalculate invitation_config (unidirectional)
+```
+
+`events` carries four blobs: `draft_config` (legacy admin editor), `invitation_config` (derived render projection, ADR-0008), `published_config` (gated public snapshot), `form_answers` (canonical client answers, never anon-readable).
 
 - **Single Zod source** (`lib/validation/invitation.ts`): `InvitationConfig` is `z.infer<typeof InvitationConfigSchema>`. Validated in the editor (controlled inputs on the store) and on the server (Server Action before `UPDATE`). No drift. The root carries a blob-embedded `config_version` (`z.number().int().default(1)`; `CURRENT_CONFIG_VERSION` exported by the schema), and a pure forward-only migrator (`lib/validation/migrations/invitationConfig.ts`) runs at the 3 DB read boundaries (edit loader, `publishEvent`, `/[slug]` public read) — un-versioned blobs gain `config_version: 1` in memory, future-version blobs pass through untouched, and every successful save persists the version (blobs self-upgrade). See ADR-0006. The theme schema is **14 tokens** (`nullable().optional()` each): the 11 editorial tokens plus the additive typography trio `fontSerif`/`fontSans`/`fontScript` — config-driven per template, mapped to the `--invitation-font-*` wrapper slots and loaded at runtime from Google Fonts (OFL) via `FontLinks` (`display=swap`, non-blocking).
 - **Template registry** (`templates/registry.ts`): each template declares `id`, `name`, `sections: SectionId[]`, `defaultConfig`, `renderOrder`, and `definitions` — a data-only editor surface (`src/templates/<id>/definitions.ts`, types in `src/lib/editor/definitions.ts`) declaring every editor-editable field: control enum (`text|textarea|color|date|time|toggle|image|select`), Spanish labels (e2e compatibility contract), `nullable` commit semantics, `fallbackKey` cross-field defaults, and a `bespoke` panel slot for galleries. `select` is machinery-only today (enum + `CONTROL_BEHAVIOR` + render + tests — zero field instances; per-section variants are a follow-up). A completeness test (`src/templates/definitions.test.ts`) fails `pnpm test` when a schema leaf lacks a definition or explicit exemption, or a definition names a dead key. Adding a template = new entry + `templates/<id>/` folder (incl. `definitions.ts`) + a pre-rows CHECK migration updating `events_template_check` (drop/add + rollback notes) + scoped test-guard syncs — zero editor/renderer-logic edits.
@@ -95,6 +110,24 @@ The host records each guest's status manually; a personalized link identifies th
 **Núcleo puro** — `src/lib/guest-rsvp/` (types, Zod schemas with `cupos` + `treatment`, `generateToken`/`validateToken`, `parseGuestLines` with `nombre; campo; tratamiento`, `getGuestByToken`, `buildRsvpLink`) has zero React/Next/`@/lib/supabase/*` imports; the `SupabaseClient` is injected by the caller.
 
 **Edge Function `guest-admin` (Astro organizer)** — `supabase/functions/guest-admin/` is a self-contained Deno function for the external Astro site (static, no SSR): auth via `x-admin-secret` header (`ADMIN_SECRET` env), service role (bypasses RLS intentionally — the anon surface still only has `get_guest_rsvp`), single POST endpoint with `action` in the body: `list {slug}` / `mint {slug, lines}` / `set_status {id, status}`. `mint` parses `nombre; campo; tratamiento` (treatment `a|d|fam|grupo`) and `list` returns `treatment` for the Astro salutation. The parse + token logic is copied self-contained into `parse.ts`/`token.ts` (Deno-free, vitest-covered at `tests/guest-admin-parse.test.ts`). Deploy: `supabase functions deploy guest-admin --no-verify-jwt`; set `ADMIN_SECRET` via `supabase secrets set`. See `supabase/functions/guest-admin/README.md`.
+
+### 8. Public Event-Info Wizard (event-onboarding)
+
+Canonical guided capture replacing the event fields of `ProjectForm`; `RequestForm` (asesoría) is frozen and untouched.
+
+1. **Navigation is conceptual, not numbered**: Tipo de evento → Tu evento → Información → Revisar → Crear proyecto. No internal "Paso 1/2/4" labels appear in the UX (copy contract).
+2. **Definitions** — the visible fields come from the declarative registry: `getEventFormDefinition(eventType)` (base + per-type deltas, e.g. `boda`) → `filterFormDefinition(def, capabilities(packageId))`; non-applicable fields disappear per definition and package capabilities. The template is chosen inside the wizard; the form itself is template-agnostic.
+3. **State** — RHF per step + a Zustand draft-answer store (pattern `editorStore`); back navigation never loses data; honeypot + `idempotencyKey` live at the form root; email is captured in step 1 so it feeds the rate-limit fingerprint.
+4. **Submit** — the full answers tree is validated against `EventFormAnswersSchema` (final validation re-runs) and sent to `createProjectDraft` v2: honeypot → rate-limit → guards → pure server-side transform (`answersToEventColumns` → structured `events` columns; `answersToInvitationConfig` → merge over `template.defaultConfig` with `updateSection` semantics) → strict `InvitationConfigSchema.safeParse` boundary → RPC v2 → transaction `customer → order → project → event`.
+5. **Persistence** — `events.form_answers` stores the canonical raw answers (private, never anon-readable); `invitation_config` is the derived projection; `published_config` remains the gated public snapshot.
+
+### 9. Admin Correction of Project Events (Slice 3)
+
+The admin completes/corrects a project event from the INPUT side — unidirectional and deterministic (ADR-0008):
+
+1. **View** — the admin surface for a project event shows the original answers (`form_answers`), the derived `invitation_config`, and the structured celebration columns; template resolves via `projects.template_id → templates.definition_ref` (join — fixes the current default `basic-event-v1` blind spot for project events).
+2. **Correct** — edits update `form_answers` / structured data, then `invitation_config` is RECALCULATED through the same pure transform. Never edit both blobs manually (that recreates two sources of truth / a second editor).
+3. **Publish** — unchanged: derived config → `published_config` → `/[slug]`. Backward-compat: pre-onboarding drafts without `form_answers` degrade gracefully (answers absent → show config).
 
 ## Types & Conventions
 
