@@ -37,6 +37,14 @@ test.describe("public wizard draft flow", () => {
     await page.getByLabel("Tu nombre completo", { exact: true }).fill(name);
     await page.getByLabel("Email", { exact: true }).fill(email);
     await page.getByLabel("Teléfono / WhatsApp", { exact: true }).fill("+54 9 11 5555-0101");
+
+    // WU-3 user decision: boda protagonists (coupleNames) are REQUIRED — the
+    // section blocks advancing without them (and date is required too).
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByText("Campo obligatorio", { exact: true }).first()).toBeVisible();
+    // We did NOT advance — the "Tu evento" screen is still showing.
+    await expect(page.getByRole("heading", { name: "Tu evento" })).toBeVisible();
+
     // Boda delta field (coupleNames) is the protagonist question…
     await page.getByLabel("Nombres de los novios", { exact: true }).fill("Ana y Luis");
     // …the superseded base `celebrant` field is NOT rendered (review carry).

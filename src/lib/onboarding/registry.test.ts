@@ -85,6 +85,18 @@ describe("getEventFormDefinition — base + delta merge", () => {
     expect(getEventFormDefinition("otro")).toEqual(baseEventFormDefinition);
   });
 
+  it("marks boda coupleNames as REQUIRED (user decision — protagonists are a boda essential)", () => {
+    const def = getEventFormDefinition("boda");
+    const coupleNames = def.sections.flatMap((s) => s.fields).find((f) => f.id === "coupleNames");
+    // WU-3 review carry: boda without protagonists must fail validation, so the
+    // delta declares the essential required (composes with D6 — required is UX
+    // per section; the server schema stays permissive).
+    expect(coupleNames?.required).toBe(true);
+    // The superseded base celebrant keeps its own required flag untouched.
+    const celebrant = def.sections.flatMap((s) => s.fields).find((f) => f.id === "celebrant");
+    expect(celebrant?.required).toBe(true);
+  });
+
   it("every WU-1 field id belongs to the known stable vocabulary (no drift)", () => {
     const def = getEventFormDefinition("boda");
     const ids = fieldIds(def);

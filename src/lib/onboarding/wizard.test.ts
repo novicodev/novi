@@ -150,10 +150,28 @@ describe("validateSection — per-section required UX (D6, manual safeParse)", (
 });
 
 describe("validateWizardTree — final validation re-runs before create (R5)", () => {
-  it("requires only visible required fields of the ACTUAL definition", () => {
-    // Boda: celebrant is superseded (not required), date is required.
-    expect(validateWizardTree("boda", ["rsvp"], { date: "2030-06-15" })).toEqual([]);
-    expect(validateWizardTree("boda", ["rsvp"], {}).map((i) => i.path)).toEqual(["event.date"]);
+  it("requires the visible required fields of the ACTUAL definition", () => {
+    // Boda: coupleNames is REQUIRED (WU-3 user decision — protagonists are a
+    // boda essential) and supersedes the base celebrant; date is required. A
+    // boda tree without protagonists must fail validation.
+    expect(validateWizardTree("boda", ["rsvp"], { date: "2030-06-15" }).map((i) => i.path)).toEqual([
+      "event.coupleNames",
+    ]);
+    expect(validateWizardTree("boda", ["rsvp"], {}).map((i) => i.path)).toEqual([
+      "event.date",
+      "event.coupleNames",
+    ]);
+  });
+
+  it("rejects a boda tree without protagonists with a required message", () => {
+    const issues = validateWizardTree("boda", [], { date: "2030-06-15" });
+    expect(issues.map((i) => i.path)).toContain("event.coupleNames");
+    const coupleIssue = issues.find((i) => i.path === "event.coupleNames");
+    expect(coupleIssue?.message).toMatch(/obligatorio/i);
+    // …and a boda WITH coupleNames passes (required composes with the
+    // optional-fields-never-block rule — coupleNames is ungated, so it is
+    // ALWAYS required for boda, unlike package-gated fields).
+    expect(validateWizardTree("boda", [], { date: "2030-06-15", coupleNames: "Ana y Luis" })).toEqual([]);
   });
 
   it("requires the base celebrant for non-boda types", () => {
