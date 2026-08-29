@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { validateSection, wizardDefinition, type SectionValidationIssue } from "@/lib/onboarding/wizard";
 import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
+import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import type { AnswersTree, EventType } from "@/lib/onboarding/types";
 import type { WizardCustomer } from "@/stores/wizardStore";
 import { Button } from "@/components/ui/button";
@@ -81,8 +82,11 @@ export function SectionScreen({
     if (!section) return;
     const sectionFieldIds = visibleFieldIds({ sections: [section] });
     // Commit ONLY this section's visible answers — hidden fields never enter
-    // the tree (public R4).
-    const committed = pickVisibleAnswers(values, sectionFieldIds);
+    // the tree (public R4). Unfilled optional fields submit "" from RHF; the
+    // permissive schemas reject "" for regex controls (date/time/guestCount),
+    // so empty strings are normalized OUT here — the tree holds only real
+    // answers (same semantics as the server-side normalizeAnswers).
+    const committed = pickVisibleAnswers(normalizeAnswers(values), sectionFieldIds);
     const sectionIssues = validateSection(section.fields, committed);
     if (contact && !String(values.customerName ?? "").trim()) {
       sectionIssues.push({ path: "customerName", message: "Campo obligatorio" });

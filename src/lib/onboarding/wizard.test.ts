@@ -9,6 +9,7 @@ import {
   wizardDefinition,
   WIZARD_STEPS,
 } from "./wizard";
+import { normalizeAnswers } from "./transforms";
 import type { FormField } from "./types";
 
 /**
@@ -127,6 +128,17 @@ describe("validateSection — per-section required UX (D6, manual safeParse)", (
     expect(
       validateSection([requiredText, requiredDate], { celebrant: "Ana y Luis", date: "2030-06-15" }),
     ).toEqual([]);
+  });
+
+  it("does not flag an empty OPTIONAL regex-controlled field as invalid (RHF submits '')", () => {
+    // Regression (WU-2 e2e catch): unfilled optional inputs submit "" from
+    // react-hook-form. The wizard normalizes form values BEFORE validating
+    // (empty strings dropped — same semantics as the server-side transform),
+    // so an empty optional `time` must never reach the permissive regex
+    // schema and report "Hora inválida".
+    const optionalTime: FormField = { id: "time", label: "Hora", control: "time" };
+    const normalized = normalizeAnswers({ time: "" });
+    expect(validateSection([optionalTime], normalized)).toEqual([]);
   });
 
   it("builds a reusable zod schema (manual safeParse target)", () => {

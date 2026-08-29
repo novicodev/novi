@@ -82,7 +82,9 @@ export function ReviewScreen({
   onCreated,
 }: ReviewScreenProps) {
   const selectedPackage = packages.find((p) => p.id === packageId);
-  const capabilities = selectedPackage?.capabilities ?? [];
+  // Stable reference for useMemo deps: `?? []` would mint a new array every
+  // render and invalidate the definition memo on each keystroke.
+  const capabilities = useMemo(() => selectedPackage?.capabilities ?? [], [selectedPackage]);
   const def = useMemo(() => wizardDefinition(eventType, capabilities), [eventType, capabilities]);
   const visibleIds = useMemo(() => visibleFieldIds(def), [def]);
 
@@ -97,8 +99,13 @@ export function ReviewScreen({
       setValidationIssues([]);
       return;
     }
-    // Final assembly: hidden fields never enter the submitted tree (R4).
-    const committed = pickVisibleAnswers(answers, visibleIds);
+    // Final assembly: hidden fields never enter the submitted tree (R4), and
+    // the `type` answer (set by the type screen, not a section field) is
+    // joined from the selected eventType — the transform consumes it.
+    const committed = {
+      type: eventType,
+      ...pickVisibleAnswers(answers, visibleIds),
+    };
     // Final validation re-runs with the ACTUAL package (R5).
     const issues = validateWizardTree(eventType, capabilities, committed);
     if (issues.length > 0) {
@@ -173,7 +180,11 @@ export function ReviewScreen({
           <FieldContent>
             <Select value={packageId ?? undefined} onValueChange={(v) => { if (v !== null) onPackageChange(v); }}>
               <SelectTrigger data-testid="package-select" aria-label="Paquete">
-                <SelectValue placeholder="Selecciona un paquete" />
+                {/* Explicit children win over base-ui's items-prop label lookup
+                    (children-Item usage leaves the store's items empty). */}
+                <SelectValue placeholder="Selecciona un paquete">
+                  {packages.find((p) => p.id === packageId)?.name}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {packages.map((p) => (
@@ -195,7 +206,9 @@ export function ReviewScreen({
               disabled={!packageId || templates.length === 0}
             >
               <SelectTrigger data-testid="template-select" aria-label="Plantilla">
-                <SelectValue placeholder={packageId ? "Selecciona una plantilla" : "Elige primero un paquete"} />
+                <SelectValue placeholder={packageId ? "Selecciona una plantilla" : "Elige primero un paquete"}>
+                  {templates.find((t) => t.id === templateId)?.name}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {templates.map((t) => (

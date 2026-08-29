@@ -81,7 +81,12 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
           }}
         >
           <SelectTrigger aria-label={field.label} aria-invalid={invalid}>
-            <SelectValue placeholder={field.placeholder ?? "Selecciona…"} />
+            {/* Explicit children win over base-ui's items-prop label lookup
+                (children-Item usage leaves the store's items empty, so the
+                value would render as the raw option value otherwise). */}
+            <SelectValue placeholder={field.placeholder ?? "Selecciona…"}>
+              {field.options?.find((o) => o.value === rhf.value)?.label}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(field.options ?? []).map((option) => (
