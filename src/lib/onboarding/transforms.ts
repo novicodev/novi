@@ -19,7 +19,7 @@ import type { AnswersTree } from "./types";
  */
 
 export type EventColumns = {
-  type: string;
+  type: string | null;
   celebrant: string | null;
   date: string | null;
   time: string | null;
@@ -101,7 +101,7 @@ export function answersToInvitationConfig(
     text(normalized.celebrationInfo) ??
     text(normalized.additionalInfo);
 
-  const projections: Array<[string, string | boolean]> = [
+  const projections: Array<[string, string | boolean | null]> = [
     ["event.type", text(normalized.type)],
     ["event.protagonists", protagonists],
     ["event.date", text(normalized.date)],

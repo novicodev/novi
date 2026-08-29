@@ -374,9 +374,10 @@ maybe("WU-1 create_project_draft v2 RPC (answers + template fix)", () => {
   });
 
   it("keeps working for v1 callers (p_form_answers omitted → default '{}')", async () => {
-    const { p_form_answers: _omitted, ...v1Payload } = payload({
+    const { p_form_answers, ...v1Payload } = payload({
       p_customer_email: `wu1rpc-v1-${tag}@example.com`,
     });
+    expect(p_form_answers).toBeDefined(); // the v2 payload carries it; a v1 caller omits it
     const res = await service.rpc("create_project_draft", v1Payload);
     expect(res.error, res.error?.message).toBeNull();
     const out = res.data as DraftResult;
@@ -402,9 +403,10 @@ maybe("WU-1 create_project_draft v2 RPC (answers + template fix)", () => {
   });
 
   it("rolls back the whole transaction on an invalid template (no partial rows)", async () => {
-    const { p_form_answers: _omit, ...rest } = payload({
+    const { p_form_answers, ...rest } = payload({
       p_customer_email: `wu1rpc-rollback-${tag}@example.com`,
     });
+    expect(p_form_answers).toBeDefined(); // v2 payload carries it; omitted here on purpose
     const res = await service.rpc("create_project_draft", {
       ...rest,
       p_template_id: "00000000-0000-4000-8000-000000000000",
