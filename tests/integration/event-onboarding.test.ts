@@ -420,6 +420,53 @@ maybe("WU-1 create_project_draft v2 RPC (answers + template fix)", () => {
       .eq("email", `wu1rpc-rollback-${tag}@example.com`);
     expect(count ?? 0).toBe(0); // atomic rollback — customer never landed
   });
+
+  it("rejects a non-object p_form_answers (shape guard): array/string refused, '{}' accepted", async () => {
+    // Array — must be refused by the inline jsonb_typeof guard (P0001).
+    const arrRes = await service.rpc("create_project_draft", {
+      ...payload({ p_customer_email: `wu1rpc-shape-arr-${tag}@example.com` }),
+      p_form_answers: [1, 2],
+    });
+    expect(arrRes.error, "array p_form_answers must be rejected").not.toBeNull();
+    expect((arrRes.error as { code?: string } | null)?.code).toBe("P0001");
+    expect((arrRes.error as { message?: string } | null)?.message).toMatch(
+      /p_form_answers must be a jsonb object/i,
+    );
+
+    // String scalar — same guard.
+    const strRes = await service.rpc("create_project_draft", {
+      ...payload({ p_customer_email: `wu1rpc-shape-str-${tag}@example.com` }),
+      p_form_answers: "str",
+    });
+    expect(strRes.error, "string p_form_answers must be rejected").not.toBeNull();
+    expect((strRes.error as { code?: string } | null)?.code).toBe("P0001");
+
+    // Empty object — still valid (the DEFAULT a v1 caller gets).
+    const emptyRes = await service.rpc("create_project_draft", {
+      ...payload({ p_customer_email: `wu1rpc-shape-empty-${tag}@example.com` }),
+      p_form_answers: {},
+    });
+    expect(emptyRes.error, emptyRes.error?.message).toBeNull();
+    const emptyOut = emptyRes.data as DraftResult;
+    const evt = await service
+      .from("events")
+      .select("form_answers")
+      .eq("id", emptyOut.event_id)
+      .single();
+    expect(evt.error).toBeNull();
+    expect(evt.data!.form_answers).toEqual({});
+
+    // Rejected calls created nothing (the guard fires before any insert, and
+    // the whole RPC is one transaction regardless).
+    const { count } = await service
+      .from("customers")
+      .select("id", { count: "exact", head: true })
+      .in("email", [
+        `wu1rpc-shape-arr-${tag}@example.com`,
+        `wu1rpc-shape-str-${tag}@example.com`,
+      ]);
+    expect(count ?? 0).toBe(0);
+  });
 });
 
 if (!reachable) {

@@ -323,6 +323,43 @@ describe("CreateProjectDraftSchema v2 — answers XOR legacy", () => {
   });
 });
 
+describe("CreateProjectDraftSchema v2 — refine 3 (form ≠ editor boundary)", () => {
+  it("parses a canonical payload (answers, no legacy invitationConfig/event)", () => {
+    const result = CreateProjectDraftSchema.safeParse(canonicalBase);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.answers).toBeDefined();
+      expect(result.data.event).toBeUndefined();
+      expect(result.data.invitationConfig).toBeUndefined();
+    }
+  });
+
+  it("rejects the SAME payload once invitationConfig is added (transform-only writer)", () => {
+    const result = CreateProjectDraftSchema.safeParse({
+      ...canonicalBase,
+      invitationConfig: { hero: { title: "Nuestra boda" } },
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(
+        result.error.issues.some((issue) =>
+          issue.message.includes("Answers input must not carry invitationConfig"),
+        ),
+        "refine 3 must name the form≠editor rejection",
+      ).toBe(true);
+    }
+  });
+
+  it("still parses the legacy payload (event + invitationConfig, backward-compat)", () => {
+    const result = CreateProjectDraftSchema.safeParse(base);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.event).toBeDefined();
+      expect(result.data.answers).toBeUndefined();
+    }
+  });
+});
+
 describe("buildProjectDraftRpcParams v2", () => {
   it("maps a canonical answers payload to v2 params (derived cols + config + p_form_answers)", () => {
     const input = CreateProjectDraftSchema.parse(canonicalBase);

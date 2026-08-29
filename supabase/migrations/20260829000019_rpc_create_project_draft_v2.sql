@@ -72,18 +72,27 @@ begin
     raise exception 'Template % not available in package %', p_template_id, p_package_id;
   end if;
 
-  -- 4. Create customer
+  -- 4. Validate p_form_answers shape (PR1 hardening): events.form_answers is
+  -- the CANONICAL answers tree (ADR-0008) — only a jsonb object may land
+  -- there. An array or scalar is a caller bug and must fail loudly instead of
+  -- persisting a non-object blob. jsonb_typeof(NULL) IS NULL, so `is distinct
+  -- from 'object'` also catches an explicit NULL.
+  if jsonb_typeof(p_form_answers) is distinct from 'object' then
+    raise exception 'p_form_answers must be a jsonb object';
+  end if;
+
+  -- 5. Create customer
   insert into customers (name, email, phone)
   values (p_customer_name, p_customer_email, p_customer_phone)
   returning id into v_customer_id;
 
-  -- 5. Create order (draft, price snapshot from package)
+  -- 6. Create order (draft, price snapshot from package)
   insert into orders (customer_id, package_id, total, currency, status)
   select v_customer_id, p_package_id, p.price, 'COP', 'draft'
   from packages p where id = p_package_id
   returning id into v_order_id;
 
-  -- 6. Generate slug with collision retry (mirrors generateUniqueProjectSlug)
+  -- 7. Generate slug with collision retry (mirrors generateUniqueProjectSlug)
   -- NOTE: lower() MUST run BEFORE the regex — [^a-z0-9] is case-sensitive, so
   -- uppercased letters would otherwise be treated as separators (same order as
   -- the TS generateSlug: toLowerCase() → strip → collapse).
@@ -102,7 +111,7 @@ begin
     end;
   end loop;
 
-  -- 7. Create event (draft) — template fix + canonical answers blob
+  -- 8. Create event (draft) — template fix + canonical answers blob
   -- events.slug/name are NOT NULL without defaults → derived here. The event
   -- slug keeps the project slug readable plus an 8-hex project-id fragment so
   -- it can never clash with a legacy event's slug.
@@ -113,7 +122,7 @@ begin
   values (v_project_id, v_event_slug, v_event_name, p_event_type, p_event_celebrant, p_event_date, p_event_time, p_event_location, v_template_ref, p_invitation_config, p_form_answers)
   returning id into v_event_id;
 
-  -- 8. Return summary
+  -- 9. Return summary
   return jsonb_build_object(
     'project_id', v_project_id,
     'event_id', v_event_id,
