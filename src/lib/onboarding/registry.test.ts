@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import {
+  baseEventFormDefinition,
+  eventTypeDeltas,
+  getEventFormDefinition,
+  mergeFormDefinitions,
+} from "./registry";
+import type { EventFormDefinition } from "./types";
+
+/**
+ * R1 — Declarative EventFormDefinition Registry (event-onboarding delta).
+ *
+ * RED→GREEN contract (tasks 1.2/1.3): `getEventFormDefinition(eventType)` MUST
+ * resolve the merged definition for a valid EventType (base + per-type delta)
+ * with stable field ids, and MUST return the base unchanged for types without a
+ * registered delta. Group A (essentials) lives in section `event`; group B
+ * (invitation content) lives in section `content`; groups C/D are out of scope.
+ */
+
+/** Every field id a WU-1 definition MAY expose, per design D5 (stable ids). */
+const EXPECTED_FIELD_IDS = [
+  "celebrant",
+  "date",
+  "time",
+  "location",
+  "address",
+  "guestCount",
+  "additionalInfo",
+  "coupleNames",
+  "ceremonyInfo",
+  "hosts",
+  "message",
+  "welcome",
+  "celebrationInfo",
+  "dressCode",
+  "gifts",
+  "rsvp",
+] as const;
+
+function fieldIds(def: EventFormDefinition): string[] {
+  return def.sections.flatMap((s) => s.fields.map((f) => f.id));
+}
+
+describe("getEventFormDefinition — base + delta merge", () => {
+  it("resolves boda as base sections plus boda-specific fields with stable ids", () => {
+    const def = getEventFormDefinition("boda");
+    const ids = fieldIds(def);
+
+    // Base fields (group A in `event`, group B in `content`) survive the merge.
+    for (const id of ["celebrant", "date", "time", "location", "address", "guestCount", "additionalInfo"]) {
+      expect(ids).toContain(id);
+    }
+    for (const id of ["hosts", "message", "welcome", "celebrationInfo", "dressCode", "gifts", "rsvp"]) {
+      expect(ids).toContain(id);
+    }
+    // Boda delta fields (coupleNames, ceremonyInfo) are present exactly once.
+    expect(ids.filter((id) => id === "coupleNames")).toHaveLength(1);
+    expect(ids.filter((id) => id === "ceremonyInfo")).toHaveLength(1);
+
+    // Section layout: group A under `event`, group B under `content`.
+    const eventSection = def.sections.find((s) => s.id === "event");
+    const contentSection = def.sections.find((s) => s.id === "content");
+    expect(eventSection?.fields.map((f) => f.id)).toContain("coupleNames");
+    expect(contentSection?.fields.map((f) => f.id)).toContain("ceremonyInfo");
+
+    // Boda-specific field is NOT part of the plain base (delta really merges).
+    expect(fieldIds(baseEventFormDefinition)).not.toContain("coupleNames");
+  });
+
+  it("returns the base definition unchanged for an unknown event type", () => {
+    const def = getEventFormDefinition("baby-shower");
+    expect(def).toEqual(baseEventFormDefinition);
+    expect(fieldIds(def)).toEqual(fieldIds(baseEventFormDefinition));
+  });
+
+  it("resolves every valid EventType without crashing (xv/cumpleanos/otro share the base)", () => {
+    for (const type of ["boda", "xv", "cumpleanos", "otro"] as const) {
+      const def = getEventFormDefinition(type);
+      expect(def.sections.length).toBeGreaterThan(0);
+      expect(def.sections.some((s) => s.fields.length > 0)).toBe(true);
+    }
+    // Only boda carries a delta today; the rest must equal the base.
+    expect(getEventFormDefinition("xv")).toEqual(baseEventFormDefinition);
+    expect(getEventFormDefinition("cumpleanos")).toEqual(baseEventFormDefinition);
+    expect(getEventFormDefinition("otro")).toEqual(baseEventFormDefinition);
+  });
+
+  it("every WU-1 field id belongs to the known stable vocabulary (no drift)", () => {
+    const def = getEventFormDefinition("boda");
+    const ids = fieldIds(def);
+    for (const id of ids) {
+      expect(EXPECTED_FIELD_IDS).toContain(id);
+    }
+    // And the base never leaks group C/D fields (photos/music/logo are NOT questions).
+    expect(ids).not.toContain("photos");
+    expect(ids).not.toContain("music");
+    expect(ids).not.toContain("logo");
+  });
+});
+
+describe("registry purity", () => {
+  it("does not mutate the shared base definition when resolving a delta", () => {
+    const baseBefore = JSON.stringify(baseEventFormDefinition);
+    getEventFormDefinition("boda");
+    getEventFormDefinition("otro");
+    expect(JSON.stringify(baseEventFormDefinition)).toBe(baseBefore);
+  });
+
+  it("mergeFormDefinitions appends delta fields and keeps base order stable", () => {
+    const merged = mergeFormDefinitions(baseEventFormDefinition, eventTypeDeltas.boda);
+    const ids = fieldIds(merged);
+    // Base field order is preserved at the front of each section.
+    const eventIds = merged.sections.find((s) => s.id === "event")!.fields.map((f) => f.id);
+    expect(eventIds[0]).toBe("celebrant");
+    expect(eventIds[eventIds.length - 1]).toBe("coupleNames");
+    expect(ids).toContain("ceremonyInfo");
+  });
+});

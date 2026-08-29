@@ -13,6 +13,7 @@ import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { hashRequestValue } from "@/lib/service-requests";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isValidTemplateId } from "@/templates/registry";
+import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import {
   buildProjectDraftRpcParams,
   CreateProjectDraftSchema,
@@ -282,6 +283,17 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
     return { success: false, code: "ABUSE_REJECTED", error: "Solicitud rechazada." };
   }
 
+  // Canonical branch: validate the full answers tree against the registry-
+  // derived permissive schema (D6) BEFORE any guard/DB work. The schema is
+  // already enforced by the zod union at parse time — this re-validation is
+  // the explicit step task 1.15 requires (final validation re-runs at submit).
+  if (request.answers !== undefined) {
+    const answersParsed = EventFormAnswersSchema.safeParse(request.answers);
+    if (!answersParsed.success) {
+      return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
+    }
+  }
+
   let idempotencyHash: string;
   try {
     idempotencyHash = hashRequestValue(request.idempotencyKey);
@@ -339,8 +351,14 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
     return { success: false, code: "RATE_LIMITED", error: "Demasiadas solicitudes. Intenta más tarde." };
   }
 
-  // Strict boundary: the hydrated blob must be a valid InvitationConfig.
-  const rpcParams = buildProjectDraftRpcParams(request);
+  // The canonical branch merges the answers over the SELECTED template's
+  // defaultConfig (server-side pure transforms — the ONLY writer of the
+  // derived projection, ADR-0008 invariant 2). Legacy branch keeps v1.
+  const template = getTemplate(templateRow.definition_ref);
+  const templateDefaultConfig = template?.defaultConfig ?? basicDefaultConfig;
+
+  // Strict boundary: the hydrated/derived blob must be a valid InvitationConfig.
+  const rpcParams = buildProjectDraftRpcParams(request, templateDefaultConfig);
   const configParsed = InvitationConfigSchema.safeParse(rpcParams.p_invitation_config);
   if (!configParsed.success) {
     return { success: false, code: "VALIDATION_ERROR", error: "Configuración de invitación inválida." };
