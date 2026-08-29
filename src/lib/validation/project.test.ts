@@ -105,7 +105,8 @@ describe("CreateProjectDraftSchema", () => {
   });
 
   it("rejects a missing or malformed idempotency key", () => {
-    const { idempotencyKey: _key, ...withoutKey } = base;
+    const { idempotencyKey, ...withoutKey } = base;
+    expect(idempotencyKey).toBeTruthy(); // fixture sanity: base carries a valid key
     expect(CreateProjectDraftSchema.safeParse(withoutKey).success).toBe(false);
     expect(
       CreateProjectDraftSchema.safeParse({ ...base, idempotencyKey: "short" }).success,

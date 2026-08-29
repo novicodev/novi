@@ -3,16 +3,21 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
-import { InvitationConfigSchema } from "@/lib/validation/invitation";
-import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
 import { getTemplate } from "@/templates/registry";
 import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
+import {
+  parsePublishedInvitationConfig,
+  type PublishedInvitationRow,
+} from "@/lib/public-invitation";
 
 type Params = { slug: string };
 
 // Next 16 yields `string | string[]` for repeated params (e.g. `?invitacion=a&invitacion=b`).
 type SearchParams = { invitacion?: string | string[] };
+
+/** The published_invitations view columns this page reads (WU-6 dual resolve). */
+const VIEW_SELECT = "slug, published_config, template_key, project_id, event_id";
 
 export async function generateMetadata({
   params,
@@ -28,23 +33,22 @@ export async function generateMetadata({
   try {
     const supabase = await createClient();
     const { data } = await supabase
-      .from("events")
-      .select("published_config")
+      .from("published_invitations")
+      .select(VIEW_SELECT)
       .eq("slug", slug)
-      .eq("status", "published")
       .maybeSingle();
 
-    if (!data?.published_config) {
+    const row = data as PublishedInvitationRow | null;
+    if (!row) {
       return { title: "No encontrado — Novi" };
     }
 
-    const parsed = InvitationConfigSchema.safeParse(data.published_config);
-    const title = parsed.success
-      ? parsed.data.hero.title?.trim() || parsed.data.event.name || slug
-      : slug;
-    const description = parsed.success
-      ? parsed.data.event.description || parsed.data.hero.subtitle || `Invitación ${title}`
-      : `Invitación ${slug}`;
+    // Failure-tolerant: shares the page's read-boundary parse; a hard-invalid
+    // blob falls back to the slug (metadata never 404s).
+    const config = parsePublishedInvitationConfig(row.published_config);
+    const title = config?.hero.title?.trim() || config?.event.name || slug;
+    const description =
+      config?.event.description || config?.hero.subtitle || `Invitación ${title}`;
 
     return {
       title: `${title} — Novi`,
@@ -77,37 +81,35 @@ export default async function PublicInvitationPage({
     notFound();
   }
 
-  // Only published_config, only status='published' — never expose draft_config
-  // Also fetch template for dispatch (null-safe fallback to basic)
+  // WU-6 dual resolve: the published_invitations view (projects.slug UNION ALL
+  // legacy events.slug). The view IS the publication gate — it exposes only
+  // status='published' rows (projects branch AND legacy branch), so a draft
+  // project returns 0 rows → 404 (draft is NOT public). Only published_config
+  // is projected, never invitation_config/draft_config.
   const { data, error } = await supabase
-    .from("events")
-    .select("id, slug, status, published_config, template")
+    .from("published_invitations")
+    .select(VIEW_SELECT)
     .eq("slug", slug)
-    .eq("status", "published")
     .maybeSingle();
 
   if (error || !data) {
     notFound();
   }
-
-  if (!data.published_config) {
-    notFound();
-  }
+  const row = data as PublishedInvitationRow;
 
   // Migrator at the published READ boundary (spec: config-migration), then a
   // PERMISSIVE parse: a stray/unknown key is stripped by Zod and the page
-  // renders — notFound() only on a hard-invalid blob. generateMetadata above
-  // deliberately stays migrator-free: it is failure-tolerant (title falls
-  // back to the slug) and its permissive parse keeps v0 blobs' titles working.
-  const { config: migratedPublished } = migrateConfig(data.published_config);
-  const parsed = InvitationConfigSchema.safeParse(migratedPublished);
-  if (!parsed.success) {
+  // renders — notFound() only on a hard-invalid blob.
+  const config = parsePublishedInvitationConfig(row.published_config);
+  if (!config) {
     notFound();
   }
 
-  // Dispatch via registry factory — null-safe: unknown/unset template ⇒ 404, no fallback
-  const templateId = (data as { template?: string | null }).template ?? null;
-  const Renderer = getRenderer(templateId);
+  // Dispatch via registry factory — no template-id literals: the view's
+  // template_key (= templates.definition_ref, or legacy events.template) is
+  // resolved through getRenderer; unknown key ⇒ 404, no fallback.
+  const templateKey = row.template_key ?? null;
+  const Renderer = getRenderer(templateKey);
 
   if (!Renderer) {
     notFound();
@@ -119,7 +121,7 @@ export default async function PublicInvitationPage({
   // from the client bundle — the RPC is the novi⇄Astro contract). The RPC
   // returns the guest's own `slug` with NO events join and NO published
   // filter (migration 20260825000004): publication is THIS PAGE's decision —
-  // the query above already gates `status='published'`, so a draft never
+  // the view query above already gates status='published', so a draft never
   // renders. resolveIdentityName binds the resolved slug to the page's own
   // slug param, and getGuestByToken short-circuits malformed tokens. Only
   // the templates that consume identityName trigger the RPC
@@ -129,8 +131,8 @@ export default async function PublicInvitationPage({
   // notFound()).
   let identityName: string | null = null;
   if (
-    templateId !== null &&
-    getTemplate(templateId)?.supportsGuestIdentity === true &&
+    templateKey !== null &&
+    getTemplate(templateKey)?.supportsGuestIdentity === true &&
     typeof invitacion === "string"
   ) {
     try {
@@ -142,5 +144,5 @@ export default async function PublicInvitationPage({
     }
   }
 
-  return <Renderer config={parsed.data} identityName={identityName} />;
+  return <Renderer config={config} identityName={identityName} />;
 }

@@ -104,7 +104,7 @@ Chain strategy: stacked-to-main
 
 ## WU-4: RPC create_project_draft
 
-- [x] **WU4-1** Write `create_project_draft(...)` RPC in `supabase/migrations/20260828000016_rpc_create_project_draft.sql`: atomic inserts customer→order(draft)→project(draft)→event(draft) with slug-suffix loop on 23505; `SECURITY DEFINER`; execute revoked from anon/public, granted service_role + authenticated.
+- [x] **WU4-1** Write `create_project_draft(...)` RPC in `supabase/migrations/20260828000016_rpc_create_project_draft.sql`: atomic inserts customer→order(draft)→project(draft)→event(draft) with slug-suffix loop on 23505; `SECURITY INVOKER` (Decision #1 — minimum privilege; sole privileged caller is the service-role client); execute revoked from anon/public, granted service_role + authenticated.
   - *Depends on*: WU2-1..WU2-4, WU3-1 (suffix algorithm mirrored in SQL)
   - *Tests*: `tests/integration/rpc-create-project-draft.test.ts` — happy path 4 rows draft; 23505→`-2`; P0001 + rollback; anon denied.
   - *Acceptance*: all-or-nothing; slug collision auto-suffixed; RPC unreachable from anon.
@@ -125,27 +125,27 @@ Chain strategy: stacked-to-main
 
 ## WU-6: Public routing
 
-- [ ] **WU6-1** Update `src/app/[slug]/page.tsx` to resolve `projects.slug` via `published_invitations` (anon client), `migrateConfig` + `InvitationConfigSchema.safeParse`, `getRenderer(template_key)` (no template-id literals); keep legacy `events.slug` resolution via view UNION ALL; `isBlockedSlug` first.
-  - *Files*: `src/app/[slug]/page.tsx`, reuse `InvitationRenderer.tsx`, `registry.ts`
+- [x] **WU6-1** Update `src/app/[slug]/page.tsx` to resolve `projects.slug` via `published_invitations` (anon client), `migrateConfig` + `InvitationConfigSchema.safeParse`, `getRenderer(template_key)` (no template-id literals); keep legacy `events.slug` resolution via view UNION ALL; `isBlockedSlug` first.
+  - *Files*: `src/app/[slug]/page.tsx`, `src/lib/public-invitation.ts` (read-boundary parse helper), reuse `InvitationRenderer.tsx`, `registry.ts`
   - *Depends on*: WU2-5, WU5-2
-  - *Tests*: e2e `e2e/public-invitation-token.spec.ts` + `e2e/published-isolation.spec.ts` (extend) — 404 on draft project; published renders; legacy slug still works.
+  - *Tests*: unit `src/lib/public-invitation.test.ts` (boundary parse: valid/v0/malformed/non-object/permissive); e2e `e2e/slug-routing.spec.ts` (published project renders, legacy event resolves, collision slugs resolve to own content). Draft → 404 kept in `e2e/create-project-draft.spec.ts` (WU-5).
   - *Acceptance*: draft project → 404; published renders via definition_ref; no draft leak.
 
 ## WU-7: Tests & verify
 
-- [ ] **WU7-1** RLS matrix: extend `tests/integration/rls-matrix.test.ts` — anon no-read private tables, anon reads catalog, `published_invitations` no-leak (only published_config), draft invisible.
+- [x] **WU7-1** RLS matrix: extend `tests/integration/rls-matrix.test.ts` — anon no-read private tables, anon reads catalog, `published_invitations` no-leak (only published_config), draft invisible.
   - *Files*: `tests/integration/rls-matrix.test.ts`
   - *Depends on*: WU2-5
   - *Tests*: run `pnpm test:integration`.
   - *Acceptance*: all assertions green; 0 draft rows to anon.
 
-- [ ] **WU7-2** Atomicity + slug retry integration: `tests/integration/create-project-draft.test.ts` (WU4-1) — failure rolls back all; 23505 yields `-2`.
+- [x] **WU7-2** Atomicity + slug retry integration: `tests/integration/create-project-draft.test.ts` (WU4-1) — failure rolls back all; 23505 yields `-2`.
   - *Files*: `tests/integration/create-project-draft.test.ts`
   - *Depends on*: WU4-1
   - *Tests*: `pnpm test:integration`.
   - *Acceptance*: rollback verified; retry suffix verified.
 
-- [ ] **WU7-3** E2E suite: `e2e/create-project-draft.spec.ts` form→draft, 404-while-draft, collision distinct URLs, legacy slug. Run `pnpm test:e2e` + `pnpm lint` + `pnpm tsc --noEmit`.
+- [x] **WU7-3** E2E suite: `e2e/create-project-draft.spec.ts` form→draft, 404-while-draft, collision distinct URLs, legacy slug. Run `pnpm test:e2e` + `pnpm lint` + `pnpm tsc --noEmit`.
   - *Files*: `e2e/create-project-draft.spec.ts`
   - *Depends on*: WU5-2, WU6-1
   - *Tests*: `pnpm test:e2e`.

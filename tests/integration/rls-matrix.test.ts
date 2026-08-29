@@ -369,6 +369,8 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     // SLUG (migration 20260825000003) — no events FK, no event_id column.
     // The published guest carries a treatment so the RPC round-trips the new
     // column (migration 20260825000006/00007); the draft guest stays NULL.
+    // Both keep the default cupos=1 (migration 20260825000005/00008), which
+    // the RPC also round-trips.
     const seed = await service.from("guests").insert([
       { slug: publishedSlug, token: validToken, name: "Invitada Confirmada", treatment: "a" },
       { slug: draftSlug, token: draftToken, name: "Invitado Borrador", treatment: null },
@@ -383,7 +385,7 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(data).toBeNull();
   });
 
-  it("anonymous get_guest_rsvp returns identity (guest_name, slug, treatment) for a valid token", async () => {
+  it("anonymous get_guest_rsvp returns identity (guest_name, slug, treatment, cupos) for a valid token", async () => {
     const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: validToken });
     expect(error).toBeNull();
     expect(data).toHaveLength(1);
@@ -391,6 +393,7 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
       guest_name: "Invitada Confirmada",
       slug: publishedSlug,
       treatment: "a",
+      cupos: 1,
     });
   });
 
@@ -405,11 +408,16 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     // decision (novi's /[slug] page gates status='published' itself). This
     // REPLACES the pre-amendment "draft token returns empty" + "status flip"
     // tests, which pinned the removed published-join behavior. The NULL
-    // treatment also round-trips through the RPC.
+    // treatment and default cupos also round-trip through the RPC.
     const { data, error } = await anon.rpc("get_guest_rsvp", { p_token: draftToken });
     expect(error).toBeNull();
     expect(data).toHaveLength(1);
-    expect(data![0]).toEqual({ guest_name: "Invitado Borrador", slug: draftSlug, treatment: null });
+    expect(data![0]).toEqual({
+      guest_name: "Invitado Borrador",
+      slug: draftSlug,
+      treatment: null,
+      cupos: 1,
+    });
   });
 
   it("a published event's guest keeps resolving while the event is flipped to draft", async () => {
@@ -427,6 +435,7 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
         guest_name: "Invitada Confirmada",
         slug: publishedSlug,
         treatment: "a",
+        cupos: 1,
       });
     } finally {
       const restore = await service
