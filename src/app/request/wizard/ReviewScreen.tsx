@@ -1,0 +1,240 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { createProjectDraft, type CreateProjectDraftResult } from "@/lib/actions/events";
+import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
+import {
+  validateWizardTree,
+  wizardDefinition,
+  type SectionValidationIssue,
+  type WizardPackage,
+} from "@/lib/onboarding/wizard";
+import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
+import type { AnswersTree, EventType, FormField } from "@/lib/onboarding/types";
+import type { WizardCustomer } from "@/stores/wizardStore";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field";
+
+/**
+ * Final wizard screen (design D3/D6, public R5): summary of the answers +
+ * package/template confirmation + "Crear proyecto".
+ *
+ * - Package (default = cheapest at mount, confirmed/changed HERE) and template
+ *   (junction-limited by `package_templates`) — the SAME catalog pattern the
+ *   old ProjectForm used.
+ * - Changing the package re-filters the summary (capabilities re-derive the
+ *   visible set); re-enabled fields stay OPTIONAL — never block (D6).
+ * - Final validation RE-RUNS before create: per-section required over the
+ *   stored tree with the ACTUAL package (validateWizardTree) + the permissive
+ *   server-side shape gate (EventFormAnswersSchema). Hidden fields are dropped
+ *   from the submitted tree (public R4).
+ * - Submit goes through createProjectDraft v2 (canonical answers path) with
+ *   honeypot + idempotencyKey intact (public R5.2).
+ *
+ * Presentational: the shell owns the store (reads + writes flow through props).
+ */
+
+type TemplateRow = { id: string; name: string; definition_ref: string };
+
+type ReviewScreenProps = {
+  eventType: EventType;
+  customer: WizardCustomer;
+  answers: AnswersTree;
+  packageId: string | null;
+  templateId: string | null;
+  onPackageChange: (packageId: string) => void;
+  onTemplateChange: (templateId: string) => void;
+  packages: WizardPackage[];
+  templates: TemplateRow[];
+  idempotencyKey: string;
+  onBack: () => void;
+  onCreated: (result: CreateProjectDraftResult) => void;
+};
+
+function presentAnswer(value: unknown): boolean {
+  return typeof value === "string" ? value.trim().length > 0 : value !== undefined;
+}
+
+function formatAnswer(field: FormField, value: unknown): string {
+  if (typeof value === "boolean") return value ? "Sí" : "No";
+  return String(value ?? "");
+}
+
+export function ReviewScreen({
+  eventType,
+  customer,
+  answers,
+  packageId,
+  templateId,
+  onPackageChange,
+  onTemplateChange,
+  packages,
+  templates,
+  idempotencyKey,
+  onBack,
+  onCreated,
+}: ReviewScreenProps) {
+  const selectedPackage = packages.find((p) => p.id === packageId);
+  const capabilities = selectedPackage?.capabilities ?? [];
+  const def = useMemo(() => wizardDefinition(eventType, capabilities), [eventType, capabilities]);
+  const visibleIds = useMemo(() => visibleFieldIds(def), [def]);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [validationIssues, setValidationIssues] = useState<SectionValidationIssue[]>([]);
+  const [website, setWebsite] = useState(""); // honeypot
+
+  async function handleCreate() {
+    if (!packageId || !templateId) {
+      setSubmitError("Selecciona un paquete y una plantilla para continuar.");
+      setValidationIssues([]);
+      return;
+    }
+    // Final assembly: hidden fields never enter the submitted tree (R4).
+    const committed = pickVisibleAnswers(answers, visibleIds);
+    // Final validation re-runs with the ACTUAL package (R5).
+    const issues = validateWizardTree(eventType, capabilities, committed);
+    if (issues.length > 0) {
+      setValidationIssues(issues);
+      setSubmitError(null);
+      return;
+    }
+    const shape = EventFormAnswersSchema.safeParse(committed);
+    if (!shape.success) {
+      setValidationIssues([]);
+      setSubmitError("Revisa los campos del formulario.");
+      return;
+    }
+    setIsSubmitting(true);
+    setSubmitError(null);
+    setValidationIssues([]);
+    const result = await createProjectDraft({
+      customer: { name: customer.name, email: customer.email, phone: customer.phone },
+      packageId,
+      templateId,
+      answers: committed,
+      honeypot: website,
+      idempotencyKey,
+    });
+    onCreated(result);
+  }
+
+  const answeredSections =
+    def.sections
+      .map((section) => ({
+        section,
+        answered: section.fields.filter((field) => presentAnswer(answers[field.id])),
+      }))
+      .filter((entry) => entry.answered.length > 0) ?? [];
+
+  return (
+    <section className="flex flex-col gap-8" data-testid="review-screen">
+      <header className="flex flex-col gap-2">
+        <h2 className="text-2xl font-medium">Revisar</h2>
+        <p className="text-sm text-muted-foreground">
+          Confirma tus respuestas y elige el paquete y la plantilla de tu invitación.
+        </p>
+      </header>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1 rounded-lg border border-border p-4">
+          <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Contacto</h3>
+          <dl className="mt-1 flex flex-col gap-1 text-sm">
+            <div><dt className="inline text-muted-foreground">Nombre: </dt><dd className="inline">{customer.name}</dd></div>
+            {customer.email && <div><dt className="inline text-muted-foreground">Email: </dt><dd className="inline">{customer.email}</dd></div>}
+            {customer.phone && <div><dt className="inline text-muted-foreground">Teléfono: </dt><dd className="inline">{customer.phone}</dd></div>}
+          </dl>
+        </div>
+        {answeredSections.map(({ section, answered }) => (
+          <div key={section.id} className="flex flex-col gap-1 rounded-lg border border-border p-4">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">{section.label}</h3>
+            <dl className="mt-1 flex flex-col gap-1 text-sm">
+              {answered.map((field) => (
+                <div key={field.id}>
+                  <dt className="inline text-muted-foreground">{field.label}: </dt>
+                  <dd className="inline">{formatAnswer(field, answers[field.id])}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      <FieldGroup>
+        <Field>
+          <FieldLabel>Paquete</FieldLabel>
+          <FieldContent>
+            <Select value={packageId ?? undefined} onValueChange={(v) => { if (v !== null) onPackageChange(v); }}>
+              <SelectTrigger data-testid="package-select" aria-label="Paquete">
+                <SelectValue placeholder="Selecciona un paquete" />
+              </SelectTrigger>
+              <SelectContent>
+                {packages.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name}
+                    {p.price ? ` — $${p.price.toLocaleString("es-CO")}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FieldContent>
+        </Field>
+        <Field>
+          <FieldLabel>Plantilla</FieldLabel>
+          <FieldContent>
+            <Select
+              value={templateId ?? undefined}
+              onValueChange={(v) => { if (v !== null) onTemplateChange(v); }}
+              disabled={!packageId || templates.length === 0}
+            >
+              <SelectTrigger data-testid="template-select" aria-label="Plantilla">
+                <SelectValue placeholder={packageId ? "Selecciona una plantilla" : "Elige primero un paquete"} />
+              </SelectTrigger>
+              <SelectContent>
+                {templates.map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FieldContent>
+        </Field>
+      </FieldGroup>
+
+      {/* honeypot — hidden from humans, visible to bots (private-first guard) */}
+      <input
+        type="text"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        className="absolute -left-[9999px]"
+      />
+
+      {validationIssues.length > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          Completa los campos obligatorios para continuar.
+        </p>
+      )}
+      {submitError && <p role="alert" className="text-sm text-destructive">{submitError}</p>}
+
+      <div className="flex items-center justify-between gap-4">
+        <Button type="button" variant="ghost" onClick={onBack} disabled={isSubmitting}>
+          Volver
+        </Button>
+        <Button type="button" onClick={handleCreate} disabled={isSubmitting}>
+          {isSubmitting ? "Creando…" : "Crear proyecto"}
+        </Button>
+      </div>
+    </section>
+  );
+}

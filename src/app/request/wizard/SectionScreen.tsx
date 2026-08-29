@@ -1,0 +1,147 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
+import { validateSection, wizardDefinition, type SectionValidationIssue } from "@/lib/onboarding/wizard";
+import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
+import type { AnswersTree, EventType } from "@/lib/onboarding/types";
+import type { WizardCustomer } from "@/stores/wizardStore";
+import { Button } from "@/components/ui/button";
+import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { AnswerField } from "./AnswerField";
+
+/**
+ * One wizard section (design D2/D6): RHF form per section with a MANUAL
+ * `safeParse` at advance (no @hookform/resolvers). Renders ONLY the fields
+ * that survive the wizard definition pipeline (`wizardDefinition`: supersede →
+ * capability filter) — non-applicable fields disappear per definition and
+ * package capabilities (public R2/R4, ADR-0008 invariant 5).
+ *
+ * "Tu evento" also carries the FIXED commercial contact block (name/email/
+ * phone — D2); email is captured EARLY so the rate-limit fingerprint uses the
+ * real email instead of `key:{hash}` (explore gap #7).
+ *
+ * Presentational: the shell owns the store. On submit the visible answers are
+ * merged into the draft store via `onCommit`; re-entering the section
+ * rehydrates RHF defaults from the store's answers — no data is ever lost
+ * (public R3).
+ */
+
+type SectionValues = Record<string, unknown>;
+
+type SectionScreenProps = {
+  sectionId: "event" | "content";
+  /** "Tu evento" carries the fixed commercial contact block (D2). */
+  contact?: boolean;
+  eventType: EventType;
+  capabilities: readonly string[];
+  /** Stored answers — RHF defaults for this section (back-nav rehydrate). */
+  initialAnswers: AnswersTree;
+  initialCustomer: WizardCustomer;
+  onCommit: (values: AnswersTree) => void;
+  onCustomer: (customer: Partial<WizardCustomer>) => void;
+  onNext: () => void;
+  onBack: () => void;
+};
+
+export function SectionScreen({
+  sectionId,
+  contact = false,
+  eventType,
+  capabilities,
+  initialAnswers,
+  initialCustomer,
+  onCommit,
+  onCustomer,
+  onNext,
+  onBack,
+}: SectionScreenProps) {
+  const section = useMemo(
+    () => wizardDefinition(eventType, capabilities).sections.find((s) => s.id === sectionId) ?? null,
+    [eventType, capabilities, sectionId],
+  );
+
+  const [issues, setIssues] = useState<SectionValidationIssue[]>([]);
+
+  const { control, register, handleSubmit } = useForm<SectionValues>({
+    defaultValues: {
+      ...Object.fromEntries((section?.fields ?? []).map((field) => [field.id, initialAnswers[field.id] ?? ""])),
+      ...(contact
+        ? { customerName: initialCustomer.name, customerEmail: initialCustomer.email, customerPhone: initialCustomer.phone }
+        : {}),
+    },
+  });
+
+  function issueFor(fieldId: string): string | undefined {
+    return issues.find((issue) => issue.path === fieldId)?.message;
+  }
+
+  function onSubmit(values: SectionValues) {
+    if (!section) return;
+    const sectionFieldIds = visibleFieldIds({ sections: [section] });
+    // Commit ONLY this section's visible answers — hidden fields never enter
+    // the tree (public R4).
+    const committed = pickVisibleAnswers(values, sectionFieldIds);
+    const sectionIssues = validateSection(section.fields, committed);
+    if (contact && !String(values.customerName ?? "").trim()) {
+      sectionIssues.push({ path: "customerName", message: "Campo obligatorio" });
+    }
+    if (sectionIssues.length > 0) {
+      setIssues(sectionIssues);
+      return;
+    }
+    setIssues([]);
+    onCommit(committed);
+    if (contact) {
+      onCustomer({
+        name: String(values.customerName ?? "").trim(),
+        email: String(values.customerEmail ?? "").trim(),
+        phone: String(values.customerPhone ?? "").trim(),
+      });
+    }
+    onNext();
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-8">
+      <header className="flex flex-col gap-2">
+        <h2 className="text-2xl font-medium">{section?.label ?? "Tu evento"}</h2>
+      </header>
+      <FieldGroup>
+        {contact && (
+          <>
+            <Field data-invalid={!!issueFor("customerName")}>
+              <FieldLabel htmlFor="customerName">Tu nombre completo</FieldLabel>
+              <FieldContent>
+                <Input id="customerName" {...register("customerName")} autoComplete="name" aria-invalid={!!issueFor("customerName")} />
+                {issueFor("customerName") && <FieldError>{issueFor("customerName")}</FieldError>}
+              </FieldContent>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="customerEmail">Email</FieldLabel>
+              <FieldContent>
+                <Input id="customerEmail" type="email" {...register("customerEmail")} autoComplete="email" />
+              </FieldContent>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="customerPhone">Teléfono / WhatsApp</FieldLabel>
+              <FieldContent>
+                <Input id="customerPhone" {...register("customerPhone")} autoComplete="tel" />
+              </FieldContent>
+            </Field>
+          </>
+        )}
+        {(section?.fields ?? []).map((field) => (
+          <AnswerField key={field.id} field={field} control={control} error={issueFor(field.id)} />
+        ))}
+      </FieldGroup>
+      <div className="flex items-center justify-between gap-4">
+        <Button type="button" variant="ghost" onClick={onBack}>
+          Volver
+        </Button>
+        <Button type="submit">Continuar</Button>
+      </div>
+    </form>
+  );
+}
