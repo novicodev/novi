@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAnswersSchema, EventFormAnswersSchema } from "./answersSchema";
+import { buildAnswersSchema, buildReachableAnswersSchema, EventFormAnswersSchema } from "./answersSchema";
 import { baseEventFormDefinition, getEventFormDefinition } from "./registry";
 
 /**
@@ -129,6 +129,11 @@ describe("buildAnswersSchema (generic builder)", () => {
     const bodaSchema = buildAnswersSchema(getEventFormDefinition("boda"));
     expect(bodaSchema.safeParse({ type: "boda", coupleNames: "Ana y Luis" }).success).toBe(true);
     expect(bodaSchema.safeParse({ guestCount: "abc" }).success).toBe(false);
+  });
+
+  it("builds a schema limited to the resolved reachable field set", () => {
+    const schema = buildReachableAnswersSchema(getEventFormDefinition("otro"), ["date"]);
+    expect(schema.safeParse({ date: "2030-06-15", celebrant: "ignored" }).data).toEqual({ date: "2030-06-15" });
   });
 
   it("validates option values for select controls when options are declared", () => {

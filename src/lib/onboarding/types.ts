@@ -87,9 +87,41 @@ export type FormSection = {
   fields: FormField[];
 };
 
+export type BranchValue = string | boolean;
+export type BranchPredicate =
+  | { equals: { field: string; value: BranchValue } }
+  | { in: { field: string; values: BranchValue[] } }
+  | { all: BranchPredicate[] }
+  | { any: BranchPredicate[] };
+
+export type FormNode = { id: string; sectionId: string; terminal?: "revisar" };
+export type FormEdge = {
+  from: string;
+  to: string;
+  when?: BranchPredicate;
+  priority: number;
+};
+export type NavigationGraph = {
+  version: number;
+  start: string;
+  review: string;
+  nodes: FormNode[];
+  edges: FormEdge[];
+};
+
+export type RouteResult = {
+  path: string[];
+  current: string;
+  next: string | null;
+  previous: string | null;
+  reachableFieldIds: string[];
+  terminal: boolean;
+};
+
 /** A full declarative form: ordered sections of stable-id fields. */
 export type EventFormDefinition = {
   sections: FormSection[];
+  graph?: NavigationGraph;
 };
 
 /**

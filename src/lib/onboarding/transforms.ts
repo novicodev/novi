@@ -1,5 +1,6 @@
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { AnswersTree } from "./types";
+import { sanitizeReachableAnswers } from "./graph";
 
 /**
  * Pure answer transforms (R4, design D5, ADR-0008 invariants 2–3).
@@ -53,8 +54,12 @@ export function normalizeAnswers(answers: Record<string, unknown>): AnswersTree 
 }
 
 /** Derive the structured `events` columns (group A) from the answers tree. */
-export function answersToEventColumns(answers: AnswersTree): EventColumns {
-  const normalized = normalizeAnswers(answers);
+export function answersToEventColumns(
+  answers: AnswersTree,
+  reachableFieldIds?: readonly string[],
+): EventColumns {
+  const effective = reachableFieldIds ? sanitizeReachableAnswers(answers, reachableFieldIds) : answers;
+  const normalized = normalizeAnswers(effective);
   return {
     type: text(normalized.type),
     celebrant: text(normalized.celebrant),
@@ -76,8 +81,10 @@ export function answersToEventColumns(answers: AnswersTree): EventColumns {
 export function answersToInvitationConfig(
   answers: AnswersTree,
   defaultConfig: InvitationConfig,
+  reachableFieldIds?: readonly string[],
 ): InvitationConfig {
-  const normalized = normalizeAnswers(answers);
+  const effective = reachableFieldIds ? sanitizeReachableAnswers(answers, reachableFieldIds) : answers;
+  const normalized = normalizeAnswers(effective);
   const config = structuredClone(defaultConfig) as unknown as Record<string, unknown>;
 
   const set = (path: string, value: string | boolean) => {

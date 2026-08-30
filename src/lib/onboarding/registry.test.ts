@@ -7,6 +7,8 @@ import {
 } from "./registry";
 import type { EventFormDefinition } from "./types";
 
+const graph = { version: 1, start: "start", review: "review", nodes: [], edges: [] } as const;
+
 /**
  * R1 — Declarative EventFormDefinition Registry (event-onboarding delta).
  *
@@ -116,6 +118,11 @@ describe("registry purity", () => {
     getEventFormDefinition("boda");
     getEventFormDefinition("otro");
     expect(JSON.stringify(baseEventFormDefinition)).toBe(baseBefore);
+  });
+
+  it("carries an optional navigation graph through definition merges", () => {
+    const versioned: EventFormDefinition = { sections: [], graph: { ...graph, nodes: [], edges: [] } };
+    expect(mergeFormDefinitions(baseEventFormDefinition, versioned).graph).toEqual(graph);
   });
 
   it("mergeFormDefinitions appends delta fields and keeps base order stable", () => {
