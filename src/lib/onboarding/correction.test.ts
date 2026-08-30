@@ -112,6 +112,31 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     expect(state.invitation_config.event.protagonists).toBe("Ana y Luis");
   });
 
+  it("converts a celebrant-only boda tree into coupleNames (protagonists preserved at the trust boundary)", () => {
+    // PR-3 hardening (H2): a submission carrying ONLY the superseded base key
+    // must not lose the protagonist — the value is converted into coupleNames
+    // (matches the transform precedence `coupleNames ?? celebrant`), so the
+    // canonical persisted tree and the derived projection both carry it.
+    const state = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "boda",
+        celebrant: "Ana y Luis", // superseded — converted, never discarded
+        date: "2030-06-15",
+      } satisfies AnswersTree,
+      eventIdentity: identity,
+    });
+    expect(state.form_answers).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+    } satisfies AnswersTree);
+    expect(state.form_answers).not.toHaveProperty("celebrant");
+    expect(state.celebrant).toBeNull(); // coupleNames is B-canonical for boda
+    expect(state.invitation_config.event.protagonists).toBe("Ana y Luis");
+  });
+
   it("degrades gracefully for pre-onboarding drafts with empty answers ('{}')", () => {
     const state = buildCorrectedEventState({
       eventType: "boda",

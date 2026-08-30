@@ -15,6 +15,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isValidTemplateId } from "@/templates/registry";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import { dropSupersededAnswers } from "@/lib/onboarding/filter";
+import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { AnswersTree } from "@/lib/onboarding/types";
@@ -307,6 +308,18 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
   const submittedType = typeof answersParsed.data.type === "string" ? answersParsed.data.type : "otro";
   request.answers = dropSupersededAnswers(submittedType, answersParsed.data);
 
+  // PR-3 review hardening (H1): the required pass is enforced SERVER-SIDE.
+  // The permissive EventFormAnswersSchema never blocks (D6) and the wizard's
+  // client-side validateWizardTree is not the enforcement point for a
+  // hostile/legacy caller — boda protagonists are REQUIRED (user decision).
+  // Capabilities are passed as NONE: no registry field is both capability-
+  // gated AND required today, so this enforces exactly the ungated required
+  // set and hidden fields never block (public R4) without a package read.
+  const requiredIssues = validateWizardTree(submittedType, [], request.answers);
+  if (requiredIssues.length > 0) {
+    return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
+  }
+
   let idempotencyHash: string;
   try {
     idempotencyHash = hashRequestValue(request.idempotencyKey);
@@ -445,6 +458,24 @@ export async function correctProjectEventAnswers(
   // answers so the PERSISTED tree is canonical (defense-in-depth — the
   // transform precedence inside buildCorrectedEventState already resolves it).
   const canonicalAnswers = dropSupersededAnswers(eventType, answersParsed.data);
+
+  // PR-3 review hardening (H1): the required pass is enforced SERVER-SIDE.
+  // The permissive EventFormAnswersSchema never blocks (D6) and the correction
+  // form is `noValidate` (native HTML validation off) — an admin could persist
+  // a boda with empty/absent coupleNames and protagonists would silently fall
+  // to the template default. The action re-runs the SAME validateWizardTree
+  // the wizard uses (over the canonical tree) before ANY write. Capabilities
+  // are passed as NONE: no registry field is both capability-gated AND
+  // required today, so hidden fields never block (public R4) — and the
+  // correction surface has no package context.
+  const requiredIssues = validateWizardTree(eventType, [], canonicalAnswers);
+  if (requiredIssues.length > 0) {
+    return {
+      success: false,
+      error: requiredIssues.map((issue) => `${issue.path}: ${issue.message}`).join(" · "),
+      code: "VALIDATION_ERROR",
+    };
+  }
 
   // Template: events.template (RPC fix) with the join fallback for pre-fix rows.
   const templateKey = resolveProjectEventTemplateKey({

@@ -276,6 +276,52 @@ describe("createProjectDraft", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  // ── PR-3 review hardening (H1): the required pass is enforced SERVER-SIDE ──
+  // The public action relied on the wizard's client-side validateWizardTree;
+  // the server now re-runs the same required pass over the canonical tree
+  // before any guard/RPC work (boda protagonists are REQUIRED — user decision).
+
+  it("rejects a boda draft without protagonists (server-side required pass) before the RPC", async () => {
+    const result = await createProjectDraft({
+      ...draftInput,
+      answers: { type: "boda", date: "2030-06-15" }, // coupleNames missing
+    });
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("rejects a boda draft with an empty coupleNames (required pass is trim-aware) before the RPC", async () => {
+    const result = await createProjectDraft({
+      ...draftInput,
+      answers: { type: "boda", coupleNames: "", date: "2030-06-15" },
+    });
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("accepts a boda draft carrying only the superseded celebrant (converted to coupleNames at the trust boundary)", async () => {
+    // H2 interplay: the canonicalization CONVERTS the superseded base answer
+    // into coupleNames before the required pass — the protagonists survive and
+    // the persisted tree is canonical.
+    rpc
+      .mockResolvedValueOnce({ data: true, error: null }) // rate limit
+      .mockResolvedValueOnce({
+        data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" },
+        error: null,
+      });
+    const result = await createProjectDraft({
+      ...draftInput,
+      answers: { type: "boda", celebrant: "Ana y Luis", date: "2030-06-15" },
+    });
+    expect(result).toMatchObject({ success: true });
+    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
+    expect(lastCall[1].p_form_answers).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+    });
+  });
+
   it("canonicalizes superseded answers at the trust boundary (boda tree with celebrant + coupleNames)", async () => {
     // A hostile/legacy caller submits BOTH the superseded base key and the
     // delta key. The transform precedence resolves them, but the PERSISTED
@@ -462,6 +508,64 @@ describe("correctProjectEventAnswers", () => {
     expect(updateCall).toBeUndefined();
   });
 
+  // ── PR-3 review hardening (H1): the required pass is enforced SERVER-SIDE ──
+  // The permissive EventFormAnswersSchema never blocks (D6); boda protagonists
+  // are REQUIRED (user decision) and the wizard's client-side validateWizardTree
+  // is not the enforcement point for a hostile/legacy caller. The action now
+  // re-runs validateWizardTree over the canonical tree BEFORE any write.
+
+  it("rejects a boda correction without protagonists (server-side required pass) before any write", async () => {
+    mockEventCorrection(projectEventRow);
+    const result = await correctProjectEventAnswers("event-1", {
+      type: "boda",
+      date: "2030-06-15", // coupleNames missing — protagonists are a boda essential
+    });
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    const updateCall = from.mock.results[1]?.value.update as ReturnType<typeof vi.fn> | undefined;
+    expect(updateCall).toBeUndefined();
+  });
+
+  it("rejects a boda correction with a whitespace-only coupleNames (required pass is trim-aware)", async () => {
+    mockEventCorrection(projectEventRow);
+    const result = await correctProjectEventAnswers("event-1", {
+      type: "boda",
+      coupleNames: "   ",
+      date: "2030-06-15",
+    });
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    const updateCall = from.mock.results[1]?.value.update as ReturnType<typeof vi.fn> | undefined;
+    expect(updateCall).toBeUndefined();
+  });
+
+  it("accepts a non-boda correction with celebrant (base required satisfied)", async () => {
+    mockEventCorrection({ ...projectEventRow, type: "otro" });
+    const result = await correctProjectEventAnswers("event-1", {
+      type: "otro",
+      celebrant: "Martín",
+      date: "2030-06-15",
+    });
+    expect(result.success).toBe(true);
+    const updateCall = from.mock.results[1].value.update as ReturnType<typeof vi.fn>;
+    expect(updateCall).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a boda correction carrying only the superseded celebrant (converted to coupleNames, protagonists preserved)", async () => {
+    mockEventCorrection(projectEventRow);
+    const result = await correctProjectEventAnswers("event-1", {
+      type: "boda",
+      celebrant: "Ana y Luis", // superseded base — converted, not rejected
+      date: "2030-06-15",
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.form_answers).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+    });
+    expect(result.data.invitation_config.event.protagonists).toBe("Ana y Luis");
+  });
+
   it("returns NOT_FOUND when the event row is missing", async () => {
     from.mockReturnValue({
       select: vi.fn().mockReturnValue({
@@ -522,6 +626,7 @@ describe("correctProjectEventAnswers", () => {
     const result = await correctProjectEventAnswers("event-1", {
       type: "boda",
       coupleNames: "Ana y Luis",
+      date: "2030-06-15", // satisfies the required pass so the DB update is reached
     });
     expect(result).toMatchObject({ success: false, code: "DB_ERROR" });
     expect(JSON.stringify(result)).not.toContain("secret db detail");

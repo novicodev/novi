@@ -87,31 +87,47 @@ export function pickVisibleAnswers(
 
 /**
  * Canonicalize an answers tree at the TRUST BOUNDARY (WU-3 review carry):
- * strip superseded BASE answers from a submitted tree so the persisted
- * `form_answers` is canonical even when a client submits both a delta key and
- * the base key it replaces (e.g. boda with `celebrant` AND `coupleNames`).
- * The transform precedence already resolves `coupleNames ?? celebrant` — this
- * is defense-in-depth so the stored tree never carries the superseded key
- * (ADR-0008 invariant 1: form_answers = canonical representation). Pure: the
- * input tree is never mutated; trees for types without a superseding delta
- * (and unknown types, which resolve to the base) are returned unchanged.
+ * a superseded BASE answer must not persist next to the delta answer that
+ * replaces it — e.g. boda with `coupleNames` AND `celebrant` keeps only
+ * `coupleNames` (the transform precedence already resolves
+ * `coupleNames ?? celebrant`; this is defense-in-depth so the stored tree
+ * never carries the superseded key — ADR-0008 invariant 1). PR-3 hardening
+ * (H2): when a submission carries ONLY the superseded base key, its value is
+ * CONVERTED into the superseding delta key instead of discarded — strip-then-
+ * transform would drop the protagonist entirely and fall to the template
+ * default; the conversion matches the transform precedence while keeping the
+ * persisted tree canonical. Pure: the input tree is never mutated; trees for
+ * types without a superseding delta (and unknown types, which resolve to the
+ * base) are returned unchanged.
  */
 export function dropSupersededAnswers(eventType: string, answers: AnswersTree): AnswersTree {
   // The replaced set comes from the definition AFTER supersede masking: the
   // surviving delta fields still declare `replaces`, naming the base fields
-  // that must not persist.
+  // that must not persist. Map them to their superseding field id (e.g.
+  // `celebrant` → `coupleNames` for boda).
   const masked = dropSupersededFields(getEventFormDefinition(eventType));
-  const replaced = new Set<string>();
+  const supersededBy = new Map<string, string>();
   for (const section of masked.sections) {
     for (const field of section.fields) {
-      if (field.replaces) replaced.add(field.replaces);
+      if (field.replaces) supersededBy.set(field.replaces, field.id);
     }
   }
-  if (replaced.size === 0) return answers;
+  if (supersededBy.size === 0) return answers;
 
   const out: AnswersTree = {};
   for (const [key, value] of Object.entries(answers)) {
-    if (!replaced.has(key)) out[key] = value;
+    const superseding = supersededBy.get(key);
+    if (!superseding) {
+      out[key] = value;
+      continue;
+    }
+    // The key is a superseded BASE answer. If the superseding delta key is
+    // ABSENT, CONVERT the value into it (protagonists survive, matching the
+    // transform precedence `coupleNames ?? celebrant`); if BOTH are present
+    // the delta value wins and the superseded key is dropped.
+    if (!Object.prototype.hasOwnProperty.call(answers, superseding)) {
+      out[superseding] = value;
+    }
   }
   return out;
 }
