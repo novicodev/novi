@@ -1,7 +1,7 @@
 # event-management Specification
 
 ## Purpose
-Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para producción interna, editor y superficie pública publicada; no es el modelo de solicitudes comerciales. La asociación opcional con `service_requests` ocurre manualmente al iniciar producción y no crea eventos automáticamente. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21) y vía `personalizacion-step-1` (2026-08-21): validación de template vía `TemplateIdSchema` + `DEFAULT_TEMPLATE_ID` (registry parity-guarded); `isValidTemplateId` documentada como dead code sin cablear.
+Gestión del ciclo de vida del `Event` MVP: creación, validación de slug, estado draft/published y contrato dual-JSONB con Zod como fuente única. Base para producción interna, editor y superficie pública publicada; no es el modelo de solicitudes comerciales. La asociación opcional con `service_requests` ocurre manualmente al iniciar producción y no crea eventos automáticamente. Actualizado vía `novi-template-editorial-calida` para soportar `editorial-calida-v1` (2026-08-21) y vía `personalizacion-step-1` (2026-08-21): validación de template vía `TemplateIdSchema` + `DEFAULT_TEMPLATE_ID` (registry parity-guarded); `isValidTemplateId` documentada como dead code sin cablear. Actualizado vía `sprint1-sales-machine` (2026-08-28): `events` evolucionado — FK `project_id` → `projects` (ON DELETE CASCADE, nullable) + columnas estructuradas de celebración (`type`, `celebrant`, `date`, `time`, `location`) + blob editable `invitation_config` (flujo comercial nuevo); `published_config` sigue siendo el snapshot público gated para ambos flujos; `draft_config` retenido para el editor admin legacy hasta backfill. Actualizado vía `event-onboarding` (2026-08-28): `form_answers jsonb NOT NULL DEFAULT '{}'` como 4º rol de blob en `events` (CANONICAL de respuestas, privado, nunca anon-readable), drafts pre-onboarding degradan a `'{}'` sin migración de datos, y `events.template` correcto para project events (RPC v2 setea el `definition_ref` del template seleccionado, no el default `basic-event-v1`).
 
 ## Requirements
 
@@ -29,7 +29,7 @@ The system MUST persistir `events` con `template` como TEXT registry key, NOT FK
 - THEN los tres valores permitidos; rows existentes `basic-event-v1` intactas
 
 ### Requirement: Dual JSONB with Zod Single Source
-The system MUST store `draft_config JSONB NOT NULL DEFAULT '{}'` y `published_config JSONB`. El contrato `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme })` MUST ser fuente única validada en Server Actions, Editor y Renderer.
+The system MUST store THREE blob roles on `events`: `draft_config JSONB NOT NULL DEFAULT '{}'` (legacy admin-editor editable), `invitation_config JSONB NOT NULL DEFAULT '{}'` (new-flow editable declarative blob), and `published_config JSONB` (gated public snapshot). El contrato `InvitationConfigSchema = z.object({ event, hero, countdown, gallery, location, rsvp, theme })` MUST ser fuente única validada en Server Actions, Editor, Renderer y el formulario comercial nuevo — ambos blobs editables se escriben y validan contra el mismo schema. `published_config` MUST ser el único blob que la superficie pública proyecta.
 
 #### Scenario: Write draft validates Zod
 - GIVEN `draft_config` con `hero.title=""`
@@ -40,6 +40,33 @@ The system MUST store `draft_config JSONB NOT NULL DEFAULT '{}'` y `published_co
 - GIVEN `published_config` válido y `draft_config` modificado sin publicar
 - WHEN se lee `/[slug]`
 - THEN la query proyecta solo `published_config` y no expone `draft_config`
+
+#### Scenario: New blob writes validate Zod
+- GIVEN `invitation_config` con `hero.title=""`
+- WHEN el formulario comercial valida antes del submit
+- THEN es rechazado por `InvitationConfigSchema`; el RPC nunca se llama
+
+### Requirement: Project Ownership and Celebration Columns
+
+The `events` table MUST evolve to be owned by a `projects` row and to carry structured celebration data. `events.project_id uuid REFERENCES projects(id) ON DELETE CASCADE` MUST be added (nullable — legacy rows keep `project_id NULL` and remain admin-editor events) plus an index `idx_events_project_id`. Structured, queryable/filterable columns MUST be added: `type`, `celebrant`, `date` (date), `time` (time), `location`. A new editable declarative blob column `invitation_config jsonb NOT NULL DEFAULT '{}'` MUST be added: it carries the `InvitationConfig` (hero/parents/story/etc.) built by the NEW commercial flow (`createProjectDraft`), bootstrapped from `getTemplate(id).defaultConfig` and mutated with editor `updateSection`/`updateRootValue` semantics. `published_config` remains the gated public snapshot for BOTH flows. The legacy `draft_config` column MUST be retained for the admin editor until a later change backfills `draft_config → invitation_config` and drops it. CHAR-002-safe exposure: ONLY `project_id` is granted to anon; `invitation_config`/`draft_config`/`published_config` MUST never be anon-readable by direct query.
+
+#### Scenario: New flow writes invitation_config
+
+- GIVEN a project-created event via `create_project_draft`
+- WHEN the RPC inserts the event
+- THEN `project_id` links to the project, structured celebration columns hold the form's `type/celebrant/date/time/location`, `invitation_config` holds the declarative blob, and `status='draft'`
+
+#### Scenario: Legacy rows unaffected
+
+- GIVEN pre-existing events with `project_id IS NULL`
+- WHEN the evolution migration runs (idempotent `add column if not exists`)
+- THEN rows keep working through the admin editor (`draft_config` untouched); legacy invites resolve publicly via the `published_invitations` view's UNION ALL branch
+
+#### Scenario: Anon reads only project_id
+
+- GIVEN an anon client
+- WHEN it selects from `events`
+- THEN only `project_id` is readable; `select("invitation_config")` is denied (42501) — no draft blob leaks
 
 ### Requirement: Slug Validation, Blocklist and Uniqueness
 The system MUST validate `slug ^[a-z0-9]+(?:-[a-z0-9]+)*$`, 3–60 chars, MUST reject blocklist (`admin, api, _next, favicon.ico, supabase, login, events`) y MUST enforce `UNIQUE` index.
@@ -172,3 +199,51 @@ The system MUST NOT exponer `draft_config` a ningún actor sin rol admin, en nin
 - GIVEN cliente `authenticated` con rol admin y evento existente
 - WHEN ejecuta `select("draft_config")`
 - THEN lee la columna sin error (regresión: protege contra revocar del rol equivocado)
+
+### Requirement: form_answers Canonical Answers Column
+
+The `events` table MUST add a fourth blob role: `form_answers jsonb NOT NULL DEFAULT '{}'` (additive, idempotent migration; no data migration — pre-existing rows read `'{}'`). `form_answers` MUST be the CANONICAL representation of what the client responded — NOT a cache of `invitation_config` (ADR-0008 invariant 1). It MUST be private: NEVER granted to anon (CHAR-002 pattern — only `project_id` is anon-granted), and the `published_invitations` view (security_invoker) MUST NOT project it. The blob role ordering on `events` MUST be documented: `draft_config` (legacy editor, to be backfilled/dropped), `invitation_config` (derived render projection), `published_config` (gated public snapshot), `form_answers` (canonical raw answers).
+
+#### Scenario: Migration adds form_answers idempotently
+
+- GIVEN the migration applied twice
+- WHEN `SELECT form_answers FROM events` runs
+- THEN the column exists once; pre-existing rows return `'{}'`; re-apply does not fail
+
+#### Scenario: form_answers no-fuga for anon
+
+- GIVEN a project event with populated `form_answers` and an anon client
+- WHEN anon selects `form_answers` (direct or via the `published_invitations` view)
+- THEN denied (42501) or absent from projection — no onboarding answer leaks; `project_id` remains the only anon-readable `events` column
+
+#### Scenario: security_invoker view keeps the surface narrow
+
+- GIVEN the `published_invitations` view (`security_invoker = true`)
+- WHEN anon reads a published project
+- THEN the projection carries `published_config`, `slug`, `template_key`, `project_id`, `event_id` only — `form_answers` is never projected
+
+### Requirement: Drafts Without form_answers Degrade Gracefully
+
+The system MUST handle project events created before this change (no `form_answers`, minimal `invitation_config`) without failure: the admin review/correction surface MUST degrade gracefully when answers are absent (show the derived config; treat `form_answers='{}'` as "no raw answers recorded"). No backfill migration is required.
+
+#### Scenario: Pre-onboarding draft reviewed without answers
+
+- GIVEN a pre-change project event with `form_answers='{}'`
+- WHEN the admin review surface loads it
+- THEN the derived `invitation_config` is shown and the answers view renders empty state instead of erroring
+
+### Requirement: events.template Correct for Project Events
+
+The `create_project_draft` RPC MUST set `events.template` from the SELECTED template's `definition_ref` (resolved from `projects.template_id → templates.definition_ref`), NOT the hardcoded default `basic-event-v1`. Project events MUST therefore carry the template key the customer actually chose, so the admin list/editor and public resolution use the correct template. The legacy `createEvent` path (TemplateIdSchema validation) MUST remain unchanged.
+
+#### Scenario: Project event carries selected template
+
+- GIVEN a draft created with package Premium and template `editorial-calida-v1`
+- WHEN the RPC inserts the event
+- THEN `events.template = 'editorial-calida-v1'` (not `basic-event-v1`); admin list and editor resolve the editorial definitions
+
+#### Scenario: Legacy path unchanged
+
+- GIVEN a legacy event created via `createEvent`
+- WHEN the template column is read
+- THEN validation via `TemplateIdSchema` and the CHECK constraint still apply exactly as before
