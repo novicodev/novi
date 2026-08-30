@@ -1,7 +1,9 @@
 "use client";
 
 import { create } from "zustand";
-import type { AnswersTree, EventType } from "@/lib/onboarding/types";
+import type { AnswersTree, EventType, RouteResult } from "@/lib/onboarding/types";
+import { clearAbandonedAnswers, sanitizeReachableAnswers } from "@/lib/onboarding/graph";
+import { restoreDraft, type DraftSnapshot } from "@/lib/onboarding/wizard";
 
 /**
  * Public wizard draft store (WU-2, task 2.2 — pattern: editorStore).
@@ -36,6 +38,9 @@ type WizardState = {
   templateId: string | null;
   /** Answers tree: field id → answer, merged across sections (back-nav safe). */
   answers: AnswersTree;
+  route: RouteResult | null;
+  visitedNodeIds: string[];
+  discardedFieldIds: string[];
 };
 
 type WizardActions = {
@@ -46,12 +51,16 @@ type WizardActions = {
   setTemplate: (templateId: string | null) => void;
   /** Merge one section's visible answers into the tree (never replaces). */
   setSectionAnswers: (values: AnswersTree) => void;
+  setRoute: (route: RouteResult) => void;
+  restore: (draft: (DraftSnapshot & { activePath?: unknown }) | string) => void;
+  checkpoint: (definitionId: string, version: number) => void;
   reset: () => void;
 };
 
 export type WizardStore = WizardState & WizardActions;
 
 const INITIAL_CUSTOMER: WizardCustomer = { name: "", email: "", phone: "" };
+let checkpointTimer: number | undefined;
 
 export const useWizardStore = create<WizardStore>((set) => ({
   eventType: null,
@@ -59,6 +68,9 @@ export const useWizardStore = create<WizardStore>((set) => ({
   packageId: null,
   templateId: null,
   answers: {},
+  route: null,
+  visitedNodeIds: [],
+  discardedFieldIds: [],
 
   setEventType: (eventType) => set({ eventType }),
 
@@ -72,6 +84,45 @@ export const useWizardStore = create<WizardStore>((set) => ({
   setSectionAnswers: (values) =>
     set((state) => ({ answers: { ...state.answers, ...values } })),
 
+  setRoute: (route) => set((state) => {
+    const discardedFieldIds = clearAbandonedAnswers(state.answers, route.reachableFieldIds);
+    return {
+      route,
+      answers: sanitizeReachableAnswers(state.answers, route.reachableFieldIds),
+      visitedNodeIds: state.visitedNodeIds.includes(route.current) ? state.visitedNodeIds : [...state.visitedNodeIds, route.current],
+      discardedFieldIds,
+    };
+  }),
+
+  restore: (draft) => set(() => {
+    const parsed = typeof draft === "string" ? restoreDraft(draft) : draft;
+    if (!parsed) return {};
+    return {
+      eventType: parsed.eventType,
+      customer: parsed.customer,
+      packageId: parsed.packageId,
+      templateId: parsed.templateId,
+      answers: parsed.answers,
+      route: null,
+      visitedNodeIds: parsed.visitedNodeIds ?? [],
+      discardedFieldIds: [],
+    };
+  }),
+
+  checkpoint: (definitionId, version) => {
+    if (typeof window === "undefined") return;
+    const state = useWizardStore.getState();
+    const snapshot = JSON.stringify({
+      eventType: state.eventType, customer: state.customer, packageId: state.packageId,
+      templateId: state.templateId, answers: state.answers, definitionId,
+      definitionVersion: version, visitedNodeIds: state.visitedNodeIds,
+    });
+    if (checkpointTimer) window.clearTimeout(checkpointTimer);
+    checkpointTimer = window.setTimeout(() => {
+      try { window.localStorage.setItem(`novi:onboarding:${definitionId}:v${version}`, snapshot); } catch { /* draft persistence is best effort */ }
+    }, 150);
+  },
+
   reset: () =>
     set({
       eventType: null,
@@ -79,5 +130,8 @@ export const useWizardStore = create<WizardStore>((set) => ({
       packageId: null,
       templateId: null,
       answers: {},
+      route: null,
+      visitedNodeIds: [],
+      discardedFieldIds: [],
     }),
 }));

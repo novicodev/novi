@@ -8,6 +8,10 @@ import {
   validateWizardTree,
   wizardDefinition,
   WIZARD_STEPS,
+  evaluateWizardRoute,
+  routeSectionIds,
+  draftStorageKey,
+  restoreDraft,
 } from "./wizard";
 import { normalizeAnswers } from "./transforms";
 import type { FormField } from "./types";
@@ -183,5 +187,43 @@ describe("validateWizardTree — final validation re-runs before create (R5)", (
     // Básico package (rsvp only): hosts hidden → a tree without hosts is valid.
     const issues = validateWizardTree("boda", ["rsvp"], { date: "2030-06-15", coupleNames: "Ana y Luis" });
     expect(issues).toEqual([]);
+  });
+});
+
+describe("resolved wizard navigation and draft compatibility", () => {
+  const branching = {
+    sections: [
+      { id: "event", label: "Tu evento", fields: [{ id: "kind", label: "Tipo", control: "text" as const }] },
+      { id: "party", label: "Celebración", fields: [{ id: "partySize", label: "Invitados", control: "text" as const }] },
+      { id: "content", label: "Información", fields: [{ id: "message", label: "Mensaje", control: "text" as const }] },
+    ],
+    graph: {
+      version: 1, start: "start", review: "review",
+      nodes: [
+        { id: "start", sectionId: "event" },
+        { id: "party-node", sectionId: "party" },
+        { id: "content-node", sectionId: "content" },
+        { id: "review", sectionId: "revisar", terminal: "revisar" as const },
+      ],
+      edges: [
+        { from: "start", to: "party-node", priority: 1, when: { equals: { field: "kind", value: "party" } } },
+        { from: "start", to: "content-node", priority: 2 },
+        { from: "party-node", to: "content-node", priority: 1 },
+        { from: "content-node", to: "review", priority: 1 },
+      ],
+    },
+  };
+
+  it("maps a resolved graph to conceptual section anchors and preserves rejoin", () => {
+    const route = evaluateWizardRoute(branching, { kind: "party", partySize: "40" });
+    expect(route.path).toEqual(["start", "party-node", "content-node", "review"]);
+    expect(routeSectionIds(branching, route)).toEqual(["event", "party", "content", "revisar"]);
+  });
+
+  it("uses a stable namespaced draft key and falls back for old or invalid drafts", () => {
+    expect(draftStorageKey("event-form", 2)).toBe("novi:onboarding:event-form:v2");
+    expect(restoreDraft('{"answers":{"kind":"party"}}')).toMatchObject({ answers: { kind: "party" } });
+    expect(restoreDraft("not-json")).toBeNull();
+    expect(restoreDraft('{"activePath":["forged"]}')).toBeNull();
   });
 });

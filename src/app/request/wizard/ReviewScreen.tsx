@@ -53,6 +53,7 @@ type ReviewScreenProps = {
   onTemplateChange: (templateId: string) => void;
   packages: WizardPackage[];
   templates: TemplateRow[];
+  reachableFieldIds?: readonly string[];
   idempotencyKey: string;
   onBack: () => void;
   onCreated: (result: CreateProjectDraftResult) => void;
@@ -77,6 +78,7 @@ export function ReviewScreen({
   onTemplateChange,
   packages,
   templates,
+  reachableFieldIds,
   idempotencyKey,
   onBack,
   onCreated,
@@ -86,7 +88,10 @@ export function ReviewScreen({
   // render and invalidate the definition memo on each keystroke.
   const capabilities = useMemo(() => selectedPackage?.capabilities ?? [], [selectedPackage]);
   const def = useMemo(() => wizardDefinition(eventType, capabilities), [eventType, capabilities]);
-  const visibleIds = useMemo(() => visibleFieldIds(def), [def]);
+  const visibleIds = useMemo(() => {
+    const ids = visibleFieldIds(def);
+    return reachableFieldIds ? ids.filter((id) => reachableFieldIds.includes(id)) : ids;
+  }, [def, reachableFieldIds]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -234,7 +239,7 @@ export function ReviewScreen({
       />
 
       {validationIssues.length > 0 && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" aria-live="assertive" className="text-sm text-destructive">
           Completa los campos obligatorios para continuar.
         </p>
       )}

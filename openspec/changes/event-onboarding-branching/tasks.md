@@ -35,10 +35,10 @@ La decisión requerida es confirmar tres PRs apilados hacia `main`; no iniciar `
 
 ## Phase 2: Wizard / Public UX (PR 2)
 
-- [ ] 2.1 **RED:** ampliar `src/stores/wizardStore.test.ts`, `src/lib/onboarding/wizard.test.ts` y `wizard-screens.test.tsx` para history, rejoin, stale cleanup, draft fallback y reduced motion.
-- [ ] 2.2 **GREEN:** modificar `wizardStore.ts` y `wizard.ts` para `route`, `visitedNodeIds`, `discardedFieldIds`, namespaces de draft y guardado atómico/debounced no bloqueante.
-- [ ] 2.3 **GREEN:** modificar `WizardShell.tsx`, `SectionScreen.tsx` y `ReviewScreen.tsx` para conceptos/anchors existentes, hitos, Back real, alerta de descarte, foco/ARIA y Motion solo opacity/transform con `useReducedMotion`.
-- [ ] 2.4 **REFACTOR/VERIFY:** ampliar `e2e/create-project-draft.spec.ts` para branch/rejoin, cambio decisivo, review y fallback lineal; ejecutar `pnpm test` y `pnpm test:e2e`. Commit `feat(onboarding): navigate resolved branches`.
+- [x] 2.1 **RED:** ampliar `src/stores/wizardStore.test.ts`, `src/lib/onboarding/wizard.test.ts` y `wizard-screens.test.tsx` para history, rejoin, stale cleanup, draft fallback y reduced motion.
+- [x] 2.2 **GREEN:** modificar `wizardStore.ts` y `wizard.ts` para `route`, `visitedNodeIds`, `discardedFieldIds`, namespaces de draft y guardado atómico/debounced no bloqueante.
+- [x] 2.3 **GREEN:** modificar `WizardShell.tsx`, `SectionScreen.tsx` y `ReviewScreen.tsx` para conceptos/anchors existentes, hitos, Back real, alerta de descarte, foco/ARIA y Motion solo opacity/transform con `useReducedMotion`.
+- [x] 2.4 **REFACTOR/VERIFY:** ampliar `e2e/create-project-draft.spec.ts` para branch/rejoin, cambio decisivo, review y fallback lineal; ejecutar `pnpm test` y `pnpm test:e2e`. Commit `feat(onboarding): navigate resolved branches`.
 
 ## Phase 3: Server / Admin Trust Boundary (PR 3)
 
