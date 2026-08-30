@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { dropSupersededFields, filterFormDefinition, pickVisibleAnswers, visibleFieldIds } from "./filter";
+import {
+  dropSupersededAnswers,
+  dropSupersededFields,
+  filterFormDefinition,
+  pickVisibleAnswers,
+  visibleFieldIds,
+} from "./filter";
 import { baseEventFormDefinition, getEventFormDefinition } from "./registry";
 import type { AnswersTree, EventFormDefinition } from "./types";
 
@@ -127,6 +133,77 @@ describe("dropSupersededFields — delta fields replace base fields", () => {
     const before = JSON.stringify(baseEventFormDefinition);
     dropSupersededFields(getEventFormDefinition("boda"));
     expect(JSON.stringify(baseEventFormDefinition)).toBe(before);
+  });
+});
+
+// ── WU-3 trust-boundary canonicalization (review carry) ─────────────────────
+// The transform precedence already resolves coupleNames ?? celebrant; the
+// persisted `form_answers` must ALSO be canonical even when a client submits
+// BOTH (e.g. a hostile or legacy caller). `dropSupersededAnswers` canonicalizes
+// server-side — defense-in-depth so `form_answers` stores the canonical
+// non-superseded tree (ADR-0008 invariant 1). PR-3 hardening (H2): when a
+// submission carries ONLY the superseded base key (celebrant without
+// coupleNames), the value is CONVERTED into the superseding delta key instead
+// of discarded — strip-then-transform would drop the protagonist entirely and
+// fall to the template default; the conversion matches the transform
+// precedence `coupleNames ?? celebrant` (protagonists are a boda essential).
+
+describe("dropSupersededAnswers — canonical tree at the trust boundary", () => {
+  it("converts the superseded celebrant into coupleNames when coupleNames is absent", () => {
+    // A hostile/legacy boda submission carrying ONLY the superseded base key:
+    // the protagonist must survive (converted, not stripped) so the transform
+    // precedence `coupleNames ?? celebrant` still resolves it.
+    const canonical = dropSupersededAnswers("boda", {
+      type: "boda",
+      celebrant: "Ana y Luis", // superseded — converted, never discarded
+      date: "2030-06-15",
+      guestCount: "120",
+    });
+    expect(canonical).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+      guestCount: "120",
+    } satisfies AnswersTree);
+  });
+
+  it("strips the superseded celebrant from a boda tree carrying coupleNames", () => {
+    const canonical = dropSupersededAnswers("boda", {
+      type: "boda",
+      celebrant: "Ana y Luis", // superseded by coupleNames — must not persist
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+      guestCount: "120",
+    });
+    expect(canonical).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+      guestCount: "120",
+    } satisfies AnswersTree);
+  });
+
+  it("keeps a boda tree WITHOUT the superseded key untouched", () => {
+    const answers = { type: "boda", coupleNames: "Ana y Luis", date: "2030-06-15" } satisfies AnswersTree;
+    expect(dropSupersededAnswers("boda", answers)).toEqual(answers);
+  });
+
+  it("leaves non-boda trees unchanged (no superseding delta in scope)", () => {
+    const answers = { type: "otro", celebrant: "Martín", date: "2030-06-15" } satisfies AnswersTree;
+    expect(dropSupersededAnswers("otro", answers)).toEqual(answers);
+  });
+
+  it("leaves unknown-type trees unchanged (resolve to base, no delta)", () => {
+    const answers = { type: "baby-shower", celebrant: "Martín" } satisfies AnswersTree;
+    expect(dropSupersededAnswers("baby-shower", answers)).toEqual(answers);
+  });
+
+  it("never mutates the input tree and handles an empty tree", () => {
+    const answers = { type: "boda", celebrant: "Ana y Luis", coupleNames: "Ana y Luis" } satisfies AnswersTree;
+    const before = JSON.stringify(answers);
+    dropSupersededAnswers("boda", answers);
+    expect(JSON.stringify(answers)).toBe(before);
+    expect(dropSupersededAnswers("boda", {})).toEqual({});
   });
 });
 

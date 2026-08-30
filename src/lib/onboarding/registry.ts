@@ -145,6 +145,12 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
             id: "coupleNames",
             label: "Nombres de los novios",
             control: "text",
+            // WU-3 user decision (review carry): protagonists are a boda
+            // ESSENTIAL — the delta REQUIRES coupleNames (base celebrant is
+            // superseded, so boda without protagonists must fail validation).
+            // Composes with D6: required is UX per section (ungated — unlike
+            // package-gated fields, it is required for EVERY boda package).
+            required: true,
             maxLength: 100,
             mapsTo: "event.protagonists",
             placeholder: "Ej.: Ana y Luis",

@@ -1,0 +1,230 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildCorrectedEventState,
+  derivedConfigSummary,
+  resolveProjectEventTemplateKey,
+} from "./correction";
+import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
+import type { AnswersTree } from "./types";
+
+/**
+ * WU-3 admin correction (Slice 3 — design D8, invitation-editor R1.1/R1.2).
+ *
+ * RED→GREEN contract (task 3.3): `correctProjectEventAnswers` re-runs the SAME
+ * pure transforms (answers → structured columns + derived invitation_config)
+ * and updates atomically. The pure core `buildCorrectedEventState` is the
+ * transform-only writer of the OUTPUT — the admin edits the INPUT, the system
+ * re-derives the OUTPUT (ADR-0008 invariant 3; unidirectional deterministic
+ * sync, never both blobs hand-edited). `resolveProjectEventTemplateKey`
+ * resolves the template from `events.template` (RPC fix) with the join
+ * fallback `projects.template_id → templates.definition_ref`.
+ */
+
+const basicDefault = basicDefaultConfig;
+
+describe("resolveProjectEventTemplateKey (events.template with join fallback)", () => {
+  it("prefers events.template when it is a valid registry key", () => {
+    expect(
+      resolveProjectEventTemplateKey({
+        eventTemplate: "editorial-calida-v1",
+        projectTemplateRef: "basic-event-v1",
+      }),
+    ).toBe("editorial-calida-v1");
+  });
+
+  it("falls back to the project join ref when events.template is stale/unknown", () => {
+    expect(
+      resolveProjectEventTemplateKey({
+        eventTemplate: "stale-template-key",
+        projectTemplateRef: "editorial-calida-v1",
+      }),
+    ).toBe("editorial-calida-v1");
+    expect(
+      resolveProjectEventTemplateKey({
+        eventTemplate: null,
+        projectTemplateRef: "elegante-v1",
+      }),
+    ).toBe("elegante-v1");
+  });
+
+  it("returns null when neither key resolves (caller falls back to the default config)", () => {
+    expect(
+      resolveProjectEventTemplateKey({ eventTemplate: "bogus", projectTemplateRef: null }),
+    ).toBeNull();
+    expect(resolveProjectEventTemplateKey({ eventTemplate: null, projectTemplateRef: null })).toBeNull();
+  });
+});
+
+describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", () => {
+  const identity = { name: "Ana Pérez", slug: "ana-perez-boda" };
+
+  it("re-derives the state from corrected answers: form_answers updated AND config re-derived", () => {
+    // Seeded event: guestCount 50, location "Salón A". Admin corrects to
+    // guestCount 120 + location "Jardín" — the transform re-derives BOTH blobs.
+    const state = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "boda",
+        coupleNames: "Ana y Luis",
+        date: "2030-06-15",
+        time: "19:30",
+        location: "Jardín",
+        guestCount: "120",
+      },
+      eventIdentity: identity,
+    });
+
+    expect(state.form_answers).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+      time: "19:30",
+      location: "Jardín",
+      guestCount: "120",
+    } satisfies AnswersTree);
+    // Structured A columns carry the corrected essentials.
+    expect(state.celebrant).toBeNull(); // boda: coupleNames is B-canonical
+    expect(state.date).toBe("2030-06-15");
+    expect(state.time).toBe("19:30");
+    expect(state.location).toBe("Jardín");
+    // C projection re-derived (NOT hand-edited): location + protagonists.
+    expect(state.invitation_config.event.location).toBe("Jardín");
+    expect(state.invitation_config.event.protagonists).toBe("Ana y Luis");
+    // Absent answers keep the template default (hero.title untouched).
+    expect(state.invitation_config.hero.title).toBe("");
+  });
+
+  it("strips superseded answers at the trust boundary (boda tree with celebrant + coupleNames)", () => {
+    const state = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "boda",
+        celebrant: "Ana y Luis", // superseded — must not persist
+        coupleNames: "Ana y Luis",
+        date: "2030-06-15",
+      } satisfies AnswersTree,
+      eventIdentity: identity,
+    });
+    expect(state.form_answers).not.toHaveProperty("celebrant");
+    expect(state.form_answers).toMatchObject({ coupleNames: "Ana y Luis" });
+    expect(state.invitation_config.event.protagonists).toBe("Ana y Luis");
+  });
+
+  it("converts a celebrant-only boda tree into coupleNames (protagonists preserved at the trust boundary)", () => {
+    // PR-3 hardening (H2): a submission carrying ONLY the superseded base key
+    // must not lose the protagonist — the value is converted into coupleNames
+    // (matches the transform precedence `coupleNames ?? celebrant`), so the
+    // canonical persisted tree and the derived projection both carry it.
+    const state = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "boda",
+        celebrant: "Ana y Luis", // superseded — converted, never discarded
+        date: "2030-06-15",
+      } satisfies AnswersTree,
+      eventIdentity: identity,
+    });
+    expect(state.form_answers).toEqual({
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+    } satisfies AnswersTree);
+    expect(state.form_answers).not.toHaveProperty("celebrant");
+    expect(state.celebrant).toBeNull(); // coupleNames is B-canonical for boda
+    expect(state.invitation_config.event.protagonists).toBe("Ana y Luis");
+  });
+
+  it("degrades gracefully for pre-onboarding drafts with empty answers ('{}')", () => {
+    const state = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: "basic-event-v1",
+      answers: {} as AnswersTree,
+      eventIdentity: identity,
+    });
+    expect(state.form_answers).toEqual({});
+    // Derived config = template default + event identity hydrate (no crash).
+    expect(state.invitation_config).toEqual({
+      ...basicDefault,
+      event: {
+        ...basicDefault.event,
+        name: "Ana Pérez",
+        slug: "ana-perez-boda",
+        type: "boda",
+      },
+    });
+    expect(state.celebrant).toBeNull();
+    expect(state.date).toBeNull();
+  });
+
+  it("is hermetic: the same input yields byte-identical state (pure, deterministic)", () => {
+    const answers = {
+      type: "boda",
+      coupleNames: "Ana y Luis",
+      date: "2030-06-15",
+      guestCount: "120",
+      message: "Los esperamos",
+    } satisfies AnswersTree;
+    const a = buildCorrectedEventState({ eventType: "boda", templateKey: "basic-event-v1", answers, eventIdentity: identity });
+    const b = buildCorrectedEventState({ eventType: "boda", templateKey: "basic-event-v1", answers, eventIdentity: identity });
+    expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+  });
+
+  it("falls back to the basic default config when no template key resolves", () => {
+    const state = buildCorrectedEventState({
+      eventType: "otro",
+      templateKey: null,
+      answers: { type: "otro", celebrant: "Martín", date: "2030-06-15" } satisfies AnswersTree,
+      eventIdentity: identity,
+    });
+    expect(state.invitation_config.event.protagonists).toBe("Martín");
+    expect(state.celebrant).toBe("Martín");
+  });
+});
+
+describe("derivedConfigSummary — read-only derived display for the panel", () => {
+  it("projects the transform's derived values into labeled rows", () => {
+    const config = buildCorrectedEventState({
+      eventType: "boda",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "boda",
+        coupleNames: "Ana y Luis",
+        date: "2030-06-15",
+        location: "Jardín",
+        address: "Av. Siempre Viva 742",
+        message: "Los esperamos",
+        welcome: "Bienvenidos",
+        rsvp: true,
+      } satisfies AnswersTree,
+      eventIdentity: { name: "Ana Pérez", slug: "ana-perez-boda" },
+    }).invitation_config;
+
+    const rows = derivedConfigSummary(config);
+    const byLabel = new Map(rows.map((r) => [r.label, r.value]));
+    expect(byLabel.get("Protagonistas")).toBe("Ana y Luis");
+    expect(byLabel.get("Fecha")).toBe("2030-06-15");
+    expect(byLabel.get("Lugar")).toBe("Jardín");
+    expect(byLabel.get("Dirección")).toBe("Av. Siempre Viva 742");
+    expect(byLabel.get("Mensaje")).toBe("Los esperamos");
+    expect(byLabel.get("Bienvenida")).toBe("Bienvenidos");
+    expect(byLabel.get("RSVP")).toBe(true);
+  });
+
+  it("renders null values as null (absent answers keep the template default)", () => {
+    const config = buildCorrectedEventState({
+      eventType: "otro",
+      templateKey: "basic-event-v1",
+      answers: { type: "otro", celebrant: "Martín" } satisfies AnswersTree,
+      eventIdentity: { name: "Martín", slug: "martin-otro" },
+    }).invitation_config;
+    const rows = derivedConfigSummary(config);
+    const byLabel = new Map(rows.map((r) => [r.label, r.value]));
+    expect(byLabel.get("Fecha")).toBeNull();
+    expect(byLabel.get("Hora")).toBeNull();
+    expect(byLabel.get("Dirección")).toBeNull();
+    expect(byLabel.get("Protagonistas")).toBe("Martín");
+  });
+});

@@ -3,6 +3,11 @@ import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 import { EditorClientWrapper } from "./EditorClientWrapper";
+import { ProjectEventCorrection } from "./ProjectEventCorrection";
+import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
+import { dropSupersededFields } from "@/lib/onboarding/filter";
+import { getEventFormDefinition } from "@/lib/onboarding/registry";
+import type { AnswersTree } from "@/lib/onboarding/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +26,59 @@ export default async function EditEventPage({
   const supabase = await getAuthorizedClient();
   if (!supabase) notFound();
 
+  // WU-3 (Slice 3): also read the project-event fields + the project join
+  // (template fallback source). `projects(template_id, templates(definition_ref))`
+  // resolves the FK chain projects.template_id → templates.definition_ref.
   const { data: event, error } = await supabase
     .from("events")
-    .select("id, slug, name, template, status, draft_config, updated_at")
+    .select(
+      "id, slug, name, template, status, draft_config, updated_at, project_id, type, form_answers, projects(template_id, templates(definition_ref))",
+    )
     .eq("id", id)
     .maybeSingle();
 
   if (error || !event) {
     notFound();
+  }
+
+  // ── WU-3 branch: PROJECT events (commercial wizard) → correction surface ──
+  // The admin corrects the INPUT (form_answers + structured columns) and the
+  // system re-derives the OUTPUT (invitation_config) via the same pure
+  // transforms — unidirectional deterministic sync (ADR-0008 invariant 3;
+  // invitation-editor R1.1). Legacy events (project_id null) keep the editor.
+  if (event.project_id) {
+    const eventType = event.type ?? "otro";
+    // Template: events.template (RPC v2 fix) with the join fallback for
+    // pre-fix rows (design D8 — never the hardcoded default for project events).
+    const templateKey = resolveProjectEventTemplateKey({
+      eventTemplate: event.template,
+      projectTemplateRef:
+        (event.projects as { templates?: { definition_ref?: string | null } | null } | null)
+          ?.templates?.definition_ref ?? null,
+    });
+    const initialAnswers = (event.form_answers ?? {}) as AnswersTree;
+    // The read-only derived display re-runs the transform at read time (same
+    // pure output as the stored blob; '{}' drafts degrade to default + identity).
+    const { invitation_config: derivedConfig } = buildCorrectedEventState({
+      eventType,
+      templateKey,
+      answers: initialAnswers,
+      eventIdentity: { name: event.name, slug: event.slug },
+    });
+    // Editable fields = the registry definition for the event type, supersede-
+    // masked (boda shows coupleNames, never the base celebrant).
+    const fields = dropSupersededFields(getEventFormDefinition(eventType));
+
+    return (
+      <ProjectEventCorrection
+        eventId={event.id}
+        eventType={eventType}
+        fields={fields}
+        initialAnswers={initialAnswers}
+        initialConfig={derivedConfig}
+        eventName={event.name}
+      />
+    );
   }
 
   // Migrator at the draft READ boundary (spec: config-migration), then a
