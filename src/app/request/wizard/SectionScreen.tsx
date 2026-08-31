@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { validateSection, wizardDefinition, type SectionValidationIssue } from "@/lib/onboarding/wizard";
 import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
@@ -64,6 +64,11 @@ export function SectionScreen({
   );
 
   const [issues, setIssues] = useState<SectionValidationIssue[]>([]);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [sectionId]);
 
   const { control, register, handleSubmit } = useForm<SectionValues>({
     defaultValues: {
@@ -110,7 +115,7 @@ export function SectionScreen({
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
-        <h2 className="text-2xl font-medium">{section?.label ?? "Tu evento"}</h2>
+        <h2 ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="text-2xl font-medium">{section?.label ?? "Tu evento"}</h2>
       </header>
       <FieldGroup>
         {contact && (

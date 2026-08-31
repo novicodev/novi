@@ -25,6 +25,9 @@ test.describe("public wizard draft flow", () => {
 
     // ── Tipo de evento: the five cards; Boda drives the boda definition ──
     await expect(page.getByTestId("type-screen")).toBeVisible();
+    await expect(page.getByTestId("wizard-milestones")).toHaveAttribute("aria-label", "Progreso del formulario");
+    await expect(page.getByTestId("wizard-milestones").locator('[aria-current="step"]')).toHaveText("Tipo de evento");
+    await expect(page.getByTestId("wizard-milestones")).not.toContainText(/Paso\s*\d/);
     await expect(page.getByTestId("type-card-boda")).toBeVisible();
     await expect(page.getByTestId("type-card-cumpleanos")).toBeVisible();
     await expect(page.getByTestId("type-card-xv")).toBeVisible();

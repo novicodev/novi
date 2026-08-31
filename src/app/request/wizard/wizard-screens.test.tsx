@@ -140,4 +140,10 @@ describe("WizardShell", () => {
     expect(html).toContain("Revisar");
     expect(html).not.toMatch(/Paso\s*\d/);
   });
+
+  it("renders accessible milestone semantics for the current conceptual screen", () => {
+    const html = renderToStaticMarkup(<WizardShell />);
+    expect(html).toContain('aria-current="step"');
+    expect(html).toContain('data-testid="wizard-milestones"');
+  });
 });

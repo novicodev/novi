@@ -199,7 +199,8 @@ export function mergeFormDefinitions(
       sections.set(section.id, { ...existing, fields: [...fields.values()] });
     }
   }
-  return { sections: [...sections.values()] };
+  const graph = [...defs].reverse().find((definition) => definition.graph)?.graph;
+  return graph ? { sections: [...sections.values()], graph } : { sections: [...sections.values()] };
 }
 
 /**

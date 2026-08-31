@@ -114,6 +114,21 @@ export function buildAnswersSchema(def: EventFormDefinition): z.ZodType<AnswersT
   return z.object(shape) as z.ZodType<AnswersTree>;
 }
 
+/** Build the submission schema from the evaluator's reachable field set. */
+export function buildReachableAnswersSchema(
+  def: EventFormDefinition,
+  reachableFieldIds: readonly string[],
+): z.ZodType<AnswersTree> {
+  const reachable = new Set(reachableFieldIds);
+  return buildAnswersSchema({
+    ...def,
+    sections: def.sections.map((section) => ({
+      ...section,
+      fields: section.fields.filter((field) => reachable.has(field.id)),
+    })),
+  });
+}
+
 /** Registry super-set schema: base + every registered delta (boda today). */
 export const EventFormAnswersSchema = buildAnswersSchema(
   mergeFormDefinitions(baseEventFormDefinition, ...Object.values(eventTypeDeltas)),

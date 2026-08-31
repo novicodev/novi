@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { AnswersTree, EventFormDefinition, EventType, FormField } from "./types";
+import type { AnswersTree, EventFormDefinition, EventType, FormField, RouteResult } from "./types";
+import { evaluateRoute } from "./graph";
 import { dropSupersededFields, filterFormDefinition } from "./filter";
 import { getEventFormDefinition } from "./registry";
 import { fieldSchema, requiredFieldSchema } from "./answersSchema";
@@ -83,6 +84,50 @@ export function wizardDefinition(
   capabilities: readonly string[],
 ): EventFormDefinition {
   return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities);
+}
+
+/** Resolve the route from trusted definition data; client metadata is never an input. */
+export function evaluateWizardRoute(
+  definition: EventFormDefinition,
+  answers: AnswersTree,
+): RouteResult {
+  return evaluateRoute(definition, answers);
+}
+
+/** Translate graph node ids into the conceptual section ids used by screens/anchors. */
+export function routeSectionIds(definition: EventFormDefinition, route: RouteResult): string[] {
+  const nodes = new Map((definition.graph?.nodes ?? []).map((node) => [node.id, node.sectionId]));
+  const ids = route.path.map((id) => nodes.get(id) ?? id);
+  return [...new Set(ids)];
+}
+
+export type DraftSnapshot = {
+  eventType: EventType | null;
+  customer: { name: string; email: string; phone: string };
+  packageId: string | null;
+  templateId: string | null;
+  answers: AnswersTree;
+  definitionId?: string;
+  definitionVersion?: number;
+  visitedNodeIds?: string[];
+};
+
+export function draftStorageKey(definitionId: string, version: number): string {
+  return `novi:onboarding:${definitionId}:v${version}`;
+}
+
+/** Parse old/new drafts defensively; route claims are deliberately not accepted. */
+export function restoreDraft(raw: string): DraftSnapshot | null {
+  try {
+    const value = JSON.parse(raw) as Partial<DraftSnapshot> & { activePath?: unknown };
+    if (!value || typeof value !== "object" || value.activePath !== undefined || !value.answers) return null;
+    const customer = value.customer ?? { name: "", email: "", phone: "" };
+    if (typeof customer.name !== "string" || typeof customer.email !== "string" || typeof customer.phone !== "string") return null;
+    const answers = Object.fromEntries(Object.entries(value.answers).filter(([, answer]) => typeof answer === "string" || typeof answer === "boolean")) as AnswersTree;
+    return { ...value, customer, answers, eventType: value.eventType ?? null, packageId: value.packageId ?? null, templateId: value.templateId ?? null } as DraftSnapshot;
+  } catch {
+    return null;
+  }
 }
 
 // ── Per-section required UX validation (manual safeParse, design D6) ────────

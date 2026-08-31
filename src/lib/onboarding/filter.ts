@@ -33,7 +33,12 @@ export function filterFormDefinition(
     fields: section.fields.filter((field) => !field.capability || effective.has(field.capability)),
   }));
 
-  return { sections };
+  return def.graph ? { sections, graph: def.graph } : { sections };
+}
+
+/** Resolve the registry definition in the same order used by the evaluator. */
+export function resolveFormDefinition(eventType: string, capabilities: readonly string[]): EventFormDefinition {
+  return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities);
 }
 
 /**

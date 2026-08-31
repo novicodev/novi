@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useWizardStore } from "@/stores/wizardStore";
 import {
   pickDefaultPackage,
   WIZARD_STEPS,
   type WizardPackage,
+  evaluateWizardRoute,
+  routeSectionIds,
+  wizardDefinition,
 } from "@/lib/onboarding/wizard";
 import type { CreateProjectDraftResult } from "@/lib/actions/events";
 import { cn } from "@/lib/utils";
@@ -53,6 +56,9 @@ export function WizardShell() {
   const setTemplate = useWizardStore((s) => s.setTemplate);
   const setCustomer = useWizardStore((s) => s.setCustomer);
   const setSectionAnswers = useWizardStore((s) => s.setSectionAnswers);
+  const discardedFieldIds = useWizardStore((s) => s.discardedFieldIds);
+  const setRoute = useWizardStore((s) => s.setRoute);
+  const checkpoint = useWizardStore((s) => s.checkpoint);
 
   // Packages (anon catalog read, ordered cheapest-first for the D3 default).
   useEffect(() => {
@@ -104,38 +110,56 @@ export function WizardShell() {
   }, [packageId, setTemplate]);
 
   const selectedPackage = packages.find((p) => p.id === packageId);
-  const capabilities = selectedPackage?.capabilities ?? [];
+  const capabilities = useMemo(() => selectedPackage?.capabilities ?? [], [selectedPackage]);
+  const definition = useMemo(() => eventType ? wizardDefinition(eventType, capabilities) : null, [eventType, capabilities]);
+  const resolvedRoute = useMemo(() => definition ? evaluateWizardRoute(definition, answers) : null, [definition, answers]);
+  const resolvedSections = definition && resolvedRoute ? routeSectionIds(definition, resolvedRoute) : [];
+  const routeSteps = ["tipo", ...resolvedSections.filter((id) => id !== "tipo" && id !== "revisar"), "revisar"];
+  const currentStep = routeSteps[Math.min(stepIndex, routeSteps.length - 1)] ?? "tipo";
+  const conceptualCurrent = currentStep === "event" ? "tu-evento" : currentStep === "content" ? "informacion" : currentStep;
+
+  useEffect(() => {
+    checkpoint("event-form", 1);
+  }, [checkpoint, eventType, customer, answers, packageId, templateId, discardedFieldIds]);
 
   if (result?.success) {
     return <SuccessView result={result} />;
   }
 
-  const advance = () => setStepIndex((i) => Math.min(i + 1, WIZARD_STEPS.length - 1));
+  const advance = () => {
+    if (definition) setRoute(evaluateWizardRoute(definition, useWizardStore.getState().answers));
+    setStepIndex((i) => Math.min(i + 1, routeSteps.length - 1));
+  };
   const back = () => setStepIndex((i) => Math.max(i - 1, 0));
 
   return (
     <div className="flex flex-col gap-8" data-testid="wizard-shell">
-      <nav aria-label="Progreso del formulario" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {WIZARD_STEPS.map((step, i) => {
-          const isCurrent = i === stepIndex;
-          const isPast = i < stepIndex;
+      <nav aria-label="Progreso del formulario" data-testid="wizard-milestones" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        {WIZARD_STEPS.map((step) => {
+          const isCurrent = step.id === conceptualCurrent;
+          const isPast = WIZARD_STEPS.findIndex((item) => item.id === step.id) < WIZARD_STEPS.findIndex((item) => item.id === conceptualCurrent);
           return (
             <span
-              key={step.id}
+              key={step.id} aria-current={step.id === conceptualCurrent ? "step" : undefined}
               className={cn(
                 "flex items-center gap-3",
                 isCurrent && "font-semibold text-foreground",
                 isPast && "text-foreground/70",
               )}
             >
-              {i > 0 && <span aria-hidden="true" className="text-muted-foreground/60">→</span>}
+              {step.id !== "tipo" && <span aria-hidden="true" className="text-muted-foreground/60">→</span>}
               {step.label}
             </span>
           );
         })}
       </nav>
+      {discardedFieldIds.length > 0 && (
+        <p role="status" aria-live="polite" data-testid="discard-notice">
+          Cambiamos tu respuesta y quitamos {discardedFieldIds.length} dato{discardedFieldIds.length === 1 ? "" : "s"} que ya no aplica{discardedFieldIds.length === 1 ? "" : "n"}.
+        </p>
+      )}
 
-      {WIZARD_STEPS[stepIndex].id === "tipo" && (
+      {currentStep === "tipo" && (
         <TypeScreen
           onSelect={(type) => {
             setEventType(type);
@@ -143,7 +167,7 @@ export function WizardShell() {
           }}
         />
       )}
-      {WIZARD_STEPS[stepIndex].id === "tu-evento" && eventType && (
+      {(currentStep === "event" || currentStep === "tu-evento") && eventType ? (
         <SectionScreen
           sectionId="event"
           contact
@@ -156,8 +180,8 @@ export function WizardShell() {
           onNext={advance}
           onBack={back}
         />
-      )}
-      {WIZARD_STEPS[stepIndex].id === "informacion" && eventType && (
+      ) : null}
+      {(currentStep === "content" || currentStep === "informacion") && eventType ? (
         <SectionScreen
           sectionId="content"
           eventType={eventType}
@@ -169,8 +193,8 @@ export function WizardShell() {
           onNext={advance}
           onBack={back}
         />
-      )}
-      {WIZARD_STEPS[stepIndex].id === "revisar" && eventType && (
+      ) : null}
+      {currentStep === "revisar" && eventType && (
         <ReviewScreen
           eventType={eventType}
           customer={customer}
@@ -181,6 +205,7 @@ export function WizardShell() {
           onTemplateChange={(id) => setTemplate(id)}
           packages={packages}
           templates={packageId ? templates : []}
+          reachableFieldIds={resolvedRoute?.reachableFieldIds}
           idempotencyKey={idempotencyKey}
           onBack={back}
           onCreated={setResult}

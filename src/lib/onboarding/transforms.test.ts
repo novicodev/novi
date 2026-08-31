@@ -122,6 +122,15 @@ describe("answersToInvitationConfig", () => {
     expect(config.rsvp.enabled).toBe(true); // default kept — absent toggle
   });
 
+  it("does not project answers outside the resolved route", () => {
+    const config = answersToInvitationConfig(
+      { type: "otro", message: "stale branch" },
+      basicDefault,
+      ["type"],
+    );
+    expect(config.intro).toBeUndefined();
+  });
+
   it("empty answers resolve to the template default (byte-identical default)", () => {
     const config = answersToInvitationConfig({}, basicDefault);
     expect(config).toEqual(basicDefault);

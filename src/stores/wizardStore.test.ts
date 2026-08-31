@@ -23,7 +23,10 @@ const PRISTINE = {
   packageId: null,
   templateId: null,
   answers: {},
-} as const;
+  route: null,
+  visitedNodeIds: [],
+  discardedFieldIds: [],
+};
 
 beforeEach(() => {
   useWizardStore.setState({ ...PRISTINE });
@@ -108,5 +111,24 @@ describe("wizardStore — hidden fields never enter the tree", () => {
     expect(answers).not.toHaveProperty("celebrant");
     expect(answers).not.toHaveProperty("hosts");
     expect(answers).toEqual({ coupleNames: "Ana y Luis", date: "2030-06-15", rsvp: true });
+  });
+});
+
+describe("wizardStore — resolved navigation metadata", () => {
+  it("records visited nodes and clears abandoned answers without trusting a path", () => {
+    useWizardStore.getState().setSectionAnswers({ kind: "party", partySize: "40", message: "Hola" });
+    useWizardStore.getState().setRoute({ path: ["start", "party", "review"], current: "start", next: "party", previous: null, reachableFieldIds: ["kind", "partySize"], terminal: false });
+    expect(useWizardStore.getState().visitedNodeIds).toEqual(["start"]);
+    expect(useWizardStore.getState().answers).toEqual({ kind: "party", partySize: "40" });
+    expect(useWizardStore.getState().discardedFieldIds).toEqual(["message"]);
+  });
+
+  it("restores a compatible draft while ignoring route claims", () => {
+    useWizardStore.getState().restore({
+      eventType: "boda", customer: { name: "Ana", email: "", phone: "" }, packageId: null,
+      templateId: null, answers: { date: "2030-06-15" }, activePath: ["forged"], visitedNodeIds: ["start"],
+    });
+    expect(useWizardStore.getState()).toMatchObject({ eventType: "boda", answers: { date: "2030-06-15" }, visitedNodeIds: ["start"] });
+    expect(useWizardStore.getState().route).toBeNull();
   });
 });
