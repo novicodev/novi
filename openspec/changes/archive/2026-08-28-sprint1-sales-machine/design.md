@@ -348,6 +348,8 @@ Repo convention = timestamped names (`YYYYMMDDHHMMSS_name.sql`). The notional `0
 
 All migrations are **additive** (new tables, additive `events` columns with defaults, one new UNIQUE index on `projects.slug`). No existing `events`/`guests`/`service_requests` data is destroyed; `events.draft_config` is retained until backfill is verified in a later change. The slug routing change is isolated to `src/app/[slug]/page.tsx` (git-revertable).
 
+> **Numbering reconciliation (archive note, 2026-08-28):** the notional 00001–00009 above is informational; the applied files use the real timestamped names — `20260828000002_create_packages.sql`, `0003_create_templates.sql`, `0004_create_package_templates.sql`, `0005_create_orders.sql` (packages/orders/projects ordered 00002/00012/00013 with customers at `00011_create_customers.sql`), `00007`/`00014` events ALTER, RLS split into `00008_catalog_rls.sql` + `00015_private_rls_view.sql`, `00016_rpc_create_project_draft.sql`, plus `00010_seed_catalog.sql`. The full file↔notional mapping is in `verify-report.md` §Migration file presence.
+
 ## 9. Testing plan (planned, not implemented)
 
 Strict-TDD per `openspec/config.yaml` (`strict_tdd: true`). Reuse `assertLocalNoviStack` + local stack on port `553xx`.
