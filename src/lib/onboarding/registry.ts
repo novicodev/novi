@@ -1,4 +1,30 @@
-import type { EventFormDefinition, FormField, FormSection } from "./types";
+import type { EventFormDefinition, FormField, FormSection, NavigationGraph } from "./types";
+
+/** The first production branching graph: large and intimate bodas rejoin in content. */
+const bodaNavigationGraph: NavigationGraph = {
+  version: 1,
+  start: "event-start",
+  review: "review",
+  nodes: [
+    { id: "event-start", sectionId: "event" },
+    { id: "large-party", sectionId: "large-party" },
+    { id: "intimate-party", sectionId: "intimate-party" },
+    { id: "content", sectionId: "content" },
+    { id: "review", sectionId: "revisar", terminal: "revisar" },
+  ],
+  edges: [
+    {
+      from: "event-start",
+      to: "large-party",
+      priority: 1,
+      when: { in: { field: "guestCount", values: ["100", "120", "150", "200"] } },
+    },
+    { from: "event-start", to: "intimate-party", priority: 2 },
+    { from: "large-party", to: "content", priority: 1 },
+    { from: "intimate-party", to: "content", priority: 1 },
+    { from: "content", to: "review", priority: 1 },
+  ],
+};
 
 /**
  * Central declarative event-form registry (design D1 — approach A).
@@ -136,6 +162,7 @@ export const baseEventFormDefinition: EventFormDefinition = {
  */
 export const eventTypeDeltas: Record<string, EventFormDefinition> = {
   boda: {
+    graph: bodaNavigationGraph,
     sections: [
       {
         id: "event",
@@ -171,6 +198,30 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
             control: "textarea",
             maxLength: 500,
             mapsTo: "event.description",
+          },
+        ],
+      },
+      {
+        id: "large-party",
+        label: "Celebración grande",
+        fields: [
+          {
+            id: "largePartyNotes",
+            label: "Detalles de la celebración grande",
+            control: "textarea",
+            maxLength: 500,
+          },
+        ],
+      },
+      {
+        id: "intimate-party",
+        label: "Celebración íntima",
+        fields: [
+          {
+            id: "intimatePartyNotes",
+            label: "Detalles de la celebración íntima",
+            control: "textarea",
+            maxLength: 500,
           },
         ],
       },

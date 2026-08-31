@@ -57,6 +57,11 @@ export const CreateProjectDraftSchema = z
     // are both forbidden since Slice 2.
     event: z.record(z.string(), z.unknown()).optional(),
     invitationConfig: z.record(z.string(), z.unknown()).optional(),
+    // Additive draft metadata. activePath is retained for old clients but is
+    // never trusted by the server resolver.
+    definitionId: z.string().optional(),
+    definitionVersion: z.number().int().positive().optional(),
+    activePath: z.unknown().optional(),
     honeypot: z.string().max(200).optional(),
     idempotencyKey: z.string().regex(IDEMPOTENCY_KEY_PATTERN, "Clave inválida"),
   })

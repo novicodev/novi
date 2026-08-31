@@ -220,6 +220,19 @@ describe("resolved wizard navigation and draft compatibility", () => {
     expect(routeSectionIds(branching, route)).toEqual(["event", "party", "content", "revisar"]);
   });
 
+  it("resolves the registered boda route for both branch choices and rejoins", () => {
+    const definition = wizardDefinition("boda", ["rsvp"]);
+    const large = evaluateWizardRoute(definition, { guestCount: "120" });
+    const intimate = evaluateWizardRoute(definition, { guestCount: "20" });
+
+    expect(large.path).toEqual(["event-start", "large-party", "content", "review"]);
+    expect(large.reachableFieldIds).toContain("largePartyNotes");
+    expect(large.reachableFieldIds).not.toContain("intimatePartyNotes");
+    expect(intimate.path).toEqual(["event-start", "intimate-party", "content", "review"]);
+    expect(intimate.reachableFieldIds).toContain("intimatePartyNotes");
+    expect(intimate.reachableFieldIds).not.toContain("largePartyNotes");
+  });
+
   it("uses a stable namespaced draft key and falls back for old or invalid drafts", () => {
     expect(draftStorageKey("event-form", 2)).toBe("novi:onboarding:event-form:v2");
     expect(restoreDraft('{"answers":{"kind":"party"}}')).toMatchObject({ answers: { kind: "party" } });

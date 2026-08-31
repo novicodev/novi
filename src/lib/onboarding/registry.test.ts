@@ -37,6 +37,8 @@ const EXPECTED_FIELD_IDS = [
   "dressCode",
   "gifts",
   "rsvp",
+  "largePartyNotes",
+  "intimatePartyNotes",
 ] as const;
 
 function fieldIds(def: EventFormDefinition): string[] {
@@ -123,6 +125,21 @@ describe("registry purity", () => {
   it("carries an optional navigation graph through definition merges", () => {
     const versioned: EventFormDefinition = { sections: [], graph: { ...graph, nodes: [], edges: [] } };
     expect(mergeFormDefinitions(baseEventFormDefinition, versioned).graph).toEqual(graph);
+  });
+
+  it("registers a concrete boda branch that rejoins before review", () => {
+    const def = getEventFormDefinition("boda");
+    expect(def.graph?.version).toBe(1);
+    expect(def.graph?.start).toBe("event-start");
+    expect(def.graph?.review).toBe("review");
+    expect(def.graph?.edges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ from: "event-start", to: "large-party" }),
+      expect.objectContaining({ from: "event-start", to: "intimate-party" }),
+      expect.objectContaining({ from: "large-party", to: "content" }),
+      expect.objectContaining({ from: "intimate-party", to: "content" }),
+      expect.objectContaining({ from: "content", to: "review" }),
+    ]));
+    expect(fieldIds(def)).toEqual(expect.arrayContaining(["largePartyNotes", "intimatePartyNotes"]));
   });
 
   it("mergeFormDefinitions appends delta fields and keeps base order stable", () => {

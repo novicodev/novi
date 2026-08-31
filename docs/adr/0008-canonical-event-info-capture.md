@@ -8,7 +8,7 @@
 
 Novi's public intake (`/request`) currently has two capture surfaces — `ProjectForm` (self-serve) and `RequestForm` (asesoría) — with no declarative definition, no raw answers persisted, and no way for Novi to complete or correct a project event after creation. `sprint1-sales-machine` (ADR-0007) established the commercial hierarchy `customer → order → project → event` and an `invitation_config` blob built directly from the form's event fields by the `create_project_draft` RPC.
 
-The user's objective: ONE canonical, declarative, guided event-info capture, shared progressively by the sales channels and decoupled from the visual invitation editor. The change `event-onboarding` replaces the event fields of `ProjectForm` with a declarative wizard (`EventFormDefinition` registry + per-type deltas + capabilities filter) and adds a raw-answers blob so Novi can later review and correct a project event.
+The user's objective: ONE canonical, declarative, guided event-info capture, shared progressively by the sales channels and decoupled from the visual invitation editor. The change `event-onboarding` replaces the event fields of `ProjectForm` with a declarative wizard (`EventFormDefinition` registry + per-type deltas + capabilities filter), adds a raw-answers blob so Novi can later review and correct a project event, and now permits safe conditional navigation through a versioned acyclic graph.
 
 This decision permanently defines where event information lives. `events` already carries three blobs (`draft_config` legacy editor, `invitation_config` new flow, `published_config` public snapshot); adding `form_answers` makes four. Without an explicit ownership rule, the same datum (e.g. dress code) can land in several blobs with no winner.
 
@@ -31,6 +31,30 @@ This decision permanently defines where event information lives. `events` alread
 
 6. **Form ≠ editor.** The wizard writes ANSWERS only (never `invitation_config`); the pure transform runs server-side. The visual editor remains the "exactly how it looks" surface. The form is template-agnostic — the template is chosen inside the wizard, and only `packages.capabilities` filter visible fields.
 
+7. **Branching is declarative, closed, and server-rechecked.** Navigation MUST be
+   represented by a versioned DAG with stable namespaced node/field IDs, an explicit
+   `start`, a reachable terminal `revisar`, ordered edges, and only the closed
+   predicates `equals`, `in`, `all`, and `any`. Predicates MUST read normalized
+   answers only; no `eval`, arbitrary expressions, client-provided definitions, or
+   executable transforms are allowed. The pure evaluator returns the deterministic
+   reachable path and fields. The client may use that result for UX, but the server
+   MUST resolve it again and MUST NOT trust `activePath` or client reachability claims.
+
+8. **Branch changes do not duplicate or retain discarded intake.** Requiredness and
+   submission are limited to fields that survive type/supersede/capability filtering
+   and are reachable on the resolved path. When a decisive answer changes, the
+   wizard MUST recompute from `start`, use visited-node history for back navigation,
+   and clear or exclude answers from the abandoned branch according to one explicit
+   policy. The initial policy is to clear those branch fields from submission and
+   show a visible discard notice. `form_answers` remains a flat canonical answer
+   tree; route metadata is optional, additive, and never a second source of truth.
+
+9. **Linear compatibility is mandatory.** A definition without edges MUST behave as
+   the existing linear wizard, preserving its conceptual labels and stable anchors.
+   Pre-branching drafts or old definition versions MUST fall back safely to the
+   documented linear/default behavior rather than failing publication or admin
+   correction.
+
 **Why (the non-obvious part)**
 
 - The answers/projection separation is what lets Novi correct a project event later without fighting the renderer: the admin corrects the INPUT (answers/structured data) and the transform re-derives the projection deterministically. Editing the projection instead would make `invitation_config` a second editor.
@@ -43,6 +67,11 @@ This decision permanently defines where event information lives. `events` alread
 - Positive: backward-compatible — `form_answers` defaults to `'{}'`, no data migration; `RequestForm` frozen (asesoría stays a separate funnel).
 - Negative: `form_answers` and `invitation_config` can drift if a writer bypasses the transform — enforced by discipline + validation, not by a DB constraint (both are jsonb).
 - Negative: `events` carries four blobs (`draft_config`, `invitation_config`, `published_config`, `form_answers`) until `draft_config` is backfilled/dropped (ADR-0007 follow-up).
+- Negative: a branching definition adds graph validation, route-aware requiredness,
+  stale-answer cleanup, and a second server-side resolution path to keep client UX
+  and trusted submission aligned.
+- Neutral: route metadata is intentionally not required for the first increment;
+  adding it later must remain additive to the canonical answers contract.
 - Neutral: Slice 3 admin scope is deliberately minimal (view/correct/sync); a full admin rebuild is out of scope.
 
 **Alternatives Considered**
@@ -53,6 +82,8 @@ This decision permanently defines where event information lives. `events` alread
 | P3: answers only inside `invitation_config` | No new blob | Conflates "what you want" with "how it looks"; fields with no config home (guestCount, style) don't fit; breaks form ≠ editor | Rejected (explore P3) |
 | Form definitions per template (sibling of `ComponentDefinition`) | Consistent with the editor | Form would depend on the template chosen inside the wizard; duplicates definitions per template | Rejected (explore B) |
 | Admin edits both `form_answers` and `invitation_config` | Direct control of rendering | Two sources of truth; recreates a second editor | Rejected — unidirectional sync only |
+| Client-declared active path | Simple server payload | Tamperable requiredness and unreachable answers | Rejected — server re-resolves the registered graph |
+| Arbitrary expression/DSL evaluator | Flexible conditions | Execution and security surface; hard to validate | Rejected — closed predicates only |
 | Wizard with internal "Paso N" naming | Simple labels | Conflicts with conceptual navigation; couples copy to step count | Rejected |
 
 **Related**
@@ -61,3 +92,4 @@ This decision permanently defines where event information lives. `events` alread
 - ADR-0006: Schema-Driven Editor (`InvitationConfig` blob, additive fields without `config_version` bump)
 - ADR-0004: Private-First Intake Separated from Events
 - Change: `event-onboarding` (specs `event-onboarding`, `public-event-onboarding` new; `event-management`, `commercial-hierarchy`, `package-catalog`, `invitation-editor` modified)
+- Change: `event-onboarding-branching` (versioned DAG navigation, route-aware validation, and stale-answer cleanup)

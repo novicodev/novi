@@ -257,6 +257,23 @@ describe("createProjectDraft", () => {
     }
   });
 
+  it("ignores a tampered activePath and never forwards route metadata to the RPC", async () => {
+    rpc
+      .mockResolvedValueOnce({ data: true, error: null })
+      .mockResolvedValueOnce({ data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" }, error: null });
+    const result = await createProjectDraft({ ...draftInput, activePath: ["forged-node"] });
+    expect(result.success).toBe(true);
+    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
+    expect(lastCall[1]).not.toHaveProperty("activePath");
+    expect(lastCall[1]).not.toHaveProperty("definitionVersion");
+  });
+
+  it("rejects a client definition id that is not the selected trusted template", async () => {
+    const result = await createProjectDraft({ ...draftInput, definitionId: "old-definition" });
+    expect(result).toMatchObject({ success: false, code: "INVALID_DEFINITION" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid payloads and honeypot before touching the database", async () => {
     const invalid = await createProjectDraft({ ...draftInput, customer: { ...draftInput.customer, name: "A" } });
     expect(invalid).toMatchObject({ success: false, code: "VALIDATION_ERROR" });

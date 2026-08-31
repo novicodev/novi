@@ -243,6 +243,20 @@ describe("CreateProjectDraftSchema v2 — answers-only intake", () => {
     }
   });
 
+  it("accepts additive draft metadata without making route claims canonical", () => {
+    const result = CreateProjectDraftSchema.safeParse({
+      ...canonicalBase,
+      definitionId: "basic-event-v1",
+      definitionVersion: 7,
+      activePath: ["forged-node"],
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.definitionVersion).toBe(7);
+      expect(result.data.activePath).toEqual(["forged-node"]);
+    }
+  });
+
   it("rejects the legacy payload (event + invitationConfig) — legacy branch removed (WU-2)", () => {
     const legacy = {
       customer: canonicalBase.customer,
