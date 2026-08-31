@@ -13,8 +13,8 @@ Domain for the Novi invitation production lifecycle: create → edit → publish
 | `invitation-editor` | `/admin/events/[id]/edit` — schema-driven editor: tabs and field controls generated from the template's `definitions` (Zustand single store + live preview with the same `InvitationRenderer` + explicit Save + Publish). Bespoke gallery panel (Storage upload + reorder) survives as a declared bespoke slot. |
 | `public-invitation` | `/[slug]` — RSC reading only `published_config`, `generateMetadata`, 404/blocklist, Supabase Storage assets. `?invitacion=<token>` carve-out: a valid token of a `published` event resolves the guest identity server-side (greeting + WhatsApp prefill); absent/invalid token renders identically; `?guest=` reactive island preserved. |
 | `guest-rsvp` | RSVP trackable without a form: `guests` table keyed by `slug` (invitation-page context; no events FK — an external Astro app mints guests under its own slug without creating novi events), per-guest url-safe token, `cupos` seats per guest (default 1, 1–999), `treatment` salutation (a|d|fam|grupo, nullable — NULL = frontend infers), read-only anon RPC `get_guest_rsvp(p_token)` returning `(guest_name, slug, treatment)` (novi ⇄ Astro contract; publication is the caller's decision — novi gates `status='published'` on `/[slug]`), pure core `src/lib/guest-rsvp/` (injected `SupabaseClient`), admin guest management (bulk mint `nombre; campo; tratamiento` — separators `;` | `|` | tab | `, N` for cupos — with per-line errors, list + counts, copy link, status toggle), Edge Function `guest-admin` (secret-authed organizer API for the Astro site: mint/list/confirm by slug). No guest write surface. Event deletion leaves guest orphans (no FK cascade — accepted for MVP). |
-| `event-onboarding` | Canonical declarative event-info capture: `EventFormDefinition` types + central registry (base + `boda` delta), `getEventFormDefinition`, `filterFormDefinition` vs `packages.capabilities`, `EventFormAnswersSchema`, `events.form_answers` persistence (private, canonical), pure transforms `answersToEventColumns`/`answersToInvitationConfig`, RPC v2 + `createProjectDraft` v2 (backward-compatible). Form ≠ editor: the wizard writes ANSWERS, never `invitation_config` (ADR-0008). |
-| `public-event-onboarding` | Multi-step guided wizard replacing the `ProjectForm` event fields: event-type cards (Boda/Cumpleaños/XV/Bautizo/Otro) + Tu evento + Información + Revisar → Crear proyecto. Conceptual (unnumbered) navigation, per-step RHF + Zustand draft-answer store (no new deps), non-applicable fields hidden per definition/capabilities, back navigation preserves answers, final validation re-runs before creation. |
+| `event-onboarding` | Canonical declarative event-info capture: `EventFormDefinition` types + central registry (base + `boda` delta), versioned acyclic navigation graph (`start`, ordered edges, closed predicates), `getEventFormDefinition`, `filterFormDefinition` vs `packages.capabilities`, route evaluator, `EventFormAnswersSchema`, `events.form_answers` persistence (private, canonical), pure transforms `answersToEventColumns`/`answersToInvitationConfig`, RPC v2 + `createProjectDraft` v2 (backward-compatible). Form ≠ editor: the wizard writes ANSWERS, never `invitation_config` (ADR-0008). |
+| `public-event-onboarding` | Multi-step guided wizard replacing the `ProjectForm` event fields: event-type cards (Boda/Cumpleaños/XV/Bautizo/Otro) + route-resolved screens + Revisar → Crear proyecto. Conceptual (unnumbered) navigation, real visited-node history, per-step RHF + Zustand draft-answer store (no new deps), non-applicable/unreachable fields hidden, branch changes clean discarded answers, final validation re-runs before creation. |
 
 ## Private-first boundary
 
@@ -41,13 +41,26 @@ Supabase events table
 **Onboarding pipeline (event-onboarding)** — answers are canonical, config is derived (ADR-0008):
 
 ```
-Event Type → getEventFormDefinition(eventType) → capabilities(packageId) → filterFormDefinition → visible sections
-wizard (Tipo de evento → Tu evento → Información → Revisar → Crear proyecto; RHF per step + Zustand draft store)
+Event Type → getEventFormDefinition(eventType) → capabilities(packageId) → filterFormDefinition → resolvePath(answers)
+wizard (route-resolved screens; linear definitions retain Tipo de evento → Tu evento → Información → Revisar → Crear proyecto)
 → createProjectDraft v2 (validate EventFormAnswersSchema; honeypot + idempotencyKey at root; pure transform server-side)
 → events structured cols (A) + form_answers (B, canonical) + invitation_config (C, derived via updateSection merge)
 → RPC v2 → customer → order → project → event (transaction)
 Admin (Slice 3): view form_answers + structured data → correct the INPUT → recalculate invitation_config (unidirectional)
 ```
+
+The navigation graph is a closed, versioned DAG. Node and field IDs are stable and
+namespaced; conditions use only normalized answers and the supported predicates
+(`equals`, `in`, `all`, `any`). The evaluator is pure and deterministic: it returns
+the reachable path and field IDs without mutating the store. The server resolves the
+same graph again and never trusts a client-supplied `activePath`.
+
+When a decisive answer changes, the wizard recomputes from `start`, uses visited-node
+history for Back, and removes answers from the abandoned branch before submission.
+Only fields that are both visible and reachable may be required or sent. Definitions
+without edges preserve the existing linear behavior and anchors. `form_answers`
+remains flat and canonical; route metadata, if later required for audit or resume, is
+additive and must not turn `invitation_config` into an intake source.
 
 `events` carries four blobs: `draft_config` (legacy admin editor), `invitation_config` (derived render projection, ADR-0008), `published_config` (gated public snapshot), `form_answers` (canonical client answers, never anon-readable).
 
@@ -120,6 +133,12 @@ Canonical guided capture replacing the event fields of `ProjectForm`; `RequestFo
 3. **State** — RHF per step + a Zustand draft-answer store (pattern `editorStore`); back navigation never loses data; honeypot + `idempotencyKey` live at the form root; email is captured in step 1 so it feeds the rate-limit fingerprint.
 4. **Submit** — the full answers tree is validated against `EventFormAnswersSchema` (final validation re-runs) and sent to `createProjectDraft` v2: honeypot → rate-limit → guards → pure server-side transform (`answersToEventColumns` → structured `events` columns; `answersToInvitationConfig` → merge over `template.defaultConfig` with `updateSection` semantics) → strict `InvitationConfigSchema.safeParse` boundary → RPC v2 → transaction `customer → order → project → event`.
 5. **Persistence** — `events.form_answers` stores the canonical raw answers (private, never anon-readable); `invitation_config` is the derived projection; `published_config` remains the gated public snapshot.
+
+6. **Branching** — `resolvePath` evaluates the registered versioned DAG after type,
+   supersede, and capability filtering. The review summary shows only the effective
+   route. A changed decision invalidates the abandoned branch, while the server
+   re-resolves reachability before RPC and rejects unreachable answers. The linear
+   definition remains the compatibility fallback.
 
 ### 9. Admin Correction of Project Events (Slice 3)
 
