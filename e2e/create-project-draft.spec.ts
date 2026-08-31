@@ -57,6 +57,12 @@ test.describe("public wizard draft flow", () => {
     await page.getByLabel("Cantidad de invitados", { exact: true }).fill("120");
     await page.getByRole("button", { name: "Continuar" }).click();
 
+    // The registered boda graph routes large celebrations through its branch
+    // node before rejoining at Información.
+    await expect(page.getByRole("heading", { name: "Celebración grande" })).toBeVisible();
+    await page.getByLabel("Detalles de la celebración grande", { exact: true }).fill("Salón principal");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
     // ── Información: Básico capabilities (rsvp only) — gated fields hidden ──
     await expect(page.getByRole("heading", { name: "Información" })).toBeVisible();
     await expect(page.getByLabel("Anfitriones", { exact: true })).toHaveCount(0);
@@ -86,5 +92,59 @@ test.describe("public wizard draft flow", () => {
     const resp = await page.goto(`/${expectedSlug}`);
     expect(resp?.status()).toBe(404);
     await expect(page.getByText("This page could not be found.")).toBeVisible();
+  });
+
+  test("wizard follows the registered boda branch and rejoins at Información", async ({ page }) => {
+    const runId = makeRunId();
+
+    await page.goto("/request");
+    await page.getByTestId("type-card-boda").click();
+    await page.getByLabel("Tu nombre completo", { exact: true }).fill(`Branch ${runId}`);
+    await page.getByLabel("Nombres de los novios", { exact: true }).fill("Ana y Luis");
+    await page.getByLabel("Fecha", { exact: true }).fill("2030-06-15");
+    await page.getByLabel("Cantidad de invitados", { exact: true }).fill("120");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(page.getByRole("heading", { name: "Celebración grande" })).toBeVisible();
+    await page.getByLabel("Detalles de la celebración grande", { exact: true }).fill("Salón principal");
+    await expect(page.getByLabel("Detalles de la celebración íntima", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByRole("heading", { name: "Información" })).toBeVisible();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByRole("heading", { name: "Revisar" })).toBeVisible();
+    await expect(page.getByText("Salón principal", { exact: true })).toBeVisible();
+  });
+
+  test("changes the decisive answer, clears stale branch data, and reviews the intimate route", async ({ page }) => {
+    const runId = makeRunId();
+
+    await page.goto("/request");
+    await page.getByTestId("type-card-boda").click();
+    await page.getByLabel("Tu nombre completo", { exact: true }).fill(`Route change ${runId}`);
+    await page.getByLabel("Nombres de los novios", { exact: true }).fill("Ana y Luis");
+    await page.getByLabel("Fecha", { exact: true }).fill("2030-06-15");
+    await page.getByLabel("Cantidad de invitados", { exact: true }).fill("120");
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByRole("heading", { name: "Celebración grande" })).toBeVisible();
+    await page.getByLabel("Detalles de la celebración grande", { exact: true }).fill("Dato que debe descartarse");
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByRole("heading", { name: "Información" })).toBeVisible();
+    await page.getByRole("button", { name: "Volver" }).click();
+    await expect(page.getByRole("heading", { name: "Celebración grande" })).toBeVisible();
+    await page.getByRole("button", { name: "Volver" }).click();
+    await expect(page.getByRole("heading", { name: "Tu evento" })).toBeVisible();
+    await page.getByLabel("Cantidad de invitados", { exact: true }).fill("50");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(page.getByRole("heading", { name: "Celebración íntima" })).toBeVisible();
+    await expect(page.getByTestId("discard-notice")).toContainText("quitamos 1 dato");
+    await expect(page.getByLabel("Detalles de la celebración grande", { exact: true })).toHaveCount(0);
+    await page.getByLabel("Detalles de la celebración íntima", { exact: true }).fill("Reunión familiar");
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    await expect(page.getByRole("heading", { name: "Revisar" })).toBeVisible();
+    await expect(page.getByText("Reunión familiar", { exact: true })).toBeVisible();
+    await expect(page.getByText("Dato que debe descartarse", { exact: true })).toHaveCount(0);
   });
 });

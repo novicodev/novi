@@ -33,6 +33,11 @@ export async function createDraftViaWizard(
     await page.getByLabel("Cantidad de invitados", { exact: true }).fill(opts.fields.guestCount);
   }
   await page.getByRole("button", { name: "Continuar" }).click();
+  const isLargeParty = ["100", "120", "150", "200"].includes(opts.fields?.guestCount ?? "");
+  await expect(
+    page.getByRole("heading", { name: isLargeParty ? "Celebración grande" : "Celebración íntima" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByRole("button", { name: "Crear proyecto" }).click();
   await expect(page.getByTestId("draft-success")).toBeVisible();
