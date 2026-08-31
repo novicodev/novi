@@ -42,11 +42,17 @@ La decisión requerida es confirmar tres PRs apilados hacia `main`; no iniciar `
 
 ## Phase 3: Server / Admin Trust Boundary (PR 3)
 
-- [ ] 3.1 **RED:** añadir casos en `src/lib/validation/project.test.ts`, `src/lib/actions/events.test.ts`, `correction.test.tsx` y `tests/integration/rpc-create-project-draft.test.ts` para tampered path, unreachable fields, atomicidad/RLS y drafts antiguos.
-- [ ] 3.2 **GREEN:** modificar `src/lib/validation/project.ts`, `src/lib/actions/events.ts` y `src/lib/onboarding/correction.ts` para re-resolver definición/version desde `start`, filtrar answers, transformar y rechazar antes de RPC/write.
-- [ ] 3.3 **GREEN/REFACTOR:** verificar RPC v2 conserva `form_answers` canonical, proyección derivada, SECURITY INVOKER y grants; no crear migración inicial. Admin muestra configuración derivada y estado raw vacío.
-- [ ] 3.4 Ejecutar `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm lint`, `pnpm tsc --noEmit` y `pnpm build`; commit `feat(onboarding): enforce server route trust boundary`.
+- [x] 3.1 **RED:** añadir casos en `src/lib/validation/project.test.ts`, `src/lib/actions/events.test.ts`, `correction.test.tsx` y `tests/integration/rpc-create-project-draft.test.ts` para tampered path, unreachable fields, atomicidad/RLS y drafts antiguos.
+- [x] 3.2 **GREEN:** modificar `src/lib/validation/project.ts`, `src/lib/actions/events.ts` y `src/lib/onboarding/correction.ts` para re-resolver definición/version desde `start`, filtrar answers, transformar y rechazar antes de RPC/write.
+- [x] 3.3 **GREEN/REFACTOR:** verificar RPC v2 conserva `form_answers` canonical, proyección derivada, SECURITY INVOKER y grants; no crear migración inicial. Admin muestra configuración derivada y estado raw vacío.
+- [x] 3.4 Ejecutar `pnpm test`, `pnpm test:integration`, `pnpm test:e2e`, `pnpm lint`, `pnpm tsc --noEmit` y `pnpm build`; commit `feat(onboarding): enforce server route trust boundary`.
 
 ## Rollback
 
 Revertir PRs en orden 3→2→1, o retirar edges/flag para fallback lineal. No borrar metadata, `form_answers`, columnas ni grants.
+
+## Phase 4: VERIFY Corrections (focused follow-up)
+
+- [x] 4.1 **RED/GREEN/REFACTOR:** preserve `graph` metadata through supersede filtering and add the regression test.
+- [x] 4.2 **RED/GREEN/REFACTOR:** register the concrete boda large/intimate branch with a content rejoin; cover both routes, decisive-answer cleanup, and the production submit boundary across the appropriate unit, integration, and E2E tests.
+- [x] 4.3 **VERIFY:** investigate `published-isolation.spec.ts:43`; repeated failure is toast timing unrelated to onboarding branching, so document it without changing unrelated code.
