@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildCorrectedEventState,
   derivedConfigSummary,
+  resolveServerOnboardingAnswers,
   resolveProjectEventTemplateKey,
 } from "./correction";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
 import type { AnswersTree } from "./types";
+import type { EventFormDefinition } from "./types";
 
 /**
  * WU-3 admin correction (Slice 3 — design D8, invitation-editor R1.1/R1.2).
@@ -21,6 +23,67 @@ import type { AnswersTree } from "./types";
  */
 
 const basicDefault = basicDefaultConfig;
+
+const branchingDefinition: EventFormDefinition = {
+  sections: [
+    { id: "event", label: "Evento", fields: [{ id: "kind", label: "Tipo", control: "select" }] },
+    { id: "party", label: "Fiesta", fields: [{ id: "partySize", label: "Cantidad", control: "text" }] },
+    { id: "ceremony", label: "Ceremonia", fields: [{ id: "ceremonyInfo", label: "Detalles", control: "textarea" }] },
+  ],
+  graph: {
+    version: 7,
+    start: "start",
+    review: "review",
+    nodes: [
+      { id: "start", sectionId: "event" },
+      { id: "party", sectionId: "party" },
+      { id: "ceremony", sectionId: "ceremony" },
+      { id: "review", sectionId: "revisar", terminal: "revisar" },
+    ],
+    edges: [
+      { from: "start", to: "party", priority: 1, when: { equals: { field: "kind", value: "party" } } },
+      { from: "start", to: "ceremony", priority: 2 },
+      { from: "party", to: "review", priority: 1 },
+      { from: "ceremony", to: "review", priority: 1 },
+    ],
+  },
+};
+
+describe("resolveServerOnboardingAnswers", () => {
+  it("re-resolves from start and rejects a stale branch answer", () => {
+    expect(() => resolveServerOnboardingAnswers({
+      definition: branchingDefinition,
+      answers: { kind: "party", partySize: "40", ceremonyInfo: "stale" },
+    })).toThrow(/unreachable/i);
+  });
+
+  it("sanitizes a valid route and accepts old drafts without graph metadata", () => {
+    const resolved = resolveServerOnboardingAnswers({
+      definition: branchingDefinition,
+      answers: { kind: "party", partySize: "40", definitionVersion: "old" },
+      definitionVersion: 7,
+    });
+    expect(resolved.route.path).toEqual(["start", "party", "review"]);
+    expect(resolved.answers).toEqual({ kind: "party", partySize: "40" });
+  });
+
+  it("rejects a client definition version that differs from the trusted graph", () => {
+    expect(() => resolveServerOnboardingAnswers({
+      definition: branchingDefinition,
+      answers: { kind: "party", partySize: "40" },
+      definitionVersion: 6,
+    })).toThrow(/version/i);
+  });
+
+  it("rejects a client definition id that differs from the trusted definition", () => {
+    expect(() => resolveServerOnboardingAnswers({
+      definition: branchingDefinition,
+      answers: { kind: "party", partySize: "40" },
+      definitionId: "old-definition",
+      trustedDefinitionId: "trusted-definition",
+    })).toThrow(/definition id/i);
+  });
+});
 
 describe("resolveProjectEventTemplateKey (events.template with join fallback)", () => {
   it("prefers events.template when it is a valid registry key", () => {
@@ -157,6 +220,17 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     });
     expect(state.celebrant).toBeNull();
     expect(state.date).toBeNull();
+  });
+
+  it("drops unknown stale keys while rebuilding an old draft", () => {
+    const state = buildCorrectedEventState({
+      eventType: "otro",
+      templateKey: "basic-event-v1",
+      answers: { type: "otro", celebrant: "Martín", staleBranchAnswer: "discard me" },
+      eventIdentity: identity,
+    });
+    expect(state.form_answers).toEqual({ type: "otro", celebrant: "Martín" });
+    expect(state.invitation_config.event.protagonists).toBe("Martín");
   });
 
   it("is hermetic: the same input yields byte-identical state (pure, deterministic)", () => {

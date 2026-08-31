@@ -14,9 +14,13 @@ import { hashRequestValue } from "@/lib/service-requests";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { isValidTemplateId } from "@/templates/registry";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
-import { dropSupersededAnswers } from "@/lib/onboarding/filter";
+import { dropSupersededAnswers, resolveFormDefinition } from "@/lib/onboarding/filter";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
-import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
+import {
+  buildCorrectedEventState,
+  resolveProjectEventTemplateKey,
+  resolveServerOnboardingAnswers,
+} from "@/lib/onboarding/correction";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import {
@@ -320,6 +324,23 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
     return { success: false, code: "VALIDATION_ERROR", error: "Revisa los campos del formulario." };
   }
 
+  // Re-resolve the trusted route from start. Any submitted activePath is
+  // intentionally ignored, while known answers outside the route are rejected
+  // before rate-limit consumption, transforms, or the RPC.
+  try {
+    request.answers = resolveServerOnboardingAnswers({
+      definition: resolveFormDefinition(submittedType, []),
+      answers: request.answers,
+      definitionVersion: request.definitionVersion,
+    }).answers;
+  } catch (error) {
+    return {
+      success: false,
+      code: "INVALID_ROUTE",
+      error: error instanceof Error ? error.message : "Ruta de onboarding inválida.",
+    };
+  }
+
   let idempotencyHash: string;
   try {
     idempotencyHash = hashRequestValue(request.idempotencyKey);
@@ -355,6 +376,9 @@ export async function createProjectDraft(input: unknown): Promise<CreateProjectD
   }
   if (!templateRow || !isValidTemplateId(templateRow.definition_ref)) {
     return { success: false, code: "INVALID_TEMPLATE", error: "Plantilla no disponible." };
+  }
+  if (request.definitionId && request.definitionId !== templateRow.definition_ref) {
+    return { success: false, code: "INVALID_DEFINITION", error: "Definición de onboarding no disponible." };
   }
 
   const fingerprint = hashRequestValue(fingerprintSource(request, idempotencyHash));
@@ -474,6 +498,23 @@ export async function correctProjectEventAnswers(
       success: false,
       error: requiredIssues.map((issue) => `${issue.path}: ${issue.message}`).join(" · "),
       code: "VALIDATION_ERROR",
+    };
+  }
+
+  try {
+    const resolved = resolveServerOnboardingAnswers({
+      definition: resolveFormDefinition(eventType, []),
+      answers: canonicalAnswers,
+    });
+    Object.assign(canonicalAnswers, resolved.answers);
+    for (const key of Object.keys(canonicalAnswers)) {
+      if (!(key in resolved.answers)) delete canonicalAnswers[key];
+    }
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Ruta de onboarding inválida.",
+      code: "INVALID_ROUTE",
     };
   }
 

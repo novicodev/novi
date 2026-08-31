@@ -2,7 +2,8 @@ import type { InvitationConfig } from "@/lib/validation/invitation";
 import { hydrateEventConfig } from "@/lib/validation/project";
 import { getTemplate, isValidTemplateId } from "@/templates/registry";
 import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
-import { dropSupersededAnswers } from "./filter";
+import { dropSupersededAnswers, resolveFormDefinition } from "./filter";
+import { evaluateRoute, sanitizeReachableAnswers } from "./graph";
 import { answersToEventColumns, answersToInvitationConfig, normalizeAnswers } from "./transforms";
 import type { AnswersTree } from "./types";
 
@@ -36,6 +37,37 @@ export type CorrectedEventState = {
   location: string | null;
   invitation_config: InvitationConfig;
 };
+
+export type ServerOnboardingResolution = {
+  answers: AnswersTree;
+  route: ReturnType<typeof evaluateRoute>;
+};
+
+/** Re-resolve from the trusted registry; client route claims are never authority. */
+export function resolveServerOnboardingAnswers(input: {
+  definition: import("./types").EventFormDefinition;
+  answers: Record<string, unknown>;
+  definitionId?: string;
+  trustedDefinitionId?: string;
+  definitionVersion?: number;
+}): ServerOnboardingResolution {
+  if (input.definitionId !== undefined && input.trustedDefinitionId !== undefined && input.definitionId !== input.trustedDefinitionId) {
+    throw new Error(`Definition id mismatch: expected ${input.trustedDefinitionId}`);
+  }
+  const graphVersion = input.definition.graph?.version;
+  if (graphVersion !== undefined && input.definitionVersion !== undefined && graphVersion !== input.definitionVersion) {
+    throw new Error(`Definition version mismatch: expected ${graphVersion}`);
+  }
+
+  const normalized = normalizeAnswers(input.answers);
+  const route = evaluateRoute(input.definition, normalized);
+  const reachable = new Set(route.reachableFieldIds);
+  const known = new Set(input.definition.sections.flatMap((section) => section.fields.map((field) => field.id)));
+  const unreachable = Object.keys(normalized).filter((key) => key !== "type" && known.has(key) && !reachable.has(key));
+  if (unreachable.length > 0) throw new Error(`Unreachable answers: ${unreachable.join(", ")}`);
+
+  return { route, answers: sanitizeReachableAnswers(normalized, [...reachable, "type"]) };
+}
 
 /**
  * Resolve the registry template key for a project event. `events.template` is
@@ -74,10 +106,17 @@ export function buildCorrectedEventState(input: {
   const defaultConfig = template?.defaultConfig ?? basicDefaultConfig;
 
   const canonical = dropSupersededAnswers(input.eventType, input.answers);
-  const cols = answersToEventColumns(canonical);
+  const resolved = resolveServerOnboardingAnswers({
+    definition: {
+      ...resolveFormDefinition(input.eventType, []),
+    },
+    answers: canonical,
+  });
+  const effectiveAnswers = resolved.answers;
+  const cols = answersToEventColumns(effectiveAnswers);
   const resolvedType = cols.type ?? input.eventType;
   const config = hydrateEventConfig(
-    answersToInvitationConfig(canonical, defaultConfig),
+    answersToInvitationConfig(effectiveAnswers, defaultConfig),
     {
       type: resolvedType,
       celebrant: cols.celebrant ?? undefined,
@@ -92,7 +131,7 @@ export function buildCorrectedEventState(input: {
   );
 
   return {
-    form_answers: normalizeAnswers(canonical),
+    form_answers: normalizeAnswers(effectiveAnswers),
     celebrant: cols.celebrant,
     date: cols.date,
     time: cols.time,
