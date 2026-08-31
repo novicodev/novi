@@ -62,7 +62,7 @@ export function dropSupersededFields(def: EventFormDefinition): EventFormDefinit
     fields: section.fields.filter((field) => !replaced.has(field.id)),
   }));
 
-  return { sections };
+  return def.graph ? { sections, graph: def.graph } : { sections };
 }
 
 /** Every field id a definition exposes (the rendered question set). */

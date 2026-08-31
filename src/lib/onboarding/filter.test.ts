@@ -99,9 +99,9 @@ describe("filterFormDefinition", () => {
       expect(ids).toContain(id);
     }
     // Sections are preserved (same ids, same order) even when some fields hide.
-    expect(filtered.sections.map((s) => s.id)).toEqual(["event", "content"]);
+    expect(filtered.sections.map((s) => s.id)).toEqual(["event", "content", "large-party", "intimate-party"]);
     const noCaps = filterFormDefinition(boda, []);
-    expect(noCaps.sections.map((s) => s.id)).toEqual(["event", "content"]);
+    expect(noCaps.sections.map((s) => s.id)).toEqual(["event", "content", "large-party", "intimate-party"]);
   });
 });
 
@@ -113,6 +113,31 @@ describe("filterFormDefinition", () => {
 // the wizard renders only delta-appropriate fields (ADR-0008 invariant 5).
 
 describe("dropSupersededFields — delta fields replace base fields", () => {
+  it("preserves graph metadata when masking a superseded field", () => {
+    const definition: EventFormDefinition = {
+      sections: [{
+        id: "event",
+        label: "Evento",
+        fields: [
+          { id: "old", label: "Anterior", control: "text" },
+          { id: "new", label: "Nueva", control: "text", replaces: "old" },
+        ],
+      }],
+      graph: {
+        version: 7,
+        start: "event",
+        review: "review",
+        nodes: [
+          { id: "event", sectionId: "event" },
+          { id: "review", sectionId: "review", terminal: "revisar" },
+        ],
+        edges: [{ from: "event", to: "review", priority: 1 }],
+      },
+    };
+
+    expect(dropSupersededFields(definition).graph).toEqual(definition.graph);
+  });
+
   it("hides the base celebrant field for boda (coupleNames replaces it)", () => {
     const masked = dropSupersededFields(getEventFormDefinition("boda"));
     const ids = visibleIds(masked);

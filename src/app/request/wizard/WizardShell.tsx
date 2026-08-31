@@ -167,23 +167,10 @@ export function WizardShell() {
           }}
         />
       )}
-      {(currentStep === "event" || currentStep === "tu-evento") && eventType ? (
+      {currentStep !== "tipo" && currentStep !== "revisar" && eventType && definition?.sections.some((section) => section.id === currentStep) ? (
         <SectionScreen
-          sectionId="event"
-          contact
-          eventType={eventType}
-          capabilities={capabilities}
-          initialAnswers={answers}
-          initialCustomer={customer}
-          onCommit={setSectionAnswers}
-          onCustomer={setCustomer}
-          onNext={advance}
-          onBack={back}
-        />
-      ) : null}
-      {(currentStep === "content" || currentStep === "informacion") && eventType ? (
-        <SectionScreen
-          sectionId="content"
+          sectionId={currentStep}
+          contact={currentStep === "event"}
           eventType={eventType}
           capabilities={capabilities}
           initialAnswers={answers}

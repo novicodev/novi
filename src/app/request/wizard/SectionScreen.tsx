@@ -32,7 +32,7 @@ import { AnswerField } from "./AnswerField";
 type SectionValues = Record<string, unknown>;
 
 type SectionScreenProps = {
-  sectionId: "event" | "content";
+  sectionId: string;
   /** "Tu evento" carries the fixed commercial contact block (D2). */
   contact?: boolean;
   eventType: EventType;
