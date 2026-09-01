@@ -71,6 +71,14 @@ Slice 2 (PR2 workspace/lifecycle) is **complete and verified**. Evidence:
 - [ ] 3.4 RED/GREEN: implement/test `src/lib/actions/project-implementations.ts` for `astro|novi`, refs, actor/time, no publication/auth behavior.
 - [ ] 3.5 Add separate task/activity/asset/metadata sections; verify `pnpm test && pnpm test:integration && pnpm lint && pnpm tsc --noEmit`.
 
+## Build-gate fix (2026-09-01)
+
+PRs #67/#68/#69 failed the Vercel/Turbopack production build: `src/lib/actions/create-project.ts` (`"use server"`) exported synchronous helpers (`validateBriefForCreate`, `validateBriefForUpdate`, `buildActivityMetadata`, `validateAssetPath`), which Next.js 16 forbids — a `"use server"` file may only export async functions. The local gates (tsc/tests/lint) never ran `pnpm build`, so this was only caught by CI (incident `sdd/novi-project-brief-collaboration/incidents`).
+
+- **Fix**: moved the four pure helpers + constants (`FORBIDDEN_METADATA_KEYS`, `MAX_METADATA_BYTES`) to a new module WITHOUT the directive, `src/lib/project-brief/action-helpers.ts`. `create-project.ts` and its unit/recovery tests import from there; the slice-3 consumers (`project-tasks.ts`, `project-activity.ts`, `project-assets.ts`) import from the new module on the collaboration branch. No `"use server"` file re-exports sync functions.
+- **Lesson**: `pnpm build` is a mandatory gate before opening Next.js PRs — the `"use server"` export rule is build-time, invisible to tsc/lint. Phase 4.3's final gate already includes it; it must also run per slice, not only at the end.
+- **Verification**: `pnpm build` exit 0 on slice1 and on collaboration (final branch); `pnpm test` 743/743 (slice1) and 848/848 (collaboration); `pnpm tsc --noEmit` exit 0; `pnpm lint` 0 errors (5 pre-existing warnings).
+
 ## Phase 4: Compatibility/Docs/Release (PR4; depends PR3)
 
 - [ ] 4.1 Add `tests/integration/` and `tests/e2e/` regressions for empty answers, null-project events, invitation draft/correction/publication, request isolation, RLS denial, and no published project status; verify `pnpm test:integration && pnpm test:e2e`.

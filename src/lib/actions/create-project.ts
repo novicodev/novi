@@ -11,6 +11,11 @@
  * - Bounded activity metadata (forbidden keys, size limit)
  * - Project asset path containment validation
  *
+ * The pure synchronous helpers (validateBriefForCreate, validateBriefForUpdate,
+ * buildActivityMetadata, validateAssetPath and their constants) live in
+ * src/lib/project-brief/action-helpers.ts — NOT here — because a "use server"
+ * file may only export async functions (build gate, PRs #67/#68/#69).
+ *
  * The actual DB operations use the Supabase service-role client for RLS bypass,
  * consistent with the existing createProjectDraft pattern.
  */
@@ -18,30 +23,13 @@
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { buildActivityMetadata, type ActivityEntry } from "@/lib/project-brief/action-helpers";
 import {
   resolveDefinition,
   validateBriefSave,
   isRevisionConflict,
 } from "@/lib/project-brief/definition";
 import type { ActionResult } from "./events";
-
-// ── Constants ──────────────────────────────────────────────────────────────
-
-/** Metadata keys that must never appear in activity entries. */
-const FORBIDDEN_METADATA_KEYS = new Set([
-  "password",
-  "token",
-  "secret",
-  "ssn",
-  "credit_card",
-  "authorization",
-  "api_key",
-  "access_token",
-  "refresh_token",
-]);
-
-/** Maximum serialized metadata size in bytes (10 KB). */
-const MAX_METADATA_BYTES = 10_000;
 
 // ── Admin authorization gate ───────────────────────────────────────────────
 
@@ -85,113 +73,6 @@ export const CreateProjectWithBriefSchema = z.object({
 });
 
 export type CreateProjectWithBriefInput = z.infer<typeof CreateProjectWithBriefSchema>;
-
-// ── Validation helpers ─────────────────────────────────────────────────────
-
-/**
- * Validate a brief creation input against its definition.
- * Returns field-level errors when validation fails.
- */
-export function validateBriefForCreate(input: BriefCreateInput): {
-  valid: boolean;
-  errors: Array<{ path: string; message: string }>;
-} {
-  const def = resolveDefinition(input.definitionId, input.definitionVersion);
-  if (!def) {
-    return {
-      valid: false,
-      errors: [{ path: "definitionId", message: "Unknown or unavailable brief definition" }],
-    };
-  }
-  const content = { title: input.title, summary: input.summary, ...input.content };
-  const result = validateBriefSave(content, def);
-  return { valid: result.valid, errors: result.errors };
-}
-
-/**
- * Validate a brief update payload against the stored definition.
- * Reads definition_id/definition_version from the DB row — never hardcoded.
- */
-export function validateBriefForUpdate(
-  payload: BriefUpdatePayload,
-  storedDefinitionId: string,
-  storedDefinitionVersion: number,
-): {
-  valid: boolean;
-  errors: Array<{ path: string; message: string }>;
-} {
-  const def = resolveDefinition(storedDefinitionId, storedDefinitionVersion);
-  if (!def) {
-    return {
-      valid: false,
-      errors: [{ path: "definitionId", message: "Brief definition unavailable" }],
-    };
-  }
-  const content = { title: payload.title, summary: payload.summary, ...payload.content };
-  const result = validateBriefSave(content, def);
-  return { valid: result.valid, errors: result.errors };
-}
-
-// ── Activity metadata ──────────────────────────────────────────────────────
-
-export interface ActivityEntry {
-  event_type: string;
-  metadata: Record<string, unknown>;
-  occurred_at: string;
-}
-
-/**
- * Build an activity metadata entry for append-only logging.
- * Strips forbidden keys (secrets, credentials, PII) and enforces size limits.
- */
-export function buildActivityMetadata(
-  eventType: string,
-  metadata?: Record<string, unknown>,
-): ActivityEntry {
-  if (!metadata) {
-    return {
-      event_type: eventType,
-      metadata: {},
-      occurred_at: new Date().toISOString(),
-    };
-  }
-
-  // Strip forbidden keys
-  const cleaned: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(metadata)) {
-    if (!FORBIDDEN_METADATA_KEYS.has(key.toLowerCase())) {
-      cleaned[key] = value;
-    }
-  }
-
-  // Enforce size limit
-  const serialized = JSON.stringify(cleaned);
-  if (serialized.length > MAX_METADATA_BYTES) {
-    throw new Error(
-      `Activity metadata exceeds maximum size of ${MAX_METADATA_BYTES} bytes`,
-    );
-  }
-
-  return {
-    event_type: eventType,
-    metadata: cleaned,
-    occurred_at: new Date().toISOString(),
-  };
-}
-
-// ── Path containment ───────────────────────────────────────────────────────
-
-/**
- * Validate that an asset storage path is contained within the project prefix.
- * Prevents path traversal and cross-project access.
- */
-export function validateAssetPath(projectId: string, storagePath: string): boolean {
-  // Normalize: strip leading slashes, reject traversal
-  const normalized = storagePath.replace(/^\/+/, "");
-  if (normalized.includes("..")) return false;
-  // Path must start with the project ID prefix
-  return normalized.startsWith(`${projectId}/`);
-}
 
 // ── Brief create action ────────────────────────────────────────────────────
 

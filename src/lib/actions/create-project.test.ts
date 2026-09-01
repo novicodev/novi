@@ -2,12 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   CreateBriefSchema,
   BriefUpdatePayloadSchema,
-  validateBriefForCreate,
-  validateBriefForUpdate,
-  buildActivityMetadata,
   type BriefCreateInput,
   type BriefUpdatePayload,
 } from "./create-project";
+import {
+  validateBriefForCreate,
+  validateBriefForUpdate,
+  buildActivityMetadata,
+} from "@/lib/project-brief/action-helpers";
 
 // ── CreateBriefSchema ─────────────────────────────────────────────────────
 
