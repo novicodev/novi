@@ -21,8 +21,8 @@
  */
 
 import { z } from "zod";
-import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
-import { hasAdminAccess } from "@/lib/auth/authorization";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { buildActivityMetadata, type ActivityEntry } from "@/lib/project-brief/action-helpers";
 import {
   CreateBriefSchema,
@@ -38,46 +38,9 @@ import type { ActionResult } from "./events";
 
 // ── Admin authorization gate ───────────────────────────────────────────────
 
-/**
- * Result of the admin gate. Discriminated union on `authorized` so callers
- * can narrow to the failure branch and safely read `error`/`code` (fail
- * closed). The success branch carries the authenticated admin's user id,
- * which is the actor for audit entries created by the caller.
- */
-export type AdminGateResult =
-  | { success: true; authorized: true; data: { user_id: string } }
-  | { success: false; authorized: false; error: string; code: string };
-
-/**
- * Verify the requesting user has admin role via app_metadata.
- * Must run BEFORE any data access — fail closed.
- */
-async function requireAdminGate(): Promise<AdminGateResult> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user || !hasAdminAccess(data.user)) {
-      return {
-        success: false,
-        error: "Admin authorization required",
-        code: "UNAUTHORIZED",
-        authorized: false,
-      };
-    }
-    return {
-      success: true,
-      data: { user_id: data.user.id },
-      authorized: true,
-    };
-  } catch {
-    return {
-      success: false,
-      error: "Authentication required",
-      code: "UNAUTHORIZED",
-      authorized: false,
-    };
-  }
-}
+// The gate (requireAdminGate / AdminGateResult) lives in
+// src/lib/auth/admin-gate.ts — shared by every project workspace action.
+// It runs BEFORE any data access (fail closed).
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
