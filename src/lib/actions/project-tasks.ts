@@ -3,17 +3,29 @@
 /**
  * Lightweight admin-only project tasks — server-side only.
  *
- * SDD: novi-project-brief-collaboration — task 3.1 (Slice 3).
+ * SDD: novi-project-brief-collaboration — task 3.1 (Slice 3) + Phase 4
+ * atomicity fix (WARNING-2).
  *
  * Contract (project-collaboration spec, "Lightweight Tasks"):
  * - Tasks belong to a project and carry bounded title/description, status,
  *   timestamps, and OPTIONAL assignee_user_id.
  * - Assignee is INFORMATIONAL in the MVP: it may be reassigned and MUST NOT
- *   grant authorization. Deleted/unavailable users render as unassigned (the
- *   UI drops the id when the user cannot be resolved) without deleting task
- *   history.
+ *   grant authorization. The MVP has NO user catalog (auth.users is not
+ *   exposed to the API), so the UI cannot resolve display names or detect
+ *   deleted users: it renders "Sin asignar" for a null assignee and a stable
+ *   short identifier for a set one (deleted-user resolution is documented as
+ *   a future user-catalog requirement in ADR-0009). Task history is never
+ *   deleted.
  * - Every task change appends an actor-attributed, bounded activity entry
  *   (append-only audit log). No project memberships / RBAC.
+ *
+ * Phase 4 atomicity (verify WARNING-2): every task write + its activity
+ * insert run in ONE transaction through the `mutate_project_task` RPC (the
+ * same pattern as `transition_project_status`): a task can never change
+ * without its audit entry, and a concurrently-deleted task fails closed with
+ * NOT_FOUND instead of returning success. The action layer is a thin
+ * gate → validate → RPC → map wrapper; error mapping is the pure helper
+ * `taskRpcErrorCode` (shared via project-brief/action-helpers.ts).
  *
  * Security: every action runs the pre-fetch admin gate (fail closed) BEFORE
  * any data access, and uses the service-role client for RLS bypass.
@@ -22,7 +34,7 @@
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
-import { buildActivityMetadata } from "@/lib/project-brief/action-helpers";
+import { taskRpcErrorCode } from "@/lib/project-brief/action-helpers";
 import { CreateProjectTaskSchema, UpdateProjectTaskSchema } from "@/lib/project-brief/schemas";
 import type { ActionResult } from "./events";
 
@@ -54,37 +66,47 @@ export type CreateProjectTaskInput = z.infer<typeof CreateProjectTaskSchema>;
 
 export type UpdateProjectTaskInput = z.infer<typeof UpdateProjectTaskSchema>;
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+// ── Shared RPC plumbing ────────────────────────────────────────────────────
+
+/** Shape of the atomic mutate_project_task RPC result. */
+interface MutateTaskRpcResult {
+  task_id: string;
+  operation: string;
+}
 
 /**
- * Append a bounded activity entry. The gated admin is the actor — never
- * caller-supplied. Bounded metadata (forbidden keys stripped, size cap) comes
- * from buildActivityMetadata (shared via project-brief/action-helpers.ts).
+ * Call mutate_project_task with the gated admin as the actor. The RPC runs
+ * the task write AND the append-only activity insert in one transaction.
  */
-async function appendTaskActivity(
+async function mutateTask(
   supabase: ReturnType<typeof createServiceRoleClient>,
-  projectId: string,
+  params: {
+    projectId: string;
+    operation: "create" | "update" | "delete";
+    taskId?: string;
+    fields?: Record<string, unknown>;
+  },
   actorUserId: string,
-  eventType: string,
-  metadata?: Record<string, unknown>,
-): Promise<{ ok: true } | { ok: false; error: string }> {
-  let entry;
-  try {
-    entry = buildActivityMetadata(eventType, metadata);
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : "Invalid metadata" };
+): Promise<ActionResult<{ task_id: string }>> {
+  const { data, error } = await supabase.rpc("mutate_project_task", {
+    p_project_id: params.projectId,
+    p_operation: params.operation,
+    p_task_id: params.taskId ?? null,
+    p_fields: params.fields ?? {},
+    p_actor_user_id: actorUserId,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: error.message,
+      code: taskRpcErrorCode(error.message),
+    };
   }
-  const { error } = await supabase
-    .from("project_activity")
-    .insert({
-      project_id: projectId,
-      actor_user_id: actorUserId,
-      event_type: entry.event_type,
-      metadata: entry.metadata,
-      occurred_at: entry.occurred_at,
-    });
-  if (error) return { ok: false, error: error.message };
-  return { ok: true };
+  return {
+    success: true,
+    data: { task_id: (data as MutateTaskRpcResult | null)?.task_id ?? params.taskId ?? "" },
+  };
 }
 
 // ── listProjectTasks ───────────────────────────────────────────────────────
@@ -123,7 +145,9 @@ export async function listProjectTasks(
 // ── createProjectTask ──────────────────────────────────────────────────────
 
 /**
- * Create a task for a project and append a task_created activity entry.
+ * Create a task for a project. The task INSERT and the task_created activity
+ * entry run atomically in the mutate_project_task RPC — never a task without
+ * its audit entry.
  */
 export async function createProjectTask(
   input: unknown,
@@ -150,43 +174,29 @@ export async function createProjectTask(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { data: task, error: insertError } = await supabase
-    .from("project_tasks")
-    .insert({
-      project_id: data.projectId,
-      title: data.title,
-      description: data.description ?? null,
-      status: "pending",
-      assignee_user_id: data.assigneeUserId ?? null,
-    })
-    .select("id, title")
-    .single();
-
-  if (insertError) {
-    return { success: false, error: insertError.message, code: "DB_ERROR" };
-  }
-
-  const activity = await appendTaskActivity(
+  return mutateTask(
     supabase,
-    data.projectId,
+    {
+      projectId: data.projectId,
+      operation: "create",
+      fields: {
+        title: data.title,
+        description: data.description ?? null,
+        assignee_user_id: data.assigneeUserId ?? null,
+      },
+    },
     gate.data.user_id,
-    "task_created",
-    { task_id: task.id, title: task.title },
   );
-  if (!activity.ok) {
-    return { success: false, error: activity.error, code: "DB_ERROR" };
-  }
-
-  return { success: true, data: { task_id: task.id } };
 }
 
 // ── updateProjectTask ──────────────────────────────────────────────────────
 
 /**
- * Update a task (title/description/status/assignee). Assignee reassignment is
- * informational; a change records from/to in the activity entry. Setting
- * assigneeUserId to null unassigns (renders unassigned) without deleting
- * history.
+ * Update a task (title/description/status/assignee) atomically. Assignee
+ * reassignment is informational; the RPC records from/to in the activity
+ * entry. Setting assigneeUserId to null unassigns (renders unassigned)
+ * without deleting history. A concurrently-deleted task fails closed
+ * (NOT_FOUND) instead of returning success.
  */
 export async function updateProjectTask(
   projectId: string,
@@ -215,62 +225,24 @@ export async function updateProjectTask(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  // Read the current task to detect existence and record assignee changes.
-  const { data: current, error: fetchError } = await supabase
-    .from("project_tasks")
-    .select("id, assignee_user_id")
-    .eq("id", taskId)
-    .eq("project_id", projectId)
-    .maybeSingle();
+  const fields: Record<string, unknown> = {};
+  if (data.title !== undefined) fields.title = data.title;
+  if (data.description !== undefined) fields.description = data.description;
+  if (data.status !== undefined) fields.status = data.status;
+  if (data.assigneeUserId !== undefined) fields.assignee_user_id = data.assigneeUserId;
 
-  if (fetchError) {
-    return { success: false, error: fetchError.message, code: "DB_ERROR" };
-  }
-  if (!current) {
-    return { success: false, error: "Task not found", code: "NOT_FOUND" };
-  }
-
-  const patch: Record<string, unknown> = {};
-  if (data.title !== undefined) patch.title = data.title;
-  if (data.description !== undefined) patch.description = data.description;
-  if (data.status !== undefined) patch.status = data.status;
-  if (data.assigneeUserId !== undefined) patch.assignee_user_id = data.assigneeUserId;
-
-  const { error: updateError } = await supabase
-    .from("project_tasks")
-    .update(patch)
-    .eq("id", taskId)
-    .eq("project_id", projectId);
-
-  if (updateError) {
-    return { success: false, error: updateError.message, code: "DB_ERROR" };
-  }
-
-  const metadata: Record<string, unknown> = { task_id: taskId };
-  if (data.status !== undefined) metadata.status = data.status;
-  if (data.assigneeUserId !== undefined) {
-    metadata.assignee_from = current.assignee_user_id;
-    metadata.assignee_to = data.assigneeUserId;
-  }
-
-  const activity = await appendTaskActivity(
+  return mutateTask(
     supabase,
-    projectId,
+    { projectId, operation: "update", taskId, fields },
     gate.data.user_id,
-    "task_updated",
-    metadata,
   );
-  if (!activity.ok) {
-    return { success: false, error: activity.error, code: "DB_ERROR" };
-  }
-
-  return { success: true, data: { task_id: taskId } };
 }
 
 // ── deleteProjectTask ──────────────────────────────────────────────────────
 
 /**
- * Delete a task and append a task_deleted activity entry.
+ * Delete a task atomically (task DELETE + task_deleted activity entry in one
+ * transaction). A concurrently-deleted task fails closed (NOT_FOUND).
  */
 export async function deleteProjectTask(
   projectId: string,
@@ -288,26 +260,5 @@ export async function deleteProjectTask(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { error } = await supabase
-    .from("project_tasks")
-    .delete()
-    .eq("id", taskId)
-    .eq("project_id", projectId);
-
-  if (error) {
-    return { success: false, error: error.message, code: "DB_ERROR" };
-  }
-
-  const activity = await appendTaskActivity(
-    supabase,
-    projectId,
-    gate.data.user_id,
-    "task_deleted",
-    { task_id: taskId },
-  );
-  if (!activity.ok) {
-    return { success: false, error: activity.error, code: "DB_ERROR" };
-  }
-
-  return { success: true, data: { task_id: taskId } };
+  return mutateTask(supabase, { projectId, operation: "delete", taskId }, gate.data.user_id);
 }
