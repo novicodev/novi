@@ -233,6 +233,22 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
     expect(chains.get("project_assets")!.insert).not.toHaveBeenCalled();
   });
 
+  it("rejects an over-long filename (cap) BEFORE any storage or metadata write", async () => {
+    const chains = mockTables({ project_assets: {} });
+    const upload = vi.fn();
+    storageFrom.mockReturnValue({ upload });
+
+    const { uploadProjectAsset } = await import("./project-assets");
+    const result = await uploadProjectAsset(
+      "11111111-1111-4111-8111-111111111111",
+      fakeForm(1024, "image/jpeg", `${"x".repeat(256)}.jpg`),
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("FILE_NAME_TOO_LONG");
+    expect(upload).not.toHaveBeenCalled();
+    expect(chains.get("project_assets")!.insert).not.toHaveBeenCalled();
+  });
+
   it("returns STORAGE_ERROR when the object upload fails (no metadata row)", async () => {
     const chains = mockTables({ project_assets: {} });
     const upload = vi.fn().mockResolvedValue({ error: { message: "upload failed" } });

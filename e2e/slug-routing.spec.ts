@@ -13,8 +13,9 @@ import { createDraftViaWizard } from "./helpers/wizard";
  *
  * - a PUBLISHED project renders at /[slug] — published via the service-role
  *   client, because no project-publish UI exists in Sprint 1 (Sprint 2/3);
- *   the update mirrors future publish semantics: project.status='published'
- *   + invitation_config → published_config snapshot;
+ *   publication is EVENT-owned: the event gets status='published' +
+ *   invitation_config → published_config snapshot (projects.status stays in
+ *   its lifecycle range and is never set to 'published');
  * - a legacy published event (project_id null) still resolves via the view's
  *   UNION ALL branch (seeded like public-invitation-token.spec.ts);
  * - collision slugs (base vs base-2) each resolve to their OWN content.
@@ -28,12 +29,14 @@ import { createDraftViaWizard } from "./helpers/wizard";
 
 /**
  * Publish a draft project via the service-role client, mirroring Sprint-2/3
- * publish semantics (design §7): project.status='published' AND event
- * status='published' + invitation_config → published_config snapshot. The
- * event status matters for the anon view: published_invitations is
- * security_invoker, so anon RLS on events (published-only) hides the draft
- * event row from the JOIN. `heroTitle` stamps the marker content on the
- * derived config (the wizard never collects it — template default).
+ * publish semantics (design §7): the EVENT gets status='published' +
+ * invitation_config → published_config snapshot. The project itself is NOT
+ * updated (its status stays within the lifecycle range — 'published' is no
+ * longer a project state since migration 20260902000000). The event status
+ * matters for the anon view: published_invitations is security_invoker, so
+ * anon RLS on events (published-only) hides the draft event row from the JOIN.
+ * `heroTitle` stamps the marker content on the derived config (the wizard
+ * never collects it — template default).
  */
 async function publishProject(slug: string, heroTitle?: string): Promise<void> {
   const env = loadTestEnv();
@@ -42,11 +45,6 @@ async function publishProject(slug: string, heroTitle?: string): Promise<void> {
   });
   const project = await service.from("projects").select("id").eq("slug", slug).single();
   expect(project.error).toBeNull();
-  const published = await service
-    .from("projects")
-    .update({ status: "published" })
-    .eq("id", project.data!.id);
-  expect(published.error).toBeNull();
 
   const event = await service
     .from("events")

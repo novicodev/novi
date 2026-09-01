@@ -107,7 +107,7 @@ export async function uploadProjectAsset(
     return { success: false, error: "No file provided", code: "INVALID_FILE" };
   }
 
-  // Server-side MIME/size validation BEFORE any write.
+  // Server-side MIME/size/filename validation BEFORE any write.
   const validation = validateProjectAssetUpload(file);
   if (!validation.valid) {
     if (validation.reason === "INVALID_MIME_TYPE") {
@@ -122,6 +122,13 @@ export async function uploadProjectAsset(
         success: false,
         error: "File too large",
         code: "FILE_TOO_LARGE",
+      };
+    }
+    if (validation.reason === "FILE_NAME_TOO_LONG") {
+      return {
+        success: false,
+        error: "Filename too long",
+        code: "FILE_NAME_TOO_LONG",
       };
     }
     return { success: false, error: "Invalid file", code: "INVALID_FILE" };

@@ -18,6 +18,18 @@ const TASK_STATUS_LABELS: Record<string, string> = {
 };
 
 /**
+ * MVP assignee rendering (verify WARNING-1): the app has no user catalog, so
+ * a set assignee shows a stable SHORT identifier (first 8 chars of the uuid)
+ * and a null assignee renders "Sin asignar". The raw uuid is never rendered.
+ * Deleted/unavailable-user resolution is a documented future requirement
+ * (ADR-0009) — it needs a user catalog the MVP deliberately does not ship.
+ */
+export function assigneeLabel(assigneeUserId: string | null): string {
+  if (!assigneeUserId) return "Sin asignar";
+  return `Responsable: ${assigneeUserId.slice(0, 8)}`;
+}
+
+/**
  * Admin task section: list + create + filter by status/assignee + status
  * transitions. Tasks are lightweight and informational — no RBAC, no comments
  * (a spec non-goal). Every change is recorded in the activity feed by the
@@ -127,7 +139,7 @@ export function TaskSection({
             <option value="">Sin asignar</option>
             {initialAssignees.map((uid) => (
               <option key={uid} value={uid}>
-                {uid}
+                {assigneeLabel(uid)}
               </option>
             ))}
           </select>
@@ -167,7 +179,7 @@ export function TaskSection({
           <option value="unassigned">Sin asignar</option>
           {initialAssignees.map((uid) => (
             <option key={uid} value={uid}>
-              {uid}
+              {assigneeLabel(uid)}
             </option>
           ))}
         </select>
@@ -198,9 +210,7 @@ export function TaskSection({
                     </p>
                   ) : null}
                   <p className="mt-1 text-xs text-zinc-400">
-                    {task.assignee_user_id
-                      ? `Responsable: ${task.assignee_user_id}`
-                      : "Sin asignar"}
+                    {assigneeLabel(task.assignee_user_id)}
                   </p>
                 </div>
                 <span className="inline-flex rounded-full bg-zinc-200 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">

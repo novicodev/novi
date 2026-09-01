@@ -133,6 +133,30 @@ export function buildActivityMetadata(
   };
 }
 
+// ── RPC error mapping (project tasks) ──────────────────────────────────────
+
+export type TaskRpcErrorCode = "NOT_FOUND" | "VALIDATION_ERROR" | "DB_ERROR";
+
+/**
+ * Map a `mutate_project_task` RPC failure message to a stable action code.
+ * The RPC raises with user-facing messages (fail closed); the action layer
+ * surfaces the same code a two-statement implementation would have returned.
+ * Unknown messages default to DB_ERROR (never a false success).
+ */
+export function taskRpcErrorCode(message: string): TaskRpcErrorCode {
+  const m = message.toLowerCase();
+  if (m.includes("not found")) return "NOT_FOUND";
+  if (
+    m.includes("required") ||
+    m.includes("invalid") ||
+    m.includes("too long") ||
+    m.includes("nothing to update")
+  ) {
+    return "VALIDATION_ERROR";
+  }
+  return "DB_ERROR";
+}
+
 // ── Path containment ───────────────────────────────────────────────────────
 
 /**

@@ -33,6 +33,7 @@ Supabase (events table) → Event row (Zod-validated jsonb) → InvitationRender
 - **Shared read-only anon RPC + identity-via-token transport** — RSVP is trackable without a form: a `guests` table with per-guest url-safe tokens, one read-only SECURITY DEFINER RPC `get_guest_rsvp(p_token)` executable only by `anon` (the novi ⇄ Astro contract), and an explicit `REVOKE SELECT ON guests FROM anon` guard against `auto_expose_new_tables=true`. No anon write surface (`submit_guest_rsvp` does not exist). See `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md`.
 - **Security prerequisite** — the P1 gate implementation now fails closed for the admin route group and event/editor/storage server actions unless the authenticated user has the `admin` app-metadata role. A forward migration tightens `events` and preserves published invitation reads. Apply and verify that migration against Supabase before real customer data, production operations, or calling the editor private.
 - **Intake abuse controls** — submissions use a Supabase-backed atomic rate-limit RPC keyed only by an HMAC fingerprint. The window and maximum are configured with `SERVICE_REQUEST_RATE_LIMIT_WINDOW_SECONDS` (default 600) and `SERVICE_REQUEST_RATE_LIMIT_MAX` (default 3); invalid values fail closed. Structured logs contain only `requestId`, `code`, `latencyMs`, and `status`.
+- **Project brief + admin-only collaboration** — `project_briefs` is the canonical project-level brief (one current row per project; `definition_id`/`definition_version` = schema, `revision` = OCC counter), the project lifecycle (`draft → ready → in_progress → review → approved`) is independent from invitation publication (no `published` project state), and tasks/activity/assets/implementation metadata live in a private admin workspace with fail-closed RLS. No memberships/RBAC in the MVP. See `docs/adr/0009-project-brief-collaboration.md` and `features/projects/README.md`.
 
 ### Data Model (MVP)
 
@@ -76,6 +77,7 @@ app/
   page.tsx                                 # Public landing — RSC, static metadata (es_ES)
   request/page.tsx                         # Public service-request intake
   (admin)/admin/requests                    # Private request inbox and handoff
+  (admin)/admin/projects                    # Project workspace — brief, lifecycle, tasks, activity, assets, implementations
   (admin)/admin/events/[id]/edit/page.tsx   # Editor — Client Component, Zustand
   (admin)/admin/events/[id]/guests/         # Guest management — mint, list + counts, copy link, toggle
   [slug]/page.tsx                            # Public — RSC, only published_config, 404 + generateMetadata; ?invitacion= carve-out
@@ -218,7 +220,9 @@ See `.env.example` for all variables and `next.config.ts` for `remotePatterns` (
 - `openspec/specs/*` — source-of-truth specs (generated in `sdd-spec`; `event-management`, `invitation-template`, `invitation-editor`, `public-invitation`, `shared-primitives`, `template-editorial-calida`, `public-landing`).
 - `docs/adr/0001-jsonb-dual-rsc-zustand.md` — architecture decision for dual-jsonb + RSC + Zustand.
 - `docs/adr/0005-shared-readonly-anon-rpc-token-transport.md` — read-only anon RPC + identity-via-token transport (novi ⇄ Astro).
+- `docs/adr/0009-project-brief-collaboration.md` — canonical project brief, independent lifecycle, admin-only collaboration, Astro-neutral implementation metadata.
 - `features/invitations/README.md` — domain documentation (actions, types, stores, flows).
+- `features/projects/README.md` — project workspace domain documentation (brief, lifecycle, collaboration, security boundary).
 - `supabase/migrations/*` — schema, RLS, bucket policies (created in PR1).
 
 ## Roadmap (Chained PRs — 400 lines, ask-always)

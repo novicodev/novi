@@ -13,6 +13,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
              Eventos
            </Link>
             <Link href="/admin/requests" className="rounded-md px-3 py-2 font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900">Solicitudes</Link>
+            <Link href="/admin/projects" className="rounded-md px-3 py-2 font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900">Proyectos</Link>
           <span className="px-3 py-2 text-xs text-zinc-400">
             Plantillas y ajustes — próximamente
           </span>
