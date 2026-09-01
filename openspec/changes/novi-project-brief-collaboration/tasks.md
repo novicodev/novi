@@ -65,11 +65,25 @@ Slice 2 (PR2 workspace/lifecycle) is **complete and verified**. Evidence:
 
 ## Phase 3: Collaboration (PR3; depends PR2)
 
-- [ ] 3.1 RED/GREEN: implement/test `src/lib/actions/project-tasks.ts` bounded tasks, informational reassignment/unassigned rendering, and change activity.
-- [ ] 3.2 RED/GREEN: implement/test `src/lib/actions/project-activity.ts` bounded append-only log and denied update/delete.
-- [ ] 3.3 RED/GREEN: implement/test `src/lib/storage/project-assets.ts`/actions for containment, MIME/size, no partial object/row; preserve `events/{eventId}/...`.
-- [ ] 3.4 RED/GREEN: implement/test `src/lib/actions/project-implementations.ts` for `astro|novi`, refs, actor/time, no publication/auth behavior.
-- [ ] 3.5 Add separate task/activity/asset/metadata sections; verify `pnpm test && pnpm test:integration && pnpm lint && pnpm tsc --noEmit`.
+- [x] 3.1 RED/GREEN: implement/test `src/lib/actions/project-tasks.ts` bounded tasks, informational reassignment/unassigned rendering, and change activity.
+- [x] 3.2 RED/GREEN: implement/test `src/lib/actions/project-activity.ts` bounded append-only log and denied update/delete.
+- [x] 3.3 RED/GREEN: implement/test `src/lib/storage/project-assets.ts`/actions for containment, MIME/size, no partial object/row; preserve `events/{eventId}/...`.
+- [x] 3.4 RED/GREEN: implement/test `src/lib/actions/project-implementations.ts` for `astro|novi`, refs, actor/time, no publication/auth behavior.
+- [x] 3.5 Add separate task/activity/asset/metadata sections; verify `pnpm test && pnpm test:integration && pnpm lint && pnpm tsc --noEmit`.
+
+## Slice 3 Apply Status (finalized 2026-09-01)
+
+Slice 3 (PR3 collaboration) is **complete and verified** (timed-out audit-5 batch recovered and finished). Evidence:
+
+- **Unit (focused)**: project-tasks (15) + project-activity (9) + project-assets actions (10) + storage-assets (9) + project-implementations (11) → **54/54** pass. Full suite `pnpm test` → **848/848 pass (83 files)** — the audit-5 baseline was 837/848 with the 11 implementations failures; those are now green.
+- **Type check**: `pnpm tsc --noEmit` → exit 0. Audit-5's 16 errors fixed: 3× TS2322 in project-tasks.ts (appendTaskActivity now returns a discriminated union `{ok:true} | {ok:false;error:string}`), 2× TS2551 in project-activity.test.ts (type-safe `"updateProjectActivity" in mod` absence assertions), 11× TS2307 resolved by implementing the module.
+- **Lint**: `pnpm lint` → 0 errors (5 pre-existing warnings, none from this slice; the unused `buffer` in project-assets.test.ts was dropped).
+- **Integration**: `pnpm test:integration` → **105/105 pass (14 files), single clean run** against the live local stack (127.0.0.1:55321).
+- **Behavior (3.4)**: `project-implementations.ts` mirrors project-tasks structure — pre-fetch admin gate on all 3 actions (service-role client never created on gate failure), `CreateImplementationSchema` validates kind `astro|novi` only, optional route/deployment refs default to null, actor from gate, delete scoped to project. **No publication behavior**: only kind + refs are stored; event status, invitation publication, and public routing are untouched.
+- **UI (3.5)**: added Tareas / Actividad / Archivos / Implementación sections under the existing `admin/projects/[id]` workspace (no new routes). Tasks: list/create, filter by status and assignee, status transitions (mark complete = `done`) and delete. Activity: append-only read-only feed (newest first) with empty state. Assets: list/upload/delete with server-side MIME/size validation and project-path containment; upload status surfaced. Implementations: list/create/delete descriptive astro/novi metadata. Each section renders a per-section error state on list-action failure (never a page crash) and an empty state when there is no data. Declarative admin-only style matching the workspace.
+- **Scope notes**: "filter by type" maps to the real task fields (status + assignee — `project_tasks` has no `type` column, and comments are a spec non-goal; task activity surfaces in the append-only feed). "mark review" is not a task status (task statuses are pending/in_progress/done/cancelled; review is a project lifecycle state).
+- **Commits (local only, NOT pushed, no PR — ask-always)**: `b1d452c` (collaboration modules), `26185fe` (implementations module), `fa03454` (UI sections). `next-env.d.ts` never staged (verified unstaged after commits).
+- **Not implemented (Phase 4 scope, per instructions)**: navigation rollout (4.3), ADR/README docs (4.2), `projects.status` CHECK correction (4.1). Existing event onboarding, form_answers, invitation_config, and invitation-assets storage untouched.
 
 ## Build-gate fix (2026-09-01)
 
