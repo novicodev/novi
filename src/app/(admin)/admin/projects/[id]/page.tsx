@@ -2,8 +2,15 @@ import Link from "next/link";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
 import { validTargets } from "@/lib/project-workspace/lifecycle";
 import { divergedBannerMessage } from "@/lib/project-workspace/indicators";
+import { listProjectTasks } from "@/lib/actions/project-tasks";
+import { listProjectActivity } from "@/lib/actions/project-activity";
+import { listProjectAssets } from "@/lib/actions/project-assets";
+import { listProjectImplementations } from "@/lib/actions/project-implementations";
 import { ProjectStatusForm } from "./ProjectStatusForm";
 import { BriefEditForm } from "./BriefEditForm";
+import { TaskSection } from "./TaskSection";
+import { AssetSection } from "./AssetSection";
+import { ImplementationSection } from "./ImplementationSection";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +57,29 @@ export default async function ProjectWorkspacePage({
   const { project, event, brief, indicators } = result.data;
   const targets = validTargets(project.status);
   const bannerMessage = divergedBannerMessage(indicators);
+
+  // Collaboration sections — each list action runs its own pre-fetch admin
+  // gate (fail closed); failures render a per-section error state, never a
+  // page crash.
+  const [tasksResult, activityResult, assetsResult, implementationsResult] =
+    await Promise.all([
+      listProjectTasks(project.id),
+      listProjectActivity(project.id, 100),
+      listProjectAssets(project.id),
+      listProjectImplementations(project.id),
+    ]);
+
+  const tasks = tasksResult.success ? tasksResult.data : [];
+  const activity = activityResult.success ? activityResult.data : [];
+  const assets = assetsResult.success ? assetsResult.data : [];
+  const implementations = implementationsResult.success
+    ? implementationsResult.data
+    : [];
+
+  // Distinct assignee ids across tasks for the assignee filter/create select.
+  const assignees = Array.from(
+    new Set(tasks.map((t) => t.assignee_user_id).filter((v): v is string => !!v)),
+  );
 
   return (
     <div className="space-y-6">
@@ -175,6 +205,110 @@ export default async function ProjectWorkspacePage({
           <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
             Este proyecto no tiene evento asociado.
           </p>
+        )}
+      </section>
+
+      {/* Tasks — lightweight admin collaboration; every change is audited */}
+      <section className="rounded-lg border bg-white p-5 dark:bg-zinc-950 dark:border-zinc-800">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+          Tareas
+        </h2>
+        {tasksResult.success ? (
+          <TaskSection
+            projectId={project.id}
+            initialTasks={tasks}
+            initialAssignees={assignees}
+          />
+        ) : (
+          <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            {tasksResult.error} ({tasksResult.code})
+          </div>
+        )}
+      </section>
+
+      {/* Activity — append-only audit log (newest first) */}
+      <section className="rounded-lg border bg-white p-5 dark:bg-zinc-950 dark:border-zinc-800">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+          Actividad
+        </h2>
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          Registro de auditoría de solo lectura: los cambios de tareas, brief y
+          creación quedan anotados con actor y hora.
+        </p>
+        {activityResult.success ? (
+          activity.length === 0 ? (
+            <div className="mt-3 rounded-md border border-dashed p-6 text-center">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                No hay actividad registrada para este proyecto todavía.
+              </p>
+            </div>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {activity.map((entry) => (
+                <li
+                  key={entry.id}
+                  className="rounded-md border bg-zinc-50 p-3 text-sm dark:bg-zinc-900 dark:border-zinc-800"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-mono text-xs font-medium">
+                      {entry.event_type}
+                    </p>
+                    <p className="font-mono text-xs text-zinc-400">
+                      {new Date(entry.occurred_at).toLocaleString()}
+                    </p>
+                  </div>
+                  {Object.keys(entry.metadata ?? {}).length > 0 ? (
+                    <pre className="mt-1 overflow-x-auto text-xs text-zinc-500 dark:text-zinc-400">
+                      {JSON.stringify(entry.metadata, null, 2)}
+                    </pre>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )
+        ) : (
+          <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            {activityResult.error} ({activityResult.code})
+          </div>
+        )}
+      </section>
+
+      {/* Assets — project-contained uploads (path containment server-side) */}
+      <section className="rounded-lg border bg-white p-5 dark:bg-zinc-950 dark:border-zinc-800">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+          Archivos
+        </h2>
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          Imágenes y PDFs bajo el prefijo del proyecto; las rutas de la
+          invitación ({`events/{eventId}/...`}) no se tocan.
+        </p>
+        {assetsResult.success ? (
+          <AssetSection projectId={project.id} initialAssets={assets} />
+        ) : (
+          <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            {assetsResult.error} ({assetsResult.code})
+          </div>
+        )}
+      </section>
+
+      {/* Implementation metadata — descriptive only, no publication */}
+      <section className="rounded-lg border bg-white p-5 dark:bg-zinc-950 dark:border-zinc-800">
+        <h2 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+          Implementación
+        </h2>
+        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          Metadata descriptiva (astro/novi) — no publica ni cambia el estado
+          del evento ni el enrutamiento público.
+        </p>
+        {implementationsResult.success ? (
+          <ImplementationSection
+            projectId={project.id}
+            initialImplementations={implementations}
+          />
+        ) : (
+          <div className="mt-3 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+            {implementationsResult.error} ({implementationsResult.code})
+          </div>
         )}
       </section>
     </div>
