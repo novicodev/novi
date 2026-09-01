@@ -274,7 +274,7 @@ describe("Recovery: validateBriefForUpdate reads stored definition", () => {
 
 describe("Recovery: activity metadata bounds", () => {
   it("strips forbidden keys from metadata (password, token, ssn)", async () => {
-    const { buildActivityMetadata } = await import("./create-project");
+    const { buildActivityMetadata } = await import("@/lib/project-brief/action-helpers");
     const entry = buildActivityMetadata("user_action", {
       password: "secret123",
       token: "bearer xyz",
@@ -289,7 +289,7 @@ describe("Recovery: activity metadata bounds", () => {
   });
 
   it("rejects metadata exceeding size limit", async () => {
-    const { buildActivityMetadata } = await import("./create-project");
+    const { buildActivityMetadata } = await import("@/lib/project-brief/action-helpers");
     const hugeMetadata = { data: "x".repeat(10_001) };
 
     expect(() => buildActivityMetadata("test", hugeMetadata)).toThrow();
@@ -300,13 +300,13 @@ describe("Recovery: activity metadata bounds", () => {
 
 describe("Recovery: project asset path containment", () => {
   it("rejects paths outside project prefix", async () => {
-    const { validateAssetPath } = await import("./create-project");
+    const { validateAssetPath } = await import("@/lib/project-brief/action-helpers");
     expect(validateAssetPath("proj-123", "../other-project/file.jpg")).toBe(false);
     expect(validateAssetPath("proj-123", "proj-456/file.jpg")).toBe(false);
   });
 
   it("accepts paths within project prefix", async () => {
-    const { validateAssetPath } = await import("./create-project");
+    const { validateAssetPath } = await import("@/lib/project-brief/action-helpers");
     expect(validateAssetPath("proj-123", "proj-123/assets/file.jpg")).toBe(true);
     expect(validateAssetPath("proj-123", "proj-123/sub/dir/file.png")).toBe(true);
   });
