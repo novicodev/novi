@@ -2,17 +2,18 @@
  * Pure action helpers shared by the project brief collaboration server
  * actions.
  *
- * This module deliberately has NO "use server" directive: Next.js requires a
- * "use server" file to export ONLY async functions, so these synchronous
- * helpers (brief validation, activity metadata bounds, asset path
- * containment) and their constants live here and are imported by the action
- * modules under src/lib/actions/.
+ * This module deliberately has NO server-action directive at the top of the
+ * file: Next.js requires a server-action ("use server") module to export ONLY
+ * async functions, so these synchronous helpers (brief validation, activity
+ * metadata bounds, asset path containment) and their constants live here and
+ * are imported by the action modules under src/lib/actions/.
  *
  * SDD: novi-project-brief-collaboration — build-gate fix (PRs #67/#68/#69):
- * previously these helpers were exported from create-project.ts ("use
- * server"), which Vercel/Turbopack rejects at build time (a "use server" file
- * may not export non-async functions). Moving them here keeps the server
- * action modules clean while preserving the shared behavior and its tests.
+ * previously these helpers were exported from create-project.ts (a server
+ * action module), which Vercel/Turbopack rejects at build time (a server
+ * action module may not export non-async functions). Moving them here keeps
+ * the server action modules clean while preserving the shared behavior and
+ * its tests.
  */
 
 import {
