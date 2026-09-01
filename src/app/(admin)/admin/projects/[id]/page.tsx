@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
 import { validTargets } from "@/lib/project-workspace/lifecycle";
+import { divergedBannerMessage } from "@/lib/project-workspace/indicators";
 import { ProjectStatusForm } from "./ProjectStatusForm";
 import { BriefEditForm } from "./BriefEditForm";
 
@@ -48,6 +49,7 @@ export default async function ProjectWorkspacePage({
 
   const { project, event, brief, indicators } = result.data;
   const targets = validTargets(project.status);
+  const bannerMessage = divergedBannerMessage(indicators);
 
   return (
     <div className="space-y-6">
@@ -79,11 +81,9 @@ export default async function ProjectWorkspacePage({
           <span className="inline-flex rounded-full bg-zinc-200 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
             {indicators.event.label}
           </span>
-          {indicators.diverged ? (
+          {bannerMessage ? (
             <span className="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
-              {indicators.project.status === "approved"
-                ? "Aprobado pero la invitación aún no está publicada"
-                : "Invitación publicada sin aprobación del proyecto"}
+              {bannerMessage}
             </span>
           ) : null}
         </div>

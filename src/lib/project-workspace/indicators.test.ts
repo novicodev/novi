@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveWorkspaceIndicators } from "./indicators";
+import { resolveWorkspaceIndicators, divergedBannerMessage } from "./indicators";
 
 // ── Independent project/event-publication indicators ───────────────────────
 
@@ -59,5 +59,44 @@ describe("resolveWorkspaceIndicators", () => {
     const r = resolveWorkspaceIndicators("published", "draft");
     expect(r.project.valid).toBe(false);
     expect(r.diverged).toBe(true);
+  });
+});
+
+// ── Diverged banner message (WARNING-3) ────────────────────────────────────
+// The workspace banner must branch on the EVENT publication status, not the
+// project status: a legacy `published` project with an unpublished event must
+// never claim the invitation is published.
+
+describe("divergedBannerMessage", () => {
+  it("returns the approved-but-unpublished message for approved + unpublished", () => {
+    const r = resolveWorkspaceIndicators("approved", "draft");
+    expect(divergedBannerMessage(r)).toBe(
+      "Aprobado pero la invitación aún no está publicada",
+    );
+  });
+
+  it("returns the published-without-approval message when the event IS published", () => {
+    const r = resolveWorkspaceIndicators("in_progress", "published");
+    expect(divergedBannerMessage(r)).toBe(
+      "Invitación publicada sin aprobación del proyecto",
+    );
+  });
+
+  it("never claims the invitation is published for a legacy published project with an unpublished event", () => {
+    // Regression (verify WARNING-3): the old inline condition branched on
+    // `project.status === "approved"`, so status 'published' + draft event fell
+    // into the "Invitación publicada..." branch — a false claim. The message
+    // must branch on the event's actual publication status.
+    const r = resolveWorkspaceIndicators("published", "draft");
+    expect(r.diverged).toBe(true);
+    const message = divergedBannerMessage(r);
+    expect(message).not.toBeNull();
+    expect(message!).toContain("no está publicada");
+    expect(message!).not.toContain("Invitación publicada");
+  });
+
+  it("returns null when the project and event are aligned", () => {
+    const r = resolveWorkspaceIndicators("draft", "draft");
+    expect(divergedBannerMessage(r)).toBeNull();
   });
 });

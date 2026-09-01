@@ -87,3 +87,21 @@ export function resolveWorkspaceIndicators(
     summary: `${project.label} · ${event.label}`,
   };
 }
+
+/**
+ * One-line banner message for a diverged workspace (or null when aligned).
+ * Branches on the EVENT publication status, never on the project status alone:
+ * a legacy `published` project row with an unpublished event must not claim
+ * the invitation is published (verify WARNING-3).
+ */
+export function divergedBannerMessage(indicators: WorkspaceIndicators): string | null {
+  if (!indicators.diverged) return null;
+  if (indicators.event.status === "published") {
+    return "Invitación publicada sin aprobación del proyecto";
+  }
+  if (indicators.project.status === "published") {
+    // Legacy pre-correction row: released project, invitation still not public.
+    return "Proyecto publicado pero la invitación aún no está publicada";
+  }
+  return "Aprobado pero la invitación aún no está publicada";
+}

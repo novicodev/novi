@@ -14,10 +14,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-const { createClient, createServiceRoleClient, from, getUser } = vi.hoisted(() => ({
+const { createClient, createServiceRoleClient, from, rpc, getUser } = vi.hoisted(() => ({
   createClient: vi.fn(),
   createServiceRoleClient: vi.fn(),
   from: vi.fn(),
+  rpc: vi.fn(),
   getUser: vi.fn(),
 }));
 
@@ -51,7 +52,7 @@ function mockTables(tables: Record<string, unknown>) {
     eqUpdate.mockReturnValue({ eq: eqUpdate2 });
   }
   from.mockImplementation((table: string) => chains.get(table) ?? {});
-  createServiceRoleClient.mockReturnValue({ from });
+  createServiceRoleClient.mockReturnValue({ from, rpc });
   return chains;
 }
 
@@ -230,7 +231,10 @@ describe("getProjectWorkspace — workspace DTO", () => {
 // ── transitionProjectStatus: gate, lifecycle, actor activity ───────────────
 
 describe("transitionProjectStatus", () => {
-  beforeEach(() => vi.resetModules());
+  beforeEach(() => {
+    vi.resetModules();
+    rpc.mockReset();
+  });
 
   it("rejects an unauthenticated user before any data access", async () => {
     mockNoAuth();
@@ -267,7 +271,8 @@ describe("transitionProjectStatus", () => {
     const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "published");
     expect(result.success).toBe(false);
     if (!result.success) expect(result.code).toBe("INVALID_TRANSITION");
-    expect(chains.get("projects")!.update).not.toHaveBeenCalled();
+    // The atomic RPC is never called for an invalid transition.
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("rejects a backward transition from approved", async () => {
@@ -285,7 +290,7 @@ describe("transitionProjectStatus", () => {
       expect(result.code).toBe("INVALID_TRANSITION");
       expect(result.error).toContain("approved");
     }
-    expect(chains.get("projects")!.update).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("returns NOT_FOUND for an unknown project", async () => {
@@ -299,20 +304,16 @@ describe("transitionProjectStatus", () => {
     if (!result.success) expect(result.code).toBe("NOT_FOUND");
   });
 
-  it("performs the transition and appends an actor-attributed activity entry", async () => {
+  it("performs the transition atomically: guarded status update + actor-attributed activity in ONE RPC", async () => {
     mockAdminAuth();
     const chains = mockTables({ projects: {}, project_activity: {} });
     chains.get("projects")!.maybeSingle.mockResolvedValue({
       data: { id: "11111111-1111-4111-8111-111111111111", status: "draft" },
       error: null,
     });
-    // Atomic status-guard update affects exactly 1 row
-    chains.get("projects")!.selectUpdate.mockResolvedValue({
-      data: [{ id: "11111111-1111-4111-8111-111111111111" }],
-      error: null,
-    });
-    chains.get("project_activity")!.insert.mockResolvedValue({
-      data: { id: "act-1" },
+    // The single atomic RPC succeeds.
+    rpc.mockResolvedValue({
+      data: { project_id: "11111111-1111-4111-8111-111111111111", status: "ready" },
       error: null,
     });
 
@@ -322,36 +323,45 @@ describe("transitionProjectStatus", () => {
     if (!result.success) return;
     expect(result.data).toEqual({ project_id: "11111111-1111-4111-8111-111111111111", status: "ready" });
 
-    // The update is guarded on the read status (atomic — no lost transitions)
-    expect(chains.get("projects")!.update).toHaveBeenCalledWith({ status: "ready" });
-    expect(chains.get("projects")!.eqUpdate2).toHaveBeenCalledWith("status", "draft");
-
-    // Actor-attributed audit entry with from/to metadata
-    expect(chains.get("project_activity")!.insert).toHaveBeenCalledWith(
+    // The status update is guarded on the read status (WHERE status = current).
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith(
+      "transition_project_status",
       expect.objectContaining({
-        project_id: "11111111-1111-4111-8111-111111111111",
-        actor_user_id: "admin-user-1",
-        event_type: "project_status_changed",
-        metadata: { from: "draft", to: "ready" },
+        p_project_id: "11111111-1111-4111-8111-111111111111",
+        p_target_status: "ready",
+        p_expected_status: "draft",
+        p_actor_user_id: "admin-user-1",
       }),
     );
+    // The write is delegated to the RPC — no separate update()/insert() calls.
+    expect(chains.get("projects")!.update).not.toHaveBeenCalled();
+    expect(chains.get("project_activity")!.insert).not.toHaveBeenCalled();
   });
 
-  it("fails with CONFLICT when the status-guard update affects 0 rows (concurrent change)", async () => {
+  it("fails with CONFLICT when the RPC returns a conflict (status guard, atomic)", async () => {
     mockAdminAuth();
     const chains = mockTables({ projects: {}, project_activity: {} });
     chains.get("projects")!.maybeSingle.mockResolvedValue({
       data: { id: "11111111-1111-4111-8111-111111111111", status: "draft" },
       error: null,
     });
-    chains.get("projects")!.selectUpdate.mockResolvedValue({ data: [], error: null });
+    rpc.mockResolvedValue({
+      data: null,
+      error: {
+        message: "Project status changed concurrently; reload and retry",
+        code: "P0001",
+        details: "P0001",
+      },
+    });
 
     const { transitionProjectStatus } = await import("./project-brief");
     const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "ready");
     expect(result.success).toBe(false);
-    if (!result.success) expect(result.code).toBe("CONFLICT");
-    // No activity entry for a failed transition
-    expect(chains.get("project_activity")!.insert).not.toHaveBeenCalled();
+    if (!result.success) {
+      expect(result.code).toBe("CONFLICT");
+      expect(result.error).toContain("reload and retry");
+    }
   });
 });
 

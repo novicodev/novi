@@ -16,8 +16,9 @@
  *   invitation_config / draft_config writes from brief reads).
  * - transitionProjectStatus validates the lifecycle transition server-side
  *   (draft → ready → in_progress → review → approved, no published),
- *   applies it atomically with a status guard, and appends an actor-attributed
- *   audit entry.
+ *   applies it and appends the actor-attributed audit entry ATOMICALLY in one
+ *   transactional RPC (audit WARNING-1): status change and activity entry are
+ *   all-or-nothing.
  */
 
 import { z } from "zod";
@@ -26,7 +27,6 @@ import { requireAdminGate } from "@/lib/auth/admin-gate";
 import {
   isProjectStatus,
   transitionError,
-  buildTransitionActivity,
   type ProjectStatus,
 } from "@/lib/project-workspace/lifecycle";
 import { resolveWorkspaceIndicators } from "@/lib/project-workspace/indicators";
@@ -168,8 +168,9 @@ export async function getProjectWorkspace(
 /**
  * Advance a project along the validated lifecycle. Reads the current status,
  * validates the transition server-side (forward-adjacent only, no
- * `published`), applies it with an atomic status-guard update, then appends an
- * actor-attributed `project_status_changed` activity entry.
+ * `published`), then applies it via a single atomic RPC that performs the
+ * guarded status update AND the actor-attributed activity insert in one
+ * transaction — the status can never change without an audit entry.
  */
 export async function transitionProjectStatus(
   projectId: string,
@@ -227,38 +228,34 @@ export async function transitionProjectStatus(
     };
   }
 
-  // Atomic status-guard update: WHERE status = current status
-  const { data: updated, error: updateError } = await supabase
-    .from("projects")
-    .update({ status: target })
-    .eq("id", projectId)
-    .eq("status", project.status)
-    .select("id");
+  // Atomic RPC: guarded status UPDATE + actor-attributed activity INSERT run in
+  // ONE transaction (audit WARNING-1) — the status can never change without an
+  // audit entry, and a failed activity write rolls the status change back.
+  // The gated admin is the activity actor — never caller-supplied.
+  const { data: rpcData, error: rpcError } = await supabase.rpc(
+    "transition_project_status",
+    {
+      p_project_id: projectId,
+      p_target_status: target,
+      p_expected_status: project.status,
+      p_actor_user_id: gate.data.user_id,
+    },
+  );
 
-  if (updateError) {
-    return { success: false, error: updateError.message, code: "DB_ERROR" };
-  }
-  if (!updated || updated.length === 0) {
-    return {
-      success: false,
-      error: "Project status changed concurrently; reload and retry",
-      code: "CONFLICT",
-    };
-  }
-
-  // Actor-attributed audit entry (append-only; bounded safe metadata)
-  const entry = buildTransitionActivity(project.status, target, gate.data.user_id);
-  const { error: activityError } = await supabase.from("project_activity").insert({
-    project_id: projectId,
-    actor_user_id: entry.actor_user_id,
-    event_type: entry.event_type,
-    metadata: entry.metadata,
-    occurred_at: entry.occurred_at,
-  });
-
-  if (activityError) {
-    return { success: false, error: activityError.message, code: "DB_ERROR" };
+  if (rpcError) {
+    // P0001 = the RPC raised (status guard conflict / invalid transition).
+    if (rpcError.code === "P0001") {
+      return {
+        success: false,
+        error: rpcError.message || "Project status changed concurrently; reload and retry",
+        code: "CONFLICT",
+      };
+    }
+    return { success: false, error: rpcError.message, code: "DB_ERROR" };
   }
 
-  return { success: true, data: { project_id: projectId, status: target } };
+  return {
+    success: true,
+    data: { project_id: projectId, status: (rpcData?.status ?? target) as ProjectStatus },
+  };
 }
