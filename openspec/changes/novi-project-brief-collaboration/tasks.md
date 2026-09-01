@@ -45,10 +45,22 @@ Slice 1 (PR1 foundation) is **complete and verified**. Evidence:
 
 ## Phase 2: Workspace/Lifecycle (PR2; depends PR1)
 
-- [ ] 2.1 RED/GREEN: implement/test `src/lib/project-workspace/lifecycle.ts` for `draft -> ready -> in_progress -> review -> approved`, actors, invalid/backward rules, and no `published`.
-- [ ] 2.2 RED/GREEN: implement/test `src/lib/actions/project-brief.ts` with pre-fetch admin gate, definition validation, revision, empty state, and no mirroring.
-- [ ] 2.3 RED/GREEN: implement/test workspace indicators for independent project/event-publication status, including divergence.
-- [ ] 2.4 Add `src/app/(admin)/admin/projects/` create/workspace routes and loading/error/empty states; verify `pnpm lint && pnpm tsc --noEmit`.
+- [x] 2.1 RED/GREEN: implement/test `src/lib/project-workspace/lifecycle.ts` for `draft -> ready -> in_progress -> review -> approved`, actors, invalid/backward rules, and no `published`.
+- [x] 2.2 RED/GREEN: implement/test `src/lib/actions/project-brief.ts` with pre-fetch admin gate, definition validation, revision, empty state, and no mirroring.
+- [x] 2.3 RED/GREEN: implement/test workspace indicators for independent project/event-publication status, including divergence.
+- [x] 2.4 Add `src/app/(admin)/admin/projects/` create/workspace routes and loading/error/empty states; verify `pnpm lint && pnpm tsc --noEmit`.
+
+## Slice 2 Apply Status (finalized 2026-09-01)
+
+Slice 2 (PR2 workspace/lifecycle) is **complete and verified**. Evidence:
+
+- **Unit (focused)**: `lifecycle.test.ts` (21) + `indicators.test.ts` (8) + `project-brief.test.ts` (18) → 47/47 pass; full suite `pnpm test` → 790/790 pass (78 files).
+- **Type check**: `pnpm tsc --noEmit` → exit 0. **Lint**: `pnpm lint` → 0 errors (5 pre-existing warnings, none from this slice).
+- **Integration**: `pnpm test:integration` → 96/96 pass (13 files), 0 skipped, single clean run (no PostgREST cache flake).
+- **Behavior**: lifecycle is forward-adjacent only and rejects `published` (spec: Independent Project Lifecycle); `getProjectWorkspace` runs the pre-fetch admin gate, returns the empty brief state, and never writes event/invitation columns (no mirroring); `transitionProjectStatus` is atomic (status-guard + affected-row verification) and actor-attributed. Indicators surface `approved + unpublished` and `in_progress + published` as valid diverged combinations and render legacy `published` project rows as-is.
+- **Admin gate**: extracted to `src/lib/auth/admin-gate.ts` (shared by create-project.ts and project-brief.ts); recovery approval tests (40/40) still pass.
+- **Deferred to Phase 4 (tracking)**: the `projects.status` DB constraint correction (removing `published` from the CHECK) — NOT in Phase 2 scope (tasks.md assigns it to Phase 4.1 regression "no published project status"); legacy public resolution and legacy `published` rows are preserved. Slice 1 note (apply-progress #1172) already tracked this; keep it open until Phase 4.
+- **Not implemented (Phase 3/4 scope, per instructions)**: tasks/activity/assets/implementations UI, navigation rollout (4.3), ADR/README docs (4.2). No commit/PR pushed — local work-unit commits only (ask-always delivery).
 
 ## Phase 3: Collaboration (PR3; depends PR2)
 
