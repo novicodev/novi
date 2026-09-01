@@ -6,6 +6,8 @@ Slice private-first: captar una solicitud trazable sin convertirla en `event`; p
 
 **Slices:** A cubre landing, schema/RLS/action, éxito/WhatsApp y contratos. B cubre bandeja, notas, asociación y E2E; B no habilita PII real sin gate P1.
 
+Actualizado vía `novi-project-brief-collaboration` (2026-09-01): `service_requests` sigue siendo el intake record y `message` NO es el brief canónico; sin flujo request→proyecto, handoff genérico ni sincronización automática en el MVP; intake público no lee ni muta proyectos/briefs/events/tasks/activity/assets.
+
 ## Requirements
 
 ### Requirement: Minimal Isolated Request Record
@@ -90,6 +92,22 @@ Errores MUST producir respuesta genérica, identificador correlacionable y loggi
 ### Requirement: Bounded Operational Evidence
 
 La observabilidad MUST registrar únicamente `requestId`, código estable, latencia y estado (`accepted`/`rejected`). El sistema MUST NOT registrar PII, IP, contacto, contenido del brief ni claves de idempotencia. Los fingerprints de rate limit MUST ser HMAC y sus filas MUST podarse tras un día.
+
+### Requirement: Service Requests Remain Separate
+
+`service_requests` MUST remain the intake record and `message` MUST NOT become the canonical project brief. The MVP MUST NOT provide a service-request-to-project flow, generic handoff, adapter, or automatic synchronization. Public intake MUST NOT read or mutate projects, briefs, events, tasks, activity, or assets.
+
+#### Scenario: Public request stays isolated
+
+- GIVEN an anonymous visitor submits a valid service request
+- WHEN the request is persisted
+- THEN no project brief, project, event, task, activity, or asset is created implicitly
+
+#### Scenario: Project creation does not consume a request
+
+- GIVEN an admin uses the create-project flow
+- WHEN event intake and the project brief are reviewed
+- THEN the flow creates only Project, Event, ProjectBrief, and creation activity records; service-request conversion remains deferred
 
 ## Acceptance
 

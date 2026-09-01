@@ -13,7 +13,7 @@ Sistema canónico, declarativo y guiado de captura de información de evento: re
 
 ## Spec
 
-[`spec.md`](./spec.md) — 7 requirements, 13 escenarios.
+[`spec.md`](./spec.md) — 9 requirements, 16 escenarios.
 
 ## Related
 
@@ -22,5 +22,6 @@ Sistema canónico, declarativo y guiado de captura de información de evento: re
 - `commercial-hierarchy` — `packages.capabilities` + RPC v2 `create_project_draft`
 - `package-catalog` — contrato de matriz de capacidades
 - `invitation-editor` — corrección admin (Slice 3) con sync answers→config
+- `project-brief` — brief canónico separado de `form_answers` (sin espejo)
 - ADR-0008: Canonical Event-Info Capture
-- Change: `event-onboarding` (2026-08-28)
+- Change: `event-onboarding` (2026-08-28) · `novi-project-brief-collaboration` (2026-09-01)

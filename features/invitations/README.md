@@ -4,6 +4,8 @@ Domain for the Novi invitation production lifecycle: create → edit → publish
 
 **Status**: MVP `novi-mvp-invitaciones` — scaffolding pending. This document is the domain contract for `sdd-spec` / `sdd-design` / `sdd-tasks` / `sdd-apply`.
 
+> **Related**: the admin **project workspace** (project brief, lifecycle, tasks, activity, assets) is a separate domain — see [`features/projects/README.md`](../projects/README.md) and ADR-0009. It does not replace this invitation lifecycle.
+
 ## Capabilities (from proposal)
 
 | Capability | Description |

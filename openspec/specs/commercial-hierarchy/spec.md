@@ -1,7 +1,7 @@
 # commercial-hierarchy Specification
 
 ## Purpose
-Jerarquía comercial de Novi: `customer → order → project → event` como tablas first-class. El flujo público `createProjectDraft` (Server Action + RPC `SECURITY INVOKER` vía service-role) crea la cadena completa de forma atómica y en `draft` (Sprint 1: sin pagos, sin customer auth). RLS private-first: las tablas comerciales son invisibles para anon; la única superficie pública es la vista `published_invitations` (solo `published_config`). Creado vía `sprint1-sales-machine` (2026-08-28). Actualizado vía `event-onboarding` (2026-08-28): `packages.capabilities jsonb` (IDs estructurados que gatean la visibilidad de campos del wizard) + RPC v2 `create_project_draft` (param aditivo `p_form_answers`, `events.template` setea el `definition_ref` seleccionado; SECURITY INVOKER, transacción y grants intactos).
+Jerarquía comercial de Novi: `customer → order → project → event` como tablas first-class. El flujo público `createProjectDraft` (Server Action + RPC `SECURITY INVOKER` vía service-role) crea la cadena completa de forma atómica y en `draft` (Sprint 1: sin pagos, sin customer auth). RLS private-first: las tablas comerciales son invisibles para anon; la única superficie pública es la vista `published_invitations` (solo `published_config`). Creado vía `sprint1-sales-machine` (2026-08-28). Actualizado vía `event-onboarding` (2026-08-28): `packages.capabilities jsonb` (IDs estructurados que gatean la visibilidad de campos del wizard) + RPC v2 `create_project_draft` (param aditivo `p_form_answers`, `events.template` setea el `definition_ref` seleccionado; SECURITY INVOKER, transacción y grants intactos). Actualizado vía `novi-project-brief-collaboration` (2026-09-01): relaciones project-owned aditivas (`project_briefs`, collaboration records) sin reemplazar orders/events/estado; indicadores de lifecycle independientes (project status sin `published`; evento/invitación dueña de publicación).
 
 ## Requirements
 
@@ -102,3 +102,35 @@ The `create_project_draft` RPC MUST evolve to v2 accepting `p_form_answers jsonb
 - GIVEN a duplicate slug collision exhausting retries or an invalid template/package
 - WHEN the RPC v2 runs
 - THEN it raises and rolls back the whole transaction; no partial rows remain
+
+### Requirement: Project-Owned Workspace Relations
+
+The existing `projects` table MUST remain the commercial unit and MUST gain additive relations to the canonical `project_briefs` and collaboration records. These relations MUST NOT replace `orders`, `events`, package/template decisions, or the existing project status contract. Project-owned records MUST be private to admins under the same private-first boundary.
+
+#### Scenario: Relations preserve hierarchy
+
+- GIVEN a project with an order and event
+- WHEN a brief, task, activity entry, or asset is added
+- THEN each record references the project without changing order, event ownership, or event publication status
+
+#### Scenario: Public hierarchy remains private
+
+- GIVEN an anon client
+- WHEN it queries project-owned workspace tables
+- THEN no rows or sensitive columns are returned
+
+### Requirement: Independent Lifecycle Indicators
+
+Project lifecycle status MUST be displayed and filtered independently from event/invitation publication status. Project status MUST exclude `published`; event/invitation owns publication. Derived indicators MUST not be writable client fields or alter the existing `published_invitations` surface. Both `approved` plus unpublished and `in_progress` plus published are valid combinations.
+
+#### Scenario: Project and event statuses diverge safely
+
+- GIVEN a project in `review` with a draft event
+- WHEN the admin views the project
+- THEN both statuses are shown distinctly and the public invitation remains unpublished
+
+#### Scenario: Publication does not change project status
+
+- GIVEN an `in_progress` project with an event ready for publication
+- WHEN the invitation is published
+- THEN the project remains `in_progress` and only event/invitation publication state changes

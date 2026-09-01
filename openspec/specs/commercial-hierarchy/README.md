@@ -14,7 +14,7 @@ Jerarquía comercial de Novi: `customer → order → project → event`, creada
 
 ## Spec
 
-[`spec.md`](./spec.md) — 5 requirements, 13 escenarios.
+[`spec.md`](./spec.md) — 7 requirements, 17 escenarios.
 
 ## Related
 
@@ -23,5 +23,8 @@ Jerarquía comercial de Novi: `customer → order → project → event`, creada
 - `event-management` — evolución de `events` (project ownership, `invitation_config`, `form_answers`, template correcto)
 - `public-invitation` — ruta `/[slug]` vía `published_invitations`
 - `event-onboarding` — wizard guiado + transforms que alimentan el RPC v2
+- `project-brief` — brief canónico del proyecto (relación aditiva)
+- `project-workspace` — lifecycle independiente del proyecto
+- `project-collaboration` — tasks/actividad/assets project-owned privados
 - ADR-0007: Commercial data model
-- Change: `sprint1-sales-machine` (2026-08-28) · `event-onboarding` (2026-08-28)
+- Change: `sprint1-sales-machine` (2026-08-28) · `event-onboarding` (2026-08-28) · `novi-project-brief-collaboration` (2026-09-01)

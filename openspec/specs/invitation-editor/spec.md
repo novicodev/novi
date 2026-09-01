@@ -1,7 +1,7 @@
 # invitation-editor Specification
 
 ## Purpose
-Editor visual `/admin/events/[id]/edit` con Zustand, paneles generados desde las definiciones del template (schema-driven editor) y preview instantáneo vía `InvitationRenderer` puro. Supabase es fuente de verdad. Actualizado vía `event-onboarding` (2026-08-28): corrección admin de PROJECT events (Slice 3) — ver `form_answers` + config derivada, corregir el input (answers + datos estructurados) y re-derivar `invitation_config` vía la transform pura (sync unidireccional determinístico, ADR-0008); el editor jamás edita `invitation_config` a mano (transform-only writer).
+Editor visual `/admin/events/[id]/edit` con Zustand, paneles generados desde las definiciones del template (schema-driven editor) y preview instantáneo vía `InvitationRenderer` puro. Supabase es fuente de verdad. Actualizado vía `event-onboarding` (2026-08-28): corrección admin de PROJECT events (Slice 3) — ver `form_answers` + config derivada, corregir el input (answers + datos estructurados) y re-derivar `invitation_config` vía la transform pura (sync unidireccional determinístico, ADR-0008); el editor jamás edita `invitation_config` a mano (transform-only writer). Actualizado vía `novi-project-brief-collaboration` (2026-09-01): boundary de compatibilidad con el workspace de proyecto — el brief NO reemplaza el editor ni es fuente de configuración; draft_config/assets/corrección answer-driven intactos.
 
 ## Requirements
 
@@ -107,3 +107,19 @@ The editor's correction flow MUST respect the form ≠ editor boundary (ADR-0008
 - GIVEN an admin correcting a project event
 - WHEN the correction surface saves
 - THEN it writes `form_answers`/structured columns; `invitation_config` changes only as the transform's deterministic output
+
+### Requirement: Invitation Editor Compatibility Boundary
+
+The project workspace MUST NOT replace the invitation editor or make `project_briefs.content` an editor configuration source. Legacy `draft_config`, `invitation_config`, published snapshots, invitation assets, and the existing project-event correction flow MUST remain available to authorized admins. Brief edits MUST NOT bridge into invitation data. Event/invitation publication owns published state independently from project approval.
+
+#### Scenario: Brief edit leaves legacy draft intact
+
+- GIVEN a project event with an editable legacy draft
+- WHEN an admin edits only the project brief
+- THEN `draft_config`, invitation assets, and the editor's template resolution remain unchanged
+
+#### Scenario: Invitation correction remains answer-driven
+
+- GIVEN an admin corrects project-event onboarding data in the invitation editor
+- WHEN the correction is saved
+- THEN the existing answer-to-projection flow applies and the project brief is not silently rewritten
