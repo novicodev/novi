@@ -1,0 +1,370 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * Slice 2 (task 2.2) action tests for the project workspace:
+ * - getProjectWorkspace: pre-fetch admin gate, empty brief state, indicators,
+ *   never mirrors event/invitation data.
+ * - transitionProjectStatus: lifecycle validation, actor-attributed audit
+ *   entry, atomic status-guard update, no published target.
+ *
+ * The brief save (definition validation + revision) is covered by
+ * create-project.test.ts / create-project-recovery.test.ts and re-exported
+ * from this module as the single UI surface.
+ */
+
+// ── Mocks ──────────────────────────────────────────────────────────────────
+
+const { createClient, createServiceRoleClient, from, getUser } = vi.hoisted(() => ({
+  createClient: vi.fn(),
+  createServiceRoleClient: vi.fn(),
+  from: vi.fn(),
+  getUser: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase/server", () => ({ createClient, createServiceRoleClient }));
+
+/** Build a per-table chain mock; `from` routes by table name. */
+type ChainMock = ReturnType<typeof vi.fn>;
+function mockTables(tables: Record<string, unknown>) {
+  const chains = new Map<string, Record<string, ChainMock>>();
+  for (const name of Object.keys(tables)) {
+    const select = vi.fn();
+    const maybeSingle = vi.fn();
+    const eqSelect = vi.fn().mockReturnValue({ maybeSingle });
+    const eqUpdate = vi.fn();
+    const selectUpdate = vi.fn();
+    const eqUpdate2 = vi.fn().mockReturnValue({ select: selectUpdate });
+    const update = vi.fn().mockReturnValue({ eq: eqUpdate });
+    const insert = vi.fn();
+    chains.set(name, {
+      select,
+      maybeSingle,
+      eqSelect,
+      eqUpdate,
+      eqUpdate2,
+      selectUpdate,
+      update,
+      insert,
+    });
+    // Route select(name) → { eq: eqSelect } ; update() → { eq: eqUpdate } ; insert() → { }
+    select.mockReturnValue({ eq: eqSelect });
+    eqUpdate.mockReturnValue({ eq: eqUpdate2 });
+  }
+  from.mockImplementation((table: string) => chains.get(table) ?? {});
+  createServiceRoleClient.mockReturnValue({ from });
+  return chains;
+}
+
+/** Mock the auth client (used by the admin gate) to return an admin user. */
+function mockAdminAuth() {
+  getUser.mockResolvedValue({
+    data: { user: { id: "admin-user-1", app_metadata: { role: "admin" } } },
+    error: null,
+  });
+  createClient.mockResolvedValue({ auth: { getUser } });
+}
+
+/** Mock the auth client to return null (unauthenticated). */
+function mockNoAuth() {
+  getUser.mockResolvedValue({ data: { user: null }, error: null });
+  createClient.mockResolvedValue({ auth: { getUser } });
+}
+
+/** Mock the auth client to return a non-admin user. */
+function mockNonAdminAuth() {
+  getUser.mockResolvedValue({
+    data: { user: { id: "user-1", app_metadata: { role: "user" } } },
+    error: null,
+  });
+  createClient.mockResolvedValue({ auth: { getUser } });
+}
+
+afterEach(() => {
+  vi.clearAllMocks();
+});
+
+// ── Schemas ────────────────────────────────────────────────────────────────
+
+describe("ProjectStatusTransitionSchema", () => {
+  it("accepts a valid lifecycle target", async () => {
+    const { ProjectStatusTransitionSchema } = await import("./project-brief");
+    const result = ProjectStatusTransitionSchema.safeParse({
+      projectId: "11111111-1111-4111-8111-111111111111",
+      targetStatus: "ready",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an empty target status (shape boundary)", async () => {
+    const { ProjectStatusTransitionSchema } = await import("./project-brief");
+    const result = ProjectStatusTransitionSchema.safeParse({
+      projectId: "11111111-1111-4111-8111-111111111111",
+      targetStatus: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a non-string target status", async () => {
+    const { ProjectStatusTransitionSchema } = await import("./project-brief");
+    expect(
+      ProjectStatusTransitionSchema.safeParse({
+        projectId: "11111111-1111-4111-8111-111111111111",
+        targetStatus: 42,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a missing project id", async () => {
+    const { ProjectStatusTransitionSchema } = await import("./project-brief");
+    expect(
+      ProjectStatusTransitionSchema.safeParse({ targetStatus: "ready" }).success,
+    ).toBe(false);
+  });
+});
+
+// ── getProjectWorkspace: pre-fetch admin gate ──────────────────────────────
+
+describe("getProjectWorkspace — admin gate (pre-fetch)", () => {
+  beforeEach(() => vi.resetModules());
+
+  it("rejects an unauthenticated user before creating the service-role client", async () => {
+    mockNoAuth();
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("11111111-1111-4111-8111-111111111111");
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("UNAUTHORIZED");
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-admin user before any fetch", async () => {
+    mockNonAdminAuth();
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("11111111-1111-4111-8111-111111111111");
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("UNAUTHORIZED");
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+});
+
+// ── getProjectWorkspace: empty brief state + indicators ────────────────────
+
+describe("getProjectWorkspace — workspace DTO", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockAdminAuth();
+  });
+
+  it("returns NOT_FOUND when the project does not exist", async () => {
+    const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("11111111-1111-4111-8111-111111111111");
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("NOT_FOUND");
+  });
+
+  it("returns an EMPTY brief state for a project with event data but no brief", async () => {
+    const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "p1", slug: "ana-boda", status: "draft" },
+      error: null,
+    });
+    chains.get("events")!.maybeSingle.mockResolvedValue({
+      data: { id: "e1", slug: "ana-boda-evento", name: "Evento", status: "draft" },
+      error: null,
+    });
+    // No brief row → empty state
+    chains.get("project_briefs")!.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("p1");
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.brief).toBeNull();
+    expect(result.data.project.status).toBe("draft");
+    expect(result.data.event?.status).toBe("draft");
+    expect(result.data.indicators.diverged).toBe(false);
+    // No mirroring: the workspace read must never write event columns.
+    expect(chains.get("events")!.update).not.toHaveBeenCalled();
+    expect(chains.get("events")!.insert).not.toHaveBeenCalled();
+  });
+
+  it("returns the brief and diverged indicators for approved + unpublished", async () => {
+    const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "p1", slug: "ana-boda", status: "approved" },
+      error: null,
+    });
+    chains.get("events")!.maybeSingle.mockResolvedValue({
+      data: { id: "e1", slug: "ana-boda-evento", name: "Evento", status: "draft" },
+      error: null,
+    });
+    chains.get("project_briefs")!.maybeSingle.mockResolvedValue({
+      data: {
+        project_id: "p1",
+        definition_id: "brief-v1",
+        definition_version: 1,
+        revision: 2,
+        title: "Boda de Ana",
+        summary: "Salón Central",
+        content: { notes: "x" },
+        updated_at: "2026-09-01T00:00:00.000Z",
+      },
+      error: null,
+    });
+
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("p1");
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.brief?.revision).toBe(2);
+    expect(result.data.brief?.title).toBe("Boda de Ana");
+    expect(result.data.indicators.diverged).toBe(true);
+    expect(result.data.indicators.summary).toContain("Aprobado");
+    expect(result.data.indicators.summary).toContain("no publicada");
+  });
+});
+
+// ── transitionProjectStatus: gate, lifecycle, actor activity ───────────────
+
+describe("transitionProjectStatus", () => {
+  beforeEach(() => vi.resetModules());
+
+  it("rejects an unauthenticated user before any data access", async () => {
+    mockNoAuth();
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus(
+      "11111111-1111-4111-8111-111111111111",
+      "ready",
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("UNAUTHORIZED");
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-admin user", async () => {
+    mockNonAdminAuth();
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus(
+      "11111111-1111-4111-8111-111111111111",
+      "ready",
+    );
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("UNAUTHORIZED");
+  });
+
+  it("rejects published as a target with INVALID_TRANSITION (no write)", async () => {
+    mockAdminAuth();
+    const chains = mockTables({ projects: {}, project_activity: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "11111111-1111-4111-8111-111111111111", status: "review" },
+      error: null,
+    });
+
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "published");
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("INVALID_TRANSITION");
+    expect(chains.get("projects")!.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects a backward transition from approved", async () => {
+    mockAdminAuth();
+    const chains = mockTables({ projects: {}, project_activity: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "11111111-1111-4111-8111-111111111111", status: "approved" },
+      error: null,
+    });
+
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "review");
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.code).toBe("INVALID_TRANSITION");
+      expect(result.error).toContain("approved");
+    }
+    expect(chains.get("projects")!.update).not.toHaveBeenCalled();
+  });
+
+  it("returns NOT_FOUND for an unknown project", async () => {
+    mockAdminAuth();
+    const chains = mockTables({ projects: {}, project_activity: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "ready");
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("NOT_FOUND");
+  });
+
+  it("performs the transition and appends an actor-attributed activity entry", async () => {
+    mockAdminAuth();
+    const chains = mockTables({ projects: {}, project_activity: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "11111111-1111-4111-8111-111111111111", status: "draft" },
+      error: null,
+    });
+    // Atomic status-guard update affects exactly 1 row
+    chains.get("projects")!.selectUpdate.mockResolvedValue({
+      data: [{ id: "11111111-1111-4111-8111-111111111111" }],
+      error: null,
+    });
+    chains.get("project_activity")!.insert.mockResolvedValue({
+      data: { id: "act-1" },
+      error: null,
+    });
+
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "ready");
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data).toEqual({ project_id: "11111111-1111-4111-8111-111111111111", status: "ready" });
+
+    // The update is guarded on the read status (atomic — no lost transitions)
+    expect(chains.get("projects")!.update).toHaveBeenCalledWith({ status: "ready" });
+    expect(chains.get("projects")!.eqUpdate2).toHaveBeenCalledWith("status", "draft");
+
+    // Actor-attributed audit entry with from/to metadata
+    expect(chains.get("project_activity")!.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        project_id: "11111111-1111-4111-8111-111111111111",
+        actor_user_id: "admin-user-1",
+        event_type: "project_status_changed",
+        metadata: { from: "draft", to: "ready" },
+      }),
+    );
+  });
+
+  it("fails with CONFLICT when the status-guard update affects 0 rows (concurrent change)", async () => {
+    mockAdminAuth();
+    const chains = mockTables({ projects: {}, project_activity: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "11111111-1111-4111-8111-111111111111", status: "draft" },
+      error: null,
+    });
+    chains.get("projects")!.selectUpdate.mockResolvedValue({ data: [], error: null });
+
+    const { transitionProjectStatus } = await import("./project-brief");
+    const result = await transitionProjectStatus("11111111-1111-4111-8111-111111111111", "ready");
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("CONFLICT");
+    // No activity entry for a failed transition
+    expect(chains.get("project_activity")!.insert).not.toHaveBeenCalled();
+  });
+});
+
+// ── Single UI surface: brief save actions re-exported ──────────────────────
+
+describe("project-brief action surface", () => {
+  it("re-exports the brief save action (revision + definition validation)", async () => {
+    const { updateProjectBrief } = await import("./project-brief");
+    expect(typeof updateProjectBrief).toBe("function");
+  });
+
+  it("re-exports the brief create action", async () => {
+    const { createProjectBrief } = await import("./project-brief");
+    expect(typeof createProjectBrief).toBe("function");
+  });
+});
