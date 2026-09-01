@@ -22,6 +22,7 @@
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { CreateImplementationSchema } from "@/lib/project-brief/schemas";
 import type { ActionResult } from "./events";
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -41,12 +42,11 @@ export interface ProjectImplementationRow {
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
-export const CreateImplementationSchema = z.object({
-  projectId: z.uuid("Invalid project ID"),
-  kind: z.enum(IMPLEMENTATION_KINDS, { message: "Invalid implementation kind" }),
-  routeRef: z.string().optional().nullable(),
-  deploymentRef: z.string().optional().nullable(),
-});
+// The runtime schema constant (CreateImplementationSchema) lives in
+// src/lib/project-brief/schemas.ts — a plain module with no "use server"
+// directive — because a server-action module may only export async functions
+// (build gate, PRs #67/#68/#69). The z.infer<> type alias below is a type-only
+// export and is erased at build time, so it remains here for consumers.
 
 export type CreateImplementationInput = z.infer<typeof CreateImplementationSchema>;
 

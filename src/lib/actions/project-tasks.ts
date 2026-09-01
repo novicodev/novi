@@ -23,12 +23,10 @@ import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { buildActivityMetadata } from "@/lib/project-brief/action-helpers";
+import { CreateProjectTaskSchema, UpdateProjectTaskSchema } from "@/lib/project-brief/schemas";
 import type { ActionResult } from "./events";
 
 // ── Constants ──────────────────────────────────────────────────────────────
-
-const TASK_TITLE_MAX = 200;
-const TASK_DESCRIPTION_MAX = 2000;
 
 const TASK_STATUSES = ["pending", "in_progress", "done", "cancelled"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
@@ -46,31 +44,13 @@ export interface ProjectTaskRow {
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
-export const CreateProjectTaskSchema = z.object({
-  projectId: z.uuid("Invalid project ID"),
-  title: z.string().min(1, "Title is required").max(TASK_TITLE_MAX),
-  description: z
-    .string()
-    .max(TASK_DESCRIPTION_MAX, "Description is too long")
-    .optional()
-    .nullable(),
-  assigneeUserId: z.uuid("Invalid assignee ID").optional().nullable(),
-});
+// The runtime schema constants (CreateProjectTaskSchema, UpdateProjectTaskSchema)
+// live in src/lib/project-brief/schemas.ts — a plain module with no "use server"
+// directive — because a server-action module may only export async functions
+// (build gate, PRs #67/#68/#69). The z.infer<> type aliases below are type-only
+// exports and are erased at build time, so they remain here for consumers.
 
 export type CreateProjectTaskInput = z.infer<typeof CreateProjectTaskSchema>;
-
-export const UpdateProjectTaskSchema = z
-  .object({
-    title: z.string().min(1, "Title is required").max(TASK_TITLE_MAX).optional(),
-    description: z
-      .string()
-      .max(TASK_DESCRIPTION_MAX, "Description is too long")
-      .optional()
-      .nullable(),
-    status: z.enum(TASK_STATUSES, { message: "Invalid task status" }).optional(),
-    assigneeUserId: z.uuid("Invalid assignee ID").optional().nullable(),
-  })
-  .refine((v) => Object.keys(v).length > 0, { message: "Nothing to update" });
 
 export type UpdateProjectTaskInput = z.infer<typeof UpdateProjectTaskSchema>;
 

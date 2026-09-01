@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CreateProjectTaskSchema, UpdateProjectTaskSchema } from "@/lib/project-brief/schemas";
 
 /**
  * Slice 3 (task 3.1) — lightweight admin-only project tasks.
@@ -93,7 +94,6 @@ afterEach(() => vi.clearAllMocks());
 
 describe("Task schemas", () => {
   it("validates a task create input with bounded title", async () => {
-    const { CreateProjectTaskSchema } = await import("./project-tasks");
     const result = CreateProjectTaskSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       title: "Diseñar invitación",
@@ -103,7 +103,6 @@ describe("Task schemas", () => {
   });
 
   it("rejects an over-long title (bounded)", async () => {
-    const { CreateProjectTaskSchema } = await import("./project-tasks");
     const result = CreateProjectTaskSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       title: "x".repeat(300),
@@ -112,7 +111,6 @@ describe("Task schemas", () => {
   });
 
   it("accepts an optional assignee_user_id", async () => {
-    const { CreateProjectTaskSchema } = await import("./project-tasks");
     const result = CreateProjectTaskSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       title: "Tarea",
@@ -122,7 +120,6 @@ describe("Task schemas", () => {
   });
 
   it("rejects an invalid task status", async () => {
-    const { UpdateProjectTaskSchema } = await import("./project-tasks");
     const result = UpdateProjectTaskSchema.safeParse({
       title: "Tarea",
       status: "bogus",

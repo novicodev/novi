@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CreateImplementationSchema } from "@/lib/project-brief/schemas";
 
 /**
  * Slice 3 (task 3.4) — project invitation implementation metadata.
@@ -85,7 +86,6 @@ afterEach(() => vi.clearAllMocks());
 
 describe("implementation schemas", () => {
   it("accepts kind astro with both refs", async () => {
-    const { CreateImplementationSchema } = await import("./project-implementations");
     const result = CreateImplementationSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       kind: "astro",
@@ -96,7 +96,6 @@ describe("implementation schemas", () => {
   });
 
   it("accepts kind novi without refs (both optional)", async () => {
-    const { CreateImplementationSchema } = await import("./project-implementations");
     const result = CreateImplementationSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       kind: "novi",
@@ -105,7 +104,6 @@ describe("implementation schemas", () => {
   });
 
   it("rejects an unknown kind (only astro|novi)", async () => {
-    const { CreateImplementationSchema } = await import("./project-implementations");
     const result = CreateImplementationSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       kind: "vendor",
@@ -114,7 +112,6 @@ describe("implementation schemas", () => {
   });
 
   it("rejects a missing kind", async () => {
-    const { CreateImplementationSchema } = await import("./project-implementations");
     expect(
       CreateImplementationSchema.safeParse({
         projectId: "11111111-1111-4111-8111-111111111111",
