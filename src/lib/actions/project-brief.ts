@@ -8,9 +8,11 @@
  * Contract:
  * - Pre-fetch admin gate: every action authenticates and requires
  *   app_metadata.role = 'admin' BEFORE any data access (fail closed).
- * - Brief save (definition validation + revision optimistic concurrency) and
- *   brief create are re-exported from create-project.ts so this module is the
- *   single import surface for the workspace UI — no duplicated logic.
+ * - Brief create/save (definition validation + revision optimistic
+ *   concurrency) live in create-project.ts; the workspace UI imports them
+ *   directly from there. This module does NOT re-export them — a "use server"
+ *   file may only declare async function exports, so `export ... from` is
+ *   rejected by the Next.js build (build gate, PRs #67/#68/#69).
  * - getProjectWorkspace returns an EMPTY brief state for pre-change projects
  *   and NEVER mirrors event/invitation data (no form_answers /
  *   invitation_config / draft_config writes from brief reads).

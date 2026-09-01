@@ -8,7 +8,7 @@
  *   filename, MIME type, byte size, timestamps).
  * - Paths MUST be contained within a project-owned prefix
  *   (projects/{projectId}/...). The ACTION layer enforces containment via
- *   validateAssetPath (create-project.ts) — this module builds the canonical
+ *   validateAssetPath (project-brief/action-helpers.ts) — this module builds the canonical
  *   path and validates upload shape.
  * - MIME and size limits enforced server-side.
  * - Invitation asset paths under events/{eventId}/... MUST remain unchanged:

@@ -10,7 +10,7 @@
  *   filename, mime_type, byte_size and timestamps.
  * - Paths MUST be contained within the project-owned prefix
  *   (projects/{projectId}/...) — enforced server-side with validateAssetPath
- *   (the action-layer helper from create-project.ts; storage internals are
+ *   (the action-layer helper from project-brief/action-helpers.ts; storage internals are
  *   NOT rebuilt here).
  * - MIME and size limits enforced server-side BEFORE any write.
  * - NO partial object/row: an upload that cannot record its metadata row
@@ -26,7 +26,7 @@
 import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
-import { validateAssetPath } from "./create-project";
+import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import {
   PROJECT_ASSETS_BUCKET,
   projectAssetPath,

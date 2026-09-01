@@ -22,7 +22,7 @@
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
-import { buildActivityMetadata } from "./create-project";
+import { buildActivityMetadata } from "@/lib/project-brief/action-helpers";
 import type { ActionResult } from "./events";
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -79,7 +79,7 @@ export type UpdateProjectTaskInput = z.infer<typeof UpdateProjectTaskSchema>;
 /**
  * Append a bounded activity entry. The gated admin is the actor — never
  * caller-supplied. Bounded metadata (forbidden keys stripped, size cap) comes
- * from buildActivityMetadata (shared with create-project.ts).
+ * from buildActivityMetadata (shared via project-brief/action-helpers.ts).
  */
 async function appendTaskActivity(
   supabase: ReturnType<typeof createServiceRoleClient>,

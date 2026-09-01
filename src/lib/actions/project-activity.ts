@@ -24,7 +24,7 @@
 
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
-import { buildActivityMetadata } from "./create-project";
+import { buildActivityMetadata } from "@/lib/project-brief/action-helpers";
 import type { ActionResult } from "./events";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ export async function listProjectActivity(
 /**
  * Append an activity entry. The gated admin is the actor — never
  * caller-supplied. Metadata is bounded (forbidden keys stripped, size cap)
- * via buildActivityMetadata (shared with create-project.ts).
+ * via buildActivityMetadata (shared via project-brief/action-helpers.ts).
  */
 export async function appendProjectActivity(
   projectId: string,
