@@ -25,6 +25,11 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { buildActivityMetadata, type ActivityEntry } from "@/lib/project-brief/action-helpers";
 import {
+  CreateBriefSchema,
+  BriefUpdatePayloadSchema,
+  CreateProjectWithBriefSchema,
+} from "@/lib/project-brief/schemas";
+import {
   resolveDefinition,
   validateBriefSave,
   isRevisionConflict,
@@ -39,38 +44,16 @@ import type { ActionResult } from "./events";
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
-export const CreateBriefSchema = z.object({
-  projectId: z.uuid("Invalid project ID"),
-  definitionId: z.string().min(1, "Definition ID is required"),
-  definitionVersion: z.number().int().positive("Definition version must be positive"),
-  title: z.string().min(1, "Title is required").max(200),
-  summary: z.string().min(1, "Summary is required").max(2000),
-  content: z.record(z.string(), z.unknown()).default({}),
-});
+// The runtime schema constants (CreateBriefSchema, BriefUpdatePayloadSchema,
+// CreateProjectWithBriefSchema) live in src/lib/project-brief/schemas.ts — a
+// plain module with no "use server" directive — because a server-action module
+// may only export async functions (build gate, PRs #67/#68/#69). The z.infer<>
+// type aliases below are type-only exports and are erased at build time, so
+// they remain here for consumers to import.
 
 export type BriefCreateInput = z.infer<typeof CreateBriefSchema>;
 
-export const BriefUpdatePayloadSchema = z.object({
-  title: z.string().min(1, "Title is required").max(200),
-  summary: z.string().min(1, "Summary is required").max(2000),
-  content: z.record(z.string(), z.unknown()).default({}),
-  expectedRevision: z.number().int().nonnegative("Revision must be non-negative"),
-});
-
 export type BriefUpdatePayload = z.infer<typeof BriefUpdatePayloadSchema>;
-
-/** Schema for atomic project+brief creation. */
-export const CreateProjectWithBriefSchema = z.object({
-  customerId: z.string().min(1, "Customer ID is required"),
-  orderId: z.string().min(1, "Order ID is required"),
-  packageId: z.string().min(1, "Package ID is required"),
-  templateId: z.string().min(1, "Template ID is required"),
-  slug: z.string().min(1, "Slug is required").max(200),
-  formAnswers: z.record(z.string(), z.unknown()).default({}),
-  briefTitle: z.string().min(1, "Brief title is required").max(200),
-  briefSummary: z.string().min(1, "Brief summary is required").max(2000),
-  briefContent: z.record(z.string(), z.unknown()).default({}),
-});
 
 export type CreateProjectWithBriefInput = z.infer<typeof CreateProjectWithBriefSchema>;
 
