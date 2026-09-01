@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { updateProjectBrief } from "@/lib/actions/project-brief";
+import { updateProjectBrief } from "@/lib/actions/create-project";
 
 export function BriefEditForm({
   projectId,

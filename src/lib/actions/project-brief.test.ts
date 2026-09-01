@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ProjectStatusTransitionSchema } from "@/lib/project-brief/schemas";
 
 /**
  * Slice 2 (task 2.2) action tests for the project workspace:
@@ -88,7 +89,6 @@ afterEach(() => {
 
 describe("ProjectStatusTransitionSchema", () => {
   it("accepts a valid lifecycle target", async () => {
-    const { ProjectStatusTransitionSchema } = await import("./project-brief");
     const result = ProjectStatusTransitionSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       targetStatus: "ready",
@@ -97,7 +97,6 @@ describe("ProjectStatusTransitionSchema", () => {
   });
 
   it("rejects an empty target status (shape boundary)", async () => {
-    const { ProjectStatusTransitionSchema } = await import("./project-brief");
     const result = ProjectStatusTransitionSchema.safeParse({
       projectId: "11111111-1111-4111-8111-111111111111",
       targetStatus: "",
@@ -106,7 +105,6 @@ describe("ProjectStatusTransitionSchema", () => {
   });
 
   it("rejects a non-string target status", async () => {
-    const { ProjectStatusTransitionSchema } = await import("./project-brief");
     expect(
       ProjectStatusTransitionSchema.safeParse({
         projectId: "11111111-1111-4111-8111-111111111111",
@@ -116,7 +114,6 @@ describe("ProjectStatusTransitionSchema", () => {
   });
 
   it("rejects a missing project id", async () => {
-    const { ProjectStatusTransitionSchema } = await import("./project-brief");
     expect(
       ProjectStatusTransitionSchema.safeParse({ targetStatus: "ready" }).success,
     ).toBe(false);
@@ -365,16 +362,16 @@ describe("transitionProjectStatus", () => {
   });
 });
 
-// ── Single UI surface: brief save actions re-exported ──────────────────────
+// ── Brief save actions live in create-project (UI imports them directly) ───
 
 describe("project-brief action surface", () => {
-  it("re-exports the brief save action (revision + definition validation)", async () => {
-    const { updateProjectBrief } = await import("./project-brief");
+  it("exports the brief save action (revision + definition validation)", async () => {
+    const { updateProjectBrief } = await import("./create-project");
     expect(typeof updateProjectBrief).toBe("function");
   });
 
-  it("re-exports the brief create action", async () => {
-    const { createProjectBrief } = await import("./project-brief");
+  it("exports the brief create action", async () => {
+    const { createProjectBrief } = await import("./create-project");
     expect(typeof createProjectBrief).toBe("function");
   });
 });

@@ -24,6 +24,7 @@
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { ProjectStatusTransitionSchema } from "@/lib/project-brief/schemas";
 import {
   isProjectStatus,
   transitionError,
@@ -33,19 +34,13 @@ import { resolveWorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { ActionResult } from "./events";
 
-// Single UI surface for brief create/save (revision + definition validation
-// live in create-project.ts and are covered by its unit/recovery tests).
-export { createProjectBrief, updateProjectBrief } from "./create-project";
-
 // ── Schemas ────────────────────────────────────────────────────────────────
 
-export const ProjectStatusTransitionSchema = z.object({
-  projectId: z.uuid("Invalid project ID"),
-  // Shape-only at the boundary: the lifecycle validator (transitionError) is
-  // the authority on allowed statuses — it rejects `published` and unknown
-  // values with a specific, user-facing message (INVALID_TRANSITION).
-  targetStatus: z.string().min(1, "Target status is required"),
-});
+// The runtime schema constant (ProjectStatusTransitionSchema) lives in
+// src/lib/project-brief/schemas.ts — a plain module with no "use server"
+// directive — because a server-action module may only export async functions
+// (build gate, PRs #67/#68/#69). The z.infer<> type alias below is a type-only
+// export and is erased at build time, so it remains here for consumers.
 
 export type ProjectStatusTransitionInput = z.infer<typeof ProjectStatusTransitionSchema>;
 
