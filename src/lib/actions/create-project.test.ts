@@ -2,9 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   CreateBriefSchema,
   BriefUpdatePayloadSchema,
-  type BriefCreateInput,
-  type BriefUpdatePayload,
-} from "./create-project";
+} from "@/lib/project-brief/schemas";
+import type { BriefCreateInput, BriefUpdatePayload } from "./create-project";
 import {
   validateBriefForCreate,
   validateBriefForUpdate,
