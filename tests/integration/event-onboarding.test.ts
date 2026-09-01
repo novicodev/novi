@@ -159,6 +159,7 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
   let draftEventId: string;
   let pubEventId: string;
   let pubProjectSlug: string;
+  let legacyPubSlug: string;
   const tag = Date.now().toString(36);
 
   beforeAll(async () => {
@@ -216,7 +217,11 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
     if (draftEvent.error) throw new Error(`draft event seed: ${draftEvent.error.message}`);
     draftEventId = draftEvent.data!.id;
 
-    // A PUBLISHED project event with form_answers — the view must not leak it.
+    // A published EVENT on an approved project with form_answers — the view
+    // must not leak it. The project itself is 'approved' (the max lifecycle
+    // state): since migration 20260902000000 a project can never be
+    // 'published', so project-linked rows no longer resolve publicly; the
+    // published EVENT is the event-owned publication surface.
     pubProjectSlug = uniqueSlug("wu1-pub");
     const pubProject = await service
       .from("projects")
@@ -225,11 +230,12 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
         order_id: order.data!.id,
         package_id: packageId,
         template_id: templateId,
-        status: "published",
+        status: "approved",
         slug: pubProjectSlug,
       })
       .select("id")
       .single();
+    if (pubProject.error) throw new Error(`project seed: ${pubProject.error.message}`);
 
     const pubEvent = await service
       .from("events")
@@ -248,6 +254,28 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
       .single();
     if (pubEvent.error) throw new Error(`published event seed: ${pubEvent.error.message}`);
     pubEventId = pubEvent.data!.id;
+
+    // A LEGACY published event (project_id IS NULL) — the LIVE branch of
+    // published_invitations after the constraint correction (new projects can
+    // never be 'published'). Carries secret form_answers + invitation_config:
+    // the view must project ONLY published_config and never leak them.
+    legacyPubSlug = uniqueSlug("wu1-legacy-pub");
+    const legacyEvent = await service
+      .from("events")
+      .insert({
+        project_id: null,
+        slug: legacyPubSlug,
+        name: "Legacy Publicado WU1",
+        type: "boda",
+        template: "basic-event-v1",
+        status: "published",
+        published_config: { hero: { title: "Legacy Publicado WU1" } },
+        invitation_config: { hero: { title: "Legacy Publicado WU1" } },
+        form_answers: { type: "boda", coupleNames: "SECRET_NAMES" },
+      })
+      .select("id")
+      .single();
+    if (legacyEvent.error) throw new Error(`legacy event seed: ${legacyEvent.error.message}`);
   });
 
   afterAll(async () => {
@@ -272,12 +300,15 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
   });
 
   it("published_invitations never projects form_answers (security_invoker view)", async () => {
+    // The legacy-event branch (project_id IS NULL, status='published') is the
+    // live public channel; project-linked rows are legacy-only since the
+    // constraint correction. Either way the view projects ONLY published_config.
     const { data, error } = await anon
       .from("published_invitations")
       .select("*")
-      .eq("slug", pubProjectSlug);
+      .eq("slug", legacyPubSlug);
     expect(error, "anon view read").toBeNull();
-    expect(data, "published project should be visible").toHaveLength(1);
+    expect(data, "legacy published event should be visible").toHaveLength(1);
     expect(data![0].published_config).toBeDefined();
     expect(data![0]).not.toHaveProperty("form_answers");
     expect(data![0]).not.toHaveProperty("invitation_config");
