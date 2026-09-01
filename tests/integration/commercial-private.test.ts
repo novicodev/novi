@@ -12,13 +12,15 @@ import { loadTestEnv, assertLocalNoviStack, GuardError } from "../helpers/test-e
  * clear note and relies on SQL review instead. Never hangs for the stack.
  *
  * Constraint-correction note (migration 20260902000000, PR4): projects can no
- * longer carry status='published', so the project-linked branch of
- * published_invitations is LEGACY-ONLY. New projects (any lifecycle state,
- * even with a published EVENT) fail closed and never resolve publicly; legacy
- * published events (project_id IS NULL) still resolve — covered by the
- * "legacy published events" test below. Legacy published PROJECT rows are
- * preserved structurally (NOT VALID constraint — no scan, no DML), asserted at
- * the SQL level in projects-status-check.test.ts.
+ * longer carry status='published'. Publication is EVENT-owned: a project
+ * reaches 'approved' and its EVENT carries status='published' (+ published_config
+ * snapshot). Migration 20260902000003 made the public surface resolve through
+ * the EVENT's publication state (`where e.status = 'published'`), so an
+ * approved project WITH a published event DOES resolve publicly (project_id
+ * populated, template_key via templates join), while a project with a
+ * draft/unpublished event stays fail-closed. Legacy published events
+ * (project_id IS NULL) still resolve — covered by the "legacy published
+ * events" test below.
  */
 const PRIVATE_TABLES = ["customers", "orders", "projects"] as const;
 
@@ -99,8 +101,8 @@ maybe("WU-2 commercial private-first RLS + published_invitations view", () => {
         // project can NEVER be 'published' (the corrected CHECK admits only the
         // five lifecycle states); its EVENT carries the published snapshot
         // (event-owned publication). This fixture proves the project-linked
-        // branch of published_invitations is legacy-only — a NEW approved
-        // project with a published event does NOT resolve publicly.
+        // branch of published_invitations is EVENT-owned: the approved project
+        // with a PUBLISHED event DOES resolve publicly (20260902000003).
         status: "approved",
         slug: pubProjectSlug,
       })
@@ -206,17 +208,26 @@ maybe("WU-2 commercial private-first RLS + published_invitations view", () => {
     await service.from("customers").delete().eq("id", id);
   });
 
-  it("a published EVENT on an approved project does NOT resolve publicly (project branch is legacy-only)", async () => {
-    // The published_invitations project branch filters p.status='published',
-    // which new projects can never reach after the constraint correction. The
-    // event on this fixture IS published, yet the project does not appear:
-    // public resolution for NEW project-linked rows is fail-closed.
+  it("a published EVENT on an approved project resolves publicly (event-owned publication)", async () => {
+    // The published_invitations project branch filters e.status='published'
+    // (migration 20260902000003 — publication is EVENT-owned). The event on
+    // this fixture IS published, so the project resolves with the event's
+    // gated snapshot; the project's own status ('approved') is irrelevant to
+    // the public surface.
     const { data, error } = await anon
       .from("published_invitations")
       .select("*")
       .eq("slug", pubProjectSlug);
     expect(error, "anon view read").toBeNull();
-    expect(data, "new project must NOT resolve publicly").toHaveLength(0);
+    expect(data, "approved project with published event must resolve").toHaveLength(1);
+    expect(data![0].project_id).toBeTruthy();
+    expect(data![0].event_id).toBe(pubEventId);
+    expect(data![0].published_config).toEqual({ hero: { title: "Publicado WU2" } });
+    // CHAR-002: the view projects ONLY published_config — never the secret
+    // invitation_config carried by the same event row.
+    expect(data![0]).not.toHaveProperty("invitation_config");
+    expect(data![0]).not.toHaveProperty("draft_config");
+    expect(JSON.stringify(data![0])).not.toContain("LEAK_ME");
   });
 
   it("published_invitations hides draft projects from anon (0 rows)", async () => {

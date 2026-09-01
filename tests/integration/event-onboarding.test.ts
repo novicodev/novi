@@ -218,10 +218,11 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
     draftEventId = draftEvent.data!.id;
 
     // A published EVENT on an approved project with form_answers — the view
-    // must not leak it. The project itself is 'approved' (the max lifecycle
-    // state): since migration 20260902000000 a project can never be
-    // 'published', so project-linked rows no longer resolve publicly; the
-    // published EVENT is the event-owned publication surface.
+    // must not leak the answers. The project itself is 'approved' (the max
+    // lifecycle state): since migration 20260902000000 a project can never be
+    // 'published' — the published EVENT IS the event-owned publication surface
+    // (20260902000003), so this project DOES resolve publicly while the
+    // view still projects ONLY published_config.
     pubProjectSlug = uniqueSlug("wu1-pub");
     const pubProject = await service
       .from("projects")
@@ -255,10 +256,11 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
     if (pubEvent.error) throw new Error(`published event seed: ${pubEvent.error.message}`);
     pubEventId = pubEvent.data!.id;
 
-    // A LEGACY published event (project_id IS NULL) — the LIVE branch of
-    // published_invitations after the constraint correction (new projects can
-    // never be 'published'). Carries secret form_answers + invitation_config:
-    // the view must project ONLY published_config and never leak them.
+    // A LEGACY published event (project_id IS NULL) — the UNION ALL branch of
+    // published_invitations, preserved for legacy invites (events with no
+    // project link keep resolving exactly as before). Carries secret
+    // form_answers + invitation_config: the view must project ONLY
+    // published_config and never leak them.
     legacyPubSlug = uniqueSlug("wu1-legacy-pub");
     const legacyEvent = await service
       .from("events")
