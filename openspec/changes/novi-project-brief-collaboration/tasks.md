@@ -93,6 +93,16 @@ PRs #67/#68/#69 failed the Vercel/Turbopack production build: `src/lib/actions/c
 - **Lesson**: `pnpm build` is a mandatory gate before opening Next.js PRs — the `"use server"` export rule is build-time, invisible to tsc/lint. Phase 4.3's final gate already includes it; it must also run per slice, not only at the end.
 - **Verification**: `pnpm build` exit 0 on slice1 and on collaboration (final branch); `pnpm test` 743/743 (slice1) and 848/848 (collaboration); `pnpm tsc --noEmit` exit 0; `pnpm lint` 0 errors (5 pre-existing warnings).
 
+## Zod-schema build-gate fix (2026-09-01)
+
+The prior sync-helper fix was merged forward, but `pnpm build` still failed: Next.js 16 forbids a `"use server"` file from exporting NON-ASYNC VALUES (objects). The Zod schema constants were the culprits.
+
+- **Fix**: moved the runtime schema constants to ONE new module WITHOUT the directive, `src/lib/project-brief/schemas.ts`: `CreateBriefSchema`, `BriefUpdatePayloadSchema`, `CreateProjectWithBriefSchema` (from `create-project.ts`), `ProjectStatusTransitionSchema` (from `project-brief.ts`), `CreateProjectTaskSchema`, `UpdateProjectTaskSchema` (from `project-tasks.ts`), `CreateImplementationSchema` (from `project-implementations.ts`). Each action file keeps its `export type ... = z.infer<...>` aliases (type-only, erased at build) and imports the schema const from `schemas.ts`. The action/test imports were updated (tests that dynamically imported schemas from the action modules now import from `@/lib/project-brief/schemas`).
+- **Also fixed on workspace**: the workspace `project-brief.ts` re-exported `createProjectBrief`/`updateProjectBrief` via `export { ... } from "./create-project"` — Next.js 16 rejects a server-action file re-exporting from another server-action module (static-analysis failure surfaced only by the build gate, which was previously missing for the workspace branch). Removed the re-export; `BriefEditForm.tsx` now imports `updateProjectBrief` from `@/lib/actions/create-project` directly (matching the collaboration branch).
+- **Grep evidence**: no `"use server"` file exports a non-async value — all `src/lib/actions/*.ts` export only `async function`s + types; the only files exporting non-async values (`action-helpers.ts`, `schemas.ts`) carry NO `"use server"` directive.
+- **Propagation**: committed per branch and merged forward — `2e8affc` on slice1 (create-project.ts + schemas.ts + create-project.test.ts), merge into workspace + `26d9d6c` (project-brief.ts + test + BriefEditForm.tsx), merge into collaboration + `5f97f5f` (project-tasks.ts + test + project-implementations.ts + test). Pushed all three to origin (CI re-runs on PRs #67/#68/#69).
+- **Verification (final branch collaboration)**: `pnpm build` exit 0; `pnpm test` 848/848 (83 files); `pnpm tsc --noEmit` exit 0; `pnpm lint` exit 0 (0 errors, 7 warnings — 2 new benign type-only-const warnings); `pnpm test:integration` 105/105 (14 files), single clean run (no PostgREST cache flake).
+
 ## Phase 4: Compatibility/Docs/Release (PR4; depends PR3)
 
 - [ ] 4.1 Add `tests/integration/` and `tests/e2e/` regressions for empty answers, null-project events, invitation draft/correction/publication, request isolation, RLS denial, and no published project status; verify `pnpm test:integration && pnpm test:e2e`.
