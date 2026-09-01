@@ -19,6 +19,9 @@ export const PROJECT_ASSETS_BUCKET = "project-assets" as const;
 
 export const MAX_PROJECT_ASSET_BYTES = 10 * 1024 * 1024; // 10 MB
 
+/** Cap on the client-supplied metadata filename (display-only; path is a server UUID). */
+export const MAX_PROJECT_ASSET_FILENAME_LENGTH = 255;
+
 export const ALLOWED_PROJECT_ASSET_MIME = [
   "image/jpeg",
   "image/png",
@@ -32,7 +35,8 @@ export type ProjectAssetMime = (typeof ALLOWED_PROJECT_ASSET_MIME)[number];
 export type ProjectAssetValidationError =
   | "FILE_TOO_LARGE"
   | "INVALID_MIME_TYPE"
-  | "INVALID_FILE";
+  | "INVALID_FILE"
+  | "FILE_NAME_TOO_LONG";
 
 export type ProjectAssetValidationResult =
   | { valid: true }
@@ -63,18 +67,23 @@ export function sanitizeExtension(ext: string): string {
 }
 
 /**
- * Validate an upload's MIME type and byte size server-side (bounds the
- * project_assets metadata + the Storage object). Empty files are rejected.
+ * Validate an upload's MIME type, byte size, and filename length server-side
+ * (bounds the project_assets metadata + the Storage object). Empty files and
+ * over-long filenames are rejected.
  */
 export function validateProjectAssetUpload(file: {
   size: number;
   type: string;
+  name?: string;
 }): ProjectAssetValidationResult {
   if (!file || file.size <= 0) {
     return { valid: false, reason: "INVALID_FILE" };
   }
   if (file.size > MAX_PROJECT_ASSET_BYTES) {
     return { valid: false, reason: "FILE_TOO_LARGE" };
+  }
+  if ((file.name?.length ?? 0) > MAX_PROJECT_ASSET_FILENAME_LENGTH) {
+    return { valid: false, reason: "FILE_NAME_TOO_LONG" };
   }
   if (
     !ALLOWED_PROJECT_ASSET_MIME.includes(
