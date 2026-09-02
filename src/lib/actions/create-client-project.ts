@@ -141,11 +141,13 @@ export async function createClientProject(formData: FormData): Promise<CreateCli
   // ── RPC transactional creation (service_role only) ───────────────────────
   // The RPC is the atomic boundary: customer→order→project→event→brief→assets→activity
   // Service role is required; anon is denied (migration grants).
+  const customerPhone = (data.customer as { phone?: string }).phone;
+  const customerEmail = (data.customer as { email?: string }).email;
   const rpcPayload = {
     p_project_id: serverProjectId,
     p_customer_name: (data.customer as { name: string }).name,
-    p_customer_email: (data.customer as { email?: string }).email ?? null,
-    p_customer_phone: (data.customer as { phone?: string }).phone ?? null,
+    p_customer_email: customerEmail?.trim() ? customerEmail.trim() : null,
+    p_customer_phone: customerPhone?.trim() ? customerPhone.trim() : null,
     p_package_id: data.packageId,
     p_template_id: data.templateId,
     p_form_answers: answersTree,

@@ -24,6 +24,8 @@ export async function createDraftViaWizard(
   await page.getByTestId("type-card-boda").click();
   await page.getByLabel("Tu nombre completo", { exact: true }).fill(opts.name);
   await page.getByLabel("Email", { exact: true }).fill(opts.email);
+  const phoneInput = page.getByLabel("Teléfono / WhatsApp", { exact: true });
+  if (await phoneInput.count()) await phoneInput.fill("+54 9 11 5555-0101");
   await page.getByLabel("Nombres de los novios", { exact: true }).fill("Ana y Luis");
   await page.getByLabel("Fecha", { exact: true }).fill("2030-06-15");
   if (opts.fields?.location) {
@@ -38,9 +40,25 @@ export async function createDraftViaWizard(
     page.getByRole("heading", { name: isLargeParty ? "Celebración grande" : "Celebración íntima" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByRole("heading", { name: "Información" })).toBeVisible();
+  // Información fields are optional/gated by package; fill minimal to ensure we can advance
+  const mensaje = page.getByLabel("Mensaje", { exact: true });
+  if (await mensaje.count()) await mensaje.fill("¡Hola!");
+  const bienvenida = page.getByLabel("Bienvenida", { exact: true });
+  if (await bienvenida.count()) await bienvenida.fill("Bienvenidos");
   await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByTestId("brief-screen")).toBeVisible();
+  await page.getByLabel("Título", { exact: true }).fill("Helper brief");
+  await page.getByLabel("Resumen", { exact: true }).fill("Resumen helper para el flujo de creación.");
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByTestId("assets-screen")).toBeVisible();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByTestId("review-screen")).toBeVisible();
+  await expect(page.getByTestId("review-brief")).toContainText("Helper brief", { timeout: 5_000 });
+  await expect(page.getByTestId("package-select")).toContainText("Básico", { timeout: 10_000 });
+  await expect(page.getByTestId("template-select")).toContainText("Basic Event", { timeout: 10_000 });
   await page.getByRole("button", { name: "Crear proyecto" }).click();
-  await expect(page.getByTestId("draft-success")).toBeVisible();
+  await expect(page.getByTestId("draft-success")).toBeVisible({ timeout: 15_000 });
   const slugText = await page.getByTestId("draft-slug").textContent();
   expect(slugText).not.toBeNull();
   return slugText!.replace(/^\//, "");
