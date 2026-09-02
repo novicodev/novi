@@ -7,8 +7,8 @@ import { generateSlug } from "../src/lib/slug";
  * (type cards → "Tu evento" → "Información" → "Revisar" → "Crear proyecto")
  * replaces the ProjectForm event fields as the canonical intake. The success
  * view shows the generated slug, and that slug 404s while the project is a
- * draft (private-first). RequestForm (asesoría) stays untouched on the same
- * page. In-slice anchors: type-card-*, conceptual section headings, package/
+ * draft (private-first). The wizard is the only public intake; the legacy
+ * RequestForm remains available in code but is not rendered here. In-slice anchors: type-card-*, conceptual section headings, package/
  * template selects in Revisar, draft-success/draft-slug/draft-link.
  */
 test.describe("public wizard draft flow", () => {
@@ -20,8 +20,8 @@ test.describe("public wizard draft flow", () => {
 
     await page.goto("/request");
 
-    // RequestForm (asesoría) is untouched on the same page (public R6.3).
-    await expect(page.getByRole("button", { name: "Enviar solicitud" })).toBeVisible();
+    // The legacy advisory form must not compete with the onboarding wizard.
+    await expect(page.getByRole("button", { name: "Enviar solicitud" })).toHaveCount(0);
 
     // ── Tipo de evento: the five cards; Boda drives the boda definition ──
     await expect(page.getByTestId("type-screen")).toBeVisible();
