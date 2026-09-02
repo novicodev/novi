@@ -61,9 +61,9 @@ describe("getEventFormDefinition — base + delta merge", () => {
     expect(ids.filter((id) => id === "coupleNames")).toHaveLength(1);
     expect(ids.filter((id) => id === "ceremonyInfo")).toHaveLength(1);
 
-    // Section layout: group A under `event`, group B under `content`.
-    const eventSection = def.sections.find((s) => s.id === "event");
-    const contentSection = def.sections.find((s) => s.id === "content");
+    // The capture is split into small, intent-based sections.
+    const eventSection = def.sections.find((s) => s.id === "event-essentials");
+    const contentSection = def.sections.find((s) => s.id === "content-story");
     expect(eventSection?.fields.map((f) => f.id)).toContain("coupleNames");
     expect(contentSection?.fields.map((f) => f.id)).toContain("ceremonyInfo");
 
@@ -130,14 +130,14 @@ describe("registry purity", () => {
   it("registers a concrete boda branch that rejoins before review", () => {
     const def = getEventFormDefinition("boda");
     expect(def.graph?.version).toBe(1);
-    expect(def.graph?.start).toBe("event-start");
+    expect(def.graph?.start).toBe("contact");
     expect(def.graph?.review).toBe("review");
     expect(def.graph?.edges).toEqual(expect.arrayContaining([
-      expect.objectContaining({ from: "event-start", to: "large-party" }),
-      expect.objectContaining({ from: "event-start", to: "intimate-party" }),
-      expect.objectContaining({ from: "large-party", to: "content" }),
-      expect.objectContaining({ from: "intimate-party", to: "content" }),
-      expect.objectContaining({ from: "content", to: "review" }),
+      expect.objectContaining({ from: "logistics", to: "large-party" }),
+      expect.objectContaining({ from: "logistics", to: "intimate-party" }),
+      expect.objectContaining({ from: "large-party", to: "story" }),
+      expect.objectContaining({ from: "intimate-party", to: "story" }),
+      expect.objectContaining({ from: "details", to: "review" }),
     ]));
     expect(fieldIds(def)).toEqual(expect.arrayContaining(["largePartyNotes", "intimatePartyNotes"]));
   });
@@ -146,7 +146,7 @@ describe("registry purity", () => {
     const merged = mergeFormDefinitions(baseEventFormDefinition, eventTypeDeltas.boda);
     const ids = fieldIds(merged);
     // Base field order is preserved at the front of each section.
-    const eventIds = merged.sections.find((s) => s.id === "event")!.fields.map((f) => f.id);
+    const eventIds = merged.sections.find((s) => s.id === "event-essentials")!.fields.map((f) => f.id);
     expect(eventIds[0]).toBe("celebrant");
     expect(eventIds[eventIds.length - 1]).toBe("coupleNames");
     expect(ids).toContain("ceremonyInfo");

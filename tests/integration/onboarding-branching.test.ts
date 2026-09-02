@@ -20,7 +20,7 @@ describe("registered onboarding graph integration", () => {
       definition,
       answers: { guestCount: "120", largePartyNotes: "Salón principal" },
       definitionVersion: 1,
-    }).route.path).toEqual(["event-start", "large-party", "content", "review"]);
+    }).route.path).toEqual(["contact", "essentials", "logistics", "large-party", "story", "details", "review"]);
 
     expect(() => resolveServerOnboardingAnswers({
       definition,
@@ -71,7 +71,7 @@ describe("registered onboarding graph integration", () => {
       customer: { name: "Tampered branch", email, phone: "+5491100000000" },
       packageId: packageRow.data!.id,
       templateId: templateRow.data!.id,
-      activePath: ["event-start", "large-party", "content", "review"],
+      activePath: ["contact", "essentials", "logistics", "large-party", "story", "details", "review"],
       answers: {
         type: "boda",
         coupleNames: "Ana y Luis",

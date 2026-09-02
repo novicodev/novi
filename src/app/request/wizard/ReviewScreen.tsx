@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { createProjectDraft, type CreateProjectDraftResult } from "@/lib/actions/events";
+import type { CreateProjectDraftResult } from "@/lib/actions/events";
+import { createClientProject } from "@/lib/actions/create-client-project";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import {
   validateWizardTree,
@@ -57,6 +58,10 @@ type ReviewScreenProps = {
   idempotencyKey: string;
   onBack: () => void;
   onCreated: (result: CreateProjectDraftResult) => void;
+  /** Brief snapshot (PR2 linear-append). */
+  briefAnswers?: Record<string, unknown>;
+  stagedAssets?: Array<{ id: string; name: string; size: number; type: string; objectUrl: string }>;
+  stagedFiles?: File[];
 };
 
 function presentAnswer(value: unknown): boolean {
@@ -82,6 +87,9 @@ export function ReviewScreen({
   idempotencyKey,
   onBack,
   onCreated,
+  briefAnswers = {},
+  stagedAssets = [],
+  stagedFiles = [],
 }: ReviewScreenProps) {
   const selectedPackage = packages.find((p) => p.id === packageId);
   // Stable reference for useMemo deps: `?? []` would mint a new array every
@@ -127,15 +135,31 @@ export function ReviewScreen({
     setIsSubmitting(true);
     setSubmitError(null);
     setValidationIssues([]);
-    const result = await createProjectDraft({
-      customer: { name: customer.name, email: customer.email, phone: customer.phone },
-      packageId,
-      templateId,
-      answers: committed,
-      honeypot: website,
-      idempotencyKey,
-    });
+    // 072 slice 3: route through the client onboarding FormData action.
+    // Generates server-owned project-assets paths (projects/{id}/assets/...) and
+    // relies on the RPC's deny-by-default RLS. Falls back to createProjectDraft
+    // logic via the new action — the legacy path remains untouched for callers
+    // that import createProjectDraft directly (spec: no invitation path change).
+    const fd = new FormData();
+    fd.set("customer", JSON.stringify({ name: customer.name, email: customer.email, phone: customer.phone }));
+    fd.set("packageId", packageId);
+    fd.set("templateId", templateId);
+    fd.set("answers", JSON.stringify(committed));
+    fd.set("brief", JSON.stringify({ definitionId: "brief-v2", definitionVersion: 2, content: briefAnswers }));
+    fd.set("idempotencyKey", idempotencyKey);
+    fd.set("honeypot", website);
+    for (const f of stagedFiles) fd.append("files", f);
+    const clientResult = await createClientProject(fd);
+    // Map to the legacy CreateProjectDraftResult shape for SuccessView compatibility
+    const result: CreateProjectDraftResult = clientResult.success
+      ? { success: true, data: { projectId: clientResult.data.projectId, slug: clientResult.data.slug, secureDraftLink: `/${clientResult.data.slug}` } }
+      : { success: false, code: clientResult.code, error: clientResult.error };
     onCreated(result);
+    if (!clientResult.success) {
+      setIsSubmitting(false);
+      setSubmitError(clientResult.error);
+      return;
+    }
   }
 
   const answeredSections =
@@ -145,6 +169,12 @@ export function ReviewScreen({
         answered: section.fields.filter((field) => presentAnswer(answers[field.id])),
       }))
       .filter((entry) => entry.answered.length > 0) ?? [];
+
+  const briefEntries = Object.entries(briefAnswers).filter(([, v]) => {
+    if (v === undefined || v === null || v === "") return false;
+    if (Array.isArray(v) && v.length === 0) return false;
+    return true;
+  });
 
   return (
     <section className="flex flex-col gap-8" data-testid="review-screen">
@@ -177,6 +207,29 @@ export function ReviewScreen({
             </dl>
           </div>
         ))}
+        {briefEntries.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-lg border border-border p-4" data-testid="review-brief">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Brief de diseño</h3>
+            <dl className="mt-1 flex flex-col gap-1 text-sm">
+              {briefEntries.map(([key, value]) => (
+                <div key={key}>
+                  <dt className="inline text-muted-foreground">{key}: </dt>
+                  <dd className="inline">{Array.isArray(value) ? (value as unknown[]).join(", ") : String(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {stagedAssets.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-lg border border-border p-4" data-testid="review-assets">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Assets</h3>
+            <ul className="mt-1 flex flex-col gap-1 text-sm">
+              {stagedAssets.map((asset) => (
+                <li key={asset.id}>{asset.name}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <FieldGroup>

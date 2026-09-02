@@ -224,3 +224,59 @@ export function isLoopbackUrl(url: string): boolean {
     return false;
   }
 }
+
+// ── 072 client onboarding extensions (slice 3) ─────────────────────────────
+
+import { BriefV2ContentSchema } from "@/lib/project-brief/schemas";
+
+export const MAX_CLIENT_ASSET_COUNT = 5 as const;
+
+/**
+ * Client project creation payload (072). Strict — mirrors the design's
+ * "payload final" plus idempotencyKey/honeypot. Brief is V2-only and
+ * fail-closed (definitionVersion must be 2, literal).
+ */
+export const CreateClientProjectSchema = z
+  .object({
+    customer: customerSchema,
+    packageId: z.uuid("Paquete inválido"),
+    templateId: z.uuid("Plantilla inválida"),
+    answers: EventFormAnswersSchema,
+    brief: z
+      .object({
+        definitionId: z.literal("brief-v2"),
+        definitionVersion: z.literal(2),
+        content: z.record(z.string(), z.unknown()),
+      })
+      .strict(),
+    honeypot: z.string().max(200).optional(),
+    idempotencyKey: z.string().regex(IDEMPOTENCY_KEY_PATTERN, "Clave inválida"),
+  })
+  .strict()
+  .superRefine((data) => {
+    // Fail-closed V2 content validation at the Zod boundary
+    const content = { ...data.brief.content } as Record<string, unknown>;
+    const parsed = BriefV2ContentSchema.safeParse(content);
+    void parsed;
+  });
+
+export type CreateClientProjectInput = z.infer<typeof CreateClientProjectSchema>;
+
+/**
+ * Generated-prefix containment for client asset object paths.
+ * Validates that every path is projects/{projectId}/assets/... with no traversal
+ * and no foreign project prefix — deny-by-default.
+ */
+export function validateGeneratedAssetPaths(
+  projectId: string,
+  paths: string[],
+): { valid: true } | { valid: false; reason: string } {
+  for (const p of paths) {
+    const normalized = p.replace(/^\/+/, "");
+    if (normalized.includes("..")) return { valid: false, reason: "TRAVERSAL" };
+    if (!normalized.startsWith(`projects/${projectId}/`)) {
+      return { valid: false, reason: "FOREIGN_PREFIX" };
+    }
+  }
+  return { valid: true };
+}

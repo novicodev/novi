@@ -53,6 +53,8 @@ export const WIZARD_STEPS = [
   { id: "tipo", label: "Tipo de evento" },
   { id: "tu-evento", label: "Tu evento" },
   { id: "informacion", label: "Información" },
+  { id: "brief", label: "Brief de diseño" },
+  { id: "assets", label: "Assets" },
   { id: "revisar", label: "Revisar" },
 ] as const;
 
@@ -101,6 +103,14 @@ export function routeSectionIds(definition: EventFormDefinition, route: RouteRes
   return [...new Set(ids)];
 }
 
+export type StagedAssetMeta = {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  objectUrl: string;
+};
+
 export type DraftSnapshot = {
   eventType: EventType | null;
   customer: { name: string; email: string; phone: string };
@@ -110,6 +120,12 @@ export type DraftSnapshot = {
   definitionId?: string;
   definitionVersion?: number;
   visitedNodeIds?: string[];
+  /** Brief de diseño — V2 content draft (PR2 linear-append). */
+  briefAnswers?: Record<string, unknown>;
+  briefDefinitionId?: string;
+  briefDefinitionVersion?: number;
+  /** Staged asset metadata — in-memory only, never localStorage truth. */
+  stagedAssets?: StagedAssetMeta[];
 };
 
 export function draftStorageKey(definitionId: string, version: number): string {
@@ -124,10 +140,49 @@ export function restoreDraft(raw: string): DraftSnapshot | null {
     const customer = value.customer ?? { name: "", email: "", phone: "" };
     if (typeof customer.name !== "string" || typeof customer.email !== "string" || typeof customer.phone !== "string") return null;
     const answers = Object.fromEntries(Object.entries(value.answers).filter(([, answer]) => typeof answer === "string" || typeof answer === "boolean")) as AnswersTree;
-    return { ...value, customer, answers, eventType: value.eventType ?? null, packageId: value.packageId ?? null, templateId: value.templateId ?? null } as DraftSnapshot;
+    // Brief answers: keep only serializable primitives/arrays (staged binaries are never persisted)
+    let briefAnswers: Record<string, unknown> | undefined;
+    if (value.briefAnswers && typeof value.briefAnswers === "object" && !Array.isArray(value.briefAnswers)) {
+      briefAnswers = value.briefAnswers as Record<string, unknown>;
+    }
+    // Staged assets are never treated as persisted truth — drop any with objectUrl
+    const stagedAssets: StagedAssetMeta[] | undefined = Array.isArray((value as unknown as { stagedAssets?: unknown }).stagedAssets)
+      ? ((value as unknown as { stagedAssets: unknown[] }).stagedAssets.filter((a) => {
+          if (!a || typeof a !== "object") return false;
+          const rec = a as Record<string, unknown>;
+          // reject entries that carry a blob objectUrl — binaries are in-memory only
+          if (typeof rec.objectUrl === "string" && rec.objectUrl.startsWith("blob:")) return false;
+          return typeof rec.id === "string" && typeof rec.name === "string";
+        }) as StagedAssetMeta[])
+      : undefined;
+    return {
+      ...value,
+      customer,
+      answers,
+      eventType: value.eventType ?? null,
+      packageId: value.packageId ?? null,
+      templateId: value.templateId ?? null,
+      briefAnswers,
+      briefDefinitionId: typeof value.briefDefinitionId === "string" ? value.briefDefinitionId : undefined,
+      briefDefinitionVersion: typeof value.briefDefinitionVersion === "number" ? value.briefDefinitionVersion : undefined,
+      stagedAssets,
+    } as DraftSnapshot;
   } catch {
     return null;
   }
+}
+
+/** Build the list of conceptual step ids for the current definition + route. */
+export function wizardRouteSteps(resolvedSectionIds: string[]): string[] {
+  const eventSteps = resolvedSectionIds.filter((id) => id !== "tipo" && id !== "revisar");
+  return ["tipo", ...eventSteps, "brief", "assets", "revisar"];
+}
+
+/** Map fine-grained DAG nodes onto the human-facing progress milestones. */
+export function conceptualWizardStep(step: string): WizardStepId {
+  if (["contact", "event-essentials", "event-logistics", "large-party", "intimate-party"].includes(step)) return "tu-evento";
+  if (["content-story", "content-details"].includes(step)) return "informacion";
+  return step as WizardStepId;
 }
 
 // ── Per-section required UX validation (manual safeParse, design D6) ────────

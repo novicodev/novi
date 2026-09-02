@@ -59,11 +59,13 @@ describe("type cards (D1)", () => {
 });
 
 describe("conceptual unnumbered navigation (ADR-0008 #5)", () => {
-  it("exposes exactly Tipo de evento → Tu evento → Información → Revisar", () => {
+  it("exposes exactly Tipo de evento → Tu evento → Información → Brief de diseño → Assets → Revisar", () => {
     expect(WIZARD_STEPS.map((s) => s.label)).toEqual([
       "Tipo de evento",
       "Tu evento",
       "Información",
+      "Brief de diseño",
+      "Assets",
       "Revisar",
     ]);
   });
@@ -159,18 +161,18 @@ describe("validateWizardTree — final validation re-runs before create (R5)", (
     // boda essential) and supersedes the base celebrant; date is required. A
     // boda tree without protagonists must fail validation.
     expect(validateWizardTree("boda", ["rsvp"], { date: "2030-06-15" }).map((i) => i.path)).toEqual([
-      "event.coupleNames",
+      "event-essentials.coupleNames",
     ]);
     expect(validateWizardTree("boda", ["rsvp"], {}).map((i) => i.path)).toEqual([
-      "event.date",
-      "event.coupleNames",
+      "event-essentials.date",
+      "event-essentials.coupleNames",
     ]);
   });
 
   it("rejects a boda tree without protagonists with a required message", () => {
     const issues = validateWizardTree("boda", [], { date: "2030-06-15" });
-    expect(issues.map((i) => i.path)).toContain("event.coupleNames");
-    const coupleIssue = issues.find((i) => i.path === "event.coupleNames");
+    expect(issues.map((i) => i.path)).toContain("event-essentials.coupleNames");
+    const coupleIssue = issues.find((i) => i.path === "event-essentials.coupleNames");
     expect(coupleIssue?.message).toMatch(/obligatorio/i);
     // …and a boda WITH coupleNames passes (required composes with the
     // optional-fields-never-block rule — coupleNames is ungated, so it is
@@ -180,7 +182,7 @@ describe("validateWizardTree — final validation re-runs before create (R5)", (
 
   it("requires the base celebrant for non-boda types", () => {
     const issues = validateWizardTree("otro", [], {});
-    expect(issues.map((i) => i.path)).toEqual(["event.celebrant", "event.date"]);
+    expect(issues.map((i) => i.path)).toEqual(["event-essentials.celebrant", "event-essentials.date"]);
   });
 
   it("ignores hidden fields entirely (capability-hidden hosts never blocks)", () => {
@@ -225,10 +227,10 @@ describe("resolved wizard navigation and draft compatibility", () => {
     const large = evaluateWizardRoute(definition, { guestCount: "120" });
     const intimate = evaluateWizardRoute(definition, { guestCount: "20" });
 
-    expect(large.path).toEqual(["event-start", "large-party", "content", "review"]);
+    expect(large.path).toEqual(["contact", "essentials", "logistics", "large-party", "story", "details", "review"]);
     expect(large.reachableFieldIds).toContain("largePartyNotes");
     expect(large.reachableFieldIds).not.toContain("intimatePartyNotes");
-    expect(intimate.path).toEqual(["event-start", "intimate-party", "content", "review"]);
+    expect(intimate.path).toEqual(["contact", "essentials", "logistics", "intimate-party", "story", "details", "review"]);
     expect(intimate.reachableFieldIds).toContain("intimatePartyNotes");
     expect(intimate.reachableFieldIds).not.toContain("largePartyNotes");
   });

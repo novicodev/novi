@@ -2,7 +2,7 @@
 
 Domain for the Novi project production/coordination workspace: the canonical **project brief**, the independent **project lifecycle**, and the admin-only **internal collaboration** surface (tasks, append-only activity, project-scoped assets, Astro-neutral implementation metadata). This is the private admin workspace that sits beside — and never replaces — the invitation editor (`features/invitations`), event onboarding (`form_answers`), or public invitation publication.
 
-**Status**: MVP (`novi-project-brief-collaboration`). This document is the domain contract for the change's specs (`project-brief`, `project-workspace`, `project-collaboration`) and ADR-0009.
+**Status**: MVP (`novi-project-brief-collaboration` + `072-client-onboarding`). This document is the domain contract for the change's specs (`project-brief`, `project-workspace`, `project-collaboration`) and ADR-0009/0010. Public client journey `Event intake → Design brief V2 → Assets → Review → Project` via `POST /request` wizard (`WizardShell` linear-append `brief`/`assets`/`review`), `createClientProject` FormData + `create_client_project` RPC (atomic, `client_onboarding_submissions` idempotency, `projects/{id}/assets/` containment), and read-only review snapshot.
 
 ## Capabilities (from change specs)
 
@@ -25,7 +25,7 @@ Domain for the Novi project production/coordination workspace: the canonical **p
 src/app/(admin)/admin/projects
   ├─ page.tsx                       # Project list (project + event status badges)
   ├─ new/                           # Create-project flow (event intake → brief → review)
-  └─ [id]/page.tsx                  # Workspace:
+  └─ [id]/page.tsx                  # Workspace (also renders client-created V2 briefs and legacy empty-brief states):
       ├─ ProjectStatusForm          #  - lifecycle transition (server-validated; no published)
       ├─ BriefEditForm              #  - brief edit (typed cols + bounded content, revision OCC)
       ├─ Event reference (read-only)→ /admin/events/[id]/edit
@@ -93,13 +93,20 @@ Project assets live under a project-owned prefix (contained path), with MIME/siz
 - Assets: path containment + MIME/size limits; traversal/disallowed upload rejected without metadata/object creation.
 - Implementations: `kind ∈ {astro, novi}` only; optional `route_ref`/`deployment_ref`; descriptive only.
 
+## Public client onboarding (072)
+
+The public `/request` wizard is the client intake for `projects`. After the resolved event route (branching graph), the wizard appends `brief → assets → review` linearly; `NavigationGraph` stays event-only. Draft (`briefAnswers`, `stagedAssets` metadata + in-memory `File` map) lives in `WizardShell`/`wizardStore` and serializes only safe metadata (`DraftSnapshot` strips `blob:` objectUrls). `ReviewScreen` renders a read-only snapshot (`review-brief`, `review-assets`) and submits a `FormData` (`customer`, `packageId`, `templateId`, `answers`, `brief {definitionId, definitionVersion, content}`, `idempotencyKey`, `honeypot`, `files[]`) to `createClientProject`.
+
+Server (`src/lib/actions/create-client-project.ts`) re-resolves the event route (`resolveServerOnboardingAnswers`), fail-closes stale `brief-v2` via `resolveDefinition` + `validateBriefSave`, validates the asset batch (`≤5`, `10 MiB`, MIME, name `≤255`, traversal), generates `projects/{projectId}/assets/{uuid}.{ext}` with containment, uploads via `project-assets` (private bucket), and calls the transactional RPC `create_client_project` (`service_role` only, `SECURITY INVOKER`, `search_path=public`, revoked `anon`/`public`/`authenticated`). The RPC atomically creates customer→order→project→event (`form_answers` separate from brief)→brief (`content` revision 0)→assets→`project_activity` and enforces `client_onboarding_submissions.idempotency_hash UNIQUE` (same key → same `project_id`). Failures trigger compensating `storage.remove`.
+
 ## Testing notes
 
-- Unit suites: `src/lib/project-brief/*.test.ts`, `src/lib/actions/*.test.ts`, `src/lib/project-workspace/*.test.ts`, `TaskSection.test.tsx`.
-- Integration: RLS matrix, status/no-published constraint, atomic task RPC (`tests/integration/projects-status-check.test.ts`, `tests/integration/mutate-project-task-rpc.test.ts`, `tests/integration/transition-project-status-rpc.test.ts`, etc.) against the local 553xx stack.
+- Unit suites: `src/lib/project-brief/*.test.ts`, `src/lib/actions/*.test.ts`, `src/lib/project-workspace/*.test.ts`, `TaskSection.test.tsx`, `src/lib/validation/project.client.test.ts`, `src/lib/storage/project-assets.client.test.ts`.
+- Integration: RLS matrix, status/no-published constraint, atomic task RPC (`tests/integration/projects-status-check.test.ts`, `tests/integration/mutate-project-task-rpc.test.ts`, `tests/integration/transition-project-status-rpc.test.ts`, etc.) + client onboarding RPC/service-role-only matrix + admin V2/legacy-empty regressions (`tests/integration/client-onboarding-rpc.test.ts`, `tests/integration/client-onboarding-admin.test.ts`) against the local 553xx stack.
+- E2E (Playwright Chromium prod-build :3100): `e2e/create-project-draft.spec.ts` (legacy wizard updated for linear-append) + `e2e/client-onboarding.spec.ts` (journey zero-assets, back-nav preservation, review snapshot, stale-definition fail-closed, idempotency, 404).
 - `pnpm build` is a mandatory gate (the `"use server"` non-async export rule is build-time only).
 
 ## Next steps
 
 - `sdd-verify` validates Phase 4 (compatibility/docs/release) and the full gate (`pnpm build` + tests + tsc + lint).
-- `sdd-archive` consolidates the delta specs (`project-brief`, `project-workspace`, `project-collaboration`) into `openspec/specs`.
+- `sdd-archive` consolidates the delta specs (`project-brief`, `project-workspace`, `project-collaboration`, `client-project-onboarding`) into `openspec/specs`.
