@@ -320,7 +320,10 @@ export function ProjectWorkspaceTabs({
 
           {/* Timeline */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Recorrido</h2>
+            <h2 className="text-sm font-semibold">Recorrido del proyecto</h2>
+            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+              Aquí puedes ver de dónde viene el proyecto y qué hitos ya completó. No es una lista de tareas: muestra el avance general desde la solicitud hasta la aprobación.
+            </p>
             <div className="mt-4 flex items-start gap-0 overflow-x-auto pb-2">
               {timeline.map((step, i) => (
                 <div key={step.label} className="flex flex-1 items-start">
@@ -336,12 +339,17 @@ export function ProjectWorkspaceTabs({
                 </div>
               ))}
             </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-500">
+              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-600" />Completado</span>
+              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />En curso</span>
+              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />Pendiente</span>
+            </div>
           </section>
 
           {/* Stepper estado */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Estado del proyecto</h2>
-            <p className="mt-1 text-xs text-zinc-500">Avanza una fase a la vez. El socio solo pulsa “Avanzar”.</p>
+            <p className="mt-1 text-xs text-zinc-500">Actualiza la fase del proyecto conforme avance el trabajo.</p>
             <div className="mt-4 flex items-center gap-1 overflow-x-auto pb-2">
               {VISIBLE_STATUSES.map((s, idx) => {
                 const legacyIdx = PROJECT_STATUSES.indexOf(s as (typeof PROJECT_STATUSES)[number]);

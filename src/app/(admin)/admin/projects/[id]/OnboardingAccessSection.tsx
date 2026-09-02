@@ -10,15 +10,20 @@ import {
 } from "@/lib/actions/project-onboarding-admin";
 import { formatRelative } from "@/lib/human-time";
 
-function humanStatus(access: ProjectOnboardingAccessRow | null): string {
-  if (!access) return "Sin enlace · Genera uno para invitar al cliente";
-  if (access.status === "completed") return "Información recibida ✓";
-  if (access.status === "revoked") return "Link revocado ⊘";
-  if (access.status === "active") {
-    const seen = access.last_used_at ? formatRelative(access.last_used_at) : "aún no visto";
-    return `Esperando info del cliente · Visto ${seen}`;
-  }
-  return access.status;
+function statusTone(access: ProjectOnboardingAccessRow | null): string {
+  if (!access) return "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+  if (access.status === "completed") return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300";
+  if (access.status === "revoked") return "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300";
+  return "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300";
+}
+
+function statusDescription(access: ProjectOnboardingAccessRow | null): string {
+  if (!access) return "Genera un enlace privado para pedirle al cliente sus datos.";
+  if (access.status === "completed") return "El cliente ya envió su información. Puedes reabrir el formulario si necesita hacer cambios.";
+  if (access.status === "revoked") return "Este enlace ya no funciona. Rota el enlace para enviar una invitación nueva.";
+  return access.last_used_at
+    ? "El cliente ya abrió el formulario. Puedes copiar el enlace para recordárselo."
+    : "El cliente todavía no ha abierto el formulario.";
 }
 
 export function OnboardingAccessSection({ projectId, initial }: { projectId: string; initial: ProjectOnboardingAccessRow | null }) {
@@ -54,20 +59,32 @@ export function OnboardingAccessSection({ projectId, initial }: { projectId: str
       await navigator.clipboard.writeText(fullUrl);
       setMessage("Copiado al portapapeles.");
     } catch {
-      setMessage(fullUrl);
+      setMessage("Copia este enlace manualmente:");
     }
   };
 
   const needsConfirm = (name: string) => confirmAction === name;
 
   return (
-    <div className="mt-3 space-y-3">
-      <p className="text-sm">
-        <span className="inline-flex items-center gap-1.5">
-          <span className={`h-2 w-2 rounded-full ${!access ? "bg-zinc-300" : access.status === "active" ? "bg-amber-500" : access.status === "completed" ? "bg-emerald-500" : "bg-red-500"}`} />
-          {humanStatus(access)}
-        </span>
-      </p>
+    <div className="mt-4 space-y-4">
+      <div className="rounded-xl border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Estado del formulario</p>
+            <p className="mt-1 text-sm font-semibold">{access?.status === "completed" ? "Información recibida" : access?.status === "revoked" ? "Enlace revocado" : access?.status === "active" ? "Esperando al cliente" : "Sin enlace generado"}</p>
+          </div>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusTone(access)}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${!access ? "bg-zinc-400" : access.status === "active" ? "bg-amber-500" : access.status === "completed" ? "bg-emerald-500" : "bg-red-500"}`} />
+            {access?.status === "active" ? "Activo" : access?.status === "completed" ? "Completado" : access?.status === "revoked" ? "Revocado" : "Pendiente"}
+          </span>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{statusDescription(access)}</p>
+        {access?.status === "active" && (
+          <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+            Última visita: {access.last_used_at ? formatRelative(access.last_used_at) : "aún no visto"}
+          </p>
+        )}
+      </div>
 
       {access && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
@@ -83,7 +100,7 @@ export function OnboardingAccessSection({ projectId, initial }: { projectId: str
         <div className="flex flex-col gap-2 rounded-xl border bg-zinc-50 p-3 dark:bg-zinc-900 dark:border-zinc-800">
           <p className="break-all font-mono text-xs">{fullUrl}</p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={doCopy} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Copiar</button>
+            <button type="button" onClick={doCopy} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Copiar enlace</button>
             {whatsappUrl && (
               <a href={whatsappUrl} target="_blank" rel="noreferrer" className="rounded-lg border bg-white px-3 py-1.5 text-xs font-medium hover:bg-zinc-50 dark:bg-zinc-800 dark:border-zinc-700">Enviar por WhatsApp</a>
             )}
@@ -95,12 +112,12 @@ export function OnboardingAccessSection({ projectId, initial }: { projectId: str
 
       <div className="flex flex-wrap gap-2">
         {!access && (
-          <button disabled={pending} onClick={() => run(() => createProjectOnboardingAccess({ projectId }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Generar enlace</button>
+              <button type="button" disabled={pending} onClick={() => run(() => createProjectOnboardingAccess({ projectId }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Generar enlace para el cliente</button>
         )}
         {access?.status === "completed" && (
           <>
             {!needsConfirm("reopen") ? (
-              <button disabled={pending} onClick={() => setConfirmAction("reopen")} className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Reabrir</button>
+              <button type="button" disabled={pending} onClick={() => setConfirmAction("reopen")} className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Reabrir formulario</button>
             ) : (
               <button disabled={pending} onClick={() => run(() => reopenProjectOnboarding({ projectId, expectedRevision: access.revision }), "active")} className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-white hover:bg-amber-600">Confirmar reabrir</button>
             )}
@@ -109,7 +126,7 @@ export function OnboardingAccessSection({ projectId, initial }: { projectId: str
         {access?.status === "active" && (
           <>
             {!needsConfirm("revoke") ? (
-              <button disabled={pending} onClick={() => setConfirmAction("revoke")} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30">Revocar</button>
+              <button type="button" disabled={pending} onClick={() => setConfirmAction("revoke")} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/30">Revocar enlace</button>
             ) : (
               <button disabled={pending} onClick={() => run(() => revokeProjectOnboarding({ projectId, expectedRevision: access.revision }), "revoked")} className="rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white hover:bg-red-700">Confirmar revocar</button>
             )}
@@ -118,13 +135,13 @@ export function OnboardingAccessSection({ projectId, initial }: { projectId: str
         {access && (
           <>
             {!needsConfirm("rotate") ? (
-              <button disabled={pending} onClick={() => setConfirmAction("rotate")} className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Rotar enlace</button>
+              <button type="button" disabled={pending} onClick={() => setConfirmAction("rotate")} className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Generar enlace nuevo</button>
             ) : (
               <button disabled={pending} onClick={() => run(() => rotateProjectOnboarding({ projectId, expectedRevision: access.revision }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Confirmar rotar</button>
             )}
           </>
         )}
-        {confirmAction && <button onClick={() => setConfirmAction(null)} className="rounded-lg px-3 py-2 text-xs underline">Cancelar</button>}
+        {confirmAction && <button type="button" onClick={() => setConfirmAction(null)} className="rounded-lg px-3 py-2 text-xs underline">Cancelar</button>}
       </div>
 
       <p role="status" className="text-xs text-zinc-500">{message}</p>

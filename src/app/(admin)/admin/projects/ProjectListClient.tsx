@@ -69,6 +69,8 @@ export function ProjectListClient({
   initialOnboardingFilter?: string;
 }) {
   const [query, setQuery] = useState("");
+  const [copiedProjectId, setCopiedProjectId] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
   const [status, setStatus] = useState<string>(() => {
     if (initialOnboardingFilter) return "all";
     if (initialStatus && ["draft", "ready", "in_progress", "review", "approved"].includes(initialStatus)) {
@@ -99,14 +101,25 @@ export function ProjectListClient({
     const url = typeof window !== "undefined" ? `${window.location.origin}/admin/projects/${id}` : "";
     try {
       await navigator.clipboard.writeText(url);
+      setCopyError(null);
+      setCopiedProjectId(id);
+      window.setTimeout(() => setCopiedProjectId((current) => current === id ? null : current), 2200);
     } catch {
-      // fallback
-      const el = document.createElement("textarea");
-      el.value = url;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
+      try {
+        const el = document.createElement("textarea");
+        el.value = url;
+        document.body.appendChild(el);
+        el.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(el);
+        if (!copied) throw new Error("copy failed");
+        setCopyError(null);
+        setCopiedProjectId(id);
+        window.setTimeout(() => setCopiedProjectId((current) => current === id ? null : current), 2200);
+      } catch {
+        setCopiedProjectId(null);
+        setCopyError("No se pudo copiar el enlace. Inténtalo de nuevo.");
+      }
     }
   }
 
@@ -128,6 +141,7 @@ export function ProjectListClient({
         <div className="flex flex-wrap gap-2">
           {STATUS_FILTERS.map((f) => (
             <button
+              type="button"
               key={f.key}
               onClick={() => {
                 setStatus(f.key);
@@ -138,6 +152,7 @@ export function ProjectListClient({
                   ? "rounded-full bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-zinc-900"
                   : "rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
               }
+              aria-pressed={status === f.key}
             >
               {f.label}
             </button>
@@ -147,6 +162,8 @@ export function ProjectListClient({
           </span>
         </div>
       </div>
+
+      {copyError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{copyError}</p>}
 
       {slice.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-white p-10 text-center dark:bg-zinc-950 dark:border-zinc-800">
@@ -210,10 +227,11 @@ export function ProjectListClient({
                   </Link>
                   {p.onboardingStatus === "active" && (
                     <button
+                      type="button"
                       onClick={() => copyLink(p.id)}
                       className="inline-flex items-center justify-center rounded-lg border bg-white px-3 py-2 text-xs font-medium hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-800 dark:hover:bg-zinc-800"
                     >
-                      Copiar link
+                      {copiedProjectId === p.id ? "¡Link copiado!" : "Copiar link"}
                     </button>
                   )}
                 </div>

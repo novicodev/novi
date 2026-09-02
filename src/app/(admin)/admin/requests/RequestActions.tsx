@@ -53,6 +53,8 @@ function capabilitiesLabel(capabilities: unknown): string | null {
   return items.join(" · ");
 }
 
+const STATUS_LABELS: Record<string, string> = { new: "Nueva", contacted: "Contactada", qualified: "Calificada", converted: "Convertida", "in-production": "En producción", delivered: "Entregada", rejected: "Descartada" };
+
 export function RequestActions({
   id,
   status,
@@ -129,7 +131,7 @@ export function RequestActions({
   return (
     <div className="space-y-4 rounded-lg border bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
       <label className="block text-sm font-medium">
-        Estado
+        Actualizar estado
         <select
           aria-label="Estado de la solicitud"
           defaultValue={status}
@@ -147,7 +149,7 @@ export function RequestActions({
         >
           {["new", "contacted", "qualified", "converted", "in-production", "delivered", "rejected"].map((value) => (
             <option key={value} disabled={value === "converted" && !effectiveProjectId} value={value}>
-              {value}
+              {STATUS_LABELS[value] ?? value}
               {value === "converted" && !effectiveProjectId ? " (via Crear proyecto)" : ""}
             </option>
           ))}

@@ -177,6 +177,7 @@ export default async function AdminDashboardPage() {
 
   const readyCount = allProjects.filter((p) => p.status === "ready").length;
   const reviewCount = allProjects.filter((p) => p.status === "review").length;
+  const activeOnboardingCount = allOnboardings.length;
 
   // Enrichment for next steps: customer names, project slugs
   const customerIds = [...new Set(allProjects.map((p) => p.customer_id).filter(Boolean as unknown as (v: string | null) => v is string))];
@@ -213,7 +214,7 @@ export default async function AdminDashboardPage() {
       title: `Proyecto ${customerName} — onboarding esperando`,
       subtitle: d === 0 ? "esperando info" : `esperando hace ${d} día${d !== 1 ? "s" : ""}`,
       href: `/admin/projects/${o.project_id}`,
-      ctaLabel: "Copiar link",
+      ctaLabel: "Abrir",
       tone: "amber",
     });
   }
@@ -253,7 +254,7 @@ export default async function AdminDashboardPage() {
     <div className="flex flex-col gap-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Buen día — qué hacer hoy</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Resumen de trabajo</h1>
         <p className="mt-1 text-sm capitalize text-zinc-500 dark:text-zinc-400">
           {formatDateHeader(now)}
         </p>
@@ -262,12 +263,30 @@ export default async function AdminDashboardPage() {
       {/* KPIs grid */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link
+          href="/admin/projects"
+          className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
+        >
+          <p className="text-xs font-medium text-muted-foreground">Proyectos</p>
+          <p className="mt-1 text-2xl font-semibold">{allProjects.length}</p>
+          <p className="mt-1 text-xs text-zinc-500">en producción</p>
+        </Link>
+
+        <Link
+          href="/admin/requests"
+          className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
+        >
+          <p className="text-xs font-medium text-muted-foreground">Solicitudes</p>
+          <p className="mt-1 text-2xl font-semibold">{allRequests.length}</p>
+          <p className="mt-1 text-xs text-zinc-500">recibidas en total</p>
+        </Link>
+
+        <Link
           href="/admin/requests?filter=por-calificar"
           className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
         >
           <p className="text-xs font-medium text-muted-foreground">Solicitudes por calificar</p>
           <p className="mt-1 text-2xl font-semibold">{porCalificarCount}</p>
-          <p className="mt-1 text-xs text-zinc-500">new + contacted</p>
+          <p className="mt-1 text-xs text-zinc-500">requieren seguimiento</p>
         </Link>
 
         <Link
@@ -275,10 +294,8 @@ export default async function AdminDashboardPage() {
           className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200 transition hover:bg-amber-100 dark:bg-amber-950/20 dark:ring-amber-900 dark:hover:bg-amber-950/30"
         >
           <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Onboardings esperando info</p>
-          <p className="mt-1 text-2xl font-semibold text-amber-800 dark:text-amber-200">
-            {onboardingsWaiting.length}
-          </p>
-          <p className="mt-1 text-xs text-amber-700/70 dark:text-amber-300/70">activos &gt;1 día</p>
+          <p className="mt-1 text-2xl font-semibold text-amber-800 dark:text-amber-200">{activeOnboardingCount}</p>
+          <p className="mt-1 text-xs text-amber-700/70 dark:text-amber-300/70">pendientes de completar</p>
         </Link>
 
         <Link
@@ -287,7 +304,7 @@ export default async function AdminDashboardPage() {
         >
           <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Listos para diseñar</p>
           <p className="mt-1 text-2xl font-semibold text-emerald-800 dark:text-emerald-200">{readyCount}</p>
-          <p className="mt-1 text-xs text-emerald-700/70 dark:text-emerald-300/70">status ready</p>
+          <p className="mt-1 text-xs text-emerald-700/70 dark:text-emerald-300/70">pueden pasar a diseño</p>
         </Link>
 
         <Link
@@ -296,14 +313,14 @@ export default async function AdminDashboardPage() {
         >
           <p className="text-xs font-medium text-muted-foreground">En revisión</p>
           <p className="mt-1 text-2xl font-semibold">{reviewCount}</p>
-          <p className="mt-1 text-xs text-zinc-500">status review</p>
+          <p className="mt-1 text-xs text-zinc-500">pendientes de revisión</p>
         </Link>
       </div>
 
       {/* Próximos pasos */}
       <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-sm font-semibold">Próximos pasos</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">Los más urgentes primero — actúa sin recorrer 3 secciones.</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Lo que requiere atención primero.</p>
 
         {topSteps.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed bg-zinc-50 p-8 text-center dark:bg-zinc-900 dark:border-zinc-800">
@@ -344,7 +361,7 @@ export default async function AdminDashboardPage() {
       {/* Actividad reciente */}
       <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-sm font-semibold">Actividad reciente</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">Últimas acciones en tus proyectos.</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Cambios recientes en tus proyectos.</p>
 
         {recentActivity.length === 0 ? (
           <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">Aún no hay actividad registrada.</p>
