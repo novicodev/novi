@@ -59,13 +59,13 @@ describe("type cards (D1)", () => {
 });
 
 describe("conceptual unnumbered navigation (ADR-0008 #5)", () => {
-  it("exposes exactly Tipo de evento → Tu evento → Información → Brief de diseño → Assets → Revisar", () => {
+  it("exposes the customer-facing onboarding milestones", () => {
     expect(WIZARD_STEPS.map((s) => s.label)).toEqual([
       "Tipo de evento",
       "Tu evento",
       "Información",
-      "Brief de diseño",
-      "Assets",
+      "Estilo",
+      "Fotos y archivos",
       "Revisar",
     ]);
   });

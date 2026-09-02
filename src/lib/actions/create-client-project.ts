@@ -11,6 +11,7 @@ import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
 import { parseCreateClientProjectFormData } from "@/lib/validation/client-project-parse";
+import { deriveBriefTitle } from "@/lib/project-brief/derive-title";
 
 // ── Action ─────────────────────────────────────────────────────────────────
 
@@ -53,20 +54,23 @@ export async function createClientProject(formData: FormData): Promise<CreateCli
   if (!def) {
     return { success: false, error: "Definición de brief no disponible.", code: "INVALID_DEFINITION" };
   }
-  // V2 content strict (title/summary required)
-  const briefContent = { ...briefInput.content } as Record<string, unknown>;
-  // Support brief content without explicit title/summary wrapper: if content lacks title/summary, try to pull from top-level brief (legacy wrapper)
-  const briefValidation = validateBriefSave(briefContent, def);
-  if (!briefValidation.valid) {
-    return { success: false, error: briefValidation.errors[0].message, code: "VALIDATION_ERROR" };
-  }
-
   // Event answers re-resolution (ignore activePath, validate unreachable)
   const answersTree = data.answers as Record<string, unknown>;
   const submittedType = typeof (answersTree as { type?: unknown }).type === "string" ? (answersTree as { type: string }).type : "otro";
   const answersParsed = EventFormAnswersSchema.safeParse(answersTree);
   if (!answersParsed.success) {
     return { success: false, error: answersParsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+  }
+
+  // The brief title is operational metadata, not a client question. Always
+  // derive and overwrite it from trusted event answers before validation.
+  const briefContent = {
+    ...briefInput.content,
+    title: deriveBriefTitle(submittedType, answersParsed.data),
+  } as Record<string, unknown>;
+  const briefValidation = validateBriefSave(briefContent, def);
+  if (!briefValidation.valid) {
+    return { success: false, error: briefValidation.errors[0].message, code: "VALIDATION_ERROR" };
   }
 
   // Requiredness per wizard (same as createProjectDraft)

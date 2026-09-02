@@ -1,9 +1,11 @@
 import { expect, type Page } from "@playwright/test";
+import { generateSlug } from "../../src/lib/slug";
 
 /**
  * Shared wizard consumer (WU-2): complete the PUBLIC wizard end-to-end
- * (Boda card → "Tu evento" → "Información" → "Revisar" → "Crear proyecto")
- * and return the generated draft slug. Used by specs that need a real draft
+ * (Boda card → "Tu evento" → "Información" → "Revisar" → "Enviar solicitud")
+ * and return its predictable internal draft slug for admin-routing specs. The
+ * public UI intentionally never exposes that slug. Used by specs that need a real draft
  * (e.g. slug-routing) without re-pinning every anchor — the canonical anchor
  * assertions live in create-project-draft.spec.ts.
  *
@@ -48,18 +50,16 @@ export async function createDraftViaWizard(
   if (await bienvenida.count()) await bienvenida.fill("Bienvenidos");
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByTestId("brief-screen")).toBeVisible();
-  await page.getByLabel("Título", { exact: true }).fill("Helper brief");
-  await page.getByLabel("Resumen", { exact: true }).fill("Resumen helper para el flujo de creación.");
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen helper para el flujo de creación.");
+  await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+  await page.getByRole("button", { name: "Guardar y continuar" }).click();
   await expect(page.getByTestId("assets-screen")).toBeVisible();
-  await page.getByRole("button", { name: "Continuar" }).click();
+  await page.getByRole("button", { name: "Continuar sin archivos" }).click();
   await expect(page.getByTestId("review-screen")).toBeVisible();
   await expect(page.getByTestId("review-brief")).toContainText("Helper brief", { timeout: 5_000 });
   await expect(page.getByTestId("package-select")).toContainText("Básico", { timeout: 10_000 });
   await expect(page.getByTestId("template-select")).toContainText("Basic Event", { timeout: 10_000 });
-  await page.getByRole("button", { name: "Crear proyecto" }).click();
-  await expect(page.getByTestId("draft-success")).toBeVisible({ timeout: 15_000 });
-  const slugText = await page.getByTestId("draft-slug").textContent();
-  expect(slugText).not.toBeNull();
-  return slugText!.replace(/^\//, "");
+  await page.getByRole("button", { name: "Enviar solicitud" }).click();
+  await expect(page.getByTestId("submission-success")).toBeVisible({ timeout: 15_000 });
+  return generateSlug(`${opts.name} boda`);
 }

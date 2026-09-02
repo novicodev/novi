@@ -3,26 +3,23 @@
 import type { CreateProjectDraftResult } from "@/lib/actions/events";
 
 /**
- * Success view (task 2.7 — parity with the ProjectForm current view): shows
- * the generated slug and the secure draft link with the same testids
- * (`draft-success` / `draft-slug` / `draft-link`).
+ * Public submission confirmation. Project metadata remains available to the
+ * internal workflow but is intentionally not exposed to the client.
  */
 
 type SuccessViewProps = {
   result: Extract<CreateProjectDraftResult, { success: true }>;
 };
 
-export function SuccessView({ result }: SuccessViewProps) {
+export function SuccessView(props: SuccessViewProps) {
+  // The shell keeps passing the internal action result; it is deliberately not
+  // rendered on this public confirmation screen.
+  void props;
   return (
-    <div role="status" data-testid="draft-success" className="flex flex-col gap-4 border-t border-border pt-8">
-      <h2 className="text-2xl font-medium">¡Proyecto creado!</h2>
-      <p>Tu invitación quedó guardada como borrador. El equipo de Novi la revisará y te contactará.</p>
-      <p className="text-sm text-muted-foreground">
-        URL pública (borrador): <span data-testid="draft-slug">/{result.data.slug}</span>
-      </p>
-      <a data-testid="draft-link" className="font-semibold underline" href={result.data.secureDraftLink}>
-        Ver {result.data.secureDraftLink}
-      </a>
+    <div role="status" data-testid="submission-success" className="flex flex-col gap-4 border-t border-border pt-8">
+      <h2 className="text-2xl font-medium">¡Recibimos tu solicitud!</h2>
+      <p>Revisaremos la información de tu invitación y te contactaremos pronto para confirmar los siguientes pasos.</p>
+      <p className="text-sm text-muted-foreground">Tu solicitud incluye hasta dos rondas de ajustes sobre la propuesta.</p>
     </div>
   );
 }

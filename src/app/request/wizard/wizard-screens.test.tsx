@@ -12,7 +12,7 @@ import { WizardShell } from "./WizardShell";
  * pipeline, validation — all RED-driven in wizard.test.ts / filter.test.ts);
  * these render tests pin the USER-VISIBLE contract: the five type cards with
  * stable e2e testids, capability/supersede-driven field visibility in each
- * section, and the success view testids (draft-success/draft-slug/draft-link).
+ * section, and the public submission confirmation.
  *
  * Screens are presentational (the shell owns the zustand store) so the static
  * render tests drive them with explicit props.
@@ -106,7 +106,7 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
 });
 
 describe("SuccessView", () => {
-  it("shows the slug + secure draft link with parity testids", () => {
+  it("confirms receipt without exposing internal draft details", () => {
     const html = renderToStaticMarkup(
       <SuccessView
         result={{
@@ -115,11 +115,12 @@ describe("SuccessView", () => {
         }}
       />,
     );
-    expect(html).toContain('data-testid="draft-success"');
-    expect(html).toContain('data-testid="draft-slug"');
-    expect(html).toContain(">/ana-perez-boda</span>");
-    expect(html).toContain('data-testid="draft-link"');
-    expect(html).toContain('href="/ana-perez-boda"');
+    expect(html).toContain('data-testid="submission-success"');
+    expect(html).toContain("¡Recibimos tu solicitud!");
+    expect(html).toContain("dos rondas de ajustes");
+    expect(html).not.toContain("ana-perez-boda");
+    expect(html).not.toContain("borrador");
+    expect(html).not.toContain("href=");
   });
 });
 
@@ -132,8 +133,8 @@ describe("WizardShell", () => {
     expect(html).toContain("Tipo de evento");
     expect(html).toContain("Tu evento");
     expect(html).toContain("Información");
-    expect(html).toContain("Brief de diseño");
-    expect(html).toContain("Assets");
+    expect(html).toContain("Estilo");
+    expect(html).toContain("Fotos y archivos");
     expect(html).toContain("Revisar");
     expect(html).not.toMatch(/Paso\s*\d/);
   });

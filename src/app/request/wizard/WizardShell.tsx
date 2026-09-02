@@ -37,7 +37,7 @@ import { SuccessView } from "./SuccessView";
  *   data (public R3).
  * - Email is captured early in "Tu evento" so the createProjectDraft
  *   rate-limit fingerprint uses the real email (explore gap #7).
- * - Wizard state ≠ persisted truth: on "Crear proyecto" the action validates,
+ * - Wizard state ≠ persisted truth: on "Enviar solicitud" the action validates,
  *   transforms server-side and persists via RPC v2 → form_answers (R5).
  */
 
@@ -166,24 +166,45 @@ export function WizardShell() {
 
   return (
     <div className="flex flex-col gap-8" data-testid="wizard-shell">
-      <nav aria-label="Progreso del formulario" data-testid="wizard-milestones" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        {WIZARD_STEPS.map((step) => {
+      <nav aria-label="Progreso del formulario" data-testid="wizard-milestones" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <span className="font-medium text-foreground">{WIZARD_STEPS.find((step) => step.id === conceptualCurrent)?.label}</span>
+          <span className="text-muted-foreground">
+            {WIZARD_STEPS.findIndex((step) => step.id === conceptualCurrent) + 1} de {WIZARD_STEPS.length}
+          </span>
+        </div>
+        <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
+          {WIZARD_STEPS.map((step, index) => {
+            const currentIndex = WIZARD_STEPS.findIndex((item) => item.id === conceptualCurrent);
+            return (
+              <span
+                key={step.id}
+                className={cn(
+                  "h-1 rounded-full bg-border transition-colors",
+                  index <= currentIndex && "bg-foreground",
+                )}
+              />
+            );
+          })}
+        </div>
+        <div className="hidden items-center justify-between gap-3 text-xs text-muted-foreground md:flex">
+          {WIZARD_STEPS.map((step) => {
           const isCurrent = step.id === conceptualCurrent;
           const isPast = WIZARD_STEPS.findIndex((item) => item.id === step.id) < WIZARD_STEPS.findIndex((item) => item.id === conceptualCurrent);
           return (
             <span
               key={step.id} aria-current={step.id === conceptualCurrent ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3",
+                "text-center",
                 isCurrent && "font-semibold text-foreground",
                 isPast && "text-foreground/70",
               )}
             >
-              {step.id !== "tipo" && <span aria-hidden="true" className="text-muted-foreground/60">→</span>}
               {step.label}
             </span>
           );
-        })}
+          })}
+        </div>
       </nav>
       {discardedFieldIds.length > 0 && (
         <p role="status" aria-live="polite" data-testid="discard-notice">

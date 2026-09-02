@@ -10,7 +10,7 @@ describe("AssetsScreen — in-memory staging (PR2 task 2.2)", () => {
       <AssetsScreen stagedAssets={[]} onAdd={noop} onRemove={noop} onNext={noop} onBack={noop} />,
     );
     expect(html).toContain('data-testid="assets-screen"');
-    expect(html).toContain("Assets");
+    expect(html).toContain("Fotos y archivos");
     expect(html).toContain("5");
     expect(html).toContain("10");
     expect(html).toContain('type="file"');
@@ -34,7 +34,7 @@ describe("AssetsScreen — in-memory staging (PR2 task 2.2)", () => {
     const html = renderToStaticMarkup(
       <AssetsScreen stagedAssets={[]} onAdd={noop} onRemove={noop} onNext={noop} onBack={noop} />,
     );
-    expect(html).toContain("Continuar");
+    expect(html).toContain("Continuar sin archivos");
     expect(html).not.toContain("foto.jpg");
   });
 
@@ -42,7 +42,7 @@ describe("AssetsScreen — in-memory staging (PR2 task 2.2)", () => {
     const html = renderToStaticMarkup(
       <AssetsScreen stagedAssets={[]} onAdd={noop} onRemove={noop} onNext={noop} onBack={noop} />,
     );
-    expect(html).toContain("Continuar");
+    expect(html).toContain("Continuar sin archivos");
     expect(html).toContain("Volver");
   });
 });

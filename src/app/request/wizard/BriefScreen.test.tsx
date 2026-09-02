@@ -5,32 +5,29 @@ import { BriefScreen } from "./BriefScreen";
 const noop = () => {};
 
 describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
-  it("renders all V2 brief fields with accessible labels", () => {
+  it("renders the first, focused stage with accessible labels", () => {
     const html = renderToStaticMarkup(
       <BriefScreen initialAnswers={{}} onCommit={noop} onNext={noop} onBack={noop} />,
     );
-    expect(html).toContain("Título");
-    expect(html).toContain("Resumen");
-    expect(html).toContain("Preferencias visuales");
-    expect(html).toContain("Paleta");
-    expect(html).toContain("Tipografía");
-    expect(html).toContain("Referencias");
-    expect(html).toContain("Elementos deseados");
-    expect(html).toContain("Elementos a evitar");
-    expect(html).toContain("Estilo libre");
+    expect(html).not.toContain("Ponle un nombre a tu invitación");
+    expect(html).toContain("Describe tu idea en pocas palabras");
+    expect(html).toContain("Dirección visual");
+    expect(html).toContain("1 de 2");
+    expect(html).toContain("Limpio y sereno");
+    expect(html).toContain("Suave y cercano");
+    expect(html).toContain("Atemporal y formal");
     expect(html).toContain('data-testid="brief-screen"');
   });
 
   it("rehydrates from briefAnswers for back-nav", () => {
     const html = renderToStaticMarkup(
       <BriefScreen
-        initialAnswers={{ title: "Mi boda", summary: "Resumen previo", visualPreferences: ["minimalista"] } as unknown as Record<string, unknown>}
+        initialAnswers={{ summary: "Resumen previo", visualPreferences: ["minimalista"] } as unknown as Record<string, unknown>}
         onCommit={noop}
         onNext={noop}
         onBack={noop}
       />,
     );
-    expect(html).toContain("Mi boda");
     expect(html).toContain("Resumen previo");
   });
 
@@ -38,7 +35,7 @@ describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
     const html = renderToStaticMarkup(
       <BriefScreen initialAnswers={{}} onCommit={noop} onNext={noop} onBack={noop} />,
     );
-    expect(html).toContain("Continuar");
+    expect(html).toContain("Continuar con los detalles");
     expect(html).toContain("Volver");
   });
 });
