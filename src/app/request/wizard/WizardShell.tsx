@@ -10,11 +10,14 @@ import {
   evaluateWizardRoute,
   routeSectionIds,
   wizardDefinition,
+  wizardRouteSteps,
 } from "@/lib/onboarding/wizard";
 import type { CreateProjectDraftResult } from "@/lib/actions/events";
 import { cn } from "@/lib/utils";
 import { TypeScreen } from "./TypeScreen";
 import { SectionScreen } from "./SectionScreen";
+import { BriefScreen } from "./BriefScreen";
+import { AssetsScreen } from "./AssetsScreen";
 import { ReviewScreen } from "./ReviewScreen";
 import { SuccessView } from "./SuccessView";
 
@@ -51,11 +54,16 @@ export function WizardShell() {
   const answers = useWizardStore((s) => s.answers);
   const packageId = useWizardStore((s) => s.packageId);
   const templateId = useWizardStore((s) => s.templateId);
+  const briefAnswers = useWizardStore((s) => s.briefAnswers);
+  const stagedAssets = useWizardStore((s) => s.stagedAssets);
   const setEventType = useWizardStore((s) => s.setEventType);
   const setPackage = useWizardStore((s) => s.setPackage);
   const setTemplate = useWizardStore((s) => s.setTemplate);
   const setCustomer = useWizardStore((s) => s.setCustomer);
   const setSectionAnswers = useWizardStore((s) => s.setSectionAnswers);
+  const setBriefAnswers = useWizardStore((s) => s.setBriefAnswers);
+  const addStagedAssets = useWizardStore((s) => s.addStagedAssets);
+  const removeStagedAsset = useWizardStore((s) => s.removeStagedAsset);
   const discardedFieldIds = useWizardStore((s) => s.discardedFieldIds);
   const setRoute = useWizardStore((s) => s.setRoute);
   const checkpoint = useWizardStore((s) => s.checkpoint);
@@ -113,14 +121,14 @@ export function WizardShell() {
   const capabilities = useMemo(() => selectedPackage?.capabilities ?? [], [selectedPackage]);
   const definition = useMemo(() => eventType ? wizardDefinition(eventType, capabilities) : null, [eventType, capabilities]);
   const resolvedRoute = useMemo(() => definition ? evaluateWizardRoute(definition, answers) : null, [definition, answers]);
-  const resolvedSections = definition && resolvedRoute ? routeSectionIds(definition, resolvedRoute) : [];
-  const routeSteps = ["tipo", ...resolvedSections.filter((id) => id !== "tipo" && id !== "revisar"), "revisar"];
+  const resolvedSections = useMemo(() => definition && resolvedRoute ? routeSectionIds(definition, resolvedRoute) : [], [definition, resolvedRoute]);
+  const routeSteps = useMemo(() => wizardRouteSteps(resolvedSections), [resolvedSections]);
   const currentStep = routeSteps[Math.min(stepIndex, routeSteps.length - 1)] ?? "tipo";
   const conceptualCurrent = currentStep === "event" ? "tu-evento" : currentStep === "content" ? "informacion" : currentStep;
 
   useEffect(() => {
     checkpoint("event-form", 1);
-  }, [checkpoint, eventType, customer, answers, packageId, templateId, discardedFieldIds]);
+  }, [checkpoint, eventType, customer, answers, packageId, templateId, discardedFieldIds, briefAnswers, stagedAssets]);
 
   if (result?.success) {
     return <SuccessView result={result} />;
@@ -167,7 +175,7 @@ export function WizardShell() {
           }}
         />
       )}
-      {currentStep !== "tipo" && currentStep !== "revisar" && eventType && definition?.sections.some((section) => section.id === currentStep) ? (
+      {currentStep !== "tipo" && currentStep !== "revisar" && currentStep !== "brief" && currentStep !== "assets" && eventType && definition?.sections.some((section) => section.id === currentStep) ? (
         <SectionScreen
           sectionId={currentStep}
           contact={currentStep === "event"}
@@ -181,6 +189,23 @@ export function WizardShell() {
           onBack={back}
         />
       ) : null}
+      {currentStep === "brief" && (
+        <BriefScreen
+          initialAnswers={briefAnswers}
+          onCommit={setBriefAnswers}
+          onNext={advance}
+          onBack={back}
+        />
+      )}
+      {currentStep === "assets" && (
+        <AssetsScreen
+          stagedAssets={stagedAssets}
+          onAdd={addStagedAssets}
+          onRemove={removeStagedAsset}
+          onNext={advance}
+          onBack={back}
+        />
+      )}
       {currentStep === "revisar" && eventType && (
         <ReviewScreen
           eventType={eventType}
@@ -196,6 +221,8 @@ export function WizardShell() {
           idempotencyKey={idempotencyKey}
           onBack={back}
           onCreated={setResult}
+          briefAnswers={briefAnswers}
+          stagedAssets={stagedAssets}
         />
       )}
     </div>

@@ -28,15 +28,15 @@ Chain strategy: stacked-to-main
 ## Phase 1: Contracts and Foundation
 
 - [x] 1.1 **RED→GREEN→REFACTOR (dep: none):** add V2 definition, strict schemas/resolver and V1 reads in `src/lib/project-brief/{definition.ts,schemas.ts}`; test vocabularies, limits, stale versions and separation.
-- [ ] 1.2 **RED→GREEN→REFACTOR (dep: 1.1):** extend `src/stores/wizardStore.ts` and `src/lib/onboarding/wizard.ts` for brief/assets, serialization and Object URL cleanup; test back-navigation/reset/localStorage safety. — deferred to PR2 wizard slice (scope guard: PR1 contracts-only).
+- [x] 1.2 **RED→GREEN→REFACTOR (dep: 1.1):** extend `src/stores/wizardStore.ts` and `src/lib/onboarding/wizard.ts` for brief/assets, serialization and Object URL cleanup; test back-navigation/reset/localStorage safety.
 - **Gate PR1:** `pnpm test`; confirm `EventFormDefinition` and existing V1 behavior are unchanged. ✓ Gate: 899 unit tests pass; EventFormDefinition unchanged (separation test); V1 legacy resolve intact.
 
 ## Phase 2: Continuous Wizard UI
 
-- [ ] 2.1 **RED→GREEN→REFACTOR (dep: 1.1–1.2):** add `BriefScreen.tsx` with RHF/Zod fields; connect `WizardShell.tsx` with linear `brief` append, leaving `NavigationGraph` intact.
-- [ ] 2.2 **RED→GREEN→REFACTOR (dep: 2.1):** add `AssetsScreen.tsx` for in-memory/FormData staging, previews, limits and revocation; extend `ReviewScreen.tsx` with a read-only snapshot.
-- [ ] 2.3 **RED→GREEN→REFACTOR (dep: 2.2):** update `WizardShell.tsx` labels/success transition, preserve routing/safeguards, and test re-entry plus zero assets.
-- **Gate PR2:** `pnpm test`, `pnpm tsc --noEmit`, `pnpm lint`.
+- [x] 2.1 **RED→GREEN→REFACTOR (dep: 1.1–1.2):** add `BriefScreen.tsx` with RHF/Zod fields; connect `WizardShell.tsx` with linear `brief` append, leaving `NavigationGraph` intact.
+- [x] 2.2 **RED→GREEN→REFACTOR (dep: 2.1):** add `AssetsScreen.tsx` for in-memory/FormData staging, previews, limits and revocation; extend `ReviewScreen.tsx` with a read-only snapshot.
+- [x] 2.3 **RED→GREEN→REFACTOR (dep: 2.2):** update `WizardShell.tsx` labels/success transition, preserve routing/safeguards, and test re-entry plus zero assets.
+- **Gate PR2:** `pnpm test`, `pnpm tsc --noEmit`, `pnpm lint`. ✓ Gate: 918 unit tests pass; tsc clean; lint 0 errors 10 warnings (pre-existing + React Compiler incompatible library + next/img); build success; NavigationGraph intact (routeSteps via wizardRouteSteps linear-append); Review read-only snapshot with brief/assets; zero assets re-entry covered.
 
 ## Phase 3: Server, Storage, and Database
 

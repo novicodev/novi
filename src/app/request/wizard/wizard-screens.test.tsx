@@ -133,10 +133,12 @@ describe("WizardShell", () => {
     const html = renderToStaticMarkup(<WizardShell />);
     expect(html).toContain('data-testid="type-screen"');
     expect(html).toContain("type-card-boda");
-    // Conceptual navigation copy — never "Paso N".
+    // Conceptual navigation copy — never "Paso N". Linear-append Brief/Assets after Información.
     expect(html).toContain("Tipo de evento");
     expect(html).toContain("Tu evento");
     expect(html).toContain("Información");
+    expect(html).toContain("Brief de diseño");
+    expect(html).toContain("Assets");
     expect(html).toContain("Revisar");
     expect(html).not.toMatch(/Paso\s*\d/);
   });

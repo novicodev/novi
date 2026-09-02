@@ -57,6 +57,9 @@ type ReviewScreenProps = {
   idempotencyKey: string;
   onBack: () => void;
   onCreated: (result: CreateProjectDraftResult) => void;
+  /** Brief snapshot (PR2 linear-append). */
+  briefAnswers?: Record<string, unknown>;
+  stagedAssets?: Array<{ id: string; name: string; size: number; type: string; objectUrl: string }>;
 };
 
 function presentAnswer(value: unknown): boolean {
@@ -82,6 +85,8 @@ export function ReviewScreen({
   idempotencyKey,
   onBack,
   onCreated,
+  briefAnswers = {},
+  stagedAssets = [],
 }: ReviewScreenProps) {
   const selectedPackage = packages.find((p) => p.id === packageId);
   // Stable reference for useMemo deps: `?? []` would mint a new array every
@@ -146,6 +151,12 @@ export function ReviewScreen({
       }))
       .filter((entry) => entry.answered.length > 0) ?? [];
 
+  const briefEntries = Object.entries(briefAnswers).filter(([, v]) => {
+    if (v === undefined || v === null || v === "") return false;
+    if (Array.isArray(v) && v.length === 0) return false;
+    return true;
+  });
+
   return (
     <section className="flex flex-col gap-8" data-testid="review-screen">
       <header className="flex flex-col gap-2">
@@ -177,6 +188,29 @@ export function ReviewScreen({
             </dl>
           </div>
         ))}
+        {briefEntries.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-lg border border-border p-4" data-testid="review-brief">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Brief de diseño</h3>
+            <dl className="mt-1 flex flex-col gap-1 text-sm">
+              {briefEntries.map(([key, value]) => (
+                <div key={key}>
+                  <dt className="inline text-muted-foreground">{key}: </dt>
+                  <dd className="inline">{Array.isArray(value) ? (value as unknown[]).join(", ") : String(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+        {stagedAssets.length > 0 && (
+          <div className="flex flex-col gap-1 rounded-lg border border-border p-4" data-testid="review-assets">
+            <h3 className="text-sm font-medium uppercase tracking-wide text-muted-foreground">Assets</h3>
+            <ul className="mt-1 flex flex-col gap-1 text-sm">
+              {stagedAssets.map((asset) => (
+                <li key={asset.id}>{asset.name}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
       <FieldGroup>
