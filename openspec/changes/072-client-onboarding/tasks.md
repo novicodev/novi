@@ -1,0 +1,54 @@
+# Tasks: Onboarding continuo del cliente
+
+## Review Workload Forecast
+
+| Field | Value |
+|-------|-------|
+| Estimated changed lines | 650–900 total; slices 140–230 |
+| 400-line budget risk | High |
+| Chained PRs recommended | Yes |
+| Suggested split | PR1 definition; PR2 wizard; PR3 server/RPC; PR4 verification/docs |
+| Delivery strategy | ask-always |
+| Chain strategy | stacked-to-main |
+
+Decision needed before apply: Yes
+Chained PRs recommended: Yes
+Chain strategy: stacked-to-main
+400-line budget risk: High
+
+### Suggested Work Units
+
+| Unit | Goal | Likely PR | Notes |
+|------|------|-----------|-------|
+| 1 | V2 contract and validation | PR1 | Unit tests; base `main` |
+| 2 | Linear wizard draft/UI | PR2 | Depends on PR1 |
+| 3 | Atomic server submission | PR3 | Depends on PR1 |
+| 4 | Integration, E2E and docs | PR4 | Depends on PR2+PR3 |
+
+## Phase 1: Contracts and Foundation
+
+- [x] 1.1 **RED→GREEN→REFACTOR (dep: none):** add V2 definition, strict schemas/resolver and V1 reads in `src/lib/project-brief/{definition.ts,schemas.ts}`; test vocabularies, limits, stale versions and separation.
+- [ ] 1.2 **RED→GREEN→REFACTOR (dep: 1.1):** extend `src/stores/wizardStore.ts` and `src/lib/onboarding/wizard.ts` for brief/assets, serialization and Object URL cleanup; test back-navigation/reset/localStorage safety. — deferred to PR2 wizard slice (scope guard: PR1 contracts-only).
+- **Gate PR1:** `pnpm test`; confirm `EventFormDefinition` and existing V1 behavior are unchanged. ✓ Gate: 899 unit tests pass; EventFormDefinition unchanged (separation test); V1 legacy resolve intact.
+
+## Phase 2: Continuous Wizard UI
+
+- [ ] 2.1 **RED→GREEN→REFACTOR (dep: 1.1–1.2):** add `BriefScreen.tsx` with RHF/Zod fields; connect `WizardShell.tsx` with linear `brief` append, leaving `NavigationGraph` intact.
+- [ ] 2.2 **RED→GREEN→REFACTOR (dep: 2.1):** add `AssetsScreen.tsx` for in-memory/FormData staging, previews, limits and revocation; extend `ReviewScreen.tsx` with a read-only snapshot.
+- [ ] 2.3 **RED→GREEN→REFACTOR (dep: 2.2):** update `WizardShell.tsx` labels/success transition, preserve routing/safeguards, and test re-entry plus zero assets.
+- **Gate PR2:** `pnpm test`, `pnpm tsc --noEmit`, `pnpm lint`.
+
+## Phase 3: Server, Storage, and Database
+
+- [ ] 3.1 **RED→GREEN→REFACTOR (dep: 1.1):** extend `src/lib/storage/project-assets.ts` and `src/lib/validation/project.ts` with count, generated-prefix, MIME/name and containment; unit-test traversal, boundaries and cleanup.
+- [ ] 3.2 **RED→GREEN→REFACTOR (dep: 1.1, 3.1):** create `src/lib/actions/create-client-project.ts` for FormData, guards, server re-resolution, V2 validation and separated RPC mapping; test validation-before-effects/idempotency.
+- [ ] 3.3 **RED→GREEN→REFACTOR (dep: 3.1–3.2):** add `supabase/migrations/*client_onboarding.sql` for idempotency, transaction, grants and deny-by-default RLS; integration-test atomicity and auth matrix.
+- [ ] 3.4 **RED→GREEN→REFACTOR (dep: 2.3, 3.3):** wire final review to the action without changing `createProjectDraft` or invitation paths; test upload rollback and prefix ownership.
+- **Gate PR3:** `pnpm test:integration`; run advisors/security review before merge.
+
+## Phase 4: Integration, Regression, and Documentation
+
+- [ ] 4.1 **RED→GREEN→REFACTOR (dep: 2.3, 3.4):** add Playwright coverage in `tests/e2e/create-project-draft.spec.ts` for journey, back-nav, review, rejection, idempotency, success and zero assets.
+- [ ] 4.2 **RED→GREEN→REFACTOR (dep: 3.4):** verify admin V2/legacy-empty rendering without publication changes; add `project-workspace`/`project-collaboration` regressions.
+- [ ] 4.3 **RED→GREEN→REFACTOR (dep: 4.1–4.2):** reconcile ADR/feature READMEs, then run `pnpm test`, `pnpm tsc --noEmit`, `pnpm lint`, `pnpm build`, `pnpm test:integration`, `pnpm test:e2e`.
+- **Gate PR4:** all gates green; inspect diff/stat per slice and confirm no invitation `events/{eventId}/...` path or existing policy changed.

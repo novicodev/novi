@@ -2,10 +2,11 @@
  * Project Brief Definition — the declarative schema registry for project brief
  * content. Separate from EventFormDefinition; never renames or generalizes it.
  *
- * Slice 1 (PR1 Foundation):
- * - ProjectBriefDefinition versioning (v1 current)
+ * Slice 1 (PR1 Foundation) & 072-client-onboarding PR1:
+ * - ProjectBriefDefinition versioning (v1 + v2)
  * - Bounded content field catalog with type/requiredness/limits
- * - Server-side validation helpers
+ * - Strict Zod schemas and server-side validation helpers
+ * - V1 remains resolvable for legacy reads; V2 introduces visual brief fields
  * - Optimistic concurrency (revision check)
  */
 
@@ -43,7 +44,7 @@ export interface ProjectBriefDefinition {
   fields: BriefFieldDefinition[];
 }
 
-// ── V1: current definition ────────────────────────────────────────────────
+// ── V1: initial definition ────────────────────────────────────────────────
 
 const V1_TITLE_MAX = 200;
 const V1_SUMMARY_MAX = 2000;
@@ -57,15 +58,171 @@ export const ProjectBriefDefinitionV1: ProjectBriefDefinition = {
       key: "title",
       label: "Título",
       type: "string",
-      required: true, // required at SAVE boundary for V1
+      required: true,
       maxLength: V1_TITLE_MAX,
     },
     {
       key: "summary",
       label: "Resumen",
       type: "text",
-      required: true, // required at SAVE boundary for V1
+      required: true,
       maxLength: V1_SUMMARY_MAX,
+    },
+  ],
+};
+
+// ── V2: 072-client-onboarding — visual brief ───────────────────────────────
+
+export const V2_TITLE_MAX = 200;
+export const V2_SUMMARY_MAX = 2000;
+export const V2_VISUAL_PREFERENCES_MAX = 5;
+export const V2_PALETTE_MIN = 1;
+export const V2_PALETTE_MAX = 5;
+export const V2_REFERENCES_MAX = 5;
+export const V2_REFERENCES_URL_MAX = 500;
+export const V2_DESIRED_ELEMENTS_MAX = 10;
+export const V2_AVOID_ELEMENTS_MAX = 10;
+export const V2_ELEMENT_ITEM_MAX = 120;
+export const V2_FREE_STYLE_MAX = 2000;
+
+export const VISUAL_PREFERENCES = [
+  "minimalista",
+  "elegante",
+  "romantico",
+  "moderno",
+  "rustico",
+  "vintage",
+  "bohemio",
+  "clasico",
+] as const;
+
+export const PALETTE_TOKENS = [
+  "neutros",
+  "pasteles",
+  "vibrantes",
+  "tierra",
+  "monocromo",
+  "jewel",
+] as const;
+
+export const TYPOGRAPHY_OPTIONS = [
+  "serif",
+  "sans",
+  "script",
+  "moderna",
+  "clasica",
+  "elegante",
+] as const;
+
+export type VisualPreference = (typeof VISUAL_PREFERENCES)[number];
+export type PaletteToken = (typeof PALETTE_TOKENS)[number];
+export type TypographyOption = (typeof TYPOGRAPHY_OPTIONS)[number];
+
+const HEX_COLOR_RE = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
+
+function isValidPaletteValue(value: string): boolean {
+  if ((PALETTE_TOKENS as readonly string[]).includes(value)) return true;
+  return HEX_COLOR_RE.test(value);
+}
+
+function isHttpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export const ProjectBriefDefinitionV2: ProjectBriefDefinition = {
+  id: "brief-v2",
+  version: 2,
+  description:
+    "Visual project brief — title, summary, visual preferences, palette, typography, references, desired/avoid elements and free-form style guidance.",
+  fields: [
+    {
+      key: "title",
+      label: "Título",
+      type: "string",
+      required: true,
+      maxLength: V2_TITLE_MAX,
+    },
+    {
+      key: "summary",
+      label: "Resumen",
+      type: "text",
+      required: true,
+      maxLength: V2_SUMMARY_MAX,
+    },
+    {
+      key: "visualPreferences",
+      label: "Preferencias visuales",
+      type: "json",
+      required: false,
+      jsonSchema: {
+        type: "array",
+        maxItems: V2_VISUAL_PREFERENCES_MAX,
+        items: { type: "string", enum: [...VISUAL_PREFERENCES] },
+      },
+    },
+    {
+      key: "palette",
+      label: "Paleta",
+      type: "json",
+      required: false,
+      jsonSchema: {
+        type: "array",
+        minItems: V2_PALETTE_MIN,
+        maxItems: V2_PALETTE_MAX,
+        items: { type: "string" },
+      },
+    },
+    {
+      key: "typography",
+      label: "Tipografía",
+      type: "string",
+      required: false,
+      maxLength: 50,
+    },
+    {
+      key: "references",
+      label: "Referencias",
+      type: "json",
+      required: false,
+      jsonSchema: {
+        type: "array",
+        maxItems: V2_REFERENCES_MAX,
+        items: { type: "string", maxLength: V2_REFERENCES_URL_MAX },
+      },
+    },
+    {
+      key: "desiredElements",
+      label: "Elementos deseados",
+      type: "json",
+      required: false,
+      jsonSchema: {
+        type: "array",
+        maxItems: V2_DESIRED_ELEMENTS_MAX,
+        items: { type: "string", maxLength: V2_ELEMENT_ITEM_MAX },
+      },
+    },
+    {
+      key: "avoidElements",
+      label: "Elementos a evitar",
+      type: "json",
+      required: false,
+      jsonSchema: {
+        type: "array",
+        maxItems: V2_AVOID_ELEMENTS_MAX,
+        items: { type: "string", maxLength: V2_ELEMENT_ITEM_MAX },
+      },
+    },
+    {
+      key: "freeStyle",
+      label: "Estilo libre",
+      type: "text",
+      required: false,
+      maxLength: V2_FREE_STYLE_MAX,
     },
   ],
 };
@@ -74,6 +231,7 @@ export const ProjectBriefDefinitionV1: ProjectBriefDefinition = {
 
 const DEFINITIONS = new Map<string, ProjectBriefDefinition>([
   [ProjectBriefDefinitionV1.id, ProjectBriefDefinitionV1],
+  [ProjectBriefDefinitionV2.id, ProjectBriefDefinitionV2],
 ]);
 
 /**
@@ -93,14 +251,79 @@ export function resolveDefinition(
 
 /**
  * Zod schema for the brief content object. Enforces max lengths from the
- * V1 definition. This is the strict read/write boundary for `content jsonb`.
+ * V1 definition. This is the strict read/write boundary for `content jsonb` (V1).
  */
-export const ProjectBriefContentSchema = z.object({
-  title: z.string().max(V1_TITLE_MAX).optional(),
-  summary: z.string().max(V1_SUMMARY_MAX).optional(),
-});
+export const ProjectBriefContentSchema = z
+  .object({
+    title: z.string().max(V1_TITLE_MAX).optional(),
+    summary: z.string().max(V1_SUMMARY_MAX).optional(),
+  })
+  .strict();
 
 export type BriefContent = z.infer<typeof ProjectBriefContentSchema>;
+
+// ── V2 strict Zod schemas (server+client boundary) ───────────────────────
+
+const visualPreferencesSchema = z
+  .array(z.enum(VISUAL_PREFERENCES as unknown as [string, ...string[]]))
+  .max(V2_VISUAL_PREFERENCES_MAX)
+  .optional();
+
+const paletteSchema = z
+  .array(
+    z
+      .string()
+      .refine(isValidPaletteValue, { message: "Palette value must be a hex color or allowed token" }),
+  )
+  .min(V2_PALETTE_MIN)
+  .max(V2_PALETTE_MAX)
+  .optional();
+
+const typographySchema = z
+  .enum(TYPOGRAPHY_OPTIONS as unknown as [string, ...string[]])
+  .optional();
+
+const referencesSchema = z
+  .array(
+    z
+      .string()
+      .max(V2_REFERENCES_URL_MAX)
+      .refine(isHttpsUrl, { message: "Reference must be an https URL" }),
+  )
+  .max(V2_REFERENCES_MAX)
+  .optional();
+
+const elementArraySchema = (maxItems: number) =>
+  z
+    .array(z.string().max(V2_ELEMENT_ITEM_MAX))
+    .max(maxItems)
+    .optional();
+
+export const ProjectBriefContentSchemaV2 = z
+  .object({
+    title: z.string().min(1).max(V2_TITLE_MAX),
+    summary: z.string().min(1).max(V2_SUMMARY_MAX),
+    visualPreferences: visualPreferencesSchema,
+    palette: paletteSchema,
+    typography: typographySchema,
+    references: referencesSchema,
+    desiredElements: elementArraySchema(V2_DESIRED_ELEMENTS_MAX),
+    avoidElements: elementArraySchema(V2_AVOID_ELEMENTS_MAX),
+    freeStyle: z.string().max(V2_FREE_STYLE_MAX).optional(),
+  })
+  .strict();
+
+export type BriefContentV2 = z.infer<typeof ProjectBriefContentSchemaV2>;
+
+/**
+ * Strict V1 schema requiring title/summary — mirrors the save boundary for V1.
+ */
+export const ProjectBriefContentSchemaV1Strict = z
+  .object({
+    title: z.string().min(1).max(V1_TITLE_MAX),
+    summary: z.string().min(1).max(V1_SUMMARY_MAX),
+  })
+  .strict();
 
 // ── Error types ───────────────────────────────────────────────────────────
 
@@ -125,7 +348,7 @@ export interface BriefSaveResult {
  * Validate content against a definition's field catalog.
  * - Rejects unknown fields
  * - Enforces max length on string/text fields
- * - Enforces type correctness
+ * - Enforces vocabularies, hex, URL, and array bounds for V2 json fields
  *
  * Does NOT enforce required-ness (that's the save boundary).
  */
@@ -156,6 +379,76 @@ export function validateBriefContent(
           message: `Field "${field.label}" exceeds maximum length of ${field.maxLength}`,
         });
       }
+      // V2 typography closed vocabulary check
+      if (definition.id === "brief-v2" && key === "typography") {
+        if (!(TYPOGRAPHY_OPTIONS as readonly string[]).includes(value)) {
+          errors.push({ path: key, message: `Field "${field.label}" has invalid value` });
+        }
+      }
+    } else if (field.type === "json") {
+      // json fields are expected to be arrays for V2
+      if (!Array.isArray(value)) {
+        errors.push({ path: key, message: `Field "${field.label}" must be an array` });
+        continue;
+      }
+      // Per-field bounds and item validation
+      if (key === "visualPreferences") {
+        if (value.length > V2_VISUAL_PREFERENCES_MAX) {
+          errors.push({ path: key, message: `Field "${field.label}" exceeds maximum of ${V2_VISUAL_PREFERENCES_MAX} items` });
+        }
+        for (const item of value) {
+          if (typeof item !== "string" || !(VISUAL_PREFERENCES as readonly string[]).includes(item)) {
+            errors.push({ path: key, message: `Field "${field.label}" has invalid value: ${String(item)}` });
+            break;
+          }
+        }
+      } else if (key === "palette") {
+        if (value.length < V2_PALETTE_MIN || value.length > V2_PALETTE_MAX) {
+          errors.push({
+            path: key,
+            message: `Field "${field.label}" must have between ${V2_PALETTE_MIN} and ${V2_PALETTE_MAX} items`,
+          });
+        }
+        for (const item of value) {
+          if (typeof item !== "string" || !isValidPaletteValue(item)) {
+            errors.push({ path: key, message: `Field "${field.label}" has invalid palette value: ${String(item)}` });
+            break;
+          }
+        }
+      } else if (key === "references") {
+        if (value.length > V2_REFERENCES_MAX) {
+          errors.push({ path: key, message: `Field "${field.label}" exceeds maximum of ${V2_REFERENCES_MAX} items` });
+        }
+        for (const item of value) {
+          if (typeof item !== "string") {
+            errors.push({ path: key, message: `Field "${field.label}" must be strings` });
+            break;
+          }
+          if (item.length > V2_REFERENCES_URL_MAX) {
+            errors.push({ path: key, message: `Field "${field.label}" URL exceeds maximum length` });
+            break;
+          }
+          if (!isHttpsUrl(item)) {
+            errors.push({ path: key, message: `Field "${field.label}" must be https URLs` });
+            break;
+          }
+        }
+      } else if (key === "desiredElements" || key === "avoidElements") {
+        const max = key === "desiredElements" ? V2_DESIRED_ELEMENTS_MAX : V2_AVOID_ELEMENTS_MAX;
+        if (value.length > max) {
+          errors.push({ path: key, message: `Field "${field.label}" exceeds maximum of ${max} items` });
+        }
+        for (const item of value) {
+          if (typeof item !== "string") {
+            errors.push({ path: key, message: `Field "${field.label}" must be strings` });
+            break;
+          }
+          if (item.length > V2_ELEMENT_ITEM_MAX) {
+            errors.push({ path: key, message: `Field "${field.label}" item exceeds maximum length of ${V2_ELEMENT_ITEM_MAX}` });
+            break;
+          }
+        }
+      }
     }
   }
 
@@ -164,7 +457,8 @@ export function validateBriefContent(
 
 /**
  * Validate a brief save — enforces content boundaries PLUS required fields
- * (title and summary are required at save time for V1).
+ * (title and summary are required at save time for V1 and V2).
+ * For V2, uses field catalog validation; also runs strict Zod for extra safety.
  */
 export function validateBriefSave(
   content: Record<string, unknown>,
@@ -181,9 +475,23 @@ export function validateBriefSave(
     }
   }
 
-  // Content validation (unknown fields, max lengths)
+  // Content validation (unknown fields, max lengths, vocabularies)
   const contentResult = validateBriefContent(content, definition);
   errors.push(...contentResult.errors);
+
+  // For V2, also run strict Zod to catch type mismatches not covered above
+  if (definition.id === "brief-v2" && errors.length === 0) {
+    const parsed = ProjectBriefContentSchemaV2.safeParse(content);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const path = issue.path.join(".") || "content";
+        // Avoid duplicating errors already reported
+        if (!errors.some((e) => e.path === path)) {
+          errors.push({ path, message: issue.message });
+        }
+      }
+    }
+  }
 
   return { valid: errors.length === 0, errors };
 }
