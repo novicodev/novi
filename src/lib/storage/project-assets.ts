@@ -85,12 +85,73 @@ export function validateProjectAssetUpload(file: {
   if ((file.name?.length ?? 0) > MAX_PROJECT_ASSET_FILENAME_LENGTH) {
     return { valid: false, reason: "FILE_NAME_TOO_LONG" };
   }
+  // Traversal-style filenames (../ or absolute) are rejected even when MIME is ok
+  if (file.name && (file.name.includes("..") || file.name.includes("/") || file.name.includes("\\"))) {
+    return { valid: false, reason: "INVALID_FILE" };
+  }
   if (
     !ALLOWED_PROJECT_ASSET_MIME.includes(
       file.type as ProjectAssetMime,
     )
   ) {
     return { valid: false, reason: "INVALID_MIME_TYPE" };
+  }
+  return { valid: true };
+}
+
+// ── Client onboarding extensions (072) ────────────────────────────────────
+
+/** Bounded client asset submission: at most 5 files per onboarding. */
+export const MAX_CLIENT_PROJECT_ASSETS = 5 as const;
+
+export type ClientAssetBatchError =
+  | "TOO_MANY_FILES"
+  | ProjectAssetValidationError;
+
+export type ClientAssetBatchResult =
+  | { valid: true }
+  | { valid: false; reason: ClientAssetBatchError };
+
+/**
+ * Generated client asset path: projects/{projectId}/assets/{uuid}.{ext}
+ * Distinct from the legacy admin path (projectId/assets/...) — the client
+ * bucket remains private and anon never chooses the prefix.
+ */
+export function clientProjectAssetPath(
+  projectId: string,
+  uuid: string,
+  ext: string,
+): string {
+  const cleanExt = sanitizeExtension(ext);
+  return `projects/${projectId}/assets/${uuid}.${cleanExt}`;
+}
+
+/**
+ * Containment check for the client-generated prefix.
+ * Must be exactly projects/{projectId}/... and contain no traversal.
+ */
+export function isClientAssetPathContained(
+  projectId: string,
+  storagePath: string,
+): boolean {
+  const normalized = storagePath.replace(/^\/+/, "");
+  if (normalized.includes("..")) return false;
+  return normalized.startsWith(`projects/${projectId}/`);
+}
+
+/**
+ * Validate a batch of client-uploaded files: count + per-file MIME/size/name.
+ * Zero files is valid (assets are optional).
+ */
+export function validateClientAssetBatch(
+  files: Array<{ size: number; type: string; name?: string }>,
+): ClientAssetBatchResult {
+  if (files.length > MAX_CLIENT_PROJECT_ASSETS) {
+    return { valid: false, reason: "TOO_MANY_FILES" };
+  }
+  for (const f of files) {
+    const r = validateProjectAssetUpload(f);
+    if (!r.valid) return r as ClientAssetBatchResult;
   }
   return { valid: true };
 }
