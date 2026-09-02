@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { createProjectDraft, type CreateProjectDraftResult } from "@/lib/actions/events";
+import type { CreateProjectDraftResult } from "@/lib/actions/events";
+import { createClientProject } from "@/lib/actions/create-client-project";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import {
   validateWizardTree,
@@ -60,6 +61,7 @@ type ReviewScreenProps = {
   /** Brief snapshot (PR2 linear-append). */
   briefAnswers?: Record<string, unknown>;
   stagedAssets?: Array<{ id: string; name: string; size: number; type: string; objectUrl: string }>;
+  stagedFiles?: File[];
 };
 
 function presentAnswer(value: unknown): boolean {
@@ -87,6 +89,7 @@ export function ReviewScreen({
   onCreated,
   briefAnswers = {},
   stagedAssets = [],
+  stagedFiles = [],
 }: ReviewScreenProps) {
   const selectedPackage = packages.find((p) => p.id === packageId);
   // Stable reference for useMemo deps: `?? []` would mint a new array every
@@ -132,15 +135,31 @@ export function ReviewScreen({
     setIsSubmitting(true);
     setSubmitError(null);
     setValidationIssues([]);
-    const result = await createProjectDraft({
-      customer: { name: customer.name, email: customer.email, phone: customer.phone },
-      packageId,
-      templateId,
-      answers: committed,
-      honeypot: website,
-      idempotencyKey,
-    });
+    // 072 slice 3: route through the client onboarding FormData action.
+    // Generates server-owned project-assets paths (projects/{id}/assets/...) and
+    // relies on the RPC's deny-by-default RLS. Falls back to createProjectDraft
+    // logic via the new action — the legacy path remains untouched for callers
+    // that import createProjectDraft directly (spec: no invitation path change).
+    const fd = new FormData();
+    fd.set("customer", JSON.stringify({ name: customer.name, email: customer.email, phone: customer.phone }));
+    fd.set("packageId", packageId);
+    fd.set("templateId", templateId);
+    fd.set("answers", JSON.stringify(committed));
+    fd.set("brief", JSON.stringify({ definitionId: "brief-v2", definitionVersion: 2, content: briefAnswers }));
+    fd.set("idempotencyKey", idempotencyKey);
+    fd.set("honeypot", website);
+    for (const f of stagedFiles) fd.append("files", f);
+    const clientResult = await createClientProject(fd);
+    // Map to the legacy CreateProjectDraftResult shape for SuccessView compatibility
+    const result: CreateProjectDraftResult = clientResult.success
+      ? { success: true, data: { projectId: clientResult.data.projectId, slug: clientResult.data.slug, secureDraftLink: `/${clientResult.data.slug}` } }
+      : { success: false, code: clientResult.code, error: clientResult.error };
     onCreated(result);
+    if (!clientResult.success) {
+      setIsSubmitting(false);
+      setSubmitError(clientResult.error);
+      return;
+    }
   }
 
   const answeredSections =

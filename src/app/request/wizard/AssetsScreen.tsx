@@ -17,7 +17,7 @@ const ALLOWED_MIME = ["image/jpeg", "image/png", "image/webp", "image/gif", "app
 
 type AssetsScreenProps = {
   stagedAssets: StagedAssetMeta[];
-  onAdd: (assets: StagedAssetMeta[]) => void;
+  onAdd: (assets: StagedAssetMeta[], files?: File[]) => void;
   onRemove: (id: string) => void;
   onNext: () => void;
   onBack: () => void;
@@ -58,7 +58,7 @@ export function AssetsScreen({ stagedAssets, onAdd, onRemove, onNext, onBack }: 
       staged.push({ id: `${Date.now()}-${file.name}`, name: file.name, size: file.size, type: file.type, objectUrl });
     }
     setError(null);
-    if (staged.length) onAdd(staged);
+    if (staged.length) onAdd(staged, list);
     if (inputRef.current) inputRef.current.value = "";
   }
 

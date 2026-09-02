@@ -67,6 +67,29 @@ export function WizardShell() {
   const discardedFieldIds = useWizardStore((s) => s.discardedFieldIds);
   const setRoute = useWizardStore((s) => s.setRoute);
   const checkpoint = useWizardStore((s) => s.checkpoint);
+  const [stagedFileMap, setStagedFileMap] = useState<Map<string, File>>(new Map());
+
+  function handleAddStagedAssets(assets: import("@/lib/onboarding/wizard").StagedAssetMeta[], files?: File[]) {
+    addStagedAssets(assets);
+    if (files && files.length) {
+      setStagedFileMap((prev) => {
+        const next = new Map(prev);
+        assets.forEach((a, i) => {
+          const f = files[i];
+          if (f) next.set(a.id, f);
+        });
+        return next;
+      });
+    }
+  }
+  function handleRemoveStagedAsset(id: string) {
+    removeStagedAsset(id);
+    setStagedFileMap((prev) => {
+      const next = new Map(prev);
+      next.delete(id);
+      return next;
+    });
+  }
 
   // Packages (anon catalog read, ordered cheapest-first for the D3 default).
   useEffect(() => {
@@ -200,8 +223,8 @@ export function WizardShell() {
       {currentStep === "assets" && (
         <AssetsScreen
           stagedAssets={stagedAssets}
-          onAdd={addStagedAssets}
-          onRemove={removeStagedAsset}
+          onAdd={handleAddStagedAssets}
+          onRemove={handleRemoveStagedAsset}
           onNext={advance}
           onBack={back}
         />
@@ -223,6 +246,7 @@ export function WizardShell() {
           onCreated={setResult}
           briefAnswers={briefAnswers}
           stagedAssets={stagedAssets}
+          stagedFiles={Array.from(stagedFileMap.values())}
         />
       )}
     </div>

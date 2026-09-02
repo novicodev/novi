@@ -40,11 +40,11 @@ Chain strategy: stacked-to-main
 
 ## Phase 3: Server, Storage, and Database
 
-- [ ] 3.1 **RED→GREEN→REFACTOR (dep: 1.1):** extend `src/lib/storage/project-assets.ts` and `src/lib/validation/project.ts` with count, generated-prefix, MIME/name and containment; unit-test traversal, boundaries and cleanup.
-- [ ] 3.2 **RED→GREEN→REFACTOR (dep: 1.1, 3.1):** create `src/lib/actions/create-client-project.ts` for FormData, guards, server re-resolution, V2 validation and separated RPC mapping; test validation-before-effects/idempotency.
-- [ ] 3.3 **RED→GREEN→REFACTOR (dep: 3.1–3.2):** add `supabase/migrations/*client_onboarding.sql` for idempotency, transaction, grants and deny-by-default RLS; integration-test atomicity and auth matrix.
-- [ ] 3.4 **RED→GREEN→REFACTOR (dep: 2.3, 3.3):** wire final review to the action without changing `createProjectDraft` or invitation paths; test upload rollback and prefix ownership.
-- **Gate PR3:** `pnpm test:integration`; run advisors/security review before merge.
+- [x] 3.1 **RED→GREEN→REFACTOR (dep: 1.1):** extend `src/lib/storage/project-assets.ts` and `src/lib/validation/project.ts` with count, generated-prefix, MIME/name and containment; unit-test traversal, boundaries and cleanup.
+- [x] 3.2 **RED→GREEN→REFACTOR (dep: 1.1, 3.1):** create `src/lib/actions/create-client-project.ts` for FormData, guards, server re-resolution, V2 validation and separated RPC mapping; test validation-before-effects/idempotency.
+- [x] 3.3 **RED→GREEN→REFACTOR (dep: 3.1–3.2):** add `supabase/migrations/*client_onboarding.sql` for idempotency, transaction, grants and deny-by-default RLS; integration-test atomicity and auth matrix.
+- [x] 3.4 **RED→GREEN→REFACTOR (dep: 2.3, 3.3):** wire final review to the action without changing `createProjectDraft` or invitation paths; test upload rollback and prefix ownership.
+- **Gate PR3:** `pnpm test:integration`; run advisors/security review before merge. ✓ Gate: 943 unit tests pass; tsc clean; lint 0 errors 10 warnings; build success; 124 integration tests pass (incl. 3 client-onboarding RPC auth/atomicity); storage bucket project-assets stays private, RPC service_role only.
 
 ## Phase 4: Integration, Regression, and Documentation
 
