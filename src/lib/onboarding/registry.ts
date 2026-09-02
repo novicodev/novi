@@ -1,28 +1,34 @@
 import type { EventFormDefinition, FormField, FormSection, NavigationGraph } from "./types";
 
-/** The first production branching graph: large and intimate bodas rejoin in content. */
+/** The boda journey branches after the guest-count checkpoint and later rejoins. */
 const bodaNavigationGraph: NavigationGraph = {
   version: 1,
-  start: "event-start",
+  start: "contact",
   review: "review",
   nodes: [
-    { id: "event-start", sectionId: "event" },
+    { id: "contact", sectionId: "contact" },
+    { id: "essentials", sectionId: "event-essentials" },
+    { id: "logistics", sectionId: "event-logistics" },
     { id: "large-party", sectionId: "large-party" },
     { id: "intimate-party", sectionId: "intimate-party" },
-    { id: "content", sectionId: "content" },
+    { id: "story", sectionId: "content-story" },
+    { id: "details", sectionId: "content-details" },
     { id: "review", sectionId: "revisar", terminal: "revisar" },
   ],
   edges: [
     {
-      from: "event-start",
+      from: "logistics",
       to: "large-party",
       priority: 1,
       when: { in: { field: "guestCount", values: ["100", "120", "150", "200"] } },
     },
-    { from: "event-start", to: "intimate-party", priority: 2 },
-    { from: "large-party", to: "content", priority: 1 },
-    { from: "intimate-party", to: "content", priority: 1 },
-    { from: "content", to: "review", priority: 1 },
+    { from: "contact", to: "essentials", priority: 1 },
+    { from: "essentials", to: "logistics", priority: 1 },
+    { from: "logistics", to: "intimate-party", priority: 2 },
+    { from: "large-party", to: "story", priority: 1 },
+    { from: "intimate-party", to: "story", priority: 1 },
+    { from: "story", to: "details", priority: 1 },
+    { from: "details", to: "review", priority: 1 },
   ],
 };
 
@@ -41,8 +47,13 @@ const bodaNavigationGraph: NavigationGraph = {
 export const baseEventFormDefinition: EventFormDefinition = {
   sections: [
     {
-      id: "event",
-      label: "Tu evento",
+      id: "contact",
+      label: "Empecemos por ti",
+      fields: [],
+    },
+    {
+      id: "event-essentials",
+      label: "Lo esencial",
       fields: [
         {
           id: "celebrant",
@@ -67,21 +78,14 @@ export const baseEventFormDefinition: EventFormDefinition = {
           control: "time",
           mapsTo: "event.time",
         },
-        {
-          id: "location",
-          label: "Lugar",
-          control: "text",
-          maxLength: 200,
-          mapsTo: "event.location",
-          placeholder: "Ej.: Salón Central",
-        },
-        {
-          id: "address",
-          label: "Dirección",
-          control: "text",
-          maxLength: 200,
-          mapsTo: "location.address",
-        },
+      ],
+    },
+    {
+      id: "event-logistics",
+      label: "Lugar y asistentes",
+      fields: [
+        { id: "location", label: "Lugar", control: "text", maxLength: 200, mapsTo: "event.location", placeholder: "Ej.: Salón Central" },
+        { id: "address", label: "Dirección", control: "text", maxLength: 200, mapsTo: "location.address" },
         {
           id: "guestCount",
           label: "Cantidad de invitados",
@@ -89,18 +93,11 @@ export const baseEventFormDefinition: EventFormDefinition = {
           maxLength: 5,
           help: "Solo números, hasta 5 dígitos",
         },
-        {
-          id: "additionalInfo",
-          label: "Información adicional",
-          control: "textarea",
-          maxLength: 500,
-          mapsTo: "event.description",
-        },
       ],
     },
     {
-      id: "content",
-      label: "Información",
+      id: "content-story",
+      label: "Tu historia",
       fields: [
         {
           id: "hosts",
@@ -130,8 +127,14 @@ export const baseEventFormDefinition: EventFormDefinition = {
           maxLength: 500,
           mapsTo: "event.description",
         },
-        {
-          id: "dressCode",
+      ],
+    },
+    {
+      id: "content-details",
+      label: "Últimos detalles",
+      fields: [
+        { id: "additionalInfo", label: "Información adicional", control: "textarea", maxLength: 500, mapsTo: "event.description" },
+        { id: "dressCode",
           label: "Código de vestimenta",
           control: "text",
           maxLength: 200,
@@ -165,8 +168,8 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
     graph: bodaNavigationGraph,
     sections: [
       {
-        id: "event",
-        label: "Tu evento",
+        id: "event-essentials",
+        label: "Lo esencial",
         fields: [
           {
             id: "coupleNames",
@@ -189,8 +192,8 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
         ],
       },
       {
-        id: "content",
-        label: "Información",
+        id: "content-story",
+        label: "Tu historia",
         fields: [
           {
             id: "ceremonyInfo",

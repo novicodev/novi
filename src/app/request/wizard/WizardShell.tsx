@@ -8,6 +8,7 @@ import {
   WIZARD_STEPS,
   type WizardPackage,
   evaluateWizardRoute,
+  conceptualWizardStep,
   routeSectionIds,
   wizardDefinition,
   wizardRouteSteps,
@@ -147,7 +148,7 @@ export function WizardShell() {
   const resolvedSections = useMemo(() => definition && resolvedRoute ? routeSectionIds(definition, resolvedRoute) : [], [definition, resolvedRoute]);
   const routeSteps = useMemo(() => wizardRouteSteps(resolvedSections), [resolvedSections]);
   const currentStep = routeSteps[Math.min(stepIndex, routeSteps.length - 1)] ?? "tipo";
-  const conceptualCurrent = currentStep === "event" ? "tu-evento" : currentStep === "content" ? "informacion" : currentStep;
+  const conceptualCurrent = conceptualWizardStep(currentStep);
 
   useEffect(() => {
     checkpoint("event-form", 1);
@@ -201,7 +202,7 @@ export function WizardShell() {
       {currentStep !== "tipo" && currentStep !== "revisar" && currentStep !== "brief" && currentStep !== "assets" && eventType && definition?.sections.some((section) => section.id === currentStep) ? (
         <SectionScreen
           sectionId={currentStep}
-          contact={currentStep === "event"}
+          contact={currentStep === "contact"}
           eventType={eventType}
           capabilities={capabilities}
           initialAnswers={answers}

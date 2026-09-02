@@ -35,11 +35,10 @@ describe("TypeScreen", () => {
 });
 
 describe("SectionScreen — field visibility from the wizard definition", () => {
-  it('"Tu evento" (boda + rsvp): coupleNames visible, superseded celebrant + other section hidden', () => {
+  it('"Lo esencial" (boda + rsvp): coupleNames visible, superseded celebrant + other section hidden', () => {
     const html = renderToStaticMarkup(
       <SectionScreen
-        sectionId="event"
-        contact
+        sectionId="event-essentials"
         eventType="boda"
         capabilities={["rsvp"]}
         initialAnswers={{}}
@@ -50,10 +49,6 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
         onBack={noop}
       />,
     );
-    // Contact block (fixed commercial fields) is present on this screen.
-    expect(html).toContain("Tu nombre completo");
-    expect(html).toContain("Email");
-    expect(html).toContain("Teléfono / WhatsApp");
     // Boda delta field renders…
     expect(html).toContain("Nombres de los novios");
     // …the superseded base field does NOT (A.celebrant vs C.protagonists drift).
@@ -61,12 +56,13 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
     // Group-B fields belong to the other screen.
     expect(html).not.toContain("Anfitriones");
     expect(html).toContain("Fecha");
+    expect(html).not.toContain("Tu nombre completo");
   });
 
   it('"Información" (Básico — rsvp only): gated fields hidden, ungated content stays', () => {
     const html = renderToStaticMarkup(
       <SectionScreen
-        sectionId="content"
+        sectionId="content-details"
         eventType="boda"
         capabilities={["rsvp"]}
         initialAnswers={{}}
@@ -81,14 +77,14 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
     expect(html).not.toContain("Anfitriones");
     expect(html).not.toContain("Código de vestimenta");
     expect(html).not.toContain("Regalos o mesa de regalos");
-    expect(html).toContain("Mensaje");
-    expect(html).toContain("Bienvenida");
+    expect(html).not.toContain("Mensaje");
+    expect(html).not.toContain("Bienvenida");
   });
 
   it('"Información" (Premium): capability-gated fields become visible', () => {
     const html = renderToStaticMarkup(
       <SectionScreen
-        sectionId="content"
+        sectionId="content-details"
         eventType="boda"
         capabilities={["rsvp", "hosts", "dress_code", "gifts"]}
         initialAnswers={{}}
@@ -100,7 +96,6 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
       />,
     );
     for (const label of [
-      "Anfitriones",
       "Código de vestimenta",
       "Regalos o mesa de regalos",
       "Confirmación de asistencia (RSVP)",

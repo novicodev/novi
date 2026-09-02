@@ -99,9 +99,9 @@ describe("filterFormDefinition", () => {
       expect(ids).toContain(id);
     }
     // Sections are preserved (same ids, same order) even when some fields hide.
-    expect(filtered.sections.map((s) => s.id)).toEqual(["event", "content", "large-party", "intimate-party"]);
+    expect(filtered.sections.map((s) => s.id)).toEqual(["contact", "event-essentials", "event-logistics", "content-story", "content-details", "large-party", "intimate-party"]);
     const noCaps = filterFormDefinition(boda, []);
-    expect(noCaps.sections.map((s) => s.id)).toEqual(["event", "content", "large-party", "intimate-party"]);
+    expect(noCaps.sections.map((s) => s.id)).toEqual(["contact", "event-essentials", "event-logistics", "content-story", "content-details", "large-party", "intimate-party"]);
   });
 });
 

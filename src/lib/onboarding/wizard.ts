@@ -178,6 +178,13 @@ export function wizardRouteSteps(resolvedSectionIds: string[]): string[] {
   return ["tipo", ...eventSteps, "brief", "assets", "revisar"];
 }
 
+/** Map fine-grained DAG nodes onto the human-facing progress milestones. */
+export function conceptualWizardStep(step: string): WizardStepId {
+  if (["contact", "event-essentials", "event-logistics", "large-party", "intimate-party"].includes(step)) return "tu-evento";
+  if (["content-story", "content-details"].includes(step)) return "informacion";
+  return step as WizardStepId;
+}
+
 // ── Per-section required UX validation (manual safeParse, design D6) ────────
 
 /** One validation finding: the field path + a user-facing message. */

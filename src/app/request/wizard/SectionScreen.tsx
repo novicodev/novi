@@ -116,6 +116,9 @@ export function SectionScreen({
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-8">
       <header className="flex flex-col gap-2">
         <h2 ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="text-2xl font-medium">{section?.label ?? "Tu evento"}</h2>
+        {contact && <p className="text-sm text-muted-foreground">Solo necesitamos una forma de mantenernos en contacto.</p>}
+        {sectionId === "event-essentials" && <p className="text-sm text-muted-foreground">Cuéntanos los datos que definen la fecha.</p>}
+        {sectionId === "event-logistics" && <p className="text-sm text-muted-foreground">Esto nos ayuda a preparar el tono y la logística de tu invitación.</p>}
       </header>
       <FieldGroup>
         {contact && (
