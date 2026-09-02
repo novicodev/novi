@@ -6,14 +6,14 @@ import { WIZARD_STEPS } from "./wizard";
  * without touching NavigationGraph. These fail until wizard.ts is extended.
  */
 describe("WIZARD_STEPS linear-append (PR2)", () => {
-  it("exposes Brief de diseño and Assets as linear-append steps after Información", () => {
+  it("exposes customer-facing creative and file steps after Información", () => {
     const labels = WIZARD_STEPS.map((s) => s.label);
     expect(labels).toEqual([
       "Tipo de evento",
       "Tu evento",
       "Información",
-      "Brief de diseño",
-      "Assets",
+      "Estilo",
+      "Fotos y archivos",
       "Revisar",
     ]);
   });

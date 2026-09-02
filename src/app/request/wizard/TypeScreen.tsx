@@ -18,6 +18,14 @@ type TypeScreenProps = {
   onSelect: (eventType: EventType) => void;
 };
 
+const CARD_DESCRIPTIONS: Record<string, string> = {
+  boda: "Celebremos su historia",
+  cumpleanos: "Una vuelta más al sol",
+  xv: "Un día inolvidable",
+  bautizo: "Un momento en familia",
+  otro: "Cuéntanos tu idea",
+};
+
 export function TypeScreen({ onSelect }: TypeScreenProps) {
   function choose(cardId: string) {
     const eventType = eventTypeForCard(cardId);
@@ -31,7 +39,7 @@ export function TypeScreen({ onSelect }: TypeScreenProps) {
         <h2 className="text-2xl font-medium">¿Qué tipo de evento es?</h2>
         <p className="text-sm text-muted-foreground">Elige la opción que mejor describa tu celebración.</p>
       </header>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {TYPE_CARDS.map((card) => (
           <Button
             key={card.id}
@@ -39,9 +47,12 @@ export function TypeScreen({ onSelect }: TypeScreenProps) {
             variant="outline"
             data-testid={`type-card-${card.id}`}
             onClick={() => choose(card.id)}
-            className="h-28 flex-col gap-1 text-base font-medium"
+            className="group h-32 flex-col items-start justify-end gap-1 rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5 hover:border-foreground/40 hover:bg-background hover:shadow-sm sm:h-36 sm:p-5"
           >
-            <span>{card.label}</span>
+            <span className="text-base font-medium">{card.label}</span>
+            <span className="text-wrap text-xs font-normal text-muted-foreground group-hover:text-foreground/70">
+              {CARD_DESCRIPTIONS[card.id]}
+            </span>
           </Button>
         ))}
       </div>

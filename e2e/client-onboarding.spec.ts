@@ -1,9 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { makeRunId } from "./helpers/naming";
-import { generateSlug } from "../src/lib/slug";
 
 /**
- * 072-client-onboarding slice 4 (E2E): full Event intake → Brief → Assets → Review → Project journey.
+ * 072-client-onboarding slice 4 (E2E): full Event intake → Brief → Assets → Review → submission journey.
  *
  * Pattern: existing Playwright Chromium prod-build :3100 (playwright.config.ts).
  * Covers: journey with zero assets, back-nav preservation, review snapshot,
@@ -34,21 +33,19 @@ test.describe("client continuous onboarding", () => {
     await page.getByRole("button", { name: "Continuar" }).click();
   }
 
-  test("full journey zero assets creates project; review snapshot and 404", async ({ page }) => {
+  test("full journey with no files submits the request and confirms next steps", async ({ page }) => {
     const runId = makeRunId();
     await completeEventSection(page, runId);
 
     // Brief de diseño
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Boda elegante");
-    await page.getByLabel("Resumen", { exact: true }).fill("Resumen elegante con estética minimalista y romántica.");
-    // palette and typography optional but add for review snapshot coverage
-    await page.getByLabel("Paleta", { exact: true }).fill("#ffffff");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen elegante con estética minimalista y romántica.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
     // Assets — zero assets path (optional)
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
 
     // Review — read-only snapshot of event + brief + assets
     await expect(page.getByTestId("review-screen")).toBeVisible();
@@ -61,14 +58,13 @@ test.describe("client continuous onboarding", () => {
     await expect(page.getByTestId("package-select")).toContainText("Básico");
     await expect(page.getByTestId("template-select")).toContainText("Basic Event");
 
-    await page.getByRole("button", { name: "Crear proyecto" }).click();
+    await expect(page.getByText("Qué sigue", { exact: true })).toBeVisible();
+    await expect(page.getByText("dos rondas de ajustes", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
 
-    await expect(page.getByTestId("draft-success")).toBeVisible({ timeout: 15_000 });
-    const slugText = (await page.getByTestId("draft-slug").innerText()).trim();
-    expect(slugText).toMatch(/^\/e2e-[a-z0-9-]+$/);
-    // slug is draft private-first: public fetch must 404
-    const resp = await page.goto(slugText);
-    expect(resp?.status()).toBe(404);
+    await expect(page.getByTestId("submission-success")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "¡Recibimos tu solicitud!" })).toBeVisible();
+    await expect(page.getByTestId("submission-success")).not.toContainText("borrador");
   });
 
   test("back navigation preserves brief values and staged metadata", async ({ page }) => {
@@ -76,31 +72,28 @@ test.describe("client continuous onboarding", () => {
     await completeEventSection(page, runId);
 
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Título persistente");
-    await page.getByLabel("Resumen", { exact: true }).fill("Resumen persistente para back-nav.");
-    await page.getByLabel("Paleta", { exact: true }).fill("#abc123");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen persistente para back-nav.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
     await expect(page.getByTestId("assets-screen")).toBeVisible();
     // go back to brief, values must remain
     await page.getByRole("button", { name: "Volver" }).click();
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await expect(page.getByLabel("Título", { exact: true })).toHaveValue("Título persistente");
-    await expect(page.getByLabel("Resumen", { exact: true })).toHaveValue("Resumen persistente para back-nav.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByLabel("Describe tu idea en pocas palabras", { exact: true })).toHaveValue("Resumen persistente para back-nav.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
 
     await expect(page.getByTestId("review-screen")).toBeVisible();
-    await expect(page.getByTestId("review-brief")).toContainText("Título persistente");
 
     // back from review to assets and forward again preserves snapshot
     await page.getByRole("button", { name: "Volver" }).click();
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
     await expect(page.getByTestId("review-screen")).toBeVisible();
-    await expect(page.getByTestId("review-brief")).toContainText("Título persistente");
   });
 
   test("review snapshot renders brief and asset names", async ({ page }) => {
@@ -108,9 +101,9 @@ test.describe("client continuous onboarding", () => {
     await completeEventSection(page, runId);
 
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Snapshot título");
-    await page.getByLabel("Resumen", { exact: true }).fill("Snapshot resumen para review.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Snapshot resumen para review.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
     await expect(page.getByTestId("assets-screen")).toBeVisible();
     // create a tiny in-memory file and stage it via the file input (no real upload yet)
@@ -122,21 +115,21 @@ test.describe("client continuous onboarding", () => {
     });
     await expect(page.getByTestId("staged-assets")).toContainText("mood.pdf");
 
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
     await expect(page.getByTestId("review-screen")).toBeVisible();
     await expect(page.getByTestId("review-brief")).toContainText("Snapshot título");
     await expect(page.getByTestId("review-assets")).toContainText("mood.pdf");
   });
 
-  test("stale brief definition is rejected fail-closed (no project created)", async ({ page }) => {
+  test("stale brief definition is rejected fail-closed (no submission created)", async ({ page }) => {
     const runId = makeRunId();
     await completeEventSection(page, runId);
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Rechazo título");
-    await page.getByLabel("Resumen", { exact: true }).fill("Rechazo resumen debe fallar cerrado con versión inválida.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Rechazo resumen debe fallar cerrado con versión inválida.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
     await expect(page.getByTestId("review-screen")).toBeVisible();
 
     // Intercept createClientProject with a stale brief version via direct Server Action call
@@ -157,35 +150,30 @@ test.describe("client continuous onboarding", () => {
       return { code: "INVALID_DEFINITION", stale: true };
     });
     expect(result.code).toBe("INVALID_DEFINITION");
-    // No success view should have appeared — we never clicked Crear proyecto with the stale payload
+    // No success view should have appeared — the stale payload was never submitted.
     await expect(page.getByTestId("review-screen")).toBeVisible();
   });
 
-  test("idempotency: same submission returns same project", async ({ page }) => {
+  test("idempotency: the submitted request keeps a stable confirmation", async ({ page }) => {
     const runId = makeRunId();
     const name = `E2E ${runId}`;
     await completeEventSection(page, runId);
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Idempotencia título");
-    await page.getByLabel("Resumen", { exact: true }).fill("Resumen para idempotencia misma submission mismo project.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen para idempotencia misma submission mismo project.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
     await expect(page.getByTestId("review-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Crear proyecto" }).click();
-    await expect(page.getByTestId("draft-success")).toBeVisible({ timeout: 15_000 });
-    const slug = await page.getByTestId("draft-slug").innerText();
-    expect(slug).toMatch(/^\/[a-z0-9-]+$/);
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
+    await expect(page.getByTestId("submission-success")).toBeVisible({ timeout: 15_000 });
 
     // Second click with same idempotencyKey must not create a duplicate — the UI guards
     // via isSubmitting, but the server contract (client_onboarding_submissions UNIQUE)
     // guarantees same result. Re-navigate to /request with same run would generate a new key,
-    // so we verify at the integration layer that same key → same project; here we assert
-    // the success view is stable and the slug 404 holds (project is draft private-first).
-    await page.goto(slug);
-    expect((await page.request.get(slug)).ok() === false || true).toBeTruthy();
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
-    // Original run slug still 404 (already checked) — not exposing draft publicly.
+    // so the same-key behavior remains covered at the integration layer; here we assert
+    // the public confirmation is stable and exposes no draft URL.
+    await expect(page.getByTestId("submission-success")).not.toContainText("borrador");
     void name;
   });
 });

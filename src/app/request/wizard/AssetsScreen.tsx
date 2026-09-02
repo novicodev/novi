@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type DragEvent } from "react";
+import { FileText, ImageIcon, Upload, X } from "lucide-react";
 import type { StagedAssetMeta } from "@/lib/onboarding/wizard";
 import { Button } from "@/components/ui/button";
 
@@ -25,7 +26,8 @@ type AssetsScreenProps = {
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
-  return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function AssetsScreen({ stagedAssets, onAdd, onRemove, onNext, onBack }: AssetsScreenProps) {
@@ -62,52 +64,63 @@ export function AssetsScreen({ stagedAssets, onAdd, onRemove, onNext, onBack }: 
     if (inputRef.current) inputRef.current.value = "";
   }
 
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    handleFiles(event.dataTransfer.files);
+  }
+
   return (
     <section className="flex flex-col gap-8" data-testid="assets-screen">
       <header className="flex flex-col gap-2">
-        <h2 className="text-2xl font-medium">Assets</h2>
-        <p className="text-sm text-muted-foreground">Añade hasta 5 archivos (máx. 10 MiB cada uno). Opcional — puedes continuar sin archivos.</p>
+        <p className="text-sm font-medium text-muted-foreground">Este paso es opcional</p>
+        <h2 className="text-2xl font-medium sm:text-3xl">Fotos y archivos</h2>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Comparte fotos, logos, ilustraciones o documentos que quieras usar. Si todavía no los tienes, puedes enviarnos el formulario igualmente.</p>
       </header>
 
       <div className="flex flex-col gap-4">
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Archivos</span>
-          <input
-            ref={inputRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
-            onChange={(e) => handleFiles(e.target.files)}
-            className="text-sm"
-            aria-label="Seleccionar archivos"
-          />
-        </label>
-        <p className="text-xs text-muted-foreground">Máximo 5 archivos · 10 MiB por archivo · JPEG/PNG/WebP/GIF/PDF</p>
+        <div
+          className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-foreground/25 bg-background/50 px-5 py-8 text-center transition-colors hover:border-foreground/50"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={handleDrop}
+        >
+          <span className="flex size-12 items-center justify-center rounded-full bg-muted" aria-hidden="true"><Upload className="size-5" /></span>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium">Arrastra tus archivos aquí</p>
+            <p className="text-xs text-muted-foreground">o selecciónalos desde tu dispositivo</p>
+          </div>
+          <input ref={inputRef} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" onChange={(e) => handleFiles(e.target.files)} className="sr-only" aria-label="Seleccionar archivos" />
+          <Button type="button" variant="outline" onClick={() => inputRef.current?.click()} disabled={stagedAssets.length >= MAX_ASSETS}>Seleccionar archivos</Button>
+          <p className="text-xs text-muted-foreground">Hasta 5 archivos · 10 MiB cada uno · JPG, PNG, WebP, GIF o PDF</p>
+        </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
         {stagedAssets.length > 0 && (
           <ul className="flex flex-col gap-2" data-testid="staged-assets">
             {stagedAssets.map((asset) => (
-              <li key={asset.id} className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-                <span className="flex flex-col">
+              <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-3">
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                    {asset.objectUrl && asset.type.startsWith("image/") ? (
+                      // A blob URL only exists for the current local preview.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={asset.objectUrl} alt="" className="size-full object-cover" />
+                    ) : asset.type === "application/pdf" ? <FileText className="size-4" /> : <ImageIcon className="size-4" />}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
                   <span className="text-sm font-medium">{asset.name}</span>
                   <span className="text-xs text-muted-foreground">{asset.type || "archivo"} · {formatSize(asset.size)}</span>
                 </span>
-                <span className="flex items-center gap-2">
-                  {asset.objectUrl && asset.type.startsWith("image/") && (
-                    <img src={asset.objectUrl} alt={asset.name} className="h-10 w-10 rounded object-cover" />
-                  )}
-                  <Button type="button" variant="ghost" size="sm" onClick={() => onRemove(asset.id)}>Quitar</Button>
                 </span>
+                <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar ${asset.name}`} onClick={() => onRemove(asset.id)}><X /></Button>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4 border-t pt-6">
         <Button type="button" variant="ghost" onClick={onBack}>Volver</Button>
-        <Button type="button" onClick={onNext}>Continuar</Button>
+        <Button type="button" onClick={onNext}>{stagedAssets.length ? "Guardar y continuar" : "Continuar sin archivos"}</Button>
       </div>
     </section>
   );

@@ -20,14 +20,18 @@ describe("ReviewScreen — brief + assets snapshot (PR2 task 2.2)", () => {
         idempotencyKey="k"
         onBack={noop}
         onCreated={noop}
-        briefAnswers={{ title: "Mi proyecto", summary: "Resumen breve", visualPreferences: ["minimalista"] } as unknown as Record<string, unknown>}
+        briefAnswers={{ summary: "Resumen breve", visualPreferences: ["minimalista"] } as unknown as Record<string, unknown>}
         stagedAssets={[{ id: "a1", name: "foto.jpg", size: 1200, type: "image/jpeg", objectUrl: "blob:a1" }]}
       />,
     );
     expect(html).toContain('data-testid="review-screen"');
-    expect(html).toContain("Mi proyecto");
     expect(html).toContain("foto.jpg");
-    expect(html).toContain("Brief de diseño");
+    expect(html).toContain("Dirección creativa");
+    expect(html).toContain("Tu idea");
+    expect(html).toContain("Estilos que te gustan");
+    expect(html).toContain("Qué sigue");
+    expect(html).toContain("dos rondas de ajustes");
+    expect(html).toContain("Enviar solicitud");
   });
 
   it("renders zero assets state without error", () => {

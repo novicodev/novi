@@ -1,23 +1,19 @@
 import { expect, test } from "@playwright/test";
 import { makeRunId } from "./helpers/naming";
-import { generateSlug } from "../src/lib/slug";
 
 /**
  * WU-2 wizard flow (event-onboarding Slice 2): the PUBLIC wizard at /request
- * (type cards → "Tu evento" → "Información" → "Revisar" → "Crear proyecto")
- * replaces the ProjectForm event fields as the canonical intake. The success
- * view shows the generated slug, and that slug 404s while the project is a
- * draft (private-first). The wizard is the only public intake; the legacy
+ * (type cards → "Tu evento" → "Información" → "Revisar" → "Enviar solicitud")
+ * replaces the ProjectForm event fields as the canonical intake. The public
+ * confirmation does not expose the internal draft URL. The wizard is the only public intake; the legacy
  * RequestForm remains available in code but is not rendered here. In-slice anchors: type-card-*, conceptual section headings, package/
- * template selects in Revisar, draft-success/draft-slug/draft-link.
+ * template selects in Revisar and the public submission confirmation.
  */
 test.describe("public wizard draft flow", () => {
-  test("wizard creates a draft project; the draft slug 404s", async ({ page }) => {
+  test("wizard submits a request and confirms the next steps", async ({ page }) => {
     const runId = makeRunId();
     const name = `E2E ${runId}`;
     const email = `e2e-${runId}@example.com`;
-    const expectedSlug = generateSlug(`${name} boda`);
-
     await page.goto("/request");
 
     // The legacy advisory form must not compete with the onboarding wizard.
@@ -74,12 +70,12 @@ test.describe("public wizard draft flow", () => {
 
     // 072 linear-append: Información → Brief de diseño → Assets → Revisar
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Boda elegante");
-    await page.getByLabel("Resumen", { exact: true }).fill("Resumen para la boda elegante.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen para la boda elegante.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
 
     // ── Revisar: summary + package/template defaults (D3: cheapest + junction) ──
     await expect(page.getByRole("heading", { name: "Revisar" })).toBeVisible();
@@ -91,18 +87,13 @@ test.describe("public wizard draft flow", () => {
     // Summary reflects the answered fields.
     await expect(page.getByText("Ana y Luis", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "Crear proyecto" }).click();
+    await expect(page.getByText("Qué sigue", { exact: true })).toBeVisible();
+    await expect(page.getByText("dos rondas de ajustes", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Enviar solicitud" }).click();
 
-    // ── Success: slug + secure draft link (parity with the old success view) ──
-    await expect(page.getByTestId("draft-success")).toBeVisible();
-    const slugText = (await page.getByTestId("draft-slug").innerText()).trim();
-    expect(slugText).toMatch(/^\/[a-z0-9-]+$/);
-    void expectedSlug;
-
-    // Private-first: a draft project is never served publicly → 404.
-    const resp = await page.goto(slugText);
-    expect(resp?.status()).toBe(404);
-    await expect(page.getByText("This page could not be found.")).toBeVisible();
+    await expect(page.getByTestId("submission-success")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "¡Recibimos tu solicitud!" })).toBeVisible();
+    await expect(page.getByTestId("submission-success")).not.toContainText("borrador");
   });
 
   test("wizard follows the registered boda branch and rejoins at Información", async ({ page }) => {
@@ -123,11 +114,11 @@ test.describe("public wizard draft flow", () => {
     await expect(page.getByRole("heading", { name: "Información" })).toBeVisible();
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Branch brief");
-    await page.getByLabel("Resumen", { exact: true }).fill("Resumen branch para validar linear-append.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen branch para validar linear-append.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
     await expect(page.getByRole("heading", { name: "Revisar" })).toBeVisible();
     await expect(page.getByText("Salón principal", { exact: true })).toBeVisible();
   });
@@ -160,11 +151,11 @@ test.describe("public wizard draft flow", () => {
     await page.getByRole("button", { name: "Continuar" }).click();
     await page.getByRole("button", { name: "Continuar" }).click();
     await expect(page.getByTestId("brief-screen")).toBeVisible();
-    await page.getByLabel("Título", { exact: true }).fill("Reunión brief");
-    await page.getByLabel("Resumen", { exact: true }).fill("Resumen reunión para el intimate route.");
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByLabel("Describe tu idea en pocas palabras", { exact: true }).fill("Resumen reunión para el intimate route.");
+    await page.getByRole("button", { name: "Continuar con los detalles" }).click();
+    await page.getByRole("button", { name: "Guardar y continuar" }).click();
     await expect(page.getByTestId("assets-screen")).toBeVisible();
-    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Continuar sin archivos" }).click();
 
     await expect(page.getByRole("heading", { name: "Revisar" })).toBeVisible();
     await expect(page.getByText("Reunión familiar", { exact: true })).toBeVisible();

@@ -53,8 +53,8 @@ export const WIZARD_STEPS = [
   { id: "tipo", label: "Tipo de evento" },
   { id: "tu-evento", label: "Tu evento" },
   { id: "informacion", label: "Información" },
-  { id: "brief", label: "Brief de diseño" },
-  { id: "assets", label: "Assets" },
+  { id: "brief", label: "Estilo" },
+  { id: "assets", label: "Fotos y archivos" },
   { id: "revisar", label: "Revisar" },
 ] as const;
 
