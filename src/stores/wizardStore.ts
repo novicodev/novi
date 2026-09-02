@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import type { AnswersTree, EventType, RouteResult } from "@/lib/onboarding/types";
 import { clearAbandonedAnswers, sanitizeReachableAnswers } from "@/lib/onboarding/graph";
-import { restoreDraft, type DraftSnapshot } from "@/lib/onboarding/wizard";
+import { restoreDraft, type DraftSnapshot, type StagedAssetMeta } from "@/lib/onboarding/wizard";
 
 /**
  * Public wizard draft store (WU-2, task 2.2 — pattern: editorStore).
@@ -41,6 +41,12 @@ type WizardState = {
   route: RouteResult | null;
   visitedNodeIds: string[];
   discardedFieldIds: string[];
+  /** Brief de diseño draft — V2 content (PR2 linear-append). */
+  briefAnswers: Record<string, unknown>;
+  briefDefinitionId: string | null;
+  briefDefinitionVersion: number | null;
+  /** Staged client assets — in-memory only, metadata + objectUrl for previews. */
+  stagedAssets: StagedAssetMeta[];
 };
 
 type WizardActions = {
@@ -51,6 +57,9 @@ type WizardActions = {
   setTemplate: (templateId: string | null) => void;
   /** Merge one section's visible answers into the tree (never replaces). */
   setSectionAnswers: (values: AnswersTree) => void;
+  setBriefAnswers: (values: Record<string, unknown>) => void;
+  addStagedAssets: (assets: StagedAssetMeta[]) => void;
+  removeStagedAsset: (id: string) => void;
   setRoute: (route: RouteResult) => void;
   restore: (draft: (DraftSnapshot & { activePath?: unknown }) | string) => void;
   checkpoint: (definitionId: string, version: number) => void;
@@ -71,6 +80,10 @@ export const useWizardStore = create<WizardStore>((set) => ({
   route: null,
   visitedNodeIds: [],
   discardedFieldIds: [],
+  briefAnswers: {},
+  briefDefinitionId: "brief-v2",
+  briefDefinitionVersion: 2,
+  stagedAssets: [],
 
   setEventType: (eventType) => set({ eventType }),
 
@@ -83,6 +96,25 @@ export const useWizardStore = create<WizardStore>((set) => ({
 
   setSectionAnswers: (values) =>
     set((state) => ({ answers: { ...state.answers, ...values } })),
+
+  setBriefAnswers: (values) =>
+    set((state) => ({ briefAnswers: { ...state.briefAnswers, ...values } })),
+
+  addStagedAssets: (assets) =>
+    set((state) => ({ stagedAssets: [...state.stagedAssets, ...assets] })),
+
+  removeStagedAsset: (id) =>
+    set((state) => {
+      const leaving = state.stagedAssets.find((a) => a.id === id);
+      if (leaving?.objectUrl) {
+        try {
+          URL.revokeObjectURL(leaving.objectUrl);
+        } catch {
+          /* best-effort */
+        }
+      }
+      return { stagedAssets: state.stagedAssets.filter((a) => a.id !== id) };
+    }),
 
   setRoute: (route) => set((state) => {
     const discardedFieldIds = clearAbandonedAnswers(state.answers, route.reachableFieldIds);
@@ -97,6 +129,13 @@ export const useWizardStore = create<WizardStore>((set) => ({
   restore: (draft) => set(() => {
     const parsed = typeof draft === "string" ? restoreDraft(draft) : draft;
     if (!parsed) return {};
+    // Staged binaries are never persisted truth — revoke-before-restore guard
+    // and drop any blob: objectUrls that slipped into serialized snapshots.
+    const incomingStagedRaw = (parsed as DraftSnapshot).stagedAssets ?? [];
+    const safeStaged = incomingStagedRaw.filter((a) => {
+      if (!a || typeof a.objectUrl !== "string") return true;
+      return !a.objectUrl.startsWith("blob:");
+    });
     return {
       eventType: parsed.eventType,
       customer: parsed.customer,
@@ -106,16 +145,24 @@ export const useWizardStore = create<WizardStore>((set) => ({
       route: null,
       visitedNodeIds: parsed.visitedNodeIds ?? [],
       discardedFieldIds: [],
+      briefAnswers: (parsed as DraftSnapshot).briefAnswers ?? {},
+      briefDefinitionId: (parsed as DraftSnapshot).briefDefinitionId ?? "brief-v2",
+      briefDefinitionVersion: (parsed as DraftSnapshot).briefDefinitionVersion ?? 2,
+      stagedAssets: safeStaged as StagedAssetMeta[],
     };
   }),
 
   checkpoint: (definitionId, version) => {
     if (typeof window === "undefined") return;
     const state = useWizardStore.getState();
+    // Staged binaries are in-memory only — never serialize objectUrl/blob truth
     const snapshot = JSON.stringify({
       eventType: state.eventType, customer: state.customer, packageId: state.packageId,
       templateId: state.templateId, answers: state.answers, definitionId,
       definitionVersion: version, visitedNodeIds: state.visitedNodeIds,
+      briefAnswers: state.briefAnswers,
+      briefDefinitionId: state.briefDefinitionId,
+      briefDefinitionVersion: state.briefDefinitionVersion,
     });
     if (checkpointTimer) window.clearTimeout(checkpointTimer);
     checkpointTimer = window.setTimeout(() => {
@@ -124,14 +171,29 @@ export const useWizardStore = create<WizardStore>((set) => ({
   },
 
   reset: () =>
-    set({
-      eventType: null,
-      customer: INITIAL_CUSTOMER,
-      packageId: null,
-      templateId: null,
-      answers: {},
-      route: null,
-      visitedNodeIds: [],
-      discardedFieldIds: [],
+    set((state) => {
+      for (const asset of state.stagedAssets) {
+        if (asset.objectUrl) {
+          try {
+            URL.revokeObjectURL(asset.objectUrl);
+          } catch {
+            /* best-effort */
+          }
+        }
+      }
+      return {
+        eventType: null,
+        customer: INITIAL_CUSTOMER,
+        packageId: null,
+        templateId: null,
+        answers: {},
+        route: null,
+        visitedNodeIds: [],
+        discardedFieldIds: [],
+        briefAnswers: {},
+        briefDefinitionId: "brief-v2",
+        briefDefinitionVersion: 2,
+        stagedAssets: [],
+      };
     }),
 }));
