@@ -1,13 +1,13 @@
 # commercial-hierarchy Specification
 
 ## Purpose
-Jerarquía comercial de Novi: `customer → order → project → event` como tablas first-class. El flujo público `createProjectDraft` (Server Action + RPC `SECURITY INVOKER` vía service-role) crea la cadena completa de forma atómica y en `draft` (Sprint 1: sin pagos, sin customer auth). RLS private-first: las tablas comerciales son invisibles para anon; la única superficie pública es la vista `published_invitations` (solo `published_config`). Creado vía `sprint1-sales-machine` (2026-08-28). Actualizado vía `event-onboarding` (2026-08-28): `packages.capabilities jsonb` (IDs estructurados que gatean la visibilidad de campos del wizard) + RPC v2 `create_project_draft` (param aditivo `p_form_answers`, `events.template` setea el `definition_ref` seleccionado; SECURITY INVOKER, transacción y grants intactos). Actualizado vía `novi-project-brief-collaboration` (2026-09-01): relaciones project-owned aditivas (`project_briefs`, collaboration records) sin reemplazar orders/events/estado; indicadores de lifecycle independientes (project status sin `published`; evento/invitación dueña de publicación).
+Jerarquía comercial de Novi: `customer → order → project → event` como tablas first-class. El flujo público `createProjectDraft` (Server Action + RPC `SECURITY INVOKER` vía service-role) crea la cadena completa de forma atómica y en `draft` (Sprint 1: sin pagos, sin customer auth). RLS private-first: las tablas comerciales son invisibles para anon; la única superficie pública es la vista `published_invitations` (solo `published_config`). Creado vía `sprint1-sales-machine` (2026-08-28). Actualizado vía `event-onboarding` (2026-08-28): `packages.capabilities jsonb` (IDs estructurados que gatean la visibilidad de campos del wizard) + RPC v2 `create_project_draft` (param aditivo `p_form_answers`, `events.template` setea el `definition_ref` seleccionado; SECURITY INVOKER, transacción y grants intactos). Actualizado vía `novi-project-brief-collaboration` (2026-09-01): relaciones project-owned aditivas (`project_briefs`, collaboration records) sin reemplazar orders/events/estado; indicadores de lifecycle independientes (project status sin `published`; evento/invitación dueña de publicación). Actualizado vía `private-request-project-onboarding` (2026-09-02, ADR-0011): `/request` nunca crea jerarquía (solo `service_requests`), la creación es vía `qualified → converted → project_onboarding_access` (RPC `convert_service_request_to_project`), y `createProjectDraft`/`create_project_draft` queda solo como flujo directo interno con razón operativa.
 
 ## Requirements
 
 ### Requirement: Commercial Hierarchy Tables
 
-The system MUST model the commercial hierarchy `customer → order → project → event` as first-class tables with explicit FKs: `orders.customer_id → customers.id`, `orders.package_id → packages.id`, `projects.customer_id → customers.id`, `projects.order_id → orders.id` (explicit FK, NOT inference), `projects.package_id → packages.id`, `projects.template_id → templates.id`, `events.project_id → projects.id` (one project owns its event). `projects.package_id`/`template_id` are intentional denormalization recording the project's production decisions (a customer may buy `Premium` yet later switch template). `orders.total numeric NOT NULL` is the immutable price snapshot at purchase time; `orders.deposit_amount` is nullable until checkout; `orders.currency` defaults to `'COP'`. Statuses are TEXT with CHECK constraints: `project_status` implements `draft` in Sprint 1 (`ready`,`in_progress`,`review`,`approved`,`published` documented for Sprint 2/3); `order_status` implements `draft` (`deposit_paid` Sprint 3, `cancelled` later).
+The system MUST model the commercial hierarchy `customer → order → project → event` as first-class tables with explicit FKs: `orders.customer_id → customers.id`, `orders.package_id → packages.id`, `projects.customer_id → customers.id`, `projects.order_id → orders.id` (explicit FK, NOT inference), `projects.package_id → packages.id`, `projects.template_id → templates.id`, `events.project_id → projects.id` (one project owns its event). `projects.package_id`/`template_id` are intentional denormalization recording the project's production decisions (a customer may buy `Premium` yet later switch template). `orders.total numeric NOT NULL` is the immutable price snapshot at purchase time; `orders.deposit_amount` is nullable until checkout; `orders.currency` defaults to `'COP'`. Statuses are TEXT with CHECK constraints: `project_status` implements `draft` in Sprint 1 (`ready`,`in_progress`,`review`,`approved` documented for Sprint 2/3 — `published` is NOT a project state, publication belongs to the event/invitation); `order_status` implements `draft` (`deposit_paid` Sprint 3, `cancelled` later).
 
 #### Scenario: Staged creation lands all four rows as draft
 
@@ -23,25 +23,31 @@ The system MUST model the commercial hierarchy `customer → order → project �
 
 ### Requirement: Staged Transactional Draft Creation
 
-The public flow MUST create the hierarchy atomically through ONE staged transactional path: the `createProjectDraft` Server Action (reusing `submitServiceRequest` private-first safeguards: idempotency hash, rate-limit, honeypot; plus `assertLocalNoviStack()`) validates the RHF+zod payload, validates `definition_ref` against `templateRegistry`, and calls the Postgres RPC `create_project_draft(...)` via the service-role server client. The RPC MUST be declared `SECURITY INVOKER` (NOT `SECURITY DEFINER`): it does not escalate privileges, runs with caller privileges, and its only caller is the service-role client (`bypassrls`). `execute` on the RPC MUST be revoked from `anon`/`public` and granted only to `service_role` (+`authenticated` for ops). The RPC MUST run all four inserts inside a single transaction — all-or-nothing; any failure rolls back completely. The RPC MUST retry the project insert with the next slug suffix on `unique_violation` (23505).
+The public route `/request` MUST never create the commercial hierarchy; it MUST only insert `service_requests.status='new'` via `submitServiceRequest` (service-role, honeypot, HMAC rate-limit). The staged transactional creation of `customer → order → project → event` MUST happen only via the admin conversion path `qualified → converted` through the RPC `convert_service_request_to_project` (SECURITY INVOKER, service-role only): it validates `package/template` via `package_templates`, creates `customers/orders/projects(draft)/events(draft)` atomically (all-or-nothing), links `service_requests.project_id`, marks `converted`, inserts `project_onboarding_access(token_hash)`, and records `project_activity(actor_kind=admin)`; duplicate conversion with the same request MUST be idempotent and return the existing `project_id` without duplication. The legacy `createProjectDraft` Server Action + RPC `create_project_draft(...)` (including v2 `p_form_answers`/`p_invitation_config`, SECURITY INVOKER, transaction, grants, and slug-retry on 23505) MUST remain only as the internal direct project creation flow, requiring a validated operational reason (10–500 chars) and MUST NOT be reachable from the public surface.
 
-#### Scenario: Atomic all-or-nothing creation
+#### Scenario: /request never creates hierarchy
 
-- GIVEN an invalid `template_id`/`package_id` or a package↔template mismatch
-- WHEN `create_project_draft` executes
-- THEN it raises `P0001` and rolls back the whole transaction (customer count returns to 0); no partial rows remain
+- GIVEN an anonymous visitor submits a valid `RequestForm` at `/request`
+- WHEN the submit succeeds
+- THEN only a `service_requests` row with `status='new'` exists; no `customers/projects/events` are created
 
-#### Scenario: RPC unreachable from anon
+#### Scenario: Qualified request converts atomically with onboarding access
+
+- GIVEN a `qualified` request without `project_id`
+- WHEN an admin converts with valid `package/template/eventName`
+- THEN the RPC creates `customer → order → project(draft) → event(draft)` in one transaction, links `project_id`, marks `converted`, creates `project_onboarding_access`, and a second convert returns the same `project_id` without duplication
+
+#### Scenario: Direct flow requires reason and is internal-only
+
+- GIVEN an admin uses the direct project creation path
+- WHEN the admin omits the operational reason or a public client attempts it
+- THEN creation is rejected (reason validation) or unreachable from anon; with a valid reason it creates the hierarchy and logs `project_created_directly`
+
+#### Scenario: RPCs unreachable from anon
 
 - GIVEN an anon client
-- WHEN it attempts to execute `create_project_draft`
-- THEN denied (42501 / no such function) and nothing is created; `pg_proc.prosecdef = f` (SECURITY INVOKER) verified
-
-#### Scenario: Double-submit bounded by rate limit
-
-- GIVEN a repeated submit from the same fingerprint
-- WHEN the Server Action safeguard runs
-- THEN the idempotency hash feeds the rate-limit fingerprint (3/600s per fingerprint); honeypot submissions are rejected (`ABUSE_REJECTED`)
+- WHEN it attempts to execute `create_project_draft` or `convert_service_request_to_project`
+- THEN denied (42501 / no such function) and nothing is created; `pg_proc.prosecdef = f` (SECURITY INVOKER) verified for both
 
 ### Requirement: Private-First Commercial Access
 

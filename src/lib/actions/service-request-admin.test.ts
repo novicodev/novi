@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getAuthorizedClient } = vi.hoisted(() => ({ getAuthorizedClient: vi.fn() }));
+const { getAuthorizedClient, createServiceRoleClient } = vi.hoisted(() => ({
+  getAuthorizedClient: vi.fn(),
+  createServiceRoleClient: vi.fn(),
+}));
 vi.mock("@/lib/auth/authorization", () => ({ getAuthorizedClient }));
+vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 
 import {
   addInternalNote,
   associateServiceRequestEvent,
+  createServiceRequestAsAdmin,
   getServiceRequest,
   listServiceRequests,
   updateServiceRequestStatus,
@@ -65,5 +70,122 @@ describe("service request admin actions", () => {
     expect(await updateServiceRequestStatus("r1", "archived")).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(await addInternalNote("r1", "  ")).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(client.query.update).not.toHaveBeenCalled();
+  });
+});
+
+describe("createServiceRequestAsAdmin", () => {
+  const validInput = {
+    contactName: "Ana Pérez",
+    contactChannel: "whatsapp" as const,
+    contactValue: "+54 9 11 5555-0101",
+    eventType: "boda" as const,
+    eventDate: "2030-06-15",
+    message: "Lead telefónico",
+  };
+
+  function authorizedClient() {
+    const query = {
+      select: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      order: vi.fn(() => query),
+      maybeSingle: vi.fn(async () => ({ data: null, error: null })),
+      update: vi.fn(() => query),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: null, error: null }).then(resolve as never),
+    };
+    // For update().eq() chain, make thenable resolve to success
+    (query as unknown as Record<string, unknown>).then = undefined;
+    const from = vi.fn(() => ({
+      update: vi.fn(() => ({
+        eq: vi.fn(async () => ({ error: null })),
+      })),
+      select: vi.fn(() => query),
+      eq: vi.fn(() => query),
+      order: vi.fn(() => query),
+    }));
+    return { from, query };
+  }
+
+  function serviceRoleClient(insertResult: { data?: unknown; error?: unknown }) {
+    return {
+      from: vi.fn(() => ({
+        insert: vi.fn(() => ({
+          select: vi.fn(() => ({
+            single: vi.fn(async () => insertResult),
+          })),
+        })),
+      })),
+    };
+  }
+
+  beforeEach(() => {
+    vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
+    getAuthorizedClient.mockReset();
+    createServiceRoleClient.mockReset();
+  });
+
+  it("rejects unauthenticated admin", async () => {
+    getAuthorizedClient.mockResolvedValue(null);
+    expect(await createServiceRequestAsAdmin(validInput)).toEqual({ success: false, code: "UNAUTHORIZED" });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it("creates with generated public_ref and returns id", async () => {
+    const authClient = authorizedClient();
+    getAuthorizedClient.mockResolvedValue(authClient);
+    createServiceRoleClient.mockReturnValue(serviceRoleClient({ data: { id: "r1", public_ref: "sol-abc123def456" }, error: null }));
+
+    const result = await createServiceRequestAsAdmin(validInput);
+    expect(result).toEqual({ success: true, data: { id: "r1", public_ref: "sol-abc123def456" } });
+    // Verify insert was called with admin source
+    const insertMock = (createServiceRoleClient.mock.results[0].value as { from: ReturnType<typeof vi.fn> }).from.mock.results[0].value.insert;
+    const insertedPayload = insertMock.mock.calls[0][0] as Record<string, unknown>;
+    expect(insertedPayload.source).toBe("admin");
+    expect(insertedPayload.contact_name).toBe("Ana Pérez");
+    expect((insertedPayload.public_ref as string)).toMatch(/^sol-[a-f0-9]{12}$/);
+    expect((insertedPayload.idempotency_hash as string)).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("updates status when qualified is requested", async () => {
+    const updateEq = vi.fn(async () => ({ error: null }));
+    const authClient = {
+      from: vi.fn(() => ({
+        update: vi.fn(() => ({ eq: updateEq })),
+      })),
+    };
+    getAuthorizedClient.mockResolvedValue(authClient);
+    createServiceRoleClient.mockReturnValue(serviceRoleClient({ data: { id: "r1", public_ref: "sol-abc123def456" }, error: null }));
+
+    const result = await createServiceRequestAsAdmin({ ...validInput, status: "qualified" });
+    expect(result.success).toBe(true);
+    expect(updateEq).toHaveBeenCalledWith("id", "r1");
+    const updateCall = (authClient.from as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0];
+    expect(updateCall).toBe("service_requests");
+  });
+
+  it("returns VALIDATION_ERROR for invalid input without DB call", async () => {
+    const authClient = authorizedClient();
+    getAuthorizedClient.mockResolvedValue(authClient);
+    createServiceRoleClient.mockReturnValue(serviceRoleClient({ data: null, error: null }));
+
+    expect(await createServiceRequestAsAdmin({ ...validInput, contactChannel: "whatsapp", contactValue: "bad" })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(await createServiceRequestAsAdmin({ ...validInput, contactName: "<script>" })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it("returns DB_ERROR when insert fails", async () => {
+    const authClient = authorizedClient();
+    getAuthorizedClient.mockResolvedValue(authClient);
+    createServiceRoleClient.mockReturnValue(serviceRoleClient({ data: null, error: { code: "PGRST500" } }));
+
+    expect(await createServiceRequestAsAdmin(validInput)).toMatchObject({ success: false, code: "DB_ERROR" });
+  });
+
+  it("returns CONFIGURATION_ERROR when HMAC secret missing", async () => {
+    vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "");
+    const authClient = authorizedClient();
+    getAuthorizedClient.mockResolvedValue(authClient);
+
+    expect(await createServiceRequestAsAdmin(validInput)).toMatchObject({ success: false, code: "CONFIGURATION_ERROR" });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 });

@@ -1,0 +1,113 @@
+"use server";
+
+import { z } from "zod";
+import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
+
+const ConversionSchema = z.object({
+  requestId: z.uuid(),
+  packageId: z.uuid(),
+  templateId: z.uuid(),
+  eventName: z.string().trim().min(2).max(100),
+}).strict();
+
+type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
+
+export interface ProjectOnboardingAccessRow {
+  status: string;
+  revision: number;
+  last_used_at: string | null;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+  revoked_at: string | null;
+  rotated_at: string | null;
+}
+
+export async function getProjectOnboardingAccess(projectId: string): Promise<Result<ProjectOnboardingAccessRow | null>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  if (!z.uuid().safeParse(projectId).success) return { success: false, error: "Invalid project", code: "VALIDATION_ERROR" };
+  const { data, error } = await createServiceRoleClient().from("project_onboarding_access").select("status, revision, last_used_at, created_at, updated_at, completed_at, revoked_at, rotated_at").eq("project_id", projectId).maybeSingle();
+  return error ? { success: false, error: error.message, code: "DB_ERROR" } : { success: true, data: data as ProjectOnboardingAccessRow | null };
+}
+
+export async function convertServiceRequest(input: unknown): Promise<Result<{ projectId: string; onboardingPath?: string; existing: boolean }>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  const parsed = ConversionSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+  const token = generateOnboardingToken();
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase.rpc("convert_service_request_to_project", {
+    p_request_id: parsed.data.requestId,
+    p_package_id: parsed.data.packageId,
+    p_template_id: parsed.data.templateId,
+    p_event_name: parsed.data.eventName,
+    p_token_hash: hashOnboardingToken(token),
+    p_actor_user_id: gate.data.user_id,
+  });
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+  const result = data as { project_id: string; existing?: boolean };
+  return {
+    success: true,
+    data: {
+      projectId: result.project_id,
+      existing: Boolean(result.existing),
+      onboardingPath: result.existing ? undefined : onboardingPath(token),
+    },
+  };
+}
+
+const AccessSchema = z.object({ projectId: z.uuid(), expectedRevision: z.number().int().nonnegative().optional() }).strict();
+
+async function mutateAccess(input: unknown, mode: "reopen" | "revoke" | "rotate"): Promise<Result<{ path?: string; revision: number }>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  const parsed = AccessSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+  const supabase = createServiceRoleClient();
+  const { data: current, error: readError } = await supabase.from("project_onboarding_access")
+    .select("id, status, revision").eq("project_id", parsed.data.projectId).maybeSingle();
+  if (readError || !current) return { success: false, error: "Onboarding access not found", code: "NOT_FOUND" };
+  if (parsed.data.expectedRevision !== undefined && current.revision !== parsed.data.expectedRevision) {
+    return { success: false, error: "Onboarding changed; reload and try again", code: "REVISION_CONFLICT" };
+  }
+  const revision = current.revision + 1;
+  const now = new Date().toISOString();
+  let path: string | undefined;
+  const values: Record<string, unknown> = { revision, updated_at: now };
+  if (mode === "reopen") {
+    if (current.status !== "completed") return { success: false, error: "Only completed onboarding can be reopened", code: "INVALID_STATE" };
+    Object.assign(values, { status: "active", reopened_at: now, completed_at: null });
+  } else if (mode === "revoke") {
+    if (current.status !== "active") return { success: false, error: "Only active onboarding can be revoked", code: "INVALID_STATE" };
+    Object.assign(values, { status: "revoked", revoked_at: now });
+  } else {
+    const token = generateOnboardingToken();
+    path = onboardingPath(token);
+    Object.assign(values, { token_hash: hashOnboardingToken(token), status: "active", rotated_at: now, revoked_at: null, completed_at: null });
+  }
+  const { data, error } = await supabase.from("project_onboarding_access").update(values)
+    .eq("id", current.id).eq("revision", current.revision).select("revision").maybeSingle();
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+  if (!data) return { success: false, error: "Onboarding changed; reload and try again", code: "REVISION_CONFLICT" };
+  return { success: true, data: { path, revision } };
+}
+
+export async function reopenProjectOnboarding(input: unknown) { return mutateAccess(input, "reopen"); }
+export async function revokeProjectOnboarding(input: unknown) { return mutateAccess(input, "revoke"); }
+export async function rotateProjectOnboarding(input: unknown) { return mutateAccess(input, "rotate"); }
+
+export async function createProjectOnboardingAccess(input: unknown): Promise<Result<{ path: string; revision: number }>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  const parsed = AccessSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+  const token = generateOnboardingToken();
+  const supabase = createServiceRoleClient();
+  const { data, error } = await supabase.from("project_onboarding_access").insert({ project_id: parsed.data.projectId, token_hash: hashOnboardingToken(token), issued_by: gate.data.user_id }).select("revision").single();
+  if (error) return { success: false, error: error.code === "23505" ? "Onboarding access already exists" : error.message, code: error.code === "23505" ? "ACCESS_EXISTS" : "DB_ERROR" };
+  return { success: true, data: { path: onboardingPath(token), revision: data.revision } };
+}

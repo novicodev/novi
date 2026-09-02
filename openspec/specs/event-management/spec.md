@@ -98,18 +98,20 @@ The system MUST model `status TEXT CHECK (status IN ('draft','published'))`. Pub
 
 The private admin surface MUST provide a `/login` password sign-in route using
 the Supabase browser SSR client. A successful sign-in MUST redirect to
-`/admin/events`; failures MUST display a generic message that does not reveal
+`/admin`; failures MUST display a generic message that does not reveal
 provider, configuration, or account-enumeration details. The admin shell MUST
 provide logout for manual validation. Session cookies MUST be refreshed through
 the Next.js 16 root `proxy.ts` convention, which delegates to the shared
 Supabase session updater. Authorization MUST continue to require
-`app_metadata.role === 'admin'` and MUST NOT read `user_metadata`.
+`app_metadata.role === 'admin'` and MUST NOT read `user_metadata`. The legacy
+`/(admin)/admin/events` list route MUST redirect to `/admin/projects`; the
+editor at `/(admin)/admin/events/[id]/edit` remains as a project sub-resource.
 
 #### Scenario: Admin can start an authenticated session
 
 - GIVEN valid credentials for a user whose `app_metadata.role` is `admin`
 - WHEN the user submits `/login`
-- THEN Supabase Auth stores the session cookies and the user is redirected to `/admin/events`
+- THEN Supabase Auth stores the session cookies and the user is redirected to `/admin`
 
 #### Scenario: Auth failures are generic
 

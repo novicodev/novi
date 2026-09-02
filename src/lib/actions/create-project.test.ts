@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CreateBriefSchema,
   BriefUpdatePayloadSchema,
+  CreateProjectWithBriefSchema,
 } from "@/lib/project-brief/schemas";
 import type { BriefCreateInput, BriefUpdatePayload } from "./create-project";
 import {
@@ -58,6 +59,26 @@ describe("CreateBriefSchema", () => {
     expect(
       CreateBriefSchema.safeParse({ ...valid, definitionVersion: 0 }).success,
     ).toBe(false);
+  });
+});
+
+describe("direct admin project reason", () => {
+  const input = {
+    customerId: "customer",
+    orderId: "order",
+    packageId: "package",
+    templateId: "template",
+    slug: "proyecto-interno",
+    formAnswers: {},
+    briefTitle: "Proyecto interno",
+    briefSummary: "Resumen",
+    briefContent: {},
+  };
+
+  it("requires an explicit bounded operational reason", () => {
+    expect(CreateProjectWithBriefSchema.safeParse(input).success).toBe(false);
+    expect(CreateProjectWithBriefSchema.safeParse({ ...input, operationalReason: "Caso interno aprobado por operaciones" }).success).toBe(true);
+    expect(CreateProjectWithBriefSchema.safeParse({ ...input, operationalReason: "corto" }).success).toBe(false);
   });
 });
 

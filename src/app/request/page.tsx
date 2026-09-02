@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WizardShell } from "./wizard/WizardShell";
+import { RequestForm } from "./RequestForm";
 
 export const metadata: Metadata = {
   title: "Solicita tu invitación — Novi",
@@ -19,7 +19,7 @@ export default function RequestPage() {
         </header>
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="max-w-3xl">
-            <WizardShell />
+            <RequestForm />
           </div>
         </section>
       </div>

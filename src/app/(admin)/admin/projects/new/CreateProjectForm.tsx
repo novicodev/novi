@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createProjectWithBrief } from "@/lib/actions/create-project";
@@ -38,12 +39,19 @@ export function CreateProjectForm({
   const [slug, setSlug] = useState("");
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
+  const [operationalReason, setOperationalReason] = useState("");
 
   // Orders belonging to the selected customer (commercial snapshot).
   const customerOrders = orders.filter((o) => o.customer_id === customerId);
 
+  const hasCustomers = customers.length > 0;
+  const hasOrders = orders.length > 0;
+  const hasPackages = packages.length > 0;
+  const hasTemplates = templates.length > 0;
+  const canSubmitPrereqs = hasCustomers && hasOrders && hasPackages && hasTemplates;
+
   function handleCreate() {
-    if (!customerId || !orderId || !packageId || !templateId || !slug.trim() || !title.trim() || !summary.trim()) {
+    if (!customerId || !orderId || !packageId || !templateId || !slug.trim() || !title.trim() || !summary.trim() || operationalReason.trim().length < 10) {
       setError("Todos los campos son requeridos");
       return;
     }
@@ -59,6 +67,7 @@ export function CreateProjectForm({
         briefTitle: title.trim(),
         briefSummary: summary.trim(),
         briefContent: {},
+        operationalReason: operationalReason.trim(),
       });
       if (!result.success) {
         setError(result.error);
@@ -70,6 +79,42 @@ export function CreateProjectForm({
   }
 
   return (
+    <div className="space-y-4">
+      {!hasCustomers && (
+        <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+          <p className="text-sm font-medium text-amber-800 dark:text-amber-200">Aún no hay clientes</p>
+          <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
+            Crea el proyecto desde una solicitud calificada (
+            <Link href="/admin/requests" className="underline hover:text-amber-900 dark:hover:text-amber-100">
+              Solicitudes → Crear proyecto
+            </Link>
+            ) o añade un cliente primero. La creación directa requiere un cliente y una orden existentes (el RPC create_direct_project los exige).
+          </p>
+        </div>
+      )}
+      {!hasCustomers && !hasOrders ? null : !hasOrders ? (
+        <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+          <p className="text-sm font-medium text-amber-800 dark:text-amber-200">Aún no hay órdenes</p>
+          <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">
+            No hay órdenes para el cliente seleccionado. Crea el proyecto desde una{" "}
+            <Link href="/admin/requests" className="underline hover:text-amber-900 dark:hover:text-amber-100">
+              solicitud calificada
+            </Link>{" "}
+            — genera cliente, orden, proyecto y evento atómicamente.
+          </p>
+        </div>
+      ) : null}
+      {!hasPackages && (
+        <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+          <p className="text-sm text-amber-700 dark:text-amber-300">Sin paquetes disponibles — verifica el seed de catálogo.</p>
+        </div>
+      )}
+      {!hasTemplates && (
+        <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+          <p className="text-sm text-amber-700 dark:text-amber-300">Sin plantillas disponibles — verifica el seed de catálogo.</p>
+        </div>
+      )}
+
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -88,14 +133,16 @@ export function CreateProjectForm({
           }}
           className="mt-1 w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700"
           required
+          disabled={!hasCustomers}
         >
-          <option value="">Selecciona un cliente</option>
+          <option value="">{hasCustomers ? "Selecciona un cliente" : "No hay clientes — usa Solicitudes"}</option>
           {customers.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
           ))}
         </select>
+        {!hasCustomers && <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Crea primero una solicitud y conviértela en proyecto.</p>}
       </label>
 
       <label className="block text-sm">
@@ -109,15 +156,19 @@ export function CreateProjectForm({
           }}
           className="mt-1 w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700"
           required
-          disabled={!customerId}
+          disabled={!customerId || !hasOrders}
         >
-          <option value="">Selecciona una orden</option>
+          <option value="">{!hasOrders ? "No hay órdenes — usa Solicitudes" : "Selecciona una orden"}</option>
           {customerOrders.map((o) => (
             <option key={o.id} value={o.id}>
               {o.status} · {o.id.slice(0, 8)}
             </option>
           ))}
         </select>
+        {hasCustomers && !hasOrders && <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Sin órdenes registradas.</p>}
+        {hasCustomers && hasOrders && customerId && customerOrders.length === 0 && (
+          <p className="mt-1 text-xs text-zinc-500">Este cliente no tiene órdenes.</p>
+        )}
       </label>
 
       <label className="block text-sm">
@@ -127,8 +178,9 @@ export function CreateProjectForm({
           onChange={(e) => setPackageId(e.target.value)}
           className="mt-1 w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700"
           required
+          disabled={!hasPackages}
         >
-          <option value="">Selecciona un paquete</option>
+          <option value="">{hasPackages ? "Selecciona un paquete" : "Sin paquetes"}</option>
           {packages.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -144,14 +196,20 @@ export function CreateProjectForm({
           onChange={(e) => setTemplateId(e.target.value)}
           className="mt-1 w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700"
           required
+          disabled={!hasTemplates}
         >
-          <option value="">Selecciona una plantilla</option>
+          <option value="">{hasTemplates ? "Selecciona una plantilla" : "Sin plantillas"}</option>
           {templates.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
         </select>
+      </label>
+
+      <label className="block text-sm sm:col-span-2">
+        <span className="font-medium text-zinc-700 dark:text-zinc-300">Razón operativa</span>
+        <textarea value={operationalReason} onChange={(e) => setOperationalReason(e.target.value)} placeholder="Explica por qué este proyecto se crea sin una solicitud comercial" maxLength={500} rows={3} className="mt-1 w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700" required />
       </label>
 
       <label className="block text-sm sm:col-span-2">
@@ -190,16 +248,29 @@ export function CreateProjectForm({
         />
       </label>
 
-      <div className="flex items-center gap-3 sm:col-span-2">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
-        >
-          {isPending ? "Creando…" : "Crear proyecto"}
-        </button>
-        {error ? <span className="text-xs text-red-600">{error}</span> : null}
+      <div className="flex flex-col gap-2 sm:col-span-2">
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={isPending || !canSubmitPrereqs}
+            title={!canSubmitPrereqs ? "Faltan datos previos (cliente/orden/paquete/plantilla)" : undefined}
+            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+          >
+            {isPending ? "Creando…" : "Crear proyecto"}
+          </button>
+          {error ? <span className="text-xs text-red-600">{error}</span> : null}
+        </div>
+        {!canSubmitPrereqs && (
+          <p className="text-xs text-amber-600 dark:text-amber-400">
+            La creación directa está deshabilitada hasta que existan cliente, orden, paquete y plantilla. Usa el flujo{" "}
+            <Link href="/admin/requests" className="underline">
+              Solicitudes → Crear proyecto
+            </Link>{" "}
+            para generar todo atómicamente.
+          </p>
+        )}
       </div>
     </form>
+    </div>
   );
 }

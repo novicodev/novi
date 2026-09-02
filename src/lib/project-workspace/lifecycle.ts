@@ -39,7 +39,7 @@ export const PROJECT_TRANSITIONS: Record<ProjectStatus, readonly ProjectStatus[]
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   draft: "Borrador",
   ready: "Listo",
-  in_progress: "En progreso",
+  in_progress: "En diseño",
   review: "En revisión",
   approved: "Aprobado",
 };

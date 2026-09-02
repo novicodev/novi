@@ -3,11 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RequestActions } from "./RequestActions";
 
 describe("admin requests UI contract", () => {
-  it("exposes status, internal note, and manual event association controls", () => {
-    const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" eventId="e1" />);
+  it("exposes status, internal note, and qualified request conversion", () => {
+    const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" />);
     expect(html).toContain("Estado de la solicitud");
     expect(html).toContain("Nota interna");
-    expect(html).toContain("Asociar evento existente");
+    expect(html).toContain("Crear proyecto");
+    expect(html).toContain("Nombre del evento");
+    expect(html).toContain("Paso 1 de 3");
+    expect(html).not.toContain("Asociar evento existente");
     expect(html).not.toContain("draft_config");
   });
 });

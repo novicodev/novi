@@ -29,20 +29,19 @@ export function ProjectStatusForm({
     });
   }
 
+  const labels: Record<string, string> = { ready: "Listo", in_progress: "En diseño", review: "En revisión", approved: "Aprobado" };
   return (
     <div className="mt-3">
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        Estado actual: {currentLabel}
-      </p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">Estado actual: {currentLabel}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {targets.map((target) => (
           <button
             key={target}
             onClick={() => handleTransition(target)}
             disabled={isPending}
-            className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
+            className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
           >
-            {isPending ? "Actualizando…" : `Avanzar a ${target}`}
+            {isPending ? "Actualizando…" : `Avanzar a ${labels[target] ?? target} →`}
           </button>
         ))}
         {error ? <span className="text-xs text-red-600">{error}</span> : null}

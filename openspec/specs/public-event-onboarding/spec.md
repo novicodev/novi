@@ -1,96 +1,74 @@
 # public-event-onboarding Specification
 
 ## Purpose
-Wizard público guiado multi-step de captura de evento en `/request`: cards visuales de tipo de evento, navegación conceptual sin numeración, campos filtrados por definición/capacidades, y creación del project draft completo. Reemplaza los campos de evento del `ProjectForm` como intake público canónico (ADR-0008). Creado vía `event-onboarding` (2026-08-28).
+`/request` es el único canal público de adquisición: `RequestForm` → `service_requests.status=new`. El wizard declarativo (definición, branching, capabilities, raunds) vive en el onboarding PRIVADO `/start/:token`, donde el cliente convertido completa `events.form_answers` + `invitation_config` derivado, `project_briefs` V2 y `project_assets` con checkpoints reanudables. Creado vía `event-onboarding` (2026-08-28), migrado a privado vía `private-request-project-onboarding` (2026-09-02, ADR-0011).
 
 ## Requirements
 
-### Requirement: Visual Event-Type Selection Screen
+### Requirement: /request crea solo solicitudes
 
-The public wizard MUST open with a visual card selection screen for the event type: Boda / Cumpleaños / XV / Bautizo / Otro. Selecting a card MUST set the wizard's event type and drive `getEventFormDefinition(eventType)` for the subsequent steps. The type screen is the ONLY single-choice screen — remaining steps group related answers per section.
+`/request` MUST mostrar `RequestForm` y crear únicamente `service_requests.status=new` con referencia opaca, consentimiento y WhatsApp opcional. MUST NOT crear `customers/projects/events/briefs/assets` ni exponer el wizard de onboarding en la ruta pública.
 
-#### Scenario: Type card drives the definition
+#### Scenario: Public request stays isolated
+- GIVEN un visitante en `/request`
+- WHEN envía `RequestForm` válido
+- THEN se crea una fila `new` con `public_ref` y no existe proyecto/evento/brief asociado
 
-- GIVEN a visitor on `/request`
-- WHEN they select the "Boda" card
-- THEN the wizard stores `eventType="boda"` and renders sections from the `boda` merged definition
+### Requirement: Private wizard declarativo en /start/:token
 
-#### Scenario: All five cards are offered
+El onboarding privado MUST usar `wizardDefinition(eventType, capabilities)` (supersede + `filterFormDefinition`), `evaluateWizardRoute` / `NavigationGraph` (predicates `equals/in/all/any`) y filtrado por `packages.capabilities` del proyecto ya creado. El tipo de evento está fijado por el proyecto; no hay pantalla de selección de tipo en la ruta privada.
 
-- GIVEN a fresh wizard session
-- WHEN the type screen renders
-- THEN exactly Boda, Cumpleaños, XV, Bautizo and Otro cards are visible with stable e2e anchors
+#### Scenario: Capability filter hides fields
+- GIVEN un proyecto con paquete sin `rsvp`
+- WHEN el wizard privado renderiza la sección que contiene `rsvp`
+- THEN el campo no se muestra y su ausencia nunca bloquea validación ni checkpoint
 
-### Requirement: Conceptual Unnumbered Navigation
+#### Scenario: Branching declarativo
+- GIVEN definición `boda` con grafo `large-party` vs `intimate-party` según `guestCount`
+- WHEN el cliente responde `120`
+- THEN la ruta incluye `large-party`, excluye `intimate-party`, y respuestas fuera de ruta son rechazadas server-side
 
-The wizard MUST expose conceptual, unnumbered navigation: **Tipo de evento → Tu evento → Información → Revisar → Crear proyecto** (ADR-0008). The UX MUST NOT expose internal "Paso 1/2/4" naming in any visible copy. Step/section ids may exist internally but MUST NOT surface as user-facing text.
+### Requirement: Checkpoints reanudables por sección y revisión de revisión
 
-#### Scenario: Sections labeled conceptually
+Cada sección MUST guardar atómicamente vía `save_project_onboarding_checkpoint` con `current_step`, `form_answers`, columnas operativas, `invitation_config` derivado y `project_briefs`. El checkpoint es reanudable entre dispositivos. Conflictos de `revision` MUST retornar `REVISION_CONFLICT` sin sobrescribir.
 
-- GIVEN the wizard mid-flow
-- WHEN the visitor reads the section header or progress affordance
-- THEN labels read "Tu evento" / "Información" / "Revisar" — never "Paso 1" / "Paso 2" / "Paso 4"
+#### Scenario: Checkpoint and resume
+- GIVEN un cliente guarda la sección "Tu evento" y cierra el navegador
+- WHEN reabre `/start/:token`
+- THEN `getProjectOnboarding` retorna `form_answers` y `current_step`, el wizard se posiciona en la siguiente sección
 
-### Requirement: Back Navigation Never Loses Data
+#### Scenario: Revision conflict
+- GIVEN dos pestañas con `revision=3`
+- WHEN ambas guardan con `expectedRevision=3` y la primera comiteia
+- THEN la segunda recibe `REVISION_CONFLICT` y debe recargar
 
-The wizard MUST preserve all entered answers when the visitor navigates back to a previous section and forward again. Wizard state (zustand draft-answers store + per-step RHF forms with manual `safeParse`) is ephemeral — NOT persisted truth; the persisted truth is created only at final submit via `form_answers` (ADR-0008). No data loss on back-nav, reload within the session, or step re-entry.
+### Requirement: Brief V2 completo y assets con eliminación
 
-#### Scenario: Back then forward preserves answers
+El paso de brief MUST usar `ProjectBriefDefinitionV2` completo (title, summary, visualPreferences, palette, typography, references, desired/avoid, freeStyle) con validación `ProjectBriefContentSchemaV2`. Assets: 0–5 archivos, 10 MiB, MIME allowlist, contención `projects/{projectId}/assets/`, eliminación scope por token.
 
-- GIVEN answers entered in "Información" (e.g. message, hosts)
-- WHEN the visitor goes back to "Tu evento" and returns
-- THEN the earlier answers are still present in the form
+#### Scenario: Brief validation
+- GIVEN un brief sin `summary`
+- WHEN se guarda
+- THEN checkpoint rechaza con error de validación
 
-#### Scenario: Non-applicable fields never block
+#### Scenario: Asset delete
+- GIVEN un asset del proyecto
+- WHEN el cliente llama `deleteProjectOnboardingAsset` con token válido
+- THEN se borra de Storage y `project_assets`; un asset de otro proyecto retorna NOT_FOUND
 
-- GIVEN a package without a capability (e.g. no RSVP)
-- WHEN the corresponding section renders
-- THEN the capability-gated field disappears and its absence never blocks validation
+### Requirement: Finalización draft→ready
 
-### Requirement: Capability-Driven Field Visibility
+La finalización MUST revalidar ruta, respuestas requeridas, brief y `invitation_config`; la transacción `save + completed + draft→ready + client_onboarding_completed` es atómica e idempotente. Reabrir no retrocede estados beyond `draft`.
 
-The wizard MUST render ONLY the fields that survive `filterFormDefinition(def, capabilities)` for the selected package — non-applicable fields disappear per form definition and package capabilities (ADR-0008). A field hidden by definition or capabilities MUST NOT be required and MUST NOT appear in the submitted answers.
+#### Scenario: Completion
+- GIVEN evento + brief V2 válidos y `project.status=draft`
+- WHEN `completeProjectOnboarding` con `expectedRevision` válido
+- THEN `project.status=ready` y `access.status=completed`
 
-#### Scenario: Hidden field excluded from submission
+### Requirement: Rate limiting tokenizado y observabilidad sin PII
 
-- GIVEN a package lacking the `photos` capability
-- WHEN the wizard submits
-- THEN no `photos` answer key is present in the answers tree
+Acciones tokenizadas MUST rate-limitar por hash de token (20 req/min), fail-closed, observable con `hashPrefix` + código + latencia, sin PII/IP/contenido.
 
-### Requirement: Wizard State Is Not Persisted Truth
+### Requirement: Replaces ProjectForm Event Fields (preservado)
 
-The wizard MUST treat its state as a draft validated before persistence: wizard state → final validation → RPC → `form_answers` → project/event (ADR-0008). Final validation MUST re-run against `EventFormAnswersSchema` (and the strict `InvitationConfigSchema` boundary server-side) immediately before the project is created — earlier per-step validations are NOT sufficient.
-
-#### Scenario: Final validation re-runs at submit
-
-- GIVEN a wizard where all steps passed individually
-- WHEN the visitor submits in "Revisar" and a field became invalid meanwhile (e.g. cleared)
-- THEN validation re-runs and the project is NOT created until the tree is valid
-
-#### Scenario: Submit creates the complete draft
-
-- GIVEN a valid answers tree and honeypot/idempotencyKey intact
-- WHEN the visitor confirms "Crear proyecto"
-- THEN `createProjectDraft` v2 creates customer→order→project→event and the visitor lands on the success screen with slug + secure draft link
-
-### Requirement: Replaces ProjectForm Event Fields
-
-The wizard MUST replace the event-capture fields of the existing `ProjectForm` on `/request` as the canonical public intake (ADR-0008 decision 2: ONE capture system). `RequestForm` (asesoría → `service_requests`) MUST remain frozen and untouched. e2e anchors MUST be updated in-slice (repo convention): `create-project-draft.spec.ts` MUST pin the new wizard anchors (type cards, section labels, "Crear proyecto", success/slug testids) so the public flow stays regression-covered.
-
-#### Scenario: ProjectForm event fields replaced
-
-- GIVEN the current `ProjectForm` with raw event fields
-- WHEN the wizard ships
-- THEN the wizard is the event-capture surface; the old event-field markup is removed and e2e anchors point at the wizard
-
-#### Scenario: RequestForm untouched
-
-- GIVEN the asesoría funnel
-- WHEN the wizard ships
-- THEN `RequestForm` and its `submitServiceRequest` flow behave exactly as before
-
-#### Scenario: e2e updated in-slice
-
-- GIVEN the wizard replacing the ProjectForm event fields
-- WHEN `create-project-draft.spec.ts` runs
-- THEN its anchors match the wizard (updated in the same slice), keeping the public draft-creation flow green
+El wizard declarativo reemplaza los campos de evento del antiguo `ProjectForm` como captura canónica (ADR-0008). `RequestForm` permanece sin cambios. E2E `private-request-onboarding.spec.ts` cubre la secuencia completa `/request → calificación → conversión → /start/:token`.

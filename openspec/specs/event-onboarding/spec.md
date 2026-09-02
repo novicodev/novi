@@ -71,19 +71,22 @@ The system MUST derive the structured `events` columns and the render projection
 
 ### Requirement: Guided Submission Pipeline
 
-`createProjectDraft` v2 MUST validate the full answers tree against `EventFormAnswersSchema` (derived from the registry), preserve existing safeguards (honeypot, idempotencyKey, rate-limit fingerprint, `assertLocalNoviStack()` guard), run the pure transforms server-side, re-validate against `InvitationConfigSchema` at the strict boundary, and call RPC v2 with `p_form_answers` + `p_invitation_config`. Final validation MUST re-run before the project is created (wizard state ≠ persisted truth).
+`createProjectDraft` v2 y el pipeline privado (`save_project_onboarding_checkpoint` + `complete_project_onboarding`) MUST validar el answers tree contra `EventFormAnswersSchema`, preservar safeguards (honeypot/idempotency/rate-limit donde apliquen), correr transforms puros server-side (`buildCorrectedEventState` → `invitation_config` derivado), re-validar contra `InvitationConfigSchema`, y persistir `form_answers`. Para el flujo privado, la creación del proyecto es previa (conversión admin); el wizard privado completa `form_answers`/`invitation_config`/`brief`/`assets` con checkpoints y finaliza `draft→ready`. Final validation MUST re-run before persist (wizard state ≠ persisted truth).
 
-#### Scenario: Valid answers create the draft
+#### Scenario: Valid answers create the draft (direct)
+- GIVEN un answers tree válido vía `createProjectDraft` v2
+- WHEN ejecuta
+- THEN crea customer→order→project→event con `form_answers`
 
-- GIVEN a complete, valid answers tree from the wizard
-- WHEN `createProjectDraft` v2 executes
-- THEN guards pass, transforms run server-side, `InvitationConfigSchema` validates, and the RPC creates customer→order→project→event atomically with `form_answers` persisted
+#### Scenario: Private checkpoint completes the draft
+- GIVEN un proyecto `draft` creado por conversión admin y un token `active`
+- WHEN el cliente guarda secciones y finaliza con `completeProjectOnboarding`
+- THEN checkpoints reanudables persisten `form_answers`/`invitation_config`/`brief` y la finalización `draft→ready` es atómica
 
 #### Scenario: Invalid answers rejected before RPC
-
-- GIVEN an answers tree failing `EventFormAnswersSchema`
-- WHEN `createProjectDraft` v2 validates
-- THEN it returns the validation error and never calls the RPC
+- GIVEN un answers tree inválido
+- WHEN valida
+- THEN retorna error y nunca persiste
 
 ### Requirement: One Canonical Home per Field
 

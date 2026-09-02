@@ -23,9 +23,19 @@ export default async function AdminNewProjectPage() {
     await Promise.all([
       supabase.from("customers").select("id, name").order("name"),
       supabase.from("orders").select("id, customer_id, package_id, status").order("created_at"),
+      // packages/templates tienen RLS "public read" (using true) — visibles para anon/authed sin necesidad de service_role
       supabase.from("packages").select("id, name").order("name"),
       supabase.from("templates").select("id, name").order("name"),
     ]);
+
+  const safeCustomers = customers ?? [];
+  const safeOrders = orders ?? [];
+  const safePackages = packages ?? [];
+  const safeTemplates = templates ?? [];
+  const hasNoCustomers = safeCustomers.length === 0;
+  const hasNoOrders = safeOrders.length === 0;
+  const hasNoPackages = safePackages.length === 0;
+  const hasNoTemplates = safeTemplates.length === 0;
 
   return (
     <div className="space-y-6">
@@ -43,12 +53,44 @@ export default async function AdminNewProjectPage() {
         </p>
       </div>
 
+      {(hasNoCustomers || hasNoOrders || hasNoPackages || hasNoTemplates) && (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30"
+        >
+          <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+            Creación directa requiere datos previos
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-700 dark:text-amber-300">
+            {hasNoCustomers && <li>Sin clientes registrados.</li>}
+            {hasNoOrders && <li>Sin órdenes registradas.</li>}
+            {hasNoPackages && <li>Sin paquetes (revisa seed_catalog).</li>}
+            {hasNoTemplates && <li>Sin plantillas (revisa seed_catalog).</li>}
+          </ul>
+          <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
+            {(hasNoCustomers || hasNoOrders) && (
+              <>
+                El flujo preferido es vía solicitud:{" "}
+                <Link href="/admin/requests" className="font-medium underline hover:text-amber-900 dark:hover:text-amber-100">
+                  Solicitudes
+                </Link>{" "}
+                → califica la solicitud →{" "}
+                <span className="font-medium">Crear proyecto</span> (crea cliente, orden, proyecto y evento atómicamente).{" "}
+              </>
+            )}
+            {hasNoCustomers && "O añade un cliente primero antes de usar este formulario. "}
+            {hasNoOrders && hasNoCustomers === false && "Crea una orden para el cliente antes de usar este formulario. "}
+            {(hasNoPackages || hasNoTemplates) && "Si paquetes/plantillas no cargan, verifica RLS (packages/templates tienen policy public read)."}
+          </p>
+        </div>
+      )}
+
       <div className="rounded-lg border bg-white p-6 dark:bg-zinc-950 dark:border-zinc-800">
         <CreateProjectForm
-          customers={customers ?? []}
-          orders={orders ?? []}
-          packages={packages ?? []}
-          templates={templates ?? []}
+          customers={safeCustomers}
+          orders={safeOrders}
+          packages={safePackages}
+          templates={safeTemplates}
         />
       </div>
     </div>

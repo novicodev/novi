@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/middleware", () => ({
 
 describe("Next.js proxy", () => {
   it("refreshes Supabase sessions through the shared updater", async () => {
-    const request = new NextRequest("http://localhost:3000/admin/events");
+    const request = new NextRequest("http://localhost:3000/admin/projects");
 
     await proxy(request);
 

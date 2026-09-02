@@ -31,7 +31,7 @@ export function LoginForm() {
       return;
     }
 
-    router.replace("/admin/events");
+    router.replace("/admin/projects");
     router.refresh();
   }
 

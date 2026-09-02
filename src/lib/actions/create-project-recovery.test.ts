@@ -167,6 +167,7 @@ describe("Recovery: createProjectWithBrief atomic transaction", () => {
       formAnswers: {},
       briefTitle: "Brief",
       briefSummary: "Summary",
+      operationalReason: "Proyecto excepcional solicitado por operaciones",
     });
 
     expect(result.success).toBe(false);
@@ -403,11 +404,12 @@ describe("Recovery: createProjectWithBrief RPC actor", () => {
       formAnswers: {},
       briefTitle: "Brief",
       briefSummary: "Summary",
+      operationalReason: "Proyecto excepcional solicitado por operaciones",
     });
 
     expect(result.success).toBe(true);
     expect(rpc).toHaveBeenCalledWith(
-      "create_project_with_brief",
+      "create_direct_project",
       expect.objectContaining({ p_actor_user_id: "admin-user-1" }),
     );
   });
@@ -433,6 +435,7 @@ describe("Recovery: createProjectWithBrief RPC actor", () => {
       formAnswers: {},
       briefTitle: "Brief",
       briefSummary: "Summary",
+      operationalReason: "Proyecto excepcional solicitado por operaciones",
     });
 
     expect(result.success).toBe(true);

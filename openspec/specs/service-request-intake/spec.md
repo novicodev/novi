@@ -95,7 +95,7 @@ La observabilidad MUST registrar únicamente `requestId`, código estable, laten
 
 ### Requirement: Service Requests Remain Separate
 
-`service_requests` MUST remain the intake record and `message` MUST NOT become the canonical project brief. The MVP MUST NOT provide a service-request-to-project flow, generic handoff, adapter, or automatic synchronization. Public intake MUST NOT read or mutate projects, briefs, events, tasks, activity, or assets.
+`service_requests` MUST remain the intake record and `message` MUST NOT become the canonical project brief. `service_requests.message` is reference-only for sales; it MUST NOT be copied automatically into `project_briefs`. Public intake MUST NOT read or mutate projects, briefs, events, tasks, activity, or assets. Conversion to project is ADMIN-ONLY via `qualified → converted` with `project_id`.
 
 #### Scenario: Public request stays isolated
 
@@ -103,11 +103,17 @@ La observabilidad MUST registrar únicamente `requestId`, código estable, laten
 - WHEN the request is persisted
 - THEN no project brief, project, event, task, activity, or asset is created implicitly
 
-#### Scenario: Project creation does not consume a request
+#### Scenario: Qualified request converts atomically
 
-- GIVEN an admin uses the create-project flow
+- GIVEN a `qualified` service_request without `project_id`
+- WHEN an admin converts with valid package/template/eventName
+- THEN the RPC creates customer→order→project(draft)→event(draft), links `project_id`, marks `converted`, creates `project_onboarding_access`, and duplicates return the existing `project_id` without duplication
+
+#### Scenario: Project creation does not consume a request implicitly
+
+- GIVEN an admin uses the direct project flow
 - WHEN event intake and the project brief are reviewed
-- THEN the flow creates only Project, Event, ProjectBrief, and creation activity records; service-request conversion remains deferred
+- THEN the flow creates only Project, Event, ProjectBrief, and creation activity records with a required operational reason; it does not imply service-request conversion
 
 ## Acceptance
 

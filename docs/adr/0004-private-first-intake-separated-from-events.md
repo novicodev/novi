@@ -12,7 +12,7 @@ The immediate slice must keep the public boundary narrow. It must not expose the
 
 **Decision**
 
-We will use a separate `service_requests` record as the canonical public intake. It stores only the minimum contact, event, message, consent, status, timestamps, notes, and nullable `event_id` needed for manual handoff. The public action MAY insert a validated request, but public clients MUST NOT select requests, events, drafts, or admin data. WhatsApp is an optional follow-up channel, never the source of record.
+We will use a separate `service_requests` record as the canonical public intake. It stores only the minimum contact, event, message, consent, status, timestamps, notes, and nullable `project_id` (FK to `projects`) plus `project_onboarding_access` token needed for manual handoff and private onboarding (`/start/:token`). `event_id` remains only for historical compatibility and MUST NOT be written for new conversions. The public action MAY insert a validated request, but public clients MUST NOT select requests, events, drafts, or admin data. WhatsApp is an optional follow-up channel, never the source of record.
 
 Abuse protection uses a narrowly scoped Supabase PostgreSQL table and `SECURITY DEFINER` RPC. The public action sends an HMAC contact fingerprint plus configured window/max values; an atomic upsert returns allow/deny and service-role-only execution prevents public reads. One-day limiter-row pruning is operational evidence retention, not the retention policy for request contact data. Submission logs contain only `requestId`, stable code, latency, and accepted/rejected status.
 

@@ -115,10 +115,10 @@ export function EditorClientWrapper({
             Estado del evento: {eventStatus}
           </p>
           <Link
-            href="/admin/events"
+            href="/admin/projects"
             className="mt-4 inline-block rounded-md border bg-white px-3 py-1.5 text-xs dark:bg-zinc-900 dark:border-zinc-700"
           >
-            ← Volver a eventos
+            ← Volver a proyectos
           </Link>
         </div>
       </div>
@@ -194,7 +194,7 @@ export function EditorClientWrapper({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
-            href="/admin/events"
+            href="/admin/projects"
             className="rounded-md border bg-white px-3 py-1.5 text-xs dark:bg-zinc-900 dark:border-zinc-700"
           >
             ← Volver

@@ -1,0 +1,296 @@
+"use server";
+
+import { z } from "zod";
+import { randomUUID } from "crypto";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { hashOnboardingToken } from "@/lib/onboarding/access";
+import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
+import { buildCorrectedEventState } from "@/lib/onboarding/correction";
+import { validateWizardTree } from "@/lib/onboarding/wizard";
+import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
+import { PROJECT_ASSETS_BUCKET, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
+
+// ── Tokenized rate limiting (onboarding-specific, fail-closed, no PII) ──────
+// Plan § "Rate limiting tokenizado": 20 req/min por token hash. Reutiliza el
+// patrón de service_requests (consume_service_request_rate_limit) pero es
+// específico a onboarding; sin RPC dedicado, se aplica en memoria por hash.
+// Observable sin PII: solo hash prefix + código + latencia.
+
+const ONBOARDING_RATE_LIMIT_MAX = 20;
+const ONBOARDING_RATE_LIMIT_WINDOW_SECONDS = 60;
+type Bucket = { count: number; windowStart: number };
+const onboardingBuckets = new Map<string, Bucket>();
+
+function consumeOnboardingRateLimit(tokenHash: string): boolean {
+  const now = Date.now();
+  const bucket = onboardingBuckets.get(tokenHash);
+  if (!bucket || now - bucket.windowStart >= ONBOARDING_RATE_LIMIT_WINDOW_SECONDS * 1000) {
+    onboardingBuckets.set(tokenHash, { count: 1, windowStart: now });
+    return true;
+  }
+  if (bucket.count >= ONBOARDING_RATE_LIMIT_MAX) return false;
+  bucket.count += 1;
+  return true;
+}
+
+function observeOnboarding(requestHashPrefix: string, code: string, status: "accepted" | "rejected", startedAt: number) {
+  const entry = { hashPrefix: requestHashPrefix.slice(0, 8), code, latencyMs: Date.now() - startedAt, status };
+  (status === "accepted" ? console.info : console.warn)(`project_onboarding ${status}`, entry);
+}
+
+type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
+const TokenSchema = z.string().min(32).max(256);
+const CheckpointSchema = z.object({
+  token: TokenSchema,
+  expectedRevision: z.number().int().nonnegative(),
+  currentStep: z.string().trim().min(1).max(80),
+  answers: z.record(z.string(), z.unknown()).optional(),
+  brief: z.record(z.string(), z.unknown()).optional(),
+}).strict();
+
+async function findAccess(token: string) {
+  const supabase = createServiceRoleClient();
+  const { data } = await supabase.from("project_onboarding_access")
+    .select("id, project_id, status, revision, current_step")
+    .eq("token_hash", hashOnboardingToken(token)).maybeSingle();
+  return { supabase, access: data };
+}
+
+export async function getProjectOnboarding(token: string): Promise<Result<Record<string, unknown>>> {
+  const startedAt = Date.now();
+  if (!TokenSchema.safeParse(token).success) {
+    observeOnboarding("invalid", "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  const hash = hashOnboardingToken(token);
+  if (!consumeOnboardingRateLimit(hash)) {
+    observeOnboarding(hash, "RATE_LIMITED", "rejected", startedAt);
+    return { success: false, error: "Demasiadas solicitudes. Intenta más tarde.", code: "RATE_LIMITED" };
+  }
+  const { supabase, access } = await findAccess(token);
+  if (!access || access.status === "revoked") {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  const [{ data: project }, { data: event }, { data: brief }, { data: assets }] = await Promise.all([
+    supabase.from("projects").select("id, status, package_id, template_id, slug, packages(capabilities), templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
+    supabase.from("events").select("id, name, type, date, time, location, celebrant, form_answers").eq("project_id", access.project_id).maybeSingle(),
+    supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
+    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path").eq("project_id", access.project_id).order("created_at"),
+  ]);
+  if (!project || !event) {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  await supabase.from("project_onboarding_access").update({ last_used_at: new Date().toISOString() }).eq("id", access.id);
+  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  return { success: true, data: { access, project, event, brief, assets: assets ?? [] } };
+}
+
+export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<Result<{ revision: number }>> {
+  const startedAt = Date.now();
+  const parsed = CheckpointSchema.safeParse(input);
+  if (!parsed.success) {
+    const isTokenError = parsed.error.issues.some((i) => i.path[0] === "token");
+    if (isTokenError) {
+      observeOnboarding("invalid", "NOT_FOUND", "rejected", startedAt);
+      return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+    }
+    return { success: false, error: "Revisa los datos", code: "VALIDATION_ERROR" };
+  }
+  const hash = hashOnboardingToken(parsed.data.token);
+  if (!consumeOnboardingRateLimit(hash)) {
+    observeOnboarding(hash, "RATE_LIMITED", "rejected", startedAt);
+    return { success: false, error: "Demasiadas solicitudes. Intenta más tarde.", code: "RATE_LIMITED" };
+  }
+  const { supabase, access } = await findAccess(parsed.data.token);
+  if (!access || access.status !== "active") {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  if (access.revision !== parsed.data.expectedRevision) {
+    observeOnboarding(hash, "REVISION_CONFLICT", "rejected", startedAt);
+    return { success: false, error: "El formulario cambió; recarga la página", code: "REVISION_CONFLICT" };
+  }
+  const { data: event } = await supabase.from("events")
+    .select("id, name, slug, type, form_answers, projects(templates(definition_ref))")
+    .eq("project_id", access.project_id).maybeSingle();
+  if (!event) return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  let eventState: Record<string, unknown> | null = null;
+  if (parsed.data.answers) {
+    const merged = { ...((event.form_answers ?? {}) as Record<string, unknown>), ...parsed.data.answers };
+    const answers = EventFormAnswersSchema.safeParse(merged);
+    if (!answers.success) return { success: false, error: answers.error.issues[0].message, code: "VALIDATION_ERROR" };
+    const templateRef = (event.projects as { templates?: { definition_ref?: string } | null } | null)?.templates?.definition_ref ?? null;
+    const { data: projForCaps } = await supabase.from("projects").select("packages(capabilities)").eq("id", access.project_id).maybeSingle();
+    const caps = (projForCaps?.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [];
+    const state = buildCorrectedEventState({ eventType: String(answers.data.type ?? event.type ?? "otro"), templateKey: templateRef, answers: answers.data, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
+    eventState = state;
+  }
+  const { data, error } = await supabase.rpc("save_project_onboarding_checkpoint", {
+    p_access_id: access.id,
+    p_expected_revision: access.revision,
+    p_current_step: parsed.data.currentStep,
+    p_event_id: event.id,
+    p_event_state: eventState,
+    p_brief_content: parsed.data.brief ?? null,
+  });
+  if (error) {
+    observeOnboarding(hash, error.message.includes("Revision conflict") ? "REVISION_CONFLICT" : "DB_ERROR", "rejected", startedAt);
+    return { success: false, error: error.message.includes("Revision conflict") ? "El formulario cambió; recarga la página" : "No pudimos guardar", code: error.message.includes("Revision conflict") ? "REVISION_CONFLICT" : "DB_ERROR" };
+  }
+  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  return { success: true, data: { revision: data.revision } };
+}
+
+export async function completeProjectOnboarding(input: unknown): Promise<Result<{ projectId: string; revision: number }>> {
+  const startedAt = Date.now();
+  const parsed = z.object({ token: TokenSchema, expectedRevision: z.number().int().nonnegative() }).strict().safeParse(input);
+  if (!parsed.success) {
+    const isTokenError = parsed.error.issues.some((i) => String(i.path[0]) === "token");
+    if (isTokenError) {
+      observeOnboarding("invalid", "NOT_FOUND", "rejected", startedAt);
+      return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+    }
+    return { success: false, error: "Solicitud inválida", code: "VALIDATION_ERROR" };
+  }
+  const hash = hashOnboardingToken(parsed.data.token);
+  if (!consumeOnboardingRateLimit(hash)) {
+    observeOnboarding(hash, "RATE_LIMITED", "rejected", startedAt);
+    return { success: false, error: "Demasiadas solicitudes. Intenta más tarde.", code: "RATE_LIMITED" };
+  }
+  const { supabase, access } = await findAccess(parsed.data.token);
+  if (!access || access.status === "revoked") {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  if (access.status === "completed") {
+    observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+    return { success: true, data: { projectId: access.project_id, revision: access.revision } };
+  }
+  if (access.revision !== parsed.data.expectedRevision) {
+    observeOnboarding(hash, "REVISION_CONFLICT", "rejected", startedAt);
+    return { success: false, error: "El formulario cambió; recarga la página", code: "REVISION_CONFLICT" };
+  }
+  const [{ data: project }, { data: event }, { data: brief }] = await Promise.all([
+    supabase.from("projects").select("id, status, packages(capabilities)").eq("id", access.project_id).maybeSingle(),
+    supabase.from("events").select("type, form_answers").eq("project_id", access.project_id).maybeSingle(),
+    supabase.from("project_briefs").select("definition_id, definition_version, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
+  ]);
+  if (!project || !event || !brief) return { success: false, error: "Completa el evento y el brief", code: "INCOMPLETE" };
+  const capabilities = (project.packages as { capabilities?: string[] } | null)?.capabilities ?? [];
+  const answers = EventFormAnswersSchema.safeParse(event.form_answers ?? {});
+  if (!answers.success) return { success: false, error: "Revisa la información del evento", code: "INCOMPLETE" };
+  const issues = validateWizardTree(String(event.type ?? answers.data.type ?? "otro"), capabilities, answers.data);
+  if (issues.length) return { success: false, error: issues[0].message, code: "INCOMPLETE" };
+  const def = resolveDefinition(brief.definition_id, brief.definition_version);
+  const briefCheck = def && validateBriefSave({ title: brief.title, summary: brief.summary, ...(brief.content as Record<string, unknown>) }, def);
+  if (!briefCheck || !briefCheck.valid) return { success: false, error: "Completa el brief", code: "INCOMPLETE" };
+  const { data, error } = await supabase.rpc("complete_project_onboarding", { p_access_id: access.id, p_expected_revision: access.revision });
+  if (error) {
+    observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);
+    return { success: false, error: "No pudimos finalizar", code: "DB_ERROR" };
+  }
+  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  return { success: true, data: { projectId: data.project_id, revision: data.revision } };
+}
+
+export async function uploadProjectOnboardingAsset(formData: FormData): Promise<Result<{ id: string; filename: string }>> {
+  const startedAt = Date.now();
+  const token = String(formData.get("token") ?? "");
+  const file = formData.get("file");
+  if (!TokenSchema.safeParse(token).success) {
+    observeOnboarding("invalid", "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  if (!(file instanceof File)) return { success: false, error: "Archivo inválido", code: "VALIDATION_ERROR" };
+  const hash = hashOnboardingToken(token);
+  if (!consumeOnboardingRateLimit(hash)) {
+    observeOnboarding(hash, "RATE_LIMITED", "rejected", startedAt);
+    return { success: false, error: "Demasiadas solicitudes. Intenta más tarde.", code: "RATE_LIMITED" };
+  }
+  const validation = validateProjectAssetUpload(file);
+  if (!validation.valid) {
+    observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
+    return { success: false, error: `Archivo inválido: ${validation.reason}`, code: "VALIDATION_ERROR" };
+  }
+  const { supabase, access } = await findAccess(token);
+  if (!access || access.status !== "active") {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  const { count } = await supabase.from("project_assets").select("id", { count: "exact", head: true }).eq("project_id", access.project_id);
+  if ((count ?? 0) >= 5) {
+    observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
+    return { success: false, error: "Máximo 5 archivos", code: "VALIDATION_ERROR" };
+  }
+  const ext = file.name.split(".").pop() ?? "bin";
+  const path = clientProjectAssetPath(access.project_id, randomUUID(), ext);
+  const { error: uploadError } = await supabase.storage.from(PROJECT_ASSETS_BUCKET)
+    .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
+  if (uploadError) {
+    observeOnboarding(hash, "STORAGE_ERROR", "rejected", startedAt);
+    return { success: false, error: "No pudimos subir el archivo", code: "STORAGE_ERROR" };
+  }
+  const { data, error } = await supabase.from("project_assets").insert({ project_id: access.project_id, storage_path: path, filename: file.name, mime_type: file.type, byte_size: file.size }).select("id, filename").single();
+  if (error) {
+    await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([path]);
+    observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);
+    return { success: false, error: "No pudimos registrar el archivo", code: "DB_ERROR" };
+  }
+  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  return { success: true, data };
+}
+
+export async function deleteProjectOnboardingAsset(input: unknown): Promise<Result<{ id: string }>> {
+  const startedAt = Date.now();
+  const parsed = z.object({ token: TokenSchema, assetId: z.string().uuid() }).strict().safeParse(input);
+  if (!parsed.success) {
+    const isTokenError = parsed.error.issues.some((i) => String(i.path[0]) === "token");
+    if (isTokenError) {
+      observeOnboarding("invalid", "NOT_FOUND", "rejected", startedAt);
+      return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+    }
+    return { success: false, error: "Solicitud inválida", code: "VALIDATION_ERROR" };
+  }
+  const hash = hashOnboardingToken(parsed.data.token);
+  if (!consumeOnboardingRateLimit(hash)) {
+    observeOnboarding(hash, "RATE_LIMITED", "rejected", startedAt);
+    return { success: false, error: "Demasiadas solicitudes. Intenta más tarde.", code: "RATE_LIMITED" };
+  }
+  const { supabase, access } = await findAccess(parsed.data.token);
+  if (!access || access.status !== "active") {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  }
+  const { data: asset, error: fetchError } = await supabase.from("project_assets")
+    .select("id, storage_path, project_id")
+    .eq("id", parsed.data.assetId)
+    .maybeSingle();
+  if (fetchError || !asset || asset.project_id !== access.project_id) {
+    observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
+    return { success: false, error: "Archivo no encontrado", code: "NOT_FOUND" };
+  }
+  // Contención de ruta: el path debe pertenecer al prefijo del proyecto
+  const path = asset.storage_path as string;
+  const contained =
+    isClientAssetPathContained(access.project_id, path) ||
+    path.startsWith(`${access.project_id}/`) ||
+    path.startsWith(`projects/${access.project_id}/`);
+  if (path.includes("..") || !contained) {
+    observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
+    return { success: false, error: "Ruta inválida", code: "VALIDATION_ERROR" };
+  }
+  const { error: storageError } = await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([path]);
+  if (storageError) {
+    observeOnboarding(hash, "STORAGE_ERROR", "rejected", startedAt);
+    return { success: false, error: "No pudimos eliminar el archivo", code: "STORAGE_ERROR" };
+  }
+  const { error: dbError } = await supabase.from("project_assets").delete().eq("id", asset.id).eq("project_id", access.project_id);
+  if (dbError) {
+    observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);
+    return { success: false, error: "No pudimos eliminar el archivo", code: "DB_ERROR" };
+  }
+  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  return { success: true, data: { id: asset.id } };
+}

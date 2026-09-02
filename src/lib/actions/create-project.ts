@@ -309,10 +309,10 @@ export async function createProjectWithBrief(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  // Atomic RPC: creates Project + Event(form_answers) + ProjectBrief + Activity
-  // The gated admin is the activity actor — never anonymous.
+  // Atomic RPC: creates Project + Event + Brief + Activities, including the
+  // explicit operational reason required for direct admin-created projects.
   const { data: rpcData, error: rpcError } = await supabase.rpc(
-    "create_project_with_brief",
+    "create_direct_project",
     {
       p_customer_id: data.customerId,
       p_order_id: data.orderId,
@@ -326,6 +326,7 @@ export async function createProjectWithBrief(
       p_definition_id: "brief-v1",
       p_definition_version: 1,
       p_actor_user_id: gate.data.user_id,
+      p_reason: data.operationalReason,
     },
   );
 
@@ -341,7 +342,9 @@ export async function createProjectWithBrief(
     return { success: false, error: rpcError.message, code: "DB_ERROR" };
   }
 
-  return { success: true, data: { projectId: rpcData?.project_id } };
+  const projectId = rpcData?.project_id;
+  if (!projectId) return { success: false, error: "Project creation returned no id", code: "DB_ERROR" };
+  return { success: true, data: { projectId } };
 }
 
 // ── Activity append action ─────────────────────────────────────────────────

@@ -1,0 +1,332 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  completeProjectOnboarding,
+  deleteProjectOnboardingAsset,
+  saveProjectOnboardingCheckpoint,
+  uploadProjectOnboardingAsset,
+} from "@/lib/actions/project-onboarding";
+import { conceptualWizardStep, evaluateWizardRoute, routeSectionIds, wizardDefinition, wizardRouteSteps, WIZARD_STEPS } from "@/lib/onboarding/wizard";
+import { cn } from "@/lib/utils";
+import { SectionScreen } from "@/app/request/wizard/SectionScreen";
+import { BriefScreen } from "@/app/request/wizard/BriefScreen";
+import { Button } from "@/components/ui/button";
+import type { AnswersTree } from "@/lib/onboarding/types";
+
+type InitialOnboarding = {
+  access: { revision: number; current_step?: string | null; status: string };
+  event: { type?: string; form_answers?: Record<string, unknown> };
+  brief?: { content?: Record<string, unknown> } | null;
+  assets?: Array<{ id: string; filename: string; mime_type?: string; byte_size?: number; storage_path?: string }>;
+  project?: { packages?: { capabilities?: string[] } | null };
+  capabilities?: string[];
+};
+
+export function ClientOnboardingForm({
+  token,
+  initial,
+  capabilities: capabilitiesProp,
+}: {
+  token: string;
+  initial: InitialOnboarding;
+  fields?: unknown;
+  capabilities?: string[];
+}) {
+  const router = useRouter();
+  const capabilities = useMemo(
+    () => capabilitiesProp ?? initial.capabilities ?? initial.project?.packages?.capabilities ?? [],
+    [capabilitiesProp, initial],
+  );
+
+  const eventType = (initial.event.type as string) ?? "otro";
+  const [revision, setRevision] = useState(initial.access.revision as number);
+  const [answers, setAnswers] = useState<AnswersTree>({ ...((initial.event.form_answers as AnswersTree) ?? {}) });
+  const [briefAnswers, setBriefAnswers] = useState<Record<string, unknown>>(
+    (initial.brief?.content as Record<string, unknown>) ?? {},
+  );
+  const [assets, setAssets] = useState(initial.assets ?? []);
+  const [message, setMessage] = useState("");
+  const [pending, startTransition] = useTransition();
+
+  const definition = useMemo(() => wizardDefinition(eventType, capabilities), [eventType, capabilities]);
+  const route = useMemo(() => evaluateWizardRoute(definition, answers), [definition, answers]);
+  const resolvedSectionIds = useMemo(() => routeSectionIds(definition, route), [definition, route]);
+  const routeSteps = useMemo(() => wizardRouteSteps(resolvedSectionIds), [resolvedSectionIds]);
+  // Private wizard: no "tipo" card; filter out "tipo" and empty "contact" (no fields) to avoid blank screen
+  const privateSteps = useMemo(() => {
+    const filtered = routeSteps.filter((id) => id !== "tipo");
+    // If "contact" has no fields, hide it for private flow (customer already exists)
+    const contactSection = definition.sections.find((s) => s.id === "contact");
+    if (contactSection && contactSection.fields.length === 0) return filtered.filter((id) => id !== "contact");
+    return filtered;
+  }, [routeSteps, definition]);
+
+  const initialIndex = useMemo(() => {
+    const step = initial.access.current_step;
+    if (step && privateSteps.includes(step)) return privateSteps.indexOf(step);
+    return 0;
+  }, [initial.access.current_step, privateSteps]);
+
+  const [stepIndex, setStepIndex] = useState(initialIndex);
+  const currentStep = privateSteps[Math.min(stepIndex, privateSteps.length - 1)] ?? privateSteps[0] ?? "revisar";
+  const conceptualCurrent = conceptualWizardStep(currentStep);
+
+  function advance() {
+    setStepIndex((i) => Math.min(i + 1, privateSteps.length - 1));
+  }
+  function back() {
+    setStepIndex((i) => Math.max(i - 1, 0));
+  }
+
+  async function handleCommitSection(values: AnswersTree) {
+    const merged = { ...answers, ...values };
+    setAnswers(merged);
+    const result = await saveProjectOnboardingCheckpoint({
+      token,
+      expectedRevision: revision,
+      currentStep,
+      answers: values,
+    });
+    if (!result.success) {
+      setMessage(result.error);
+      if (result.code === "REVISION_CONFLICT") setMessage("El formulario cambió; recarga la página.");
+      return false;
+    }
+    setRevision(result.data.revision);
+    setMessage("Guardado.");
+    return true;
+  }
+
+  async function handleCommitBrief(values: Record<string, unknown>) {
+    // BriefScreen already validates V2; persist via checkpoint
+    setBriefAnswers(values);
+    const result = await saveProjectOnboardingCheckpoint({
+      token,
+      expectedRevision: revision,
+      currentStep: "brief",
+      brief: values,
+    });
+    if (!result.success) {
+      setMessage(result.error);
+      if (result.code === "REVISION_CONFLICT") setMessage("El formulario cambió; recarga la página.");
+      return false;
+    }
+    setRevision(result.data.revision);
+    setMessage("Brief guardado.");
+    return true;
+  }
+
+  return (
+    <div className="mt-8 flex flex-col gap-8" data-testid="private-wizard">
+      <nav aria-label="Progreso del formulario" data-testid="wizard-milestones" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <span className="font-medium text-foreground">
+            {WIZARD_STEPS.find((step) => step.id === conceptualCurrent)?.label ?? currentStep}
+          </span>
+          <span className="text-muted-foreground">
+            {Math.min(stepIndex + 1, privateSteps.length)} de {privateSteps.length}
+          </span>
+        </div>
+        <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
+          {WIZARD_STEPS.map((step, index) => {
+            const currentIdx = WIZARD_STEPS.findIndex((item) => item.id === conceptualCurrent);
+            return (
+              <span
+                key={step.id}
+                className={cn("h-1 rounded-full bg-border transition-colors", index <= currentIdx && "bg-foreground")}
+              />
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">Puedes guardar y continuar más tarde con este mismo enlace.</p>
+      </nav>
+
+      {currentStep !== "brief" && currentStep !== "assets" && currentStep !== "revisar" ? (
+        <SectionScreen
+          sectionId={currentStep}
+          contact={false}
+          eventType={eventType as never}
+          capabilities={capabilities}
+          initialAnswers={answers}
+          initialCustomer={{ name: "", email: "", phone: "" }}
+          onCommit={(values) =>
+            startTransition(async () => {
+              const ok = await handleCommitSection(values);
+              if (ok) advance();
+            })
+          }
+          onCustomer={() => {}}
+          onNext={advance}
+          onBack={back}
+        />
+      ) : null}
+
+      {currentStep === "brief" && (
+        <BriefScreen
+          initialAnswers={briefAnswers}
+          onCommit={(values) =>
+            startTransition(async () => {
+              const ok = await handleCommitBrief(values);
+              if (ok) advance();
+            })
+          }
+          onNext={advance}
+          onBack={back}
+        />
+      )}
+
+      {currentStep === "assets" && (
+        <section className="flex flex-col gap-6" data-testid="private-assets-screen">
+          <header className="flex flex-col gap-2">
+            <p className="text-sm font-medium text-muted-foreground">Este paso es opcional</p>
+            <h2 className="text-2xl font-medium">Fotos y archivos</h2>
+            <p className="text-sm text-muted-foreground">Hasta 5 imágenes o PDFs, máximo 10 MB cada uno.</p>
+          </header>
+
+          <form
+            className="flex flex-wrap items-center gap-3"
+            action={(fd) =>
+              startTransition(async () => {
+                fd.set("token", token);
+                const result = await uploadProjectOnboardingAsset(fd);
+                setMessage(result.success ? "Archivo guardado." : result.error);
+                if (result.success) {
+                  setAssets((prev) => [...prev, { id: result.data.id, filename: result.data.filename }]);
+                  router.refresh();
+                }
+              })
+            }
+          >
+            <input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" required className="text-sm" />
+            <Button disabled={pending} type="submit" variant="outline">Subir</Button>
+          </form>
+
+          {assets.length ? (
+            <ul className="flex flex-col gap-2" data-testid="private-assets-list">
+              {assets.map((asset) => (
+                <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background px-3 py-3 text-sm">
+                  <span className="min-w-0 truncate">{asset.filename}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Eliminar ${asset.filename}`}
+                    disabled={pending}
+                    onClick={() =>
+                      startTransition(async () => {
+                        const result = await deleteProjectOnboardingAsset({ token, assetId: asset.id });
+                        setMessage(result.success ? "Archivo eliminado." : result.error);
+                        if (result.success) {
+                          setAssets((prev) => prev.filter((a) => a.id !== asset.id));
+                          router.refresh();
+                        }
+                      })
+                    }
+                  >
+                    Eliminar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Aún no hay archivos.</p>
+          )}
+
+          <div className="flex items-center justify-between gap-4 border-t pt-6">
+            <Button type="button" variant="ghost" onClick={back}>Volver</Button>
+            <Button
+              type="button"
+              onClick={() =>
+                startTransition(async () => {
+                  const result = await saveProjectOnboardingCheckpoint({
+                    token,
+                    expectedRevision: revision,
+                    currentStep: "assets",
+                  });
+                  if (!result.success) {
+                    setMessage(result.error);
+                    return;
+                  }
+                  setRevision(result.data.revision);
+                  advance();
+                })
+              }
+              disabled={pending}
+            >
+              Continuar
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {currentStep === "revisar" && (
+        <section className="flex flex-col gap-6" data-testid="private-review-screen">
+          <header className="max-w-2xl">
+            <p className="mb-2 text-sm font-medium text-muted-foreground">Último paso</p>
+            <h2 className="text-3xl font-medium tracking-tight">Revisemos tu invitación</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">Confirma los detalles antes de finalizar.</p>
+          </header>
+
+          <div className="grid gap-4">
+            <article className="rounded-2xl border bg-background p-5">
+              <h3 className="font-medium">Evento</h3>
+              <dl className="mt-3 grid gap-2 text-sm">
+                {Object.entries(answers).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{String(v)}</dd></div>
+                ))}
+                {Object.keys(answers).length === 0 && <p className="text-muted-foreground">Sin respuestas aún.</p>}
+              </dl>
+            </article>
+
+            <article className="rounded-2xl border bg-background p-5" data-testid="review-brief">
+              <h3 className="font-medium">Brief creativo</h3>
+              <dl className="mt-3 grid gap-2 text-sm">
+                {Object.entries(briefAnswers).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{Array.isArray(v) ? (v as unknown[]).join(", ") : String(v)}</dd></div>
+                ))}
+                {Object.keys(briefAnswers).length === 0 && <p className="text-muted-foreground">Sin brief aún.</p>}
+              </dl>
+            </article>
+
+            {assets.length > 0 && (
+              <article className="rounded-2xl border bg-background p-5" data-testid="review-assets">
+                <h3 className="font-medium">Archivos</h3>
+                <ul className="mt-3 text-sm">{assets.map((a) => <li key={a.id}>{a.filename}</li>)}</ul>
+              </article>
+            )}
+          </div>
+
+          <p role="status" className="text-sm text-muted-foreground">{message}</p>
+
+          <div className="flex items-center justify-between gap-4">
+            <Button type="button" variant="ghost" onClick={back} disabled={pending}>Volver</Button>
+            <Button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const result = await completeProjectOnboarding({ token, expectedRevision: revision });
+                  if (result.success) router.refresh();
+                  else {
+                    setMessage(result.error);
+                    if (result.code === "REVISION_CONFLICT") setMessage("El formulario cambió; recarga la página.");
+                  }
+                })
+              }
+              className="rounded-full bg-foreground px-6 py-3 text-background"
+              data-testid="complete-onboarding"
+            >
+              Finalizar onboarding
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {currentStep !== "revisar" && currentStep !== "brief" && currentStep !== "assets" && null}
+
+      <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{message}</p>
+    </div>
+  );
+}

@@ -1,6 +1,8 @@
-# ADR-0010: Continuous Client Onboarding (Event Intake, Brief, Assets, Review)
+# ADR-0010: Continuous Client Onboarding (Event Intake, Brief, Assets, Review) — SUPERSEDED by ADR-0011
 
-**Status**: Accepted
+**Status**: Superseded by ADR-0011 (2026-09-02): public creation from /request is now solo solicitud → conversión admin → onboarding privado /start/:token — original acceptance below preserved
+
+**Original Status**: Accepted
 
 **Date**: 2026-09-01
 

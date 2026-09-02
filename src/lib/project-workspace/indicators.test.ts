@@ -24,7 +24,7 @@ describe("resolveWorkspaceIndicators", () => {
   it("shows in_progress + published as a VALID diverged combination (publication does not approve)", () => {
     const r = resolveWorkspaceIndicators("in_progress", "published");
     expect(r.diverged).toBe(true);
-    expect(r.summary).toContain("En progreso");
+    expect(r.summary).toContain("En diseño");
     expect(r.summary).toContain("publicada");
   });
 
@@ -34,7 +34,7 @@ describe("resolveWorkspaceIndicators", () => {
 
   it("labels every lifecycle state", () => {
     expect(resolveWorkspaceIndicators("ready", "draft").project.label).toBe("Listo");
-    expect(resolveWorkspaceIndicators("in_progress", "draft").project.label).toBe("En progreso");
+    expect(resolveWorkspaceIndicators("in_progress", "draft").project.label).toBe("En diseño");
     expect(resolveWorkspaceIndicators("review", "draft").project.label).toBe("En revisión");
   });
 

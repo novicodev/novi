@@ -88,3 +88,16 @@ describe("validateProjectAssetUpload", () => {
     expect(ALLOWED_PROJECT_ASSET_MIME).toContain("image/jpeg");
   });
 });
+
+describe("client asset containment", () => {
+  it("accepts a contained projects/{projectId}/assets/ path", async () => {
+    const { isClientAssetPathContained, clientProjectAssetPath } = await import("./project-assets");
+    const path = clientProjectAssetPath("proj-123", "uuid-1", "jpg");
+    expect(isClientAssetPathContained("proj-123", path)).toBe(true);
+  });
+  it("rejects traversal and foreign prefix", async () => {
+    const { isClientAssetPathContained } = await import("./project-assets");
+    expect(isClientAssetPathContained("proj-123", "projects/other/assets/x.jpg")).toBe(false);
+    expect(isClientAssetPathContained("proj-123", "projects/proj-123/../other/x.jpg")).toBe(false);
+  });
+});

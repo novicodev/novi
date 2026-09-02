@@ -88,7 +88,7 @@ The editor has ZERO hand-written field JSX: every tab and control is generated f
 
 ### 1. Create Event
 
-`POST` (Server Action) → generate `slug` from `name` via `lib/slug.ts` (regex `^[a-z0-9]+(-[a-z0-9]+)*$`, 3–60, blocklist `admin|api|_next|favicon.ico|supabase` + UNIQUE check) → insert `draft_config = template.defaultConfig` → redirect to `/admin/events/[id]/edit`.
+`POST` (Server Action) → generate `slug` from `name` via `lib/slug.ts` (regex `^[a-z0-9]+(-[a-z0-9]+)*$`, 3–60, blocklist `admin|api|_next|favicon.ico|supabase` + UNIQUE check) → insert `draft_config = template.defaultConfig` (legacy direct) **o** vía flujo vigente `qualified → converted → /start/:token` / creación directa de proyecto (`customer → order → project → event` con `project_id` + `project_onboarding_access`, ver ADR-0011) → redirect a `/admin/events/[id]/edit` (sub-recurso de proyecto; lista `/admin/events` redirige a `/admin/projects`).
 
 ### 2. Edit → Preview → Save
 
@@ -194,9 +194,11 @@ Selectors must be shallow per Slice to avoid whole-editor re-renders on each key
 
 ### Routing
 
-- `app/(admin)/admin/events/page.tsx` — list + create
-- `app/(admin)/admin/events/[id]/edit/page.tsx` — editor (`"use client"`)
+- `app/(admin)/admin/page.tsx` — Dashboard (redirect tras login; KPIs y próximos pasos)
+- `app/(admin)/admin/events/page.tsx` — redirect → `/admin/projects` (lista legacy)
+- `app/(admin)/admin/events/[id]/edit/page.tsx` — editor (`"use client"`, sub-recurso de proyecto)
 - `app/(admin)/admin/events/[id]/guests/page.tsx` — guest management (mint, list + counts, copy link, toggle)
+- `app/start/[token]/page.tsx` — onboarding privado (wizard por token, `form_answers` → `invitation_config` derivado)
 - `app/[slug]/page.tsx` — public (`RSC`, `generateMetadata`, `notFound()`; `?invitacion=` carve-out)
 - `lib/slug.ts` — `generateSlug(name)`, `isValidSlug(slug)`, `isBlockedSlug(slug)`, `blocklist`
 

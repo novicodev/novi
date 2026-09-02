@@ -101,14 +101,16 @@ export function buildCorrectedEventState(input: {
   /** Already schema-validated answers (EventFormAnswersSchema). */
   answers: AnswersTree;
   eventIdentity: { name: string; slug: string };
+  capabilities?: readonly string[];
 }): CorrectedEventState {
   const template = input.templateKey ? getTemplate(input.templateKey) : null;
   const defaultConfig = template?.defaultConfig ?? basicDefaultConfig;
 
+  const caps = input.capabilities ?? [];
   const canonical = dropSupersededAnswers(input.eventType, input.answers);
   const resolved = resolveServerOnboardingAnswers({
     definition: {
-      ...resolveFormDefinition(input.eventType, []),
+      ...resolveFormDefinition(input.eventType, caps),
     },
     answers: canonical,
   });

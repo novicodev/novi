@@ -69,6 +69,7 @@ export const CreateProjectWithBriefSchema = z
     briefTitle: z.string().min(1, "Brief title is required").max(200),
     briefSummary: z.string().min(1, "Brief summary is required").max(2000),
     briefContent: z.record(z.string(), z.unknown()).default({}),
+    operationalReason: z.string().trim().min(10, "Operational reason must be at least 10 characters").max(500),
   })
   .strict();
 

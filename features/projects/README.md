@@ -2,7 +2,7 @@
 
 Domain for the Novi project production/coordination workspace: the canonical **project brief**, the independent **project lifecycle**, and the admin-only **internal collaboration** surface (tasks, append-only activity, project-scoped assets, Astro-neutral implementation metadata). This is the private admin workspace that sits beside — and never replaces — the invitation editor (`features/invitations`), event onboarding (`form_answers`), or public invitation publication.
 
-**Status**: MVP (`novi-project-brief-collaboration` + `072-client-onboarding`). This document is the domain contract for the change's specs (`project-brief`, `project-workspace`, `project-collaboration`) and ADR-0009/0010. Public client journey `Event intake → Design brief V2 → Assets → Review → Project` via `POST /request` wizard (`WizardShell` linear-append `brief`/`assets`/`review`), `createClientProject` FormData + `create_client_project` RPC (atomic, `client_onboarding_submissions` idempotency, `projects/{id}/assets/` containment), and read-only review snapshot.
+**Status**: MVP (`novi-project-brief-collaboration` + `072-client-onboarding` superseded by ADR-0011 `private-request-project-onboarding`). This document is the domain contract for the change's specs (`project-brief`, `project-workspace`, `project-collaboration`) and ADR-0009/0010. Public client journey `Event intake → Design brief V2 → Assets → Review → Project` via `POST /request` wizard (`WizardShell` linear-append `brief`/`assets`/`review`), `createClientProject` FormData + `create_client_project` RPC (atomic, `client_onboarding_submissions` idempotency, `projects/{id}/assets/` containment), and read-only review snapshot — **superseded by ADR-0011**: `/request` now creates only `service_requests`; hierarchy creation is admin `qualified → converted` + `project_onboarding_access` with private onboarding at `/start/:token`; the public wizard path is deprecated and retained only for reference/tests.
 
 ## Capabilities (from change specs)
 
@@ -76,10 +76,13 @@ Deleted or unavailable users render as this same short id — there is no displa
 
 ## Routing
 
+- `app/(admin)/admin/page.tsx` — Dashboard (KPIs, próximos pasos, actividad reciente).
 - `app/(admin)/admin/projects/page.tsx` — project list (list + status badges + link to create).
-- `app/(admin)/admin/projects/new/page.tsx` — `CreateProjectForm` (event intake → brief → review).
-- `app/(admin)/admin/projects/[id]/page.tsx` — workspace (status, brief, event ref, tasks, activity, assets, implementations). Sub-sections are Client components (`*Section.tsx` / `BriefEditForm.tsx` / `ProjectStatusForm.tsx`).
-- `app/(admin)/admin/layout.tsx` — admin nav links `/admin/projects` alongside `/admin/events` and `/admin/requests`.
+- `app/(admin)/admin/projects/new/page.tsx` — `CreateProjectForm` (event intake → brief → review, direct internal flow with razón).
+- `app/(admin)/admin/projects/[id]/page.tsx` — workspace (status, brief, event ref, tasks, activity, assets, implementations, onboarding access). Sub-sections are Client components (`*Section.tsx` / `BriefEditForm.tsx` / `ProjectStatusForm.tsx`).
+- `app/start/[token]/page.tsx` — onboarding privado (wizard por token, checkpoints reanudables, `draft → ready`).
+- `app/(admin)/admin/events/page.tsx` — redirect → `/admin/projects` (lista legacy).
+- `app/(admin)/admin/layout.tsx` — admin nav `Dashboard` (`/admin`) · `Solicitudes` (`/admin/requests`) · `Proyectos` (`/admin/projects`).
 
 ## Storage
 

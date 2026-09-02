@@ -41,11 +41,18 @@ Supabase (events table) → Event row (Zod-validated jsonb) → InvitationRender
 events(
   id uuid PK,
   slug text UNIQUE,                    -- ^[a-z0-9]+(-[a-z0-9]+)*$ 3-60, blocklist validated
+  project_id uuid FK → projects ON DELETE CASCADE NULLABLE,
   name text,
-  type text,
-  template_id text,                    -- 'basic-event-v1' (typed registry)
+  type text,                           -- boda | xv | cumpleanos | otro
+  celebrant text,
+  date date,
+  time time,
+  location text,
+  template text,                       -- registry key (basic-event-v1, editorial-calida-v1, elegante-v1, noche-estrellada-v1)
   status text,                         -- 'draft' | 'published'
-  draft_config jsonb NOT NULL DEFAULT '{}',
+  draft_config jsonb NOT NULL DEFAULT '{}',      -- legacy editor (hasta backfill)
+  invitation_config jsonb NOT NULL DEFAULT '{}', -- blob derivado del onboarding privado
+  form_answers jsonb NOT NULL DEFAULT '{}',      -- respuestas canónicas privadas
   published_config jsonb,
   created_at timestamptz,
   updated_at timestamptz,
@@ -75,10 +82,13 @@ guests(
 ```
 app/
   page.tsx                                 # Public landing — RSC, static metadata (es_ES)
-  request/page.tsx                         # Public service-request intake
-  (admin)/admin/requests                    # Private request inbox and handoff
+  request/page.tsx                         # Public service-request intake (solo solicitud, sin jerarquía)
+  start/[token]/page.tsx                   # Onboarding privado — wizard por token (form_answers, brief, assets)
+  (admin)/admin/page.tsx                   # Dashboard — KPIs y próximos pasos
+  (admin)/admin/requests                    # Private request inbox (qualified → converted → project_onboarding_access)
   (admin)/admin/projects                    # Project workspace — brief, lifecycle, tasks, activity, assets, implementations
-  (admin)/admin/events/[id]/edit/page.tsx   # Editor — Client Component, Zustand
+  (admin)/admin/events/page.tsx            # redirect → /admin/projects (lista legacy redirige)
+  (admin)/admin/events/[id]/edit/page.tsx   # Editor — Client Component, Zustand (sub-recurso de proyecto)
   (admin)/admin/events/[id]/guests/         # Guest management — mint, list + counts, copy link, toggle
   [slug]/page.tsx                            # Public — RSC, only published_config, 404 + generateMetadata; ?invitacion= carve-out
   layout.tsx + globals.css                   # Tailwind 4 theme per invitation
