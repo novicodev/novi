@@ -199,7 +199,7 @@ function ActivityTimeline({ activity }: { activity: ActivityItem[] }) {
   );
 }
 
-const VISIBLE_STATUSES = ["draft", "in_progress", "review", "approved"] as const;
+const VISIBLE_STATUSES = ["draft", "ready", "in_progress", "review", "approved"] as const;
 
 export function ProjectWorkspaceTabs({
   project,
@@ -236,12 +236,15 @@ export function ProjectWorkspaceTabs({
   packagePrice: number | null;
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
+  organizerAccount: OrganizerAccountRow | null;
 }) {
   const [tab, setTab] = useState<Tab>("resumen");
 
   const timeline = useMemo(() => {
-    const hasCreated = activity.some((a) => a.event_type === "project_created_from_request" || a.event_type === "project_created_directly");
     const createdAt = activity.find((a) => a.event_type.includes("project_created"))?.occurred_at ?? null;
+    // Directly-created projects use `project_created`; request conversions use
+    // the more specific event names. All of them mean the project exists.
+    const hasCreated = !!createdAt;
     const onboardingCompleted = activity.find((a) => a.event_type === "client_onboarding_completed")?.occurred_at ?? onboarding?.completed_at ?? null;
     const approved = activity.find((a) => a.event_type === "project_status_changed" && (a.metadata as { to?: string })?.to === "approved")?.occurred_at ?? (project.status === "approved" ? new Date().toISOString() : null);
     const datosCompletos = PROJECT_STATUSES.indexOf(project.status as (typeof PROJECT_STATUSES)[number]) >= PROJECT_STATUSES.indexOf("ready");
@@ -352,20 +355,15 @@ export function ProjectWorkspaceTabs({
             <p className="mt-1 text-xs text-zinc-500">Actualiza la fase del proyecto conforme avance el trabajo.</p>
             <div className="mt-4 flex items-center gap-1 overflow-x-auto pb-2">
               {VISIBLE_STATUSES.map((s, idx) => {
-                const legacyIdx = PROJECT_STATUSES.indexOf(s as (typeof PROJECT_STATUSES)[number]);
-                const isReadyHidden = project.status === "ready";
                 let done = false;
                 let current = false;
                 if (statusIndex === -1) {
                   done = false;
                   current = false;
-                } else if (isReadyHidden) {
-                  // ready hidden: draft done, En diseño current
-                  done = legacyIdx < PROJECT_STATUSES.indexOf("ready");
-                  current = s === "in_progress";
                 } else {
-                  done = statusIndex > legacyIdx;
-                  current = statusIndex === legacyIdx;
+                  const stepIndex = PROJECT_STATUSES.indexOf(s as (typeof PROJECT_STATUSES)[number]);
+                  done = statusIndex > stepIndex;
+                  current = statusIndex === stepIndex;
                 }
                 const subtext =
                   s === "draft"
