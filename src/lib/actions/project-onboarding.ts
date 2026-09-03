@@ -6,6 +6,8 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
+import { resolveFormDefinition } from "@/lib/onboarding/filter";
+import { evaluateRoute, sanitizeReachableAnswers } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
 import { PROJECT_ASSETS_BUCKET, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
@@ -124,7 +126,13 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     const templateRef = (event.projects as { templates?: { definition_ref?: string } | null } | null)?.templates?.definition_ref ?? null;
     const { data: projForCaps } = await supabase.from("projects").select("packages(capabilities)").eq("id", access.project_id).maybeSingle();
     const caps = (projForCaps?.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [];
-    const state = buildCorrectedEventState({ eventType: String(answers.data.type ?? event.type ?? "otro"), templateKey: templateRef, answers: answers.data, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
+    const eventType = String(answers.data.type ?? event.type ?? "otro");
+    // Checkpoints merge one section at a time. Re-evaluate after a branch
+    // decision so answers saved by the now-abandoned branch are removed before
+    // correction/transforms run (the private flow has no client store cleanup).
+    const route = evaluateRoute(resolveFormDefinition(eventType, caps), answers.data);
+    const reachableAnswers = sanitizeReachableAnswers(answers.data, [...route.reachableFieldIds, "type"]);
+    const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
     eventState = state;
   }
   const { data, error } = await supabase.rpc("save_project_onboarding_checkpoint", {
