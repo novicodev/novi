@@ -1,0 +1,88 @@
+name: Feature implementable
+description: Trabajo de producto suficientemente definido para una persona o agente.
+title: "feat: "
+labels: ["type:feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Completa cada sección con decisiones ya tomadas. Añade `agent-ready` solo después de verificar la checklist final.
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objetivo
+      description: ¿Qué resultado observable debe conseguirse?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: ¿Por qué existe y qué parte de Novi afecta?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alcance
+      description: Cambios o comportamientos incluidos. Identifica módulos cuando se conozcan.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Fuera de alcance
+      description: Cambios cercanos que deliberadamente no deben hacerse.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Referencias
+      description: OpenSpec, ADRs, archivos, módulos, diseños, Issues o decisiones relacionadas.
+      placeholder: "- openspec/specs/...\n- docs/adr/...\n- #123"
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      description: Checklist de resultados verificables, no una lista de pasos de implementación.
+      placeholder: "- [ ] ...\n- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validación
+      description: Comandos reales y comprobaciones manuales necesarias.
+      placeholder: "- pnpm test\n- pnpm build"
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Restricciones y decisiones fijadas
+      description: Decisiones de producto, arquitectura, seguridad o compatibilidad que no deben reinterpretarse.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencias
+      description: Issues, decisiones o trabajo previo. Escribe “Ninguna” cuando aplique.
+    validations:
+      required: true
+  - type: checkboxes
+    id: readiness
+    attributes:
+      label: Preparación para agent-ready
+      description: Todas deben cumplirse antes de añadir el label `agent-ready`.
+      options:
+        - label: El objetivo es inequívoco y el contexto es suficiente.
+        - label: El alcance y lo que queda fuera de alcance están definidos.
+        - label: Los criterios de aceptación son verificables.
+        - label: Las dependencias están resueltas o declaradas.
+        - label: Las decisiones de producto relevantes ya están tomadas.
+        - label: Las decisiones arquitectónicas relevantes están tomadas o enlazadas.
+        - label: La estrategia de validación usa herramientas disponibles en el repositorio.

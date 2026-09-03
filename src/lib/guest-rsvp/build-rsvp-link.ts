@@ -15,3 +15,24 @@ export function buildRsvpLink(siteUrl: string, slug: string, token: string): str
   url.searchParams.set("invitacion", token);
   return url.toString();
 }
+
+/** Build a guest link from optional project implementation metadata. */
+export function buildRsvpLinkForImplementation(
+  fallbackSiteUrl: string,
+  fallbackSlug: string,
+  token: string,
+  implementation?: { deployment_ref?: string | null; route_ref?: string | null } | null,
+): string {
+  const deploymentRef = implementation?.deployment_ref?.trim();
+  if (!deploymentRef) return buildRsvpLink(fallbackSiteUrl, fallbackSlug, token);
+
+  try {
+    const deploymentUrl = new URL(deploymentRef);
+    if (deploymentUrl.protocol !== "http:" && deploymentUrl.protocol !== "https:") {
+      return buildRsvpLink(fallbackSiteUrl, fallbackSlug, token);
+    }
+    return buildRsvpLink(deploymentUrl.toString(), implementation?.route_ref?.trim() ?? "", token);
+  } catch {
+    return buildRsvpLink(fallbackSiteUrl, fallbackSlug, token);
+  }
+}

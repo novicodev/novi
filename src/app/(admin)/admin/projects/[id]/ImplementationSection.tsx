@@ -78,14 +78,14 @@ export function ImplementationSection({
           <input
             value={routeRef}
             onChange={(e) => setRouteRef(e.target.value)}
-            placeholder="Route ref (opcional)"
+            placeholder="Ruta pública (ej. /)"
             aria-label="Route ref"
             className="w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700 sm:w-56"
           />
           <input
             value={deploymentRef}
             onChange={(e) => setDeploymentRef(e.target.value)}
-            placeholder="Deployment ref (opcional)"
+            placeholder="URL pública (https://…)"
             aria-label="Deployment ref"
             className="w-full rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700 sm:w-56"
           />
@@ -125,8 +125,8 @@ export function ImplementationSection({
                   </p>
                 ) : null}
                 {impl.deployment_ref ? (
-                  <p className="font-mono text-xs text-zinc-400">
-                    deploy: {impl.deployment_ref}
+                  <p className="break-all font-mono text-xs text-zinc-400">
+                    URL: {impl.deployment_ref}
                   </p>
                 ) : null}
               </div>

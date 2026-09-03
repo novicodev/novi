@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRsvpLink } from "./build-rsvp-link";
+import { buildRsvpLink, buildRsvpLinkForImplementation } from "./build-rsvp-link";
 
 describe("guest-rsvp build-rsvp-link — buildRsvpLink", () => {
   it("builds <siteUrl>/<slug>?invitacion=<token> exactly", () => {
@@ -47,5 +47,28 @@ describe("guest-rsvp build-rsvp-link — buildRsvpLink", () => {
     const link = buildRsvpLink("https://novi.app", "ana-xv", token);
     expect(link).toContain(`?invitacion=${token}`);
     expect(new URL(link).searchParams.get("invitacion")).toBe(token);
+  });
+
+  it("uses the Astro deployment URL and root route when registered", () => {
+    const token = "f".repeat(24);
+    expect(
+      buildRsvpLinkForImplementation("https://novico.vercel.app", "catalina-xv-internal", token, {
+        deployment_ref: "https://catalina-xv.vercel.app",
+        route_ref: "/",
+      }),
+    ).toBe(`https://catalina-xv.vercel.app/?invitacion=${token}`);
+  });
+
+  it("preserves the legacy link when implementation metadata is absent or invalid", () => {
+    const token = "g".repeat(24);
+    expect(buildRsvpLinkForImplementation("https://novico.vercel.app", "legacy-event", token)).toBe(
+      `https://novico.vercel.app/legacy-event?invitacion=${token}`,
+    );
+    expect(
+      buildRsvpLinkForImplementation("https://novico.vercel.app", "legacy-event", token, {
+        deployment_ref: "novi-prod",
+        route_ref: "/",
+      }),
+    ).toBe(`https://novico.vercel.app/legacy-event?invitacion=${token}`);
   });
 });
