@@ -180,8 +180,8 @@ export function wizardRouteSteps(resolvedSectionIds: string[]): string[] {
 
 /** Map fine-grained DAG nodes onto the human-facing progress milestones. */
 export function conceptualWizardStep(step: string): WizardStepId {
-  if (["contact", "event-essentials", "event-logistics", "large-party", "intimate-party"].includes(step)) return "tu-evento";
-  if (["content-story", "content-details"].includes(step)) return "informacion";
+  if (["contact", "event-essentials", "event-logistics", "large-party", "intimate-party", "xv-essentials", "xv-ceremony-decision", "xv-ceremony", "xv-reception"].includes(step)) return "tu-evento";
+  if (["content-story", "content-details", "xv-content", "xv-details", "xv-special"].includes(step)) return "informacion";
   return step as WizardStepId;
 }
 

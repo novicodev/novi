@@ -53,7 +53,7 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
   // "absent" and "empty" (min-1 after trim handles the latter).
   const typeError = required ? { error: "Campo obligatorio" as const } : undefined;
 
-  if (field.id === "guestCount") {
+  if (field.id === "guestCount" || field.id === "xvGuestCount") {
     return z
       .string()
       .trim()

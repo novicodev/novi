@@ -237,6 +237,7 @@ export function WizardShell() {
       {currentStep === "brief" && (
         <BriefScreen
           initialAnswers={briefAnswers}
+          eventType={eventType ?? undefined}
           onCommit={setBriefAnswers}
           onNext={advance}
           onBack={back}

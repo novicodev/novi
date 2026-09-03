@@ -74,7 +74,7 @@ export function AssetsScreen({ stagedAssets, onAdd, onRemove, onNext, onBack }: 
       <header className="flex flex-col gap-2">
         <p className="text-sm font-medium text-muted-foreground">Este paso es opcional</p>
         <h2 className="text-2xl font-medium sm:text-3xl">Fotos y archivos</h2>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Comparte fotos, logos, ilustraciones o documentos que quieras usar. Si todavía no los tienes, puedes enviarnos el formulario igualmente.</p>
+        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Comparte fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos que quieras usar. Si todavía no los tienes, puedes enviarnos el formulario igualmente.</p>
       </header>
 
       <div className="flex flex-col gap-4">

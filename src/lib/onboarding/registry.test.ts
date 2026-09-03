@@ -77,16 +77,32 @@ describe("getEventFormDefinition — base + delta merge", () => {
     expect(fieldIds(def)).toEqual(fieldIds(baseEventFormDefinition));
   });
 
-  it("resolves every valid EventType without crashing (xv/cumpleanos/otro share the base)", () => {
+  it("resolves every valid EventType without crashing", () => {
     for (const type of ["boda", "xv", "cumpleanos", "otro"] as const) {
       const def = getEventFormDefinition(type);
       expect(def.sections.length).toBeGreaterThan(0);
       expect(def.sections.some((s) => s.fields.length > 0)).toBe(true);
     }
-    // Only boda carries a delta today; the rest must equal the base.
-    expect(getEventFormDefinition("xv")).toEqual(baseEventFormDefinition);
+    // XV owns a dedicated definition; the remaining general types keep base.
+    expect(getEventFormDefinition("xv")).not.toEqual(baseEventFormDefinition);
     expect(getEventFormDefinition("cumpleanos")).toEqual(baseEventFormDefinition);
     expect(getEventFormDefinition("otro")).toEqual(baseEventFormDefinition);
+  });
+
+  it("registers the XV ceremony branch and rejoins at reception", () => {
+    const def = getEventFormDefinition("xv");
+    const ids = fieldIds(def);
+
+    expect(ids).toEqual(expect.arrayContaining([
+      "xvFullName", "xvDisplayName", "xvDate", "hasReligiousCeremony",
+      "ceremonyVenue", "receptionVenue", "xvWelcome", "xvDedication",
+      "momentWaltz", "highlightedMoment",
+    ]));
+    expect(def.graph?.edges).toEqual(expect.arrayContaining([
+      expect.objectContaining({ from: "xv-ceremony-decision", to: "xv-ceremony" }),
+      expect.objectContaining({ from: "xv-ceremony-decision", to: "xv-reception" }),
+      expect.objectContaining({ from: "xv-ceremony", to: "xv-reception" }),
+    ]));
   });
 
   it("marks boda coupleNames as REQUIRED (user decision — protagonists are a boda essential)", () => {

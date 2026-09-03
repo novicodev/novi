@@ -94,7 +94,14 @@ export const VISUAL_PREFERENCES = [
   "vintage",
   "bohemio",
   "clasico",
+  "princesa",
+  "floral",
+  "glam",
+  "fantasia",
+  "coquette",
 ] as const;
+
+export const CREATIVE_READINESS_OPTIONS = ["clear_idea", "references", "novi_help"] as const;
 
 export const PALETTE_TOKENS = [
   "neutros",
@@ -117,6 +124,7 @@ export const TYPOGRAPHY_OPTIONS = [
 export type VisualPreference = (typeof VISUAL_PREFERENCES)[number];
 export type PaletteToken = (typeof PALETTE_TOKENS)[number];
 export type TypographyOption = (typeof TYPOGRAPHY_OPTIONS)[number];
+export type CreativeReadiness = (typeof CREATIVE_READINESS_OPTIONS)[number];
 
 const HEX_COLOR_RE = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
 
@@ -153,6 +161,13 @@ export const ProjectBriefDefinitionV2: ProjectBriefDefinition = {
       type: "text",
       required: true,
       maxLength: V2_SUMMARY_MAX,
+    },
+    {
+      key: "creativeReadiness",
+      label: "Punto de partida creativo",
+      type: "string",
+      required: false,
+      maxLength: 50,
     },
     {
       key: "visualPreferences",
@@ -283,6 +298,10 @@ const typographySchema = z
   .enum(TYPOGRAPHY_OPTIONS as unknown as [string, ...string[]])
   .optional();
 
+const creativeReadinessSchema = z
+  .enum(CREATIVE_READINESS_OPTIONS as unknown as [string, ...string[]])
+  .optional();
+
 const referencesSchema = z
   .array(
     z
@@ -303,6 +322,7 @@ export const ProjectBriefContentSchemaV2 = z
   .object({
     title: z.string().min(1).max(V2_TITLE_MAX),
     summary: z.string().min(1).max(V2_SUMMARY_MAX),
+    creativeReadiness: creativeReadinessSchema,
     visualPreferences: visualPreferencesSchema,
     palette: paletteSchema,
     typography: typographySchema,

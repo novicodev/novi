@@ -48,6 +48,7 @@ type TemplateRow = { id: string; name: string; definition_ref: string };
 const BRIEF_FIELD_LABELS: Record<string, string> = {
   title: "Nombre de la invitación",
   summary: "Tu idea",
+  creativeReadiness: "Punto de partida creativo",
   visualPreferences: "Estilos que te gustan",
   palette: "Paleta de colores",
   typography: "Estilo de letras",
