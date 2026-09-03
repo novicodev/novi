@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getAuthorizedClient } = vi.hoisted(() => ({
-  getAuthorizedClient: vi.fn(),
+const { requireAdminGate, createServiceRoleClient } = vi.hoisted(() => ({
+  requireAdminGate: vi.fn(),
+  createServiceRoleClient: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/authorization", () => ({ getAuthorizedClient }));
+vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate }));
+vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 
 import { createGuests, listGuests, updateGuestStatus } from "./guests";
 
@@ -56,11 +58,13 @@ const GUEST_ROW = {
 
 describe("guest admin actions authorization", () => {
   beforeEach(() => {
-    getAuthorizedClient.mockReset();
+    requireAdminGate.mockReset();
+    createServiceRoleClient.mockReset();
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin-1" } });
   });
 
   it("rejects every action for an unauthenticated or non-admin caller", async () => {
-    getAuthorizedClient.mockResolvedValue(null);
+    requireAdminGate.mockResolvedValue({ authorized: false, error: "Admin authorization required", code: "UNAUTHORIZED" });
 
     await expect(createGuests("evt-1", "Ana")).resolves.toMatchObject({
       success: false,
@@ -79,7 +83,9 @@ describe("guest admin actions authorization", () => {
 
 describe("createGuests", () => {
   beforeEach(() => {
-    getAuthorizedClient.mockReset();
+    requireAdminGate.mockReset();
+    createServiceRoleClient.mockReset();
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin-1" } });
   });
 
   it("mints only valid lines with url-safe tokens, status pending, cupos and treatment, bound to the event slug", async () => {
@@ -87,7 +93,7 @@ describe("createGuests", () => {
       maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
       insert: () => ({ error: null }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     const result = await createGuests(
       "evt-1",
@@ -133,7 +139,7 @@ describe("createGuests", () => {
 
   it("returns VALIDATION_ERROR without inserting when no line parses", async () => {
     const { supabase } = supabaseMock({ insert: () => ({ error: null }) });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     // Every line errors: "| +54" has an empty name; the rest are blank/skipped.
     const result = await createGuests("evt-1", "| +54\n");
@@ -146,7 +152,7 @@ describe("createGuests", () => {
     const { supabase } = supabaseMock({
       maybeSingle: () => ({ data: null, error: null }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     const result = await createGuests("evt-999", "Ana");
 
@@ -160,7 +166,7 @@ describe("createGuests", () => {
       maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
       insert: () => ({ error: { code: "42P01", message: 'relation "guests" does not exist' } }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     const result = await createGuests("evt-1", "Ana\nMal | zz");
 
@@ -175,7 +181,9 @@ describe("createGuests", () => {
 
 describe("listGuests", () => {
   beforeEach(() => {
-    getAuthorizedClient.mockReset();
+    requireAdminGate.mockReset();
+    createServiceRoleClient.mockReset();
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin-1" } });
   });
 
   it("returns guests with per-status counts and the event slug, filtered by slug", async () => {
@@ -188,7 +196,7 @@ describe("listGuests", () => {
       maybeSingle: () => ({ data: { slug: "demo" }, error: null }),
       order: () => ({ data: rows, error: null }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     const result = await listGuests("evt-1");
 
@@ -219,7 +227,7 @@ describe("listGuests", () => {
     const { supabase } = supabaseMock({
       maybeSingle: () => ({ data: null, error: null }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     await expect(listGuests("evt-x")).resolves.toMatchObject({
       success: false,
@@ -230,12 +238,14 @@ describe("listGuests", () => {
 
 describe("updateGuestStatus", () => {
   beforeEach(() => {
-    getAuthorizedClient.mockReset();
+    requireAdminGate.mockReset();
+    createServiceRoleClient.mockReset();
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin-1" } });
   });
 
   it("rejects a status outside pending|confirmed|declined without touching the db", async () => {
     const { supabase } = supabaseMock({});
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     await expect(updateGuestStatus("g-1", "maybe")).resolves.toMatchObject({
       success: false,
@@ -248,7 +258,7 @@ describe("updateGuestStatus", () => {
     const { supabase, calls } = supabaseMock({
       maybeSingle: () => ({ data: { id: "g-1" }, error: null }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     const result = await updateGuestStatus("g-1", "confirmed");
 
@@ -262,7 +272,7 @@ describe("updateGuestStatus", () => {
     const { supabase } = supabaseMock({
       maybeSingle: () => ({ data: null, error: null }),
     });
-    getAuthorizedClient.mockResolvedValue(supabase);
+    createServiceRoleClient.mockReturnValue(supabase);
 
     await expect(updateGuestStatus("g-missing", "declined")).resolves.toMatchObject({
       success: false,

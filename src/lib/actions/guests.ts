@@ -1,11 +1,12 @@
 "use server";
 
 // Admin guest management server actions (Slice D1).
-// All writes go through the authenticated admin client (events.ts
-// getAuthorizedClient pattern + guests RLS admin policy) — never the anon RPC.
-// Input validation reuses the pure core (parseGuestLines / schemas).
+// Novi staff operations run only after the server-side admin gate and use the
+// server client. Organizer browser access is deliberately a separate RLS path
+// (organizer_accounts), never an internal-admin browser policy.
 
-import { getAuthorizedClient } from "@/lib/auth/authorization";
+import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { parseGuestLines } from "@/lib/guest-rsvp/bulk-parse";
 import { generateToken } from "@/lib/guest-rsvp/token";
 import { GuestStatusSchema } from "@/lib/guest-rsvp/schemas";
@@ -43,8 +44,15 @@ export async function createGuests(
   eventId: string,
   rawLines: string
 ): Promise<CreateGuestsResult> {
-  const supabase = await getAuthorizedClient();
-  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED", errors: [] };
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code, errors: [] };
+
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR", errors: [] };
+  }
 
   if (typeof rawLines !== "string") {
     return { success: false, error: "Texto inválido", code: "VALIDATION_ERROR", errors: [] };
@@ -94,8 +102,15 @@ export async function createGuests(
  * buildRsvpLink(resolveSiteUrl(), slug, token).
  */
 export async function listGuests(eventId: string): Promise<ActionResult<GuestListData>> {
-  const supabase = await getAuthorizedClient();
-  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
+  }
 
   const { data: event, error: eventError } = await supabase
     .from("events")
@@ -129,12 +144,19 @@ export async function updateGuestStatus(
   guestId: string,
   status: unknown
 ): Promise<ActionResult<null>> {
-  const supabase = await getAuthorizedClient();
-  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
 
   const parsed = GuestStatusSchema.safeParse(status);
   if (!parsed.success) {
     return { success: false, error: "Estado inválido", code: "VALIDATION_ERROR" };
+  }
+
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
   const { data, error } = await supabase

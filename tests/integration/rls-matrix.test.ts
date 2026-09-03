@@ -478,8 +478,8 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     expect(data).toBeNull();
   });
 
-  it("admin performs full CRUD on guests and toggles status", async () => {
-    const admin = await adminClient();
+  it("server-side administration performs full CRUD on guests and toggles status", async () => {
+    const admin = serviceClient();
     const tok = guestToken("a");
     const created = await admin
       .from("guests")
@@ -514,7 +514,7 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
     // Migration 20260825000005: `cupos integer not null default 1 check
     // (cupos between 1 and 999)` — pinned here so the column contract stays
     // observable in the matrix.
-    const admin = await adminClient();
+    const admin = serviceClient();
 
     const dflt = await admin
       .from("guests")
@@ -546,7 +546,7 @@ describe("RLS matrix: guests (anon revoked + admin all) + get_guest_rsvp RPC", (
   it("guest treatment stores a|d|fam|grupo, defaults to NULL, and CHECK rejects others", async () => {
     // Migration 20260825000006: nullable `treatment` with a CHECK on the
     // salutation keys — pinned here so the column contract stays observable.
-    const admin = await adminClient();
+    const admin = serviceClient();
 
     const dflt = await admin
       .from("guests")

@@ -9,6 +9,7 @@ import { getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-adm
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { InvitationConfig } from "@/lib/validation/invitation";
+import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
 
 export const dynamic = "force-dynamic";
 
@@ -26,12 +27,13 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   const { project, event, brief, indicators } = result.data;
   const targets = validTargets(project.status);
 
-  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult] = await Promise.all([
+  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult] = await Promise.all([
     listProjectTasks(project.id),
     listProjectActivity(project.id, 100),
     listProjectAssets(project.id),
     listProjectImplementations(project.id),
     getProjectOnboardingAccess(project.id),
+    getOrganizerAccountForProject(project.id),
   ]);
 
   const tasks = tasksResult.success ? tasksResult.data : [];
@@ -39,6 +41,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   const assets = assetsResult.success ? assetsResult.data : [];
   const implementations = implementationsResult.success ? implementationsResult.data : [];
   const onboarding = onboardingResult.success ? onboardingResult.data : null;
+  const organizerAccount = organizerResult.success ? organizerResult.data : null;
   const assignees = Array.from(new Set(tasks.map((t) => t.assignee_user_id).filter((v): v is string => !!v)));
 
   // Enriched: customer/package/template + derived config
@@ -97,6 +100,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         packagePrice={packagePrice}
         templateName={templateName}
         derivedConfig={derivedConfig}
+        organizerAccount={organizerAccount}
       />
     </div>
   );

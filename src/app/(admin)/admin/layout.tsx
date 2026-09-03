@@ -8,6 +8,7 @@ const adminLinks = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/requests", label: "Solicitudes" },
   { href: "/admin/projects", label: "Proyectos" },
+  { href: "/admin/organizers", label: "Accesos invitados" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

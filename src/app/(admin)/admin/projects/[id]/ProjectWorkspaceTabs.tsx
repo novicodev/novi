@@ -15,6 +15,8 @@ import type { ProjectOnboardingAccessRow } from "@/lib/actions/project-onboardin
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
 import { divergedBannerMessage, type WorkspaceIndicators } from "@/lib/project-workspace/indicators";
+import { OrganizerAccessSection } from "./OrganizerAccessSection";
+import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 
 type Tab = "resumen" | "contenido" | "tareas" | "archivos";
 
@@ -219,6 +221,7 @@ export function ProjectWorkspaceTabs({
   packagePrice,
   templateName,
   derivedConfig,
+  organizerAccount,
 }: {
   project: { id: string; slug: string; status: string };
   event: { id: string; slug: string; name: string; status: string } | null;
@@ -320,6 +323,7 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
           </section>
+          <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} />
 
           {/* Timeline */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
