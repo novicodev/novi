@@ -1,0 +1,89 @@
+name: Bug reproducible
+description: Comportamiento incorrecto con reproducción, expectativa y alcance claros.
+title: "fix: "
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objetivo
+      description: Resultado correcto que debe restaurarse.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto e impacto
+      description: Usuarios, datos y área de Novi afectados.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproducción
+      description: Precondiciones, pasos mínimos, resultado actual y evidencia sin secretos ni datos personales.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamiento esperado
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alcance
+      description: Qué debe corregirse.
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Fuera de alcance
+      description: Refactors o mejoras relacionadas que no forman parte del fix.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Referencias
+      description: Specs, ADRs, archivos, logs depurados o Issues relacionados.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: "- [ ] Existe una prueba de regresión que falla antes del fix\n- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validación
+      description: Comandos reales y comprobaciones manuales necesarias.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Restricciones y decisiones fijadas
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencias
+      description: Issues o trabajo previo. Escribe “Ninguna” cuando aplique.
+    validations:
+      required: true
+  - type: checkboxes
+    id: readiness
+    attributes:
+      label: Preparación para agent-ready
+      options:
+        - label: El fallo es reproducible o existe evidencia suficiente para localizarlo.
+        - label: Alcance, fuera de alcance y criterios verificables están definidos.
+        - label: Dependencias y decisiones relevantes están resueltas o declaradas.
+        - label: La validación y la prueba de regresión esperada están claras.

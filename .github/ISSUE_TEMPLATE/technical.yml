@@ -1,0 +1,86 @@
+name: Trabajo técnico o refactor
+description: Mantenimiento, infraestructura, documentación o refactor sin nuevo comportamiento de producto.
+title: "refactor: "
+labels: ["type:refactor"]
+body:
+  - type: dropdown
+    id: type
+    attributes:
+      label: Tipo
+      options:
+        - refactor
+        - docs
+        - security
+        - infra
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objetivo
+      description: Resultado técnico concreto que debe conseguirse.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Problema actual, impacto y parte de Novi afectada.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Alcance
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Fuera de alcance
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Referencias
+      description: Specs, ADRs, archivos, módulos, métricas, auditorías o Issues.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: "- [ ] ...\n- [ ] No cambia el comportamiento observable salvo lo indicado"
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validación
+      description: Comandos reales, pruebas de equivalencia o inspecciones necesarias.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Restricciones y decisiones fijadas
+      description: Compatibilidad, seguridad, migraciones, dependencias o límites arquitectónicos.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencias
+      description: Issues o trabajo previo. Escribe “Ninguna” cuando aplique.
+    validations:
+      required: true
+  - type: checkboxes
+    id: readiness
+    attributes:
+      label: Preparación para agent-ready
+      options:
+        - label: El resultado y los límites del cambio son inequívocos.
+        - label: Los criterios preservan explícitamente el comportamiento que no debe cambiar.
+        - label: Dependencias y decisiones relevantes están resueltas o declaradas.
+        - label: La estrategia de validación es verificable con herramientas disponibles.

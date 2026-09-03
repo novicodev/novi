@@ -10,6 +10,7 @@ Keep unit tests beside their source as `*.test.ts` or `*.test.tsx`. Repository-w
 
 - `pnpm dev` — run the local app at port 3000.
 - `pnpm lint` — run Next.js ESLint rules.
+- `pnpm typecheck` — run TypeScript without emitting files.
 - `pnpm test` — run hermetic Vitest unit tests; it excludes integration tests.
 - `pnpm test:watch` — keep Vitest running while developing.
 - `pnpm build` — create a production build and catch type/build regressions.
@@ -29,3 +30,13 @@ Name tests after the behavior they protect, for example `themeVars.test.ts` or `
 ## Commit & Pull Request Guidelines
 
 Use Conventional Commit-style subjects seen in history, such as `feat(onboarding): refine client request experience` or `fix(onboarding): handle empty contact fields`. Keep commits narrow. Pull requests should explain the user-facing or schema impact, link the relevant issue or OpenSpec change, list validation performed, and include screenshots for visual changes. Call out migrations, RLS, storage, or environment changes explicitly.
+
+## Issue-Driven Work
+
+Treat artifacts as separate contracts: OpenSpec and ADRs record decided behavior and architecture; a GitHub Issue defines one concrete unit of work; this file defines how to work in the repository; and the pull request records what was implemented. Read the linked Issue, relevant OpenSpec material, and nearby code before editing. Do not reinterpret product or architecture decisions in an Issue implementation.
+
+Work on one primary Issue per isolated branch. Use `feat/<short-name>`, `fix/<short-name>`, `refactor/<short-name>`, or `docs/<short-name>` for human-created branches; automation-created branches use `codex/<issue-number>-<short-name>`. Never commit directly to `main`, merge your own pull request, or expand scope without recording the reason and obtaining human direction. If requirements conflict, a dependency is unresolved, acceptance criteria are not verifiable, or an important product/architecture choice is missing, stop and report the decision needed.
+
+Avoid unrelated cleanup and new dependencies. Never run destructive operations or production migrations. Database migrations are append-only: inspect existing migrations and affected RLS/grants first, include rollback and local verification notes, and require human review. Use only local Supabase credentials for database-backed tests.
+
+Run the validations appropriate to the changed surface and report exact commands and results in the pull request. The baseline gate is `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build`. Run `pnpm test:integration` for database, RLS, RPC, or Storage changes and `pnpm test:e2e` for affected critical browser journeys after preparing the local test stack described above. Do not bypass failing CI; explain unrelated or environment-dependent failures explicitly.
