@@ -90,6 +90,22 @@ describe("answersToEventColumns", () => {
     });
   });
 
+  it("uses XV reception and display-name facts for the structured columns", () => {
+    expect(answersToEventColumns({
+      type: "xv",
+      xvDisplayName: "Valentina",
+      xvDate: "2031-05-16",
+      receptionTime: "18:00",
+      receptionVenue: "Casa del Lago",
+    })).toEqual({
+      type: "xv",
+      celebrant: "Valentina",
+      date: "2031-05-16",
+      time: "18:00",
+      location: "Casa del Lago",
+    });
+  });
+
   it("is hermetic: same tree twice → byte-identical output", () => {
     const first = JSON.stringify(answersToEventColumns(fullAnswers));
     const second = JSON.stringify(answersToEventColumns(fullAnswers));
@@ -120,6 +136,28 @@ describe("answersToInvitationConfig", () => {
     expect(config.event).toMatchObject({ type: "xv", date: null, protagonists: null });
     expect(config.hero.title).toBe(""); // untouched template default
     expect(config.rsvp.enabled).toBe(true); // default kept — absent toggle
+  });
+
+  it("projects XV reception and content without borrowing generic fields", () => {
+    const config = answersToInvitationConfig({
+      type: "xv",
+      xvDisplayName: "Valentina",
+      xvDate: "2031-05-16",
+      receptionTime: "18:00",
+      receptionVenue: "Casa del Lago",
+      receptionAddress: "Calle 10 #20-30",
+      receptionMapsUrl: "https://maps.google.com/example",
+      xvWelcome: "Acompáñame a celebrar",
+      xvDedication: "Con cariño, Valentina",
+      xvGuestInfo: "Llega con tiempo",
+      xvRsvp: false,
+    }, basicDefault);
+
+    expect(config.event).toMatchObject({ protagonists: "Valentina", date: "2031-05-16", time: "18:00", location: "Casa del Lago", description: "Llega con tiempo" });
+    expect(config.location).toMatchObject({ address: "Calle 10 #20-30", mapsUrl: "https://maps.google.com/example" });
+    expect(config.hero).toMatchObject({ subtitle: "Acompáñame a celebrar" });
+    expect(config.intro).toEqual({ story: "Con cariño, Valentina" });
+    expect(config.rsvp).toMatchObject({ enabled: false });
   });
 
   it("does not project answers outside the resolved route", () => {

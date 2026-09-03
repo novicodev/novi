@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { listGuests } from "@/lib/actions/guests";
-import { buildRsvpLink } from "@/lib/guest-rsvp/build-rsvp-link";
+import { buildRsvpLinkForImplementation } from "@/lib/guest-rsvp/build-rsvp-link";
 import { resolveSiteUrl } from "@/lib/validation/guests";
 import type { GuestRow } from "@/lib/guest-rsvp/types";
 import { MintGuestsForm } from "./MintGuestsForm";
@@ -35,10 +35,21 @@ export default async function AdminGuestsPage({ params }: { params: Promise<Para
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, name, slug")
+    .select("id, name, slug, project_id")
     .eq("id", id)
     .maybeSingle();
   if (eventError || !event) notFound();
+
+  const implementation = event.project_id
+    ? (await supabase
+        .from("project_invitation_implementations")
+        .select("deployment_ref, route_ref")
+        .eq("project_id", event.project_id)
+        .eq("kind", "astro")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()).data
+    : null;
 
   const result = await listGuests(id);
   if (!result.success) {
@@ -53,7 +64,7 @@ export default async function AdminGuestsPage({ params }: { params: Promise<Para
   const siteUrl = resolveSiteUrl();
   const rows: GuestWithLink[] = guests.map((guest) => ({
     ...guest,
-    link: buildRsvpLink(siteUrl, slug, guest.token),
+    link: buildRsvpLinkForImplementation(siteUrl, slug, guest.token, implementation),
   }));
 
   return (

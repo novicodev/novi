@@ -166,6 +166,7 @@ export function ClientOnboardingForm({
       {currentStep === "brief" && (
         <BriefScreen
           initialAnswers={briefAnswers}
+          eventType={eventType as never}
           onCommit={(values) =>
             startTransition(async () => {
               const ok = await handleCommitBrief(values);
@@ -182,7 +183,7 @@ export function ClientOnboardingForm({
           <header className="flex flex-col gap-2">
             <p className="text-sm font-medium text-muted-foreground">Este paso es opcional</p>
             <h2 className="text-2xl font-medium">Fotos y archivos</h2>
-            <p className="text-sm text-muted-foreground">Hasta 5 imágenes o PDFs, máximo 10 MB cada uno.</p>
+            <p className="text-sm text-muted-foreground">Puedes compartir fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos. Hasta 5 imágenes o PDFs, máximo 10 MB cada uno.</p>
           </header>
 
           <form

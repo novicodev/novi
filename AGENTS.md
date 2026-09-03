@@ -6,6 +6,8 @@ Novi is a Next.js App Router application written in TypeScript. Route handlers a
 
 Keep unit tests beside their source as `*.test.ts` or `*.test.tsx`. Repository-wide helpers are in `tests/helpers/`; database-backed integration suites are in `tests/integration/`; browser journeys are in `e2e/`. Database changes are append-only SQL migrations in `supabase/migrations/`. Record feature requirements and decisions in `openspec/` and `docs/adr/`.
 
+For any invitation creation, revision, or audit, read `.agents/skills/invitation-design/SKILL.md` before making design or implementation decisions. Its local contracts are the repository source of truth; for Novi-specific work, also follow its `adapters/novi.md` pre-write verification requirement.
+
 ## Build, Test, and Development Commands
 
 - `pnpm dev` — run the local app at port 3000.

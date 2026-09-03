@@ -62,10 +62,10 @@ export function answersToEventColumns(
   const normalized = normalizeAnswers(effective);
   return {
     type: text(normalized.type),
-    celebrant: text(normalized.celebrant),
-    date: text(normalized.date),
-    time: text(normalized.time),
-    location: text(normalized.location),
+    celebrant: text(normalized.xvDisplayName) ?? text(normalized.celebrant),
+    date: text(normalized.xvDate) ?? text(normalized.date),
+    time: text(normalized.receptionTime) ?? text(normalized.time),
+    location: text(normalized.receptionVenue) ?? text(normalized.location),
   };
 }
 
@@ -106,8 +106,9 @@ export function answersToInvitationConfig(
     config[section] = sectionValue;
   };
 
-  const protagonists = text(normalized.coupleNames) ?? text(normalized.celebrant);
+  const protagonists = text(normalized.coupleNames) ?? text(normalized.xvDisplayName) ?? text(normalized.celebrant);
   const description =
+    text(normalized.xvGuestInfo) ??
     text(normalized.ceremonyInfo) ??
     text(normalized.celebrationInfo) ??
     text(normalized.additionalInfo);
@@ -115,14 +116,15 @@ export function answersToInvitationConfig(
   const projections: Array<[string, string | boolean | null]> = [
     ["event.type", text(normalized.type)],
     ["event.protagonists", protagonists],
-    ["event.date", text(normalized.date)],
-    ["event.time", text(normalized.time)],
-    ["event.location", text(normalized.location)],
+    ["event.date", text(normalized.xvDate) ?? text(normalized.date)],
+    ["event.time", text(normalized.receptionTime) ?? text(normalized.time)],
+    ["event.location", text(normalized.receptionVenue) ?? text(normalized.location)],
     ["event.description", description],
-    ["location.address", text(normalized.address)],
-    ["intro.story", text(normalized.message)],
-    ["hero.subtitle", text(normalized.welcome)],
-    ["rsvp.enabled", bool(normalized.rsvp)],
+    ["location.address", text(normalized.receptionAddress) ?? text(normalized.address)],
+    ["location.mapsUrl", text(normalized.receptionMapsUrl)],
+    ["intro.story", text(normalized.xvDedication) ?? text(normalized.message)],
+    ["hero.subtitle", text(normalized.xvWelcome) ?? text(normalized.welcome)],
+    ["rsvp.enabled", bool(normalized.xvRsvp) ?? bool(normalized.rsvp)],
   ];
 
   for (const [path, value] of projections) {

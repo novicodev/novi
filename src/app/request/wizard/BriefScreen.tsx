@@ -5,11 +5,13 @@ import { useForm } from "react-hook-form";
 import { Circle, Diamond, Flower2, Leaf, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import {
   PALETTE_TOKENS,
+  CREATIVE_READINESS_OPTIONS,
   ProjectBriefContentSchemaV2,
   TYPOGRAPHY_OPTIONS,
   VISUAL_PREFERENCES,
   V2_VISUAL_PREFERENCES_MAX,
 } from "@/lib/project-brief/definition";
+import type { EventType } from "@/lib/onboarding/types";
 import { Button } from "@/components/ui/button";
 import {
   Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel,
@@ -24,6 +26,7 @@ type BriefScreenProps = {
   onCommit: (values: Record<string, unknown>) => void;
   onNext: () => void;
   onBack: () => void;
+  eventType?: EventType;
 };
 
 type StyleOption = {
@@ -43,6 +46,11 @@ const STYLE_OPTIONS: StyleOption[] = [
   { value: "vintage", label: "Vintage", description: "Clásico con carácter", icon: Sun, sampleClassName: "font-serif text-xl tracking-wide" },
   { value: "bohemio", label: "Bohemio", description: "Libre y artesanal", icon: Flower2, sampleClassName: "font-display text-2xl" },
   { value: "clasico", label: "Clásico", description: "Atemporal y formal", icon: Diamond, sampleClassName: "font-serif text-xl uppercase tracking-[0.18em]" },
+  { value: "princesa", label: "Princesa", description: "Soñador y delicado", icon: Sparkles, sampleClassName: "font-display text-2xl italic" },
+  { value: "floral", label: "Floral", description: "Flores y naturaleza", icon: Flower2, sampleClassName: "font-display text-2xl" },
+  { value: "glam", label: "Glam", description: "Brillo y presencia", icon: Diamond, sampleClassName: "font-serif text-2xl" },
+  { value: "fantasia", label: "Fantasía", description: "Mágico e imaginativo", icon: Sparkles, sampleClassName: "font-display text-2xl" },
+  { value: "coquette", label: "Coquette", description: "Dulce y coqueto", icon: Flower2, sampleClassName: "font-display text-2xl italic" },
 ];
 
 const PALETTE_OPTIONS: Record<string, { label: string; colors: string[] }> = {
@@ -55,7 +63,7 @@ const PALETTE_OPTIONS: Record<string, { label: string; colors: string[] }> = {
 };
 
 const TYPOGRAPHY_LABELS: Record<string, string> = {
-  serif: "Serif editorial", sans: "Limpia y simple", script: "Manuscrita",
+  serif: "Editorial", sans: "Limpia y simple", script: "Manuscrita",
   moderna: "Moderna", clasica: "Clásica", elegante: "Elegante",
 };
 
@@ -65,7 +73,7 @@ function splitList(value: unknown, separator: RegExp = /[,\n]/): string[] {
   return value.split(separator).map((item) => item.trim()).filter(Boolean);
 }
 
-export function BriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreenProps) {
+export function BriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType }: BriefScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [briefPage, setBriefPage] = useState<0 | 1>(0);
@@ -75,6 +83,7 @@ export function BriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefS
   const { register, handleSubmit, watch, setValue } = useForm<Record<string, unknown>>({
     defaultValues: {
       summary: (initialAnswers.summary as string) ?? "",
+      creativeReadiness: (initialAnswers.creativeReadiness as string) ?? "",
       visualPreferences: (initialAnswers.visualPreferences as string[]) ?? [],
       palette: (initialAnswers.palette as string[]) ?? [],
       typography: (initialAnswers.typography as string) ?? "",
@@ -89,6 +98,7 @@ export function BriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefS
   const palette = (watch("palette") as string[]) ?? [];
   const typography = String(watch("typography") ?? "");
   const summary = String(watch("summary") ?? "");
+  const creativeReadiness = String(watch("creativeReadiness") ?? "");
 
   function onSubmit(values: Record<string, unknown>) {
     const references = splitList(values.references, /\r?\n/);
@@ -99,6 +109,7 @@ export function BriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefS
       // derived from the event type and protagonists.
       title: "Solicitud de invitación",
       summary: String(values.summary ?? "").trim(),
+      ...(creativeReadiness ? { creativeReadiness } : {}),
       ...(visualPreferences.length ? { visualPreferences } : {}),
       ...(palette.length ? { palette } : {}),
       ...(typography ? { typography } : {}),
@@ -173,7 +184,18 @@ export function BriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefS
       </header>
 
       {briefPage === 0 ? (
-        <FieldGroup className="gap-8">
+          <FieldGroup className="gap-8">
+          {eventType === "xv" && (
+            <FieldSet>
+              <FieldLegend>¿Ya tienes una idea para tus XV?</FieldLegend>
+              <FieldDescription>Elige el punto de partida que más se parece a tu situación.</FieldDescription>
+              <ToggleGroup value={creativeReadiness ? [creativeReadiness] : []} onValueChange={(next) => setValue("creativeReadiness", next.at(-1) ?? "", { shouldDirty: true })} aria-label="Idea para tus XV" variant="outline" className="grid w-full gap-2 sm:grid-cols-3">
+                <ToggleGroupItem value={CREATIVE_READINESS_OPTIONS[0]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Tengo una idea clara</ToggleGroupItem>
+                <ToggleGroupItem value={CREATIVE_READINESS_OPTIONS[1]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Tengo algunas referencias</ToggleGroupItem>
+                <ToggleGroupItem value={CREATIVE_READINESS_OPTIONS[2]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Quiero ayuda de Novi</ToggleGroupItem>
+              </ToggleGroup>
+            </FieldSet>
+          )}
           <div>
           <Field data-invalid={!!errors.summary}>
             <FieldLabel htmlFor="brief-summary">Describe tu idea en pocas palabras</FieldLabel>

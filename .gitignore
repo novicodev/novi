@@ -45,3 +45,5 @@ yarn-error.log*
 # Playwright
 playwright-report/
 test-results/
+.env*
+!.env.example
