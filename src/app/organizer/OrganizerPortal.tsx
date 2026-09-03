@@ -3,6 +3,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { organizerEmail } from "@/lib/organizer/credentials";
+import { buildRsvpLinkForImplementation } from "@/lib/guest-rsvp/build-rsvp-link";
+import { getOrganizerRsvpLinkConfig, type OrganizerRsvpLinkConfig } from "@/lib/actions/organizer-accounts";
 
 const TOKEN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
 
@@ -30,7 +32,8 @@ function generateToken(): string {
 
 const emptyGuest = () => ({ name: "", email: "", phone: "", cupos: 1, treatment: "" as Treatment });
 
-export function OrganizerPortal() {
+export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkConfig | null }) {
+  const [currentLinkConfig, setCurrentLinkConfig] = useState(linkConfig);
   const [account, setAccount] = useState<OrganizerAccount | null>(null);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loginSlug, setLoginSlug] = useState("");
@@ -65,6 +68,7 @@ export function OrganizerPortal() {
     }
     const nextAccount = accountData as OrganizerAccount;
     setAccount(nextAccount);
+    setCurrentLinkConfig(await getOrganizerRsvpLinkConfig());
     if (nextAccount.status !== "active") {
       setGuests([]);
       setLoading(false);
@@ -159,10 +163,20 @@ export function OrganizerPortal() {
     setBusy(false);
   }
 
-  async function copyToken(token: string) {
+  async function copyLink(token: string) {
     try {
-      await navigator.clipboard.writeText(token);
-      setMessage("Token RSVP copiado.");
+      if (!currentLinkConfig) {
+        setMessage("No se pudo resolver el enlace RSVP.");
+        return;
+      }
+      const link = buildRsvpLinkForImplementation(
+        currentLinkConfig.fallbackSiteUrl,
+        currentLinkConfig.slug,
+        token,
+        { deployment_ref: currentLinkConfig.deploymentRef, route_ref: currentLinkConfig.routeRef },
+      );
+      await navigator.clipboard.writeText(link);
+      setMessage("Enlace RSVP copiado.");
     } catch {
       setMessage("No se pudo copiar el token.");
     }
@@ -220,7 +234,7 @@ export function OrganizerPortal() {
             <td className="p-3"><input value={guest.cupos} onChange={(event) => changeGuest(guest.id, { cupos: Number(event.target.value) })} min="1" max="999" type="number" className="w-16 rounded border px-2 py-1 dark:bg-zinc-900" /></td>
             <td className="p-3"><select value={guest.treatment ?? ""} onChange={(event) => changeGuest(guest.id, { treatment: event.target.value as Treatment })} className="rounded border px-2 py-1 dark:bg-zinc-900"><option value="">Auto</option><option value="a">Querida</option><option value="d">Querido</option><option value="fam">Familia</option><option value="grupo">Grupo</option></select></td>
             <td className="p-3"><select value={guest.status} onChange={(event) => changeGuest(guest.id, { status: event.target.value as GuestStatus })} className="rounded border px-2 py-1 dark:bg-zinc-900"><option value="pending">Pendiente</option><option value="confirmed">Confirmado</option><option value="declined">Declinado</option></select></td>
-            <td className="p-3"><button type="button" onClick={() => copyToken(guest.token)} className="text-xs underline">Copiar token</button></td>
+            <td className="p-3"><button type="button" onClick={() => copyLink(guest.token)} className="text-xs underline">Copiar enlace</button></td>
             <td className="p-3"><button type="button" onClick={() => saveGuest(guest)} disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50">Guardar</button></td>
           </tr>)}</tbody>
         </table>

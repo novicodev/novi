@@ -5,6 +5,7 @@ import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { validateSlug } from "@/lib/slug";
 import { organizerEmail } from "@/lib/organizer/credentials";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "./events";
 
 const PASSWORD_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_";
@@ -18,6 +19,13 @@ export interface OrganizerAccountRow {
   status: "active" | "revoked";
   created_at: string;
   updated_at: string;
+}
+
+export interface OrganizerRsvpLinkConfig {
+  slug: string;
+  deploymentRef: string | null;
+  routeRef: string | null;
+  fallbackSiteUrl: string;
 }
 
 function normalizeSlug(value: unknown): string | null {
@@ -122,6 +130,43 @@ export async function getOrganizerAccountForProject(projectId: string): Promise<
   const { data, error } = await client.supabase.from("organizer_accounts").select("id, user_id, slug, project_id, status, created_at, updated_at").eq("project_id", projectId).maybeSingle();
   if (error) return { success: false, error: error.message, code: "DB_ERROR" };
   return { success: true, data: data as OrganizerAccountRow | null };
+}
+
+/** Resolve only the public link metadata for the currently signed-in organizer. */
+export async function getOrganizerRsvpLinkConfig(): Promise<OrganizerRsvpLinkConfig | null> {
+  try {
+    const sessionClient = await createClient();
+    const { data: authData, error: authError } = await sessionClient.auth.getUser();
+    if (authError || !authData.user) return null;
+
+    const service = createServiceRoleClient();
+    const { data: account, error: accountError } = await service
+      .from("organizer_accounts")
+      .select("slug, project_id, status")
+      .eq("user_id", authData.user.id)
+      .maybeSingle();
+    if (accountError || !account || account.status !== "active") return null;
+
+    const implementation = account.project_id
+      ? (await service
+          .from("project_invitation_implementations")
+          .select("deployment_ref, route_ref")
+          .eq("project_id", account.project_id)
+          .eq("kind", "astro")
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle()).data
+      : null;
+
+    return {
+      slug: account.slug,
+      deploymentRef: implementation?.deployment_ref ?? null,
+      routeRef: implementation?.route_ref ?? null,
+      fallbackSiteUrl: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000",
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function regenerateOrganizerPassword(accountId: string): Promise<ActionResult<{ password: string }>> {
