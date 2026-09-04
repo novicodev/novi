@@ -163,6 +163,19 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
     setBusy(false);
   }
 
+  async function deleteGuest(guest: Guest) {
+    if (!window.confirm(`¿Eliminar a ${guest.name}? Esta acción no se puede deshacer.`)) return;
+    setBusy(true);
+    setMessage(null);
+    const { error } = await createClient().from("guests").delete().eq("id", guest.id);
+    if (error) setMessage("No fue posible eliminar al invitado.");
+    else {
+      setGuests((current) => current.filter((currentGuest) => currentGuest.id !== guest.id));
+      setMessage("Invitado eliminado.");
+    }
+    setBusy(false);
+  }
+
   async function copyLink(token: string) {
     try {
       if (!currentLinkConfig) {
@@ -209,25 +222,33 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
   }
 
   return (
-    <main className="mx-auto max-w-6xl p-4 sm:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main className="mx-auto max-w-6xl px-4 py-5 sm:p-8">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div><p className="text-xs font-medium uppercase tracking-[0.18em] text-zinc-500">Novi · invitados</p><h1 className="mt-1 text-2xl font-semibold">Lista de {account.slug}</h1></div>
-        <button type="button" onClick={signOut} disabled={busy} className="rounded-md border px-3 py-2 text-sm">Salir</button>
+        <button type="button" onClick={signOut} disabled={busy} className="self-start rounded-md border px-4 py-2 text-sm">Salir</button>
       </header>
       {message ? <p role="status" className="mt-4 text-sm text-zinc-600">{message}</p> : null}
 
-      <form onSubmit={addGuest} className="mt-6 grid gap-3 rounded-xl border bg-white p-5 dark:bg-zinc-950 dark:border-zinc-800 md:grid-cols-3">
+      <form onSubmit={addGuest} className="mt-6 grid gap-3 rounded-xl border bg-white p-4 dark:bg-zinc-950 dark:border-zinc-800 sm:p-5 md:grid-cols-3">
         <h2 className="md:col-span-3 font-semibold">Añadir invitado</h2>
         <input required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Nombre" className="rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700" />
         <input value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="Correo (opcional)" type="email" className="rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700" />
         <input value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} placeholder="Teléfono (opcional)" className="rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700" />
         <input value={draft.cupos} onChange={(event) => setDraft({ ...draft, cupos: Number(event.target.value) })} min="1" max="999" type="number" className="rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700" />
         <select value={draft.treatment} onChange={(event) => setDraft({ ...draft, treatment: event.target.value as Treatment })} className="rounded-md border px-3 py-2 text-sm dark:bg-zinc-900 dark:border-zinc-700"><option value="">Tratamiento automático</option><option value="a">Querida</option><option value="d">Querido</option><option value="fam">Familia</option><option value="grupo">Grupo</option></select>
-        <button disabled={busy} className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900">Añadir</button>
+        <button disabled={busy} className="min-h-10 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-zinc-900">Añadir</button>
       </form>
 
-      <section className="mt-6 overflow-x-auto rounded-xl border bg-white dark:bg-zinc-950 dark:border-zinc-800">
-        <table className="min-w-full text-left text-sm"><thead className="border-b bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:border-zinc-800"><tr><th className="p-3">Invitado</th><th className="p-3">Contacto</th><th className="p-3">Cupos</th><th className="p-3">Tratamiento</th><th className="p-3">Estado</th><th className="p-3">RSVP</th><th className="p-3"></th></tr></thead>
+      <section className="mt-6 overflow-hidden rounded-xl border bg-white dark:bg-zinc-950 dark:border-zinc-800">
+        <div className="space-y-3 p-3 md:hidden">
+          {guests.map((guest) => <article key={guest.id} className="space-y-3 rounded-lg border p-3 dark:border-zinc-800">
+            <div className="flex items-start justify-between gap-3"><input aria-label="Nombre del invitado" value={guest.name} onChange={(event) => changeGuest(guest.id, { name: event.target.value })} className="min-w-0 flex-1 rounded border px-2 py-2 dark:bg-zinc-900" /><button type="button" onClick={() => deleteGuest(guest)} disabled={busy} className="rounded border border-red-200 px-2 py-2 text-xs text-red-600 disabled:opacity-50">Eliminar</button></div>
+            <div className="grid gap-2 sm:grid-cols-2"><input aria-label="Correo" value={guest.email ?? ""} onChange={(event) => changeGuest(guest.id, { email: event.target.value })} placeholder="Correo" className="rounded border px-2 py-2 dark:bg-zinc-900" /><input aria-label="Teléfono" value={guest.phone ?? ""} onChange={(event) => changeGuest(guest.id, { phone: event.target.value })} placeholder="Teléfono" className="rounded border px-2 py-2 dark:bg-zinc-900" /></div>
+            <div className="grid grid-cols-2 gap-2"><input aria-label="Cupos" value={guest.cupos} onChange={(event) => changeGuest(guest.id, { cupos: Number(event.target.value) })} min="1" max="999" type="number" className="rounded border px-2 py-2 dark:bg-zinc-900" /><select aria-label="Estado" value={guest.status} onChange={(event) => changeGuest(guest.id, { status: event.target.value as GuestStatus })} className="rounded border px-2 py-2 dark:bg-zinc-900"><option value="pending">Pendiente</option><option value="confirmed">Confirmado</option><option value="declined">Declinado</option></select></div>
+            <div className="flex flex-wrap gap-3 text-xs"><button type="button" onClick={() => copyLink(guest.token)} className="underline">Copiar enlace RSVP</button><button type="button" onClick={() => saveGuest(guest)} disabled={busy} className="rounded border px-3 py-2 disabled:opacity-50">Guardar</button></div>
+          </article>)}
+        </div>
+        <div className="hidden overflow-x-auto md:block"><table className="min-w-full text-left text-sm"><thead className="border-b bg-zinc-50 text-zinc-500 dark:bg-zinc-900 dark:border-zinc-800"><tr><th className="p-3">Invitado</th><th className="p-3">Contacto</th><th className="p-3">Cupos</th><th className="p-3">Tratamiento</th><th className="p-3">Estado</th><th className="p-3">RSVP</th><th className="p-3"></th></tr></thead>
           <tbody className="divide-y dark:divide-zinc-800">{guests.map((guest) => <tr key={guest.id}>
             <td className="p-3"><input value={guest.name} onChange={(event) => changeGuest(guest.id, { name: event.target.value })} className="w-40 rounded border px-2 py-1 dark:bg-zinc-900" /></td>
             <td className="p-3"><input value={guest.email ?? ""} onChange={(event) => changeGuest(guest.id, { email: event.target.value })} placeholder="Correo" className="mb-1 block w-40 rounded border px-2 py-1 dark:bg-zinc-900" /><input value={guest.phone ?? ""} onChange={(event) => changeGuest(guest.id, { phone: event.target.value })} placeholder="Teléfono" className="block w-40 rounded border px-2 py-1 dark:bg-zinc-900" /></td>
@@ -235,9 +256,9 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
             <td className="p-3"><select value={guest.treatment ?? ""} onChange={(event) => changeGuest(guest.id, { treatment: event.target.value as Treatment })} className="rounded border px-2 py-1 dark:bg-zinc-900"><option value="">Auto</option><option value="a">Querida</option><option value="d">Querido</option><option value="fam">Familia</option><option value="grupo">Grupo</option></select></td>
             <td className="p-3"><select value={guest.status} onChange={(event) => changeGuest(guest.id, { status: event.target.value as GuestStatus })} className="rounded border px-2 py-1 dark:bg-zinc-900"><option value="pending">Pendiente</option><option value="confirmed">Confirmado</option><option value="declined">Declinado</option></select></td>
             <td className="p-3"><button type="button" onClick={() => copyLink(guest.token)} className="text-xs underline">Copiar enlace</button></td>
-            <td className="p-3"><button type="button" onClick={() => saveGuest(guest)} disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50">Guardar</button></td>
+            <td className="p-3"><div className="flex gap-2"><button type="button" onClick={() => saveGuest(guest)} disabled={busy} className="rounded border px-2 py-1 text-xs disabled:opacity-50">Guardar</button><button type="button" onClick={() => deleteGuest(guest)} disabled={busy} className="rounded border border-red-200 px-2 py-1 text-xs text-red-600 disabled:opacity-50">Eliminar</button></div></td>
           </tr>)}</tbody>
-        </table>
+        </table></div>
         {guests.length === 0 ? <p className="p-6 text-center text-sm text-zinc-500">Aún no hay invitados.</p> : null}
       </section>
     </main>
