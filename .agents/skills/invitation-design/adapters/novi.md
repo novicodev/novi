@@ -1,32 +1,31 @@
 # Novi Adapter
 
-This adapter translates core contracts to the current Novi implementation. The core skill remains platform-agnostic: it owns facts, visual systems, assets, resilient implementation, and QA. Novi owns persistence and publication.
+The core skill owns design reasoning and quality gates. Novi owns canonical data, capabilities, persistence, rendering constraints, and publication.
 
 ## Mandatory pre-write verification
 
-Before any write:
+Before writing to Novi:
 
-1. Inspect `/home/emflocar/novi` and locate the current action, schema, validation, storage, lifecycle, and publication code.
-2. Verify referenced paths, schema fields, RPCs, and status transitions actually exist and match the requested operation.
-3. Use Novi's live validation and RPC/action rather than recreating its logic in the invitation skill.
-4. If a contract has drifted or is unavailable, stop the platform write, report the mismatch, and use the standalone implementation path only when that is within the assignment.
+1. Inspect the current repository rather than relying on remembered paths.
+2. Verify affected onboarding/project-brief definitions, invitation validation, template contracts, actions/RPCs, storage rules, lifecycle, public route, and publication predicate as applicable.
+3. Use live Novi validation and operations; do not recreate platform rules inside the skill.
+4. Treat dated, archived, stub, or in-flux documentation as evidence, not authority.
+5. If a required contract has drifted, stop the affected platform write and report the mismatch rather than guessing.
 
-Documentation marked stub, pending, in-flux, or dated is descriptive evidence—not authority.
+Map `facts`, `preferences`, and `designPlan` to currently verified Novi concepts. Do not create a second persisted brief or put creative decisions into factual fields merely because the existing schema lacks a matching property.
 
-## Translation boundary
+An incomplete or changing onboarding does not block an invitation draft. Use the trustworthy inputs available outside or inside Novi, avoid persisting them into an incompatible schema, and verify only the platform surfaces affected by the requested work. Missing data blocks publication or dependent capabilities only when the live contract requires it.
 
-| Core concept | Novi responsibility |
-|---|---|
-| `facts`, `preferences`, `designPlan` | Map to the currently verified brief/form schema; do not coerce unknown facts into values |
-| Semantic placeholders | Preserve marker keys in the implementation/brief where the current schema supports them; otherwise list them in delivery |
-| Asset manifest | Store only through the verified asset API and its current MIME/size/path rules |
-| Implementation contract | Record the verified route/deployment reference through the current implementation API |
-| QA report | Use current project/task/activity facilities if available; do not assume lifecycle implies publication |
+## Component discovery
+
+Consult `src/invitations/library/catalog.ts` only after Creative Direction, Section Choreography, and both creative gates pass. The catalog is an inventory, not a renderer. Its `composition/reference/study-only` entries are for analysis, not direct reuse.
+
+Inspect a cataloged source before relying on it: status describes present confidence, not permanent approval. Keep new high-identity composition local unless it later meets the promotion criteria.
 
 ## Publication safeguard
 
-Never infer that a project lifecycle status publishes an event. Verify the live publication predicate, event status, and public route before publishing. If they conflict, do not guess a status transition or bypass validation.
+Never infer that a project lifecycle status publishes an event. Verify the live publication predicate, event status, validation result, and public route. Do not bypass missing facts or validation.
 
-## Existing historical notes
+## Canonical skill source
 
-The prior adapter at `references/novi-adapter.md` is retained as historical orientation only. It must not be used as a write contract without the pre-write verification above.
+`.agents/skills/invitation-design/` in this repository is the single editable source. Any user-level discovery location must point to this directory through a symbolic link. Never patch both copies or keep a manually synchronized fork. After changing the skill, validate the canonical directory and verify the discovery link resolves back to it.
