@@ -222,6 +222,80 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     expect(state.date).toBeNull();
   });
 
+  it("upgrades persisted base answers when an XV draft predates the XV graph", () => {
+    const state = buildCorrectedEventState({
+      eventType: "xv",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "xv",
+        celebrant: "Catalina Valencia",
+        date: "2026-10-03",
+        time: "19:00",
+        message: "Una noche para recordar",
+        welcome: "Acompáñame a celebrar",
+        celebrationInfo: "Recepción y baile",
+      } satisfies AnswersTree,
+      eventIdentity: { name: "XV Catalina", slug: "xv-catalina" },
+    });
+
+    expect(state.form_answers).toMatchObject({
+      type: "xv",
+      xvFullName: "Catalina Valencia",
+      xvDisplayName: "Catalina Valencia",
+      xvDate: "2026-10-03",
+      receptionTime: "19:00",
+      xvDedication: "Una noche para recordar",
+      xvWelcome: "Acompáñame a celebrar",
+      xvGuestInfo: "Recepción y baile",
+    });
+    expect(state.form_answers).not.toHaveProperty("celebrant");
+    expect(state.form_answers).not.toHaveProperty("date");
+    expect(state.form_answers).not.toHaveProperty("time");
+    expect(state.invitation_config.event.protagonists).toBe("Catalina Valencia");
+    expect(state.invitation_config.event.date).toBe("2026-10-03");
+    expect(state.invitation_config.event.time).toBe("19:00");
+    expect(state.invitation_config.intro?.story).toBe("Una noche para recordar");
+    expect(state.invitation_config.hero?.subtitle).toBe("Acompáñame a celebrar");
+    expect(state.invitation_config.event.description).toBe("Recepción y baile");
+  });
+
+  it("keeps current XV answers when legacy and current ids coexist", () => {
+    const state = buildCorrectedEventState({
+      eventType: "xv",
+      templateKey: "basic-event-v1",
+      answers: {
+        type: "xv",
+        celebrant: "Nombre anterior",
+        xvFullName: "Catalina Valencia Gutierrez",
+        xvDisplayName: "Catalina",
+        date: "2026-01-01",
+        xvDate: "2026-10-03",
+      } satisfies AnswersTree,
+      eventIdentity: { name: "XV Catalina", slug: "xv-catalina" },
+    });
+
+    expect(state.form_answers).toMatchObject({
+      xvFullName: "Catalina Valencia Gutierrez",
+      xvDisplayName: "Catalina",
+      xvDate: "2026-10-03",
+    });
+    expect(state.form_answers).not.toHaveProperty("celebrant");
+    expect(state.form_answers).not.toHaveProperty("date");
+  });
+
+  it("upgrades the eventDate key created by the pre-onboarding request flow", () => {
+    const state = buildCorrectedEventState({
+      eventType: "xv",
+      templateKey: "basic-event-v1",
+      answers: { type: "xv", eventDate: "2027-02-20" } satisfies AnswersTree,
+      eventIdentity: { name: "XV desde solicitud", slug: "xv-desde-solicitud" },
+    });
+
+    expect(state.form_answers).toMatchObject({ type: "xv", xvDate: "2027-02-20" });
+    expect(state.form_answers).not.toHaveProperty("eventDate");
+    expect(state.invitation_config.event.date).toBe("2027-02-20");
+  });
+
   it("drops unknown stale keys while rebuilding an old draft", () => {
     const state = buildCorrectedEventState({
       eventType: "otro",

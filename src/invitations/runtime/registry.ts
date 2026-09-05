@@ -1,0 +1,49 @@
+import type { ComponentType } from "react";
+import type { InvitationData, RuntimeRelease } from "./types";
+import type { InvitationTheme } from "./theme";
+import { catalinaTheme } from "@/invitations/implementations/catalina-xv/v1/theme";
+
+export type RuntimeImplementationModule = {
+  default: ComponentType<{ data: InvitationData }>;
+};
+
+export type RuntimeRegistryEntry = {
+  release: RuntimeRelease;
+  theme: InvitationTheme;
+  load: () => Promise<RuntimeImplementationModule>;
+};
+
+function releaseId(release: RuntimeRelease): string {
+  return `${release.implementationKey}@${release.version}`;
+}
+
+/**
+ * Explicit allowlist. Every import path is a literal so Next/Turbopack can
+ * build an independent implementation chunk. Never replace with a template
+ * string, filesystem discovery, or an implicit latest-version fallback.
+ */
+export const runtimeRegistry = {
+  "catalina-xv@1": {
+    release: { implementationKey: "catalina-xv", version: 1 },
+    theme: catalinaTheme,
+    load: () => import("@/invitations/implementations/catalina-xv/v1/Invitation"),
+  },
+} as const satisfies Record<string, RuntimeRegistryEntry>;
+
+export function getRuntimeImplementation(
+  release: RuntimeRelease,
+): RuntimeRegistryEntry | null {
+  const entry = runtimeRegistry[releaseId(release) as keyof typeof runtimeRegistry];
+  if (!entry) return null;
+  if (
+    entry.release.implementationKey !== release.implementationKey ||
+    entry.release.version !== release.version
+  ) {
+    return null;
+  }
+  return entry;
+}
+
+export function hasRuntimeRelease(release: RuntimeRelease): boolean {
+  return getRuntimeImplementation(release) !== null;
+}

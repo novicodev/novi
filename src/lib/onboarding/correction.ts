@@ -43,6 +43,55 @@ export type ServerOnboardingResolution = {
   route: ReturnType<typeof evaluateRoute>;
 };
 
+/**
+ * Upgrade pre-graph XV answers to the dedicated XV field vocabulary.
+ *
+ * Older project events legitimately persisted the shared/base field ids. Once
+ * XV gained its own navigation graph those ids remained known to the merged
+ * registry, but no longer belonged to a reachable graph section. Treating
+ * them as a forged abandoned-branch payload made the admin correction page
+ * crash. This compatibility step is intentionally applied only while reading
+ * and rebuilding trusted persisted state; request validation remains strict.
+ */
+export function migrateLegacyOnboardingAnswers(
+  eventType: string,
+  answers: Record<string, unknown>,
+): AnswersTree {
+  const normalized = normalizeAnswers(answers);
+  if (eventType !== "xv") return normalized;
+
+  const migrated: AnswersTree = { ...normalized };
+  const promote = (legacyKey: string, xvKey: string) => {
+    if (migrated[xvKey] === undefined && migrated[legacyKey] !== undefined) {
+      migrated[xvKey] = migrated[legacyKey];
+    }
+    delete migrated[legacyKey];
+  };
+
+  const legacyCelebrant = migrated.celebrant;
+  if (legacyCelebrant !== undefined) {
+    if (migrated.xvFullName === undefined) migrated.xvFullName = legacyCelebrant;
+    if (migrated.xvDisplayName === undefined) migrated.xvDisplayName = legacyCelebrant;
+    delete migrated.celebrant;
+  }
+
+  promote("date", "xvDate");
+  promote("eventDate", "xvDate");
+  promote("time", "receptionTime");
+  promote("location", "receptionVenue");
+  promote("address", "receptionAddress");
+  promote("guestCount", "xvGuestCount");
+  promote("message", "xvDedication");
+  promote("welcome", "xvWelcome");
+  promote("celebrationInfo", "xvGuestInfo");
+  promote("additionalInfo", "xvGuestInfo");
+  promote("dressCode", "xvDressCode");
+  promote("gifts", "xvGifts");
+  promote("rsvp", "xvRsvp");
+
+  return migrated;
+}
+
 /** Re-resolve from the trusted registry; client route claims are never authority. */
 export function resolveServerOnboardingAnswers(input: {
   definition: import("./types").EventFormDefinition;
@@ -107,7 +156,10 @@ export function buildCorrectedEventState(input: {
   const defaultConfig = template?.defaultConfig ?? basicDefaultConfig;
 
   const caps = input.capabilities ?? [];
-  const canonical = dropSupersededAnswers(input.eventType, input.answers);
+  const canonical = migrateLegacyOnboardingAnswers(
+    input.eventType,
+    dropSupersededAnswers(input.eventType, input.answers),
+  );
   const resolved = resolveServerOnboardingAnswers({
     definition: {
       ...resolveFormDefinition(input.eventType, caps),

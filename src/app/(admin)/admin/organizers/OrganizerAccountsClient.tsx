@@ -8,6 +8,7 @@ import {
   setOrganizerAccountStatus,
   type OrganizerAccountRow,
 } from "@/lib/actions/organizer-accounts";
+import { CopyButton } from "@/components/ui/copy-button";
 
 export function OrganizerAccountsClient({ accounts }: { accounts: OrganizerAccountRow[] }) {
   const router = useRouter();
@@ -86,8 +87,21 @@ export function OrganizerAccountsClient({ accounts }: { accounts: OrganizerAccou
         {credential ? (
           <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100">
             <p className="font-medium">Entrega estas credenciales ahora; la contraseña no volverá a mostrarse.</p>
-            <p className="mt-2">Usuario: <code className="font-semibold">{credential.slug}</code></p>
-            <p>Contraseña: <code className="font-semibold">{credential.password}</code></p>
+            <div className="mt-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Usuario: <code className="font-semibold">{credential.slug}</code></span>
+                <CopyButton value={credential.slug} label="Copiar usuario" />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span>Contraseña: <code className="font-semibold">{credential.password}</code></span>
+                <CopyButton value={credential.password} label="Copiar contraseña" />
+              </div>
+              <CopyButton
+                value={`Usuario: ${credential.slug}\nContraseña: ${credential.password}`}
+                label="Copiar credenciales"
+                className="rounded-md bg-emerald-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 dark:bg-emerald-200 dark:text-emerald-950"
+              />
+            </div>
           </div>
         ) : null}
       </section>

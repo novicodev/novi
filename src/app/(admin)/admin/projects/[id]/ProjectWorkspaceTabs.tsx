@@ -17,6 +17,8 @@ import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/project-workspace
 import { divergedBannerMessage, type WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import { OrganizerAccessSection } from "./OrganizerAccessSection";
 import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
+import { CopyButton } from "@/components/ui/copy-button";
+import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 
 type Tab = "resumen" | "contenido" | "tareas" | "archivos";
 
@@ -224,7 +226,13 @@ export function ProjectWorkspaceTabs({
   organizerAccount,
 }: {
   project: { id: string; slug: string; status: string };
-  event: { id: string; slug: string; name: string; status: string } | null;
+  event: {
+    id: string;
+    slug: string;
+    name: string;
+    status: string;
+    hasPublishedRuntime: boolean;
+  } | null;
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
   targets: string[];
@@ -265,6 +273,13 @@ export function ProjectWorkspaceTabs({
   const datosCompletosForStepper = statusIndex >= PROJECT_STATUSES.indexOf("ready");
 
   const configRows = derivedConfig ? derivedConfigSummary(derivedConfig) : [];
+  const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  const editorUrl = `${siteOrigin}/admin/events/${event?.id ?? ""}/edit`;
+  const publicPath = buildProjectPublicInvitationPath(
+    project.slug,
+    event?.hasPublishedRuntime ?? false,
+  );
+  const publicUrl = `${siteOrigin}${publicPath}`;
 
   // brief derived chips
   const content = (brief?.content ?? {}) as Record<string, unknown>;
@@ -317,6 +332,26 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
             <p className="mt-2 text-xs text-zinc-500">{indicators.summary}</p>
+            <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
+              <div className="mt-2 space-y-2 text-xs">
+                {event ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link href={`/admin/events/${event.id}/edit`} className="font-medium underline">Boceto (editor)</Link>
+                    {siteOrigin ? <CopyButton value={editorUrl} label="Copiar enlace" /> : null}
+                    <span className="text-zinc-500">Solo para el equipo</span>
+                  </div>
+                ) : null}
+                {event?.status === "published" ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={publicUrl} target="_blank" rel="noreferrer" className="font-medium underline">Invitación publicada</a>
+                    {siteOrigin ? <CopyButton value={publicUrl} label="Copiar enlace" /> : null}
+                  </div>
+                ) : (
+                  <p className="text-zinc-500">El enlace público aparecerá cuando la invitación esté publicada.</p>
+                )}
+              </div>
+            </div>
             {bannerMessage && (
               <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
                 {bannerMessage}
