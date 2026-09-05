@@ -51,6 +51,10 @@ export function ClientOnboardingForm({
   const [pending, startTransition] = useTransition();
 
   const definition = useMemo(() => wizardDefinition(eventType, capabilities), [eventType, capabilities]);
+  const answerFields = useMemo(
+    () => new Map(definition.sections.flatMap((section) => section.fields.map((field) => [field.id, field] as const))),
+    [definition],
+  );
   const route = useMemo(() => evaluateWizardRoute(definition, answers), [definition, answers]);
   const resolvedSectionIds = useMemo(() => routeSectionIds(definition, route), [definition, route]);
   const routeSteps = useMemo(() => wizardRouteSteps(resolvedSectionIds), [resolvedSectionIds]);
@@ -151,12 +155,7 @@ export function ClientOnboardingForm({
           capabilities={capabilities}
           initialAnswers={answers}
           initialCustomer={{ name: "", email: "", phone: "" }}
-          onCommit={(values) =>
-            startTransition(async () => {
-              const ok = await handleCommitSection(values);
-              if (ok) advance();
-            })
-          }
+          onCommit={handleCommitSection}
           onCustomer={() => {}}
           onNext={advance}
           onBack={back}
@@ -274,9 +273,18 @@ export function ClientOnboardingForm({
             <article className="rounded-2xl border bg-background p-5">
               <h3 className="font-medium">Evento</h3>
               <dl className="mt-3 grid gap-2 text-sm">
-                {Object.entries(answers).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{String(v)}</dd></div>
-                ))}
+                {Object.entries(answers).map(([key, value]) => {
+                  const field = answerFields.get(key);
+                  const displayValue = typeof value === "boolean"
+                    ? (value ? "Sí" : "No")
+                    : field?.options?.find((option) => option.value === value)?.label ?? String(value);
+                  return (
+                    <div key={key} className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">{field?.label ?? key}</dt>
+                      <dd className="text-right font-medium">{displayValue}</dd>
+                    </div>
+                  );
+                })}
                 {Object.keys(answers).length === 0 && <p className="text-muted-foreground">Sin respuestas aún.</p>}
               </dl>
             </article>

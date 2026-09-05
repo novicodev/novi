@@ -1,4 +1,76 @@
-import type { EventFormDefinition, FormField, FormSection, NavigationGraph } from "./types";
+import {
+  CircleHelpIcon,
+  CircleOffIcon,
+  GemIcon,
+  GiftIcon,
+  MailIcon,
+  ShirtIcon,
+  SparklesIcon,
+  UsersRoundIcon,
+} from "lucide-react";
+import type { EventFormDefinition, FormField, FormFieldOption, FormSection, NavigationGraph } from "./types";
+
+export const GIFT_VISUAL_OPTIONS: FormFieldOption[] = [
+  {
+    value: "cash_envelopes",
+    label: "Lluvia de sobres",
+    description: "Los invitados pueden obsequiar dinero en sobres.",
+    icon: MailIcon,
+  },
+  {
+    value: "gift_registry",
+    label: "Mesa de regalos",
+    description: "Compartiremos una lista o sugerencias de regalos.",
+    icon: GiftIcon,
+  },
+  {
+    value: "both",
+    label: "Ambas opciones",
+    description: "Incluiremos lluvia de sobres y mesa de regalos.",
+    icon: MailIcon,
+    secondaryIcon: GiftIcon,
+  },
+  {
+    value: "none",
+    label: "No incluir regalos",
+    description: "Preferimos no mencionar regalos en la invitación.",
+    icon: CircleOffIcon,
+  },
+  {
+    value: "undecided",
+    label: "Aún no lo hemos definido",
+    description: "Podremos decidirlo más adelante con el equipo de Novi.",
+    icon: CircleHelpIcon,
+  },
+];
+
+export const DRESS_CODE_VISUAL_OPTIONS: FormFieldOption[] = [
+  {
+    value: "formal",
+    label: "Formal",
+    description: "Vestido largo o de cóctel y traje formal.",
+    icon: UsersRoundIcon,
+    secondaryIcon: SparklesIcon,
+  },
+  {
+    value: "semi_formal",
+    label: "Semiformal",
+    description: "Una opción elegante, con un poco más de libertad.",
+    icon: ShirtIcon,
+  },
+  {
+    value: "smart_casual",
+    label: "Casual elegante",
+    description: "Un look cuidado, cómodo y apropiado para celebrar.",
+    icon: GemIcon,
+  },
+  {
+    value: "unspecified",
+    label: "Libre / sin código",
+    description: "Cada invitado puede elegir cómo quiere vestirse.",
+    icon: CircleOffIcon,
+  },
+];
 
 /** The boda journey branches after the guest-count checkpoint and later rejoins. */
 const bodaNavigationGraph: NavigationGraph = {
@@ -162,15 +234,19 @@ export const baseEventFormDefinition: EventFormDefinition = {
       fields: [
         { id: "additionalInfo", label: "Información adicional", control: "textarea", maxLength: 500, mapsTo: "event.description" },
         { id: "dressCode",
-          label: "Código de vestimenta",
-          control: "text",
+          label: "¿Cómo quieres que se vistan tus invitados?",
+          control: "visual-choice",
+          options: DRESS_CODE_VISUAL_OPTIONS,
+          allowLegacyValue: true,
           maxLength: 200,
           capability: "dress_code",
         },
         {
           id: "gifts",
-          label: "Regalos o mesa de regalos",
-          control: "textarea",
+          label: "¿Qué quieres contar sobre los regalos?",
+          control: "visual-choice",
+          options: GIFT_VISUAL_OPTIONS,
+          allowLegacyValue: true,
           maxLength: 500,
           capability: "gifts",
         },
@@ -312,10 +388,10 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
         id: "xv-details",
         label: "Detalles de la celebración",
         fields: [
-          { id: "xvDressCode", label: "Código de vestimenta", control: "text", maxLength: 200, capability: "dress_code" },
+          { id: "xvDressCode", label: "¿Cómo quieres que se vistan tus invitados?", control: "visual-choice", options: DRESS_CODE_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 200, capability: "dress_code" },
           { id: "xvRsvp", label: "¿Quieres confirmación de asistencia (RSVP)?", control: "toggle", capability: "rsvp", mapsTo: "rsvp.enabled" },
           { id: "xvRsvpDeadline", label: "Fecha límite de confirmación", control: "date", capability: "rsvp" },
-          { id: "xvGifts", label: "Regalos o mesa de regalos", control: "textarea", maxLength: 500, capability: "gifts" },
+          { id: "xvGifts", label: "¿Qué quieres contar sobre los regalos?", control: "visual-choice", options: GIFT_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 500, capability: "gifts" },
         ],
       },
       {
