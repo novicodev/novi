@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { InvitationData, RuntimeRelease } from "./types";
 import type { InvitationTheme } from "./theme";
 import { catalinaTheme } from "@/invitations/implementations/catalina-xv/v1/theme";
+import { isabellaTheme } from "@/invitations/implementations/isabella-jardin-luz/v1/theme";
 
 export type RuntimeImplementationModule = {
   default: ComponentType<{ data: InvitationData }>;
@@ -27,6 +28,11 @@ export const runtimeRegistry = {
     release: { implementationKey: "catalina-xv", version: 1 },
     theme: catalinaTheme,
     load: () => import("@/invitations/implementations/catalina-xv/v1/Invitation"),
+  },
+  "isabella-jardin-luz@1": {
+    release: { implementationKey: "isabella-jardin-luz", version: 1 },
+    theme: isabellaTheme,
+    load: () => import("@/invitations/implementations/isabella-jardin-luz/v1/Invitation"),
   },
 } as const satisfies Record<string, RuntimeRegistryEntry>;
 
