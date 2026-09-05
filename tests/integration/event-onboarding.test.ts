@@ -99,6 +99,10 @@ maybeSql("WU-1 migration idempotency + security posture (SQL)", () => {
   it("events.form_answers exists once and defaults to '{}' after re-apply", () => {
     reapplyMigration("20260829000017_events_form_answers.sql");
     reapplyMigration("20260829000017_events_form_answers.sql");
+    // Historical migration 00017 intentionally rebuilds anon column grants.
+    // Restore the newest publication boundary before concurrent suites query
+    // the view; production applies these migrations in this same order.
+    reapplyMigration("20260905051441_invitation_runtime_slice.sql");
 
     const cols = dbSql(
       "select column_name from information_schema.columns where table_name = 'events' and column_name = 'form_answers';",

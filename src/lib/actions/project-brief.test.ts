@@ -170,7 +170,13 @@ describe("getProjectWorkspace — workspace DTO", () => {
       error: null,
     });
     chains.get("events")!.maybeSingle.mockResolvedValue({
-      data: { id: "e1", slug: "ana-boda-evento", name: "Evento", status: "draft" },
+      data: {
+        id: "e1",
+        slug: "ana-boda-evento",
+        name: "Evento",
+        status: "draft",
+        published_runtime: null,
+      },
       error: null,
     });
     // No brief row → empty state
@@ -183,6 +189,7 @@ describe("getProjectWorkspace — workspace DTO", () => {
     expect(result.data.brief).toBeNull();
     expect(result.data.project.status).toBe("draft");
     expect(result.data.event?.status).toBe("draft");
+    expect(result.data.event?.hasPublishedRuntime).toBe(false);
     expect(result.data.indicators.diverged).toBe(false);
     // No mirroring: the workspace read must never write event columns.
     expect(chains.get("events")!.update).not.toHaveBeenCalled();
@@ -196,7 +203,13 @@ describe("getProjectWorkspace — workspace DTO", () => {
       error: null,
     });
     chains.get("events")!.maybeSingle.mockResolvedValue({
-      data: { id: "e1", slug: "ana-boda-evento", name: "Evento", status: "draft" },
+      data: {
+        id: "e1",
+        slug: "ana-boda-evento",
+        name: "Evento",
+        status: "draft",
+        published_runtime: null,
+      },
       error: null,
     });
     chains.get("project_briefs")!.maybeSingle.mockResolvedValue({

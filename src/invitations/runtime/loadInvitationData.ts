@@ -1,0 +1,63 @@
+import "server-only";
+
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import { getGuestByToken } from "@/lib/guest-rsvp/get-guest-by-token";
+import { isBlockedSlug, isValidSlug } from "@/lib/slug";
+import { PublishedInvitationDataSchema } from "./schema";
+import { hasRuntimeRelease } from "./registry";
+import type { InvitationData } from "./types";
+
+type RuntimePublishedRow = {
+  slug: string;
+  published_runtime: unknown;
+  project_id: string | null;
+  event_id: string | null;
+};
+
+/**
+ * Runtime public boundary: reads only the published snapshot exposed by the
+ * security-invoker view. Draft runtime data is never selected here.
+ */
+export const loadInvitationData = cache(
+  async (slug: string, invitationToken?: string | null): Promise<InvitationData | null> => {
+    if (!isValidSlug(slug) || isBlockedSlug(slug)) return null;
+
+    let supabase;
+    try {
+      supabase = await createClient();
+    } catch {
+      return null;
+    }
+
+    const { data, error } = await supabase
+      .from("published_invitations")
+      .select("slug, published_runtime, project_id, event_id")
+      .eq("slug", slug)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    const row = data as RuntimePublishedRow;
+    const parsed = PublishedInvitationDataSchema.safeParse(row.published_runtime);
+    if (!parsed.success || parsed.data.event.slug !== row.slug) return null;
+    if (!hasRuntimeRelease(parsed.data.release)) return null;
+
+    let guest: InvitationData["guest"] = null;
+    if (
+      parsed.data.capabilities.includes("guest-personalization") &&
+      typeof invitationToken === "string" &&
+      invitationToken.length > 0
+    ) {
+      const result = await getGuestByToken(supabase, invitationToken);
+      if (result.ok && result.data.slug === slug) {
+        guest = {
+          name: result.data.name,
+          treatment: result.data.treatment,
+        };
+      }
+    }
+
+    return { ...parsed.data, guest };
+  },
+);

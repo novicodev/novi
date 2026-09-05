@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:integration": "vitest run --config tests/integration/vitest.config.ts",
+    "test:runtime-bundle": "node scripts/check-runtime-bundle.mjs",
     "seed:admin": "node scripts/seed-admin.ts"
   },
   "dependencies": {

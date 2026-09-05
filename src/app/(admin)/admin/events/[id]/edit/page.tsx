@@ -59,7 +59,10 @@ export default async function EditEventPage({
     const initialAnswers = (event.form_answers ?? {}) as AnswersTree;
     // The read-only derived display re-runs the transform at read time (same
     // pure output as the stored blob; '{}' drafts degrade to default + identity).
-    const { invitation_config: derivedConfig } = buildCorrectedEventState({
+    const {
+      invitation_config: derivedConfig,
+      form_answers: canonicalInitialAnswers,
+    } = buildCorrectedEventState({
       eventType,
       templateKey,
       answers: initialAnswers,
@@ -68,13 +71,27 @@ export default async function EditEventPage({
     // Editable fields = the registry definition for the event type, supersede-
     // masked (boda shows coupleNames, never the base celebrant).
     const fields = dropSupersededFields(getEventFormDefinition(eventType));
+    // Lucide component references cannot cross the Server -> Client boundary.
+    const serializableFields = {
+      ...fields,
+      sections: fields.sections.map((section) => ({
+        ...section,
+        fields: section.fields.map((field) => ({
+          ...field,
+          options: field.options?.map((option) => ({
+            value: option.value,
+            label: option.label,
+          })),
+        })),
+      })),
+    };
 
     return (
       <ProjectEventCorrection
         eventId={event.id}
         eventType={eventType}
-        fields={fields}
-        initialAnswers={initialAnswers}
+        fields={serializableFields}
+        initialAnswers={canonicalInitialAnswers}
         initialConfig={derivedConfig}
         eventName={event.name}
       />
