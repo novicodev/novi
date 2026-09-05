@@ -9,6 +9,8 @@
  * (Slice 4) and MUST NOT appear here.
  */
 
+import type { ComponentType, SVGProps } from "react";
+
 /** Valid event types — the same vocabulary the draft schema enum reuses (D1). */
 export const EVENT_TYPES = ["boda", "xv", "cumpleanos", "otro"] as const;
 
@@ -39,12 +41,19 @@ export const FORM_CONTROL_TYPES = [
   "time",
   "select",
   "toggle",
+  "visual-choice",
 ] as const;
 
 export type FormControlType = (typeof FORM_CONTROL_TYPES)[number];
 
-/** Select variant options — same {label, value} shape the editor uses. */
-export type FormFieldOption = { label: string; value: string };
+/** Option metadata shared by textual selects and visual choice cards. */
+export type FormFieldOption = {
+  label: string;
+  value: string;
+  description?: string;
+  icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  secondaryIcon?: ComponentType<SVGProps<SVGSVGElement>>;
+};
 
 /**
  * One declarative question. `id` is the stable answer key (persisted verbatim
@@ -58,6 +67,8 @@ export type FormField = {
   label: string;
   control: FormControlType;
   options?: FormFieldOption[];
+  /** Preserve old free-text answers when a field graduates to fixed choices. */
+  allowLegacyValue?: boolean;
   /** UX requirement per section (client-side, `safeParse` at advance). The
    *  server schema stays permissive (D6) — hidden fields never block. */
   required?: boolean;

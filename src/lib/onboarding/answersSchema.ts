@@ -84,6 +84,21 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
         return z.enum(values as [string, ...string[]], typeError as never);
       }
       return z.string(typeError).trim().max(100);
+    case "visual-choice":
+      if (field.allowLegacyValue) {
+        let schema = z
+          .string(typeError)
+          .trim()
+          .max(field.maxLength ?? 200, "Texto demasiado largo")
+          .refine(noMarkup, "Texto inválido");
+        if (required) schema = schema.min(1, "Campo obligatorio");
+        return schema;
+      }
+      if (field.options && field.options.length > 0) {
+        const values = field.options.map((option) => option.value);
+        return z.enum(values as [string, ...string[]], typeError as never);
+      }
+      return z.string(typeError).trim().max(field.maxLength ?? 200);
     case "toggle":
       return z.boolean(typeError);
   }

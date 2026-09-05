@@ -40,7 +40,8 @@ type SectionScreenProps = {
   /** Stored answers — RHF defaults for this section (back-nav rehydrate). */
   initialAnswers: AnswersTree;
   initialCustomer: WizardCustomer;
-  onCommit: (values: AnswersTree) => void;
+  /** Return false (or a Promise resolving false) to keep the user on this section. */
+  onCommit: (values: AnswersTree) => void | boolean | Promise<void | boolean>;
   onCustomer: (customer: Partial<WizardCustomer>) => void;
   onNext: () => void;
   onBack: () => void;
@@ -70,7 +71,7 @@ export function SectionScreen({
     headingRef.current?.focus();
   }, [sectionId]);
 
-  const { control, register, handleSubmit } = useForm<SectionValues>({
+  const { control, register, handleSubmit, formState: { isSubmitting } } = useForm<SectionValues>({
     defaultValues: {
       ...Object.fromEntries((section?.fields ?? []).map((field) => [field.id, initialAnswers[field.id] ?? ""])),
       ...(contact
@@ -83,7 +84,7 @@ export function SectionScreen({
     return issues.find((issue) => issue.path === fieldId)?.message;
   }
 
-  function onSubmit(values: SectionValues) {
+  async function onSubmit(values: SectionValues) {
     if (!section) return;
     const sectionFieldIds = visibleFieldIds({ sections: [section] });
     // Commit ONLY this section's visible answers — hidden fields never enter
@@ -101,7 +102,8 @@ export function SectionScreen({
       return;
     }
     setIssues([]);
-    onCommit(committed);
+    const committedSuccessfully = await onCommit(committed);
+    if (committedSuccessfully === false) return;
     if (contact) {
       onCustomer({
         name: String(values.customerName ?? "").trim(),
@@ -152,7 +154,7 @@ export function SectionScreen({
         <Button type="button" variant="ghost" onClick={onBack}>
           Volver
         </Button>
-        <Button type="submit">Continuar</Button>
+        <Button type="submit" disabled={isSubmitting}>Continuar</Button>
       </div>
     </form>
   );
