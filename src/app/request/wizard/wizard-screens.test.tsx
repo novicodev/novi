@@ -96,12 +96,33 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
       />,
     );
     for (const label of [
-      "Código de vestimenta",
-      "Regalos o mesa de regalos",
+      "¿Cómo quieres que se vistan tus invitados?",
+      "¿Qué quieres contar sobre los regalos?",
       "Confirmación de asistencia (RSVP)",
     ]) {
       expect(html).toContain(label);
     }
+  });
+
+  it("keeps a legacy XV free-text answer selected beside the new visual choices", () => {
+    const html = renderToStaticMarkup(
+      <SectionScreen
+        sectionId="xv-details"
+        eventType="xv"
+        capabilities={["dress_code", "gifts"]}
+        initialAnswers={{ xvDressCode: "Elegante con tenis", xvGifts: "Aporte para el viaje" }}
+        initialCustomer={CUSTOMER}
+        onCommit={noop}
+        onCustomer={noop}
+        onNext={noop}
+        onBack={noop}
+      />,
+    );
+
+    expect(html).toContain("Elegante con tenis");
+    expect(html).toContain("Aporte para el viaje");
+    expect(html).toContain("Respuesta guardada anteriormente");
+    expect(html.match(/data-selected="true"/g)).toHaveLength(2);
   });
 });
 

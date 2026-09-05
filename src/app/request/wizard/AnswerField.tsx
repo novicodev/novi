@@ -1,6 +1,7 @@
 "use client";
 
 import { Controller, type Control } from "react-hook-form";
+import { HistoryIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -11,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { VisualChoiceCards, type VisualChoiceOption } from "@/components/ui/visual-choice-cards";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import type { FormField } from "@/lib/onboarding/types";
 
@@ -74,7 +76,7 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
     case "select":
       return (
         <Select
-          value={typeof rhf.value === "string" ? rhf.value : undefined}
+          value={typeof rhf.value === "string" ? rhf.value : ""}
           onValueChange={(v) => rhf.onChange(v)}
           onOpenChange={(open) => {
             if (!open) rhf.onBlur();
@@ -97,6 +99,31 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
           </SelectContent>
         </Select>
       );
+    case "visual-choice": {
+      const value = typeof rhf.value === "string" ? rhf.value : "";
+      const options: VisualChoiceOption[] = [...(field.options ?? [])];
+      if (value && !options.some((option) => option.value === value)) {
+        options.push({
+          value,
+          label: value,
+          description: "Respuesta guardada anteriormente. Puedes conservarla o elegir una nueva opción.",
+          icon: HistoryIcon,
+        });
+      }
+      return (
+        <VisualChoiceCards
+          id={field.id}
+          label={field.label}
+          value={value}
+          options={options}
+          onValueChange={rhf.onChange}
+          onBlur={rhf.onBlur}
+          invalid={invalid}
+          descriptionId={field.help ? `${field.id}-description` : undefined}
+          errorId={error ? `${field.id}-error` : undefined}
+        />
+      );
+    }
     case "toggle":
       return (
         // Base UI ToggleGroup: value/onValueChange are ALWAYS arrays (single
@@ -107,8 +134,18 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
           onValueChange={(groupValue) => rhf.onChange(groupValue[0] === "si")}
           aria-label={field.label}
         >
-          <ToggleGroupItem value="si">Sí</ToggleGroupItem>
-          <ToggleGroupItem value="no">No</ToggleGroupItem>
+          <ToggleGroupItem
+            value="si"
+            className={rhf.value === true ? "bg-muted text-foreground ring-1 ring-foreground/25" : undefined}
+          >
+            Sí
+          </ToggleGroupItem>
+          <ToggleGroupItem
+            value="no"
+            className={rhf.value === false ? "bg-muted text-foreground ring-1 ring-foreground/25" : undefined}
+          >
+            No
+          </ToggleGroupItem>
         </ToggleGroup>
       );
     case "text":
@@ -134,11 +171,13 @@ export function AnswerField({ field, control, error }: AnswerFieldProps) {
       name={field.id}
       render={({ field: rhf }) => (
         <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={field.id}>{field.label}</FieldLabel>
+          <FieldLabel htmlFor={field.control === "visual-choice" ? undefined : field.id} id={`${field.id}-label`}>
+            {field.label}
+          </FieldLabel>
           <FieldContent>
             {renderControl(field, rhf, error)}
-            {field.help && <FieldDescription>{field.help}</FieldDescription>}
-            {error && <FieldError>{error}</FieldError>}
+            {field.help && field.control !== "date" && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
+            {error && <FieldError id={`${field.id}-error`}>{error}</FieldError>}
           </FieldContent>
         </Field>
       )}

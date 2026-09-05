@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateWizardRoute, routeSectionIds, wizardDefinition, wizardRouteSteps } from "@/lib/onboarding/wizard";
+import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 
 describe("private wizard declarativo", () => {
   it("deriva definición filtrada por capabilities", () => {
@@ -33,5 +34,33 @@ describe("private wizard declarativo", () => {
     expect(privateSteps).toContain("brief");
     expect(privateSteps).toContain("assets");
     expect(privateSteps).toContain("revisar");
+  });
+
+  it("expone regalos y vestimenta XV como opciones visuales sin invalidar respuestas históricas", () => {
+    const def = wizardDefinition("xv", ["dress_code", "gifts"]);
+    const details = def.sections.find((section) => section.id === "xv-details");
+    const dressCode = details?.fields.find((field) => field.id === "xvDressCode");
+    const gifts = details?.fields.find((field) => field.id === "xvGifts");
+
+    expect(dressCode).toMatchObject({ control: "visual-choice", allowLegacyValue: true });
+    expect(dressCode?.options?.map((option) => option.value)).toEqual([
+      "formal",
+      "semi_formal",
+      "smart_casual",
+      "unspecified",
+    ]);
+    expect(gifts?.options?.map((option) => option.value)).toEqual([
+      "cash_envelopes",
+      "gift_registry",
+      "both",
+      "none",
+      "undecided",
+    ]);
+
+    expect(EventFormAnswersSchema.safeParse({
+      type: "xv",
+      xvDressCode: "Elegante con colores reservados",
+      xvGifts: "Mesa de regalos en el salón",
+    }).success).toBe(true);
   });
 });
