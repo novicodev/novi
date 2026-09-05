@@ -54,6 +54,7 @@ export interface ProjectWorkspaceEvent {
   name: string;
   status: string;
   hasPublishedRuntime: boolean;
+  hasRuntimeDraft: boolean;
 }
 
 export interface ProjectWorkspaceBrief {
@@ -115,7 +116,7 @@ export async function getProjectWorkspace(
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, slug, name, status, published_runtime")
+    .select("id, slug, name, status, runtime_draft, published_runtime")
     .eq("project_id", projectId)
     .maybeSingle();
 
@@ -147,6 +148,7 @@ export async function getProjectWorkspace(
             slug: event.slug,
             name: event.name,
             status: event.status,
+            hasRuntimeDraft: event.runtime_draft !== null,
             hasPublishedRuntime: event.published_runtime !== null,
           }
         : null,

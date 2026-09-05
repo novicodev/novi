@@ -19,6 +19,7 @@ import { OrganizerAccessSection } from "./OrganizerAccessSection";
 import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 import { CopyButton } from "@/components/ui/copy-button";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
+import { RuntimeActions } from "./RuntimeActions";
 
 type Tab = "resumen" | "contenido" | "tareas" | "archivos";
 
@@ -232,6 +233,7 @@ export function ProjectWorkspaceTabs({
     name: string;
     status: string;
     hasPublishedRuntime: boolean;
+    hasRuntimeDraft: boolean;
   } | null;
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
@@ -331,6 +333,18 @@ export function ProjectWorkspaceTabs({
                 <span className="rounded-full bg-zinc-100 px-2 py-1 dark:bg-zinc-800">{indicators.event.label}</span>
               </div>
             )}
+            {event ? (
+              <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Invitation Runtime</p>
+                <p className="mt-1 text-xs text-zinc-500">Construye y valida el snapshot desde los datos confirmados del proyecto.</p>
+                <RuntimeActions
+                  projectId={project.id}
+                  eventId={event.id}
+                  hasRuntimeDraft={event.hasRuntimeDraft}
+                  hasPublishedRuntime={event.hasPublishedRuntime}
+                />
+              </div>
+            ) : null}
             <p className="mt-2 text-xs text-zinc-500">{indicators.summary}</p>
             <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
               <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
