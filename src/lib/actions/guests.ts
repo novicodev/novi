@@ -13,6 +13,34 @@ import { GuestStatusSchema } from "@/lib/guest-rsvp/schemas";
 import type { GuestRow } from "@/lib/guest-rsvp/types";
 import { countGuestStatuses, type GuestCounts } from "@/lib/validation/guests";
 import type { ActionResult } from "./events";
+import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
+
+async function resolveEventPublicSlug(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  eventId: string,
+) {
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("slug, project_id")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (eventError || !event) return { event: null, error: eventError };
+
+  if (!event.project_id) {
+    return { event: { ...event, publicSlug: resolvePublicInvitationSlug(event.slug) }, error: null };
+  }
+
+  const { data: project, error: projectError } = await supabase
+    .from("projects")
+    .select("slug")
+    .eq("id", event.project_id)
+    .maybeSingle();
+  if (projectError) return { event: null, error: projectError };
+  return {
+    event: { ...event, publicSlug: resolvePublicInvitationSlug(event.slug, project?.slug) },
+    error: null,
+  };
+}
 
 export interface GuestParseErrorRow {
   /** 1-based line number in the mint textarea. */
@@ -66,17 +94,12 @@ export async function createGuests(
   // Resolve the event's slug first: it is the guests' context key. An event
   // that cannot be resolved (missing, or unreachable for this admin) yields
   // NOT_FOUND — this replaces the pre-slug FK-violation mapping.
-  const { data: event, error: eventError } = await supabase
-    .from("events")
-    .select("slug")
-    .eq("id", eventId)
-    .maybeSingle();
-
-  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR", errors };
-  if (!event) return { success: false, error: "Evento no encontrado", code: "NOT_FOUND", errors };
+  const resolved = await resolveEventPublicSlug(supabase, eventId);
+  if (resolved.error) return { success: false, error: resolved.error.message, code: "DB_ERROR", errors };
+  if (!resolved.event) return { success: false, error: "Evento no encontrado", code: "NOT_FOUND", errors };
 
   const rows = items.map((item) => ({
-    slug: event.slug,
+    slug: resolved.event.publicSlug,
     token: generateToken(),
     name: item.name,
     email: item.email ?? null,
@@ -112,19 +135,14 @@ export async function listGuests(eventId: string): Promise<ActionResult<GuestLis
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { data: event, error: eventError } = await supabase
-    .from("events")
-    .select("slug")
-    .eq("id", eventId)
-    .maybeSingle();
-
-  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
-  if (!event) return { success: false, error: "Evento no encontrado", code: "NOT_FOUND" };
+  const resolved = await resolveEventPublicSlug(supabase, eventId);
+  if (resolved.error) return { success: false, error: resolved.error.message, code: "DB_ERROR" };
+  if (!resolved.event) return { success: false, error: "Evento no encontrado", code: "NOT_FOUND" };
 
   const { data: guests, error } = await supabase
     .from("guests")
     .select("id, slug, token, name, email, phone, cupos, treatment, status, created_at, updated_at")
-    .eq("slug", event.slug)
+    .eq("slug", resolved.event.publicSlug)
     .order("created_at", { ascending: true });
 
   if (error) return { success: false, error: error.message, code: "DB_ERROR" };
@@ -132,7 +150,7 @@ export async function listGuests(eventId: string): Promise<ActionResult<GuestLis
   const rows = (guests ?? []) as GuestRow[];
   return {
     success: true,
-    data: { guests: rows, counts: countGuestStatuses(rows), slug: event.slug },
+    data: { guests: rows, counts: countGuestStatuses(rows), slug: resolved.event.publicSlug },
   };
 }
 

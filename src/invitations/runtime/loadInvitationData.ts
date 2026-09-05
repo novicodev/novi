@@ -7,6 +7,7 @@ import { isBlockedSlug, isValidSlug } from "@/lib/slug";
 import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
 import type { InvitationData } from "./types";
+import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 
 type RuntimePublishedRow = {
   slug: string;
@@ -40,7 +41,12 @@ export const loadInvitationData = cache(
 
     const row = data as RuntimePublishedRow;
     const parsed = PublishedInvitationDataSchema.safeParse(row.published_runtime);
-    if (!parsed.success || parsed.data.event.slug !== row.slug) return null;
+    if (!parsed.success) return null;
+    const publicSlug = resolvePublicInvitationSlug(
+      parsed.data.event.slug,
+      row.project_id ? row.slug : null,
+    );
+    if (publicSlug !== row.slug) return null;
     if (!hasRuntimeRelease(parsed.data.release)) return null;
 
     let guest: InvitationData["guest"] = null;
