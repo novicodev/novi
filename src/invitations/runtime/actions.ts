@@ -6,6 +6,9 @@ import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { InvitationConfigSchema } from "@/lib/validation/invitation";
+import { buildInvitationData } from "./buildInvitationData";
+import { RuntimeReleaseSchema } from "./schema";
 
 async function getRuntimeEventIdentity(
   supabase: SupabaseClient,
@@ -63,6 +66,47 @@ export async function saveRuntimeDraft(
   const { error } = await supabase.from("events").update({ runtime_draft: parsed.data }).eq("id", eventId);
   if (error) return { success: false, error: error.message, code: "DB_ERROR" };
   return { success: true, data: null };
+}
+
+export async function buildAndSaveRuntimeDraft(
+  projectId: string,
+  release: unknown,
+): Promise<ActionResult<{ release: string }>> {
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
+  const releaseParsed = RuntimeReleaseSchema.safeParse(release);
+  if (!releaseParsed.success || !hasRuntimeRelease(releaseParsed.data)) {
+    return { success: false, error: "Invalid runtime release", code: "VALIDATION_ERROR" };
+  }
+
+  const { data: project, error: projectError } = await supabase
+    .from("projects")
+    .select("id, slug")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (projectError) return { success: false, error: projectError.message, code: "DB_ERROR" };
+  if (!project) return { success: false, error: "Project not found", code: "NOT_FOUND" };
+
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("id, slug, invitation_config")
+    .eq("project_id", projectId)
+    .maybeSingle();
+  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
+  if (!event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
+
+  const config = InvitationConfigSchema.safeParse(event.invitation_config);
+  if (!config.success) return { success: false, error: "Invitation config is invalid", code: "VALIDATION_ERROR" };
+  const runtime = buildInvitationData(
+    config.data,
+    { eventSlug: event.slug, projectSlug: project.slug },
+    releaseParsed.data,
+  );
+  if (!runtime) return { success: false, error: "Faltan datos confirmados para construir la invitación", code: "VALIDATION_ERROR" };
+
+  const saved = await saveRuntimeDraft(event.id, runtime);
+  if (!saved.success) return saved;
+  return { success: true, data: { release: `${releaseParsed.data.implementationKey}@${releaseParsed.data.version}` } };
 }
 
 export async function publishRuntimeInvitation(
