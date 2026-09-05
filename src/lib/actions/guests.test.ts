@@ -148,6 +148,25 @@ describe("createGuests", () => {
     expect(supabase.from).not.toHaveBeenCalled();
   });
 
+  it("binds project-owned guests to the project public slug", async () => {
+    const maybeSingle = vi
+      .fn()
+      .mockReturnValueOnce({ data: { slug: "event-internal", project_id: "project-1" }, error: null })
+      .mockReturnValueOnce({ data: { slug: "project-public" }, error: null });
+    const { supabase, calls } = supabaseMock({
+      maybeSingle,
+      insert: () => ({ error: null }),
+    });
+    createServiceRoleClient.mockReturnValue(supabase);
+
+    const result = await createGuests("evt-1", "Ana");
+
+    expect(result.success).toBe(true);
+    const rows = calls.insert.mock.calls[0][0] as Array<{ slug: string }>;
+    expect(rows[0].slug).toBe("project-public");
+    expect(calls.eq.mock.calls).toContainEqual(["id", "project-1"]);
+  });
+
   it("returns NOT_FOUND when the event does not resolve (no slug to bind)", async () => {
     const { supabase } = supabaseMock({
       maybeSingle: () => ({ data: null, error: null }),
@@ -186,7 +205,7 @@ describe("listGuests", () => {
     requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin-1" } });
   });
 
-  it("returns guests with per-status counts and the event slug, filtered by slug", async () => {
+  it("returns guests with per-status counts and the public slug, filtered by slug", async () => {
     const rows = [
       { ...GUEST_ROW, status: "pending" },
       { ...GUEST_ROW, id: "g2", status: "confirmed" },
@@ -221,6 +240,24 @@ describe("listGuests", () => {
     expect(guestSelect).toContain("cupos");
     expect(guestSelect).toContain("treatment");
     expect(guestSelect).not.toContain("event_id");
+  });
+
+  it("lists project-owned guests by the project public slug", async () => {
+    const rows = [{ ...GUEST_ROW, slug: "project-public" }];
+    const maybeSingle = vi
+      .fn()
+      .mockReturnValueOnce({ data: { slug: "event-internal", project_id: "project-1" }, error: null })
+      .mockReturnValueOnce({ data: { slug: "project-public" }, error: null });
+    const { supabase, calls } = supabaseMock({
+      maybeSingle,
+      order: () => ({ data: rows, error: null }),
+    });
+    createServiceRoleClient.mockReturnValue(supabase);
+
+    const result = await listGuests("evt-1");
+
+    expect(result).toMatchObject({ success: true, data: { slug: "project-public" } });
+    expect(calls.eq.mock.calls).toContainEqual(["slug", "project-public"]);
   });
 
   it("returns NOT_FOUND when the event does not exist", async () => {

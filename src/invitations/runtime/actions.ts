@@ -4,6 +4,40 @@ import { getAuthorizedClient } from "@/lib/auth/authorization";
 import type { ActionResult } from "@/lib/actions/events";
 import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
+import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+async function getRuntimeEventIdentity(
+  supabase: SupabaseClient,
+  eventId: string,
+) {
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("slug, project_id")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (eventError || !event) return { event: null, error: eventError };
+
+  let projectSlug: string | null = null;
+  if (event.project_id) {
+    const { data: project, error: projectError } = await supabase
+      .from("projects")
+      .select("slug")
+      .eq("id", event.project_id)
+      .maybeSingle();
+    if (projectError) return { event: null, error: projectError };
+    projectSlug = project?.slug ?? null;
+  }
+
+  return {
+    event: {
+      slug: event.slug,
+      projectId: event.project_id as string | null,
+      publicSlug: resolvePublicInvitationSlug(event.slug, projectSlug),
+    },
+    error: null,
+  };
+}
 
 export async function saveRuntimeDraft(
   eventId: string,
@@ -19,9 +53,10 @@ export async function saveRuntimeDraft(
     return { success: false, error: "Invalid runtime document or release", code: "VALIDATION_ERROR" };
   }
 
-  const { data: event } = await supabase.from("events").select("slug").eq("id", eventId).maybeSingle();
-  if (!event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
-  if (event.slug !== parsed.data.event.slug) {
+  const identity = await getRuntimeEventIdentity(supabase, eventId);
+  if (identity.error) return { success: false, error: identity.error.message, code: "DB_ERROR" };
+  if (!identity.event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
+  if (identity.event.publicSlug !== parsed.data.event.slug) {
     return { success: false, error: "Runtime document slug mismatch", code: "VALIDATION_ERROR" };
   }
 
@@ -40,7 +75,7 @@ export async function publishRuntimeInvitation(
 
   const { data: event, error: readError } = await supabase
     .from("events")
-    .select("slug, status, runtime_draft")
+    .select("slug, status, runtime_draft, project_id")
     .eq("id", eventId)
     .maybeSingle();
   if (readError) return { success: false, error: readError.message, code: "DB_ERROR" };
@@ -50,7 +85,10 @@ export async function publishRuntimeInvitation(
   if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) {
     return { success: false, error: "Invalid runtime draft or release", code: "PUBLISH_VALIDATION_FAILED" };
   }
-  if (parsed.data.event.slug !== event.slug) {
+  const identity = await getRuntimeEventIdentity(supabase, eventId);
+  if (identity.error) return { success: false, error: identity.error.message, code: "DB_ERROR" };
+  if (!identity.event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
+  if (parsed.data.event.slug !== identity.event.publicSlug) {
     return { success: false, error: "Runtime draft slug mismatch", code: "PUBLISH_VALIDATION_FAILED" };
   }
   if (event.status !== "published") {
