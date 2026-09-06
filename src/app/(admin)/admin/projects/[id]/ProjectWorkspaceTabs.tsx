@@ -234,6 +234,7 @@ export function ProjectWorkspaceTabs({
     status: string;
     hasPublishedRuntime: boolean;
     hasRuntimeDraft: boolean;
+    runtimeRelease: { implementationKey: string; version: number } | null;
   } | null;
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
@@ -342,6 +343,7 @@ export function ProjectWorkspaceTabs({
                   eventId={event.id}
                   hasRuntimeDraft={event.hasRuntimeDraft}
                   hasPublishedRuntime={event.hasPublishedRuntime}
+                  initialRelease={event.runtimeRelease}
                 />
               </div>
             ) : null}

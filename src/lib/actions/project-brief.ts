@@ -35,6 +35,7 @@ import {
 import { resolveWorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { ActionResult } from "./events";
+import { RuntimeReleaseSchema } from "@/invitations/runtime/schema";
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
@@ -55,6 +56,7 @@ export interface ProjectWorkspaceEvent {
   status: string;
   hasPublishedRuntime: boolean;
   hasRuntimeDraft: boolean;
+  runtimeRelease: z.infer<typeof RuntimeReleaseSchema> | null;
 }
 
 export interface ProjectWorkspaceBrief {
@@ -150,6 +152,12 @@ export async function getProjectWorkspace(
             status: event.status,
             hasRuntimeDraft: event.runtime_draft !== null,
             hasPublishedRuntime: event.published_runtime !== null,
+            runtimeRelease: (() => {
+              const parsed = RuntimeReleaseSchema.safeParse(
+                (event.runtime_draft as { release?: unknown } | null)?.release,
+              );
+              return parsed.success ? parsed.data : null;
+            })(),
           }
         : null,
       brief: brief

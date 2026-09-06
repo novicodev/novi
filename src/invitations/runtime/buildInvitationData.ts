@@ -1,8 +1,33 @@
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
-import type { PublishedInvitationData, RuntimeRelease } from "./types";
+import type {
+  PublishedInvitationData,
+  RuntimeRelease,
+  RuntimeThemeOverrides,
+} from "./types";
 
 export const RUNTIME_TIME_ZONE = "America/Bogota";
+
+function nonEmpty(value: string | null | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed || undefined;
+}
+
+function buildThemeOverrides(config: InvitationConfig): RuntimeThemeOverrides | undefined {
+  const theme: RuntimeThemeOverrides = {
+    background: nonEmpty(config.theme.bgPrimary),
+    surface: nonEmpty(config.theme.bgSurface),
+    text: nonEmpty(config.theme.textMain) ?? nonEmpty(config.theme.primaryColor),
+    muted: nonEmpty(config.theme.textMuted) ?? nonEmpty(config.theme.secondaryColor),
+    primary: nonEmpty(config.theme.brandPrimary) ?? nonEmpty(config.theme.primaryColor),
+    accent: nonEmpty(config.theme.accentGold) ?? nonEmpty(config.theme.secondaryColor),
+    body: nonEmpty(config.theme.fontSans) ?? nonEmpty(config.theme.fontFamily),
+    display: nonEmpty(config.theme.fontSerif) ?? nonEmpty(config.theme.fontFamily),
+    script: nonEmpty(config.theme.fontScript),
+  };
+
+  return Object.values(theme).some(Boolean) ? theme : undefined;
+}
 
 function startsAt(config: InvitationConfig): string | null {
   const date = config.event.date?.trim();
@@ -23,7 +48,9 @@ export function buildInvitationData(
   const protagonist = config.event.protagonists?.trim() || config.event.name.trim();
   const venueName = config.location.name?.trim();
   const venueAddress = config.location.address?.trim();
-  const title = config.hero.title.trim();
+  // Onboarding does not collect a separate hero title. Preserve an explicit
+  // title when present; otherwise derive it from the confirmed protagonist.
+  const title = config.hero.title.trim() || protagonist;
   if (!eventStartsAt || !venueName || !venueAddress || !title || !protagonist) return null;
 
   const publicSlug = resolvePublicInvitationSlug(identity.eventSlug, identity.projectSlug);
@@ -48,6 +75,7 @@ export function buildInvitationData(
 
   return {
     release,
+    theme: buildThemeOverrides(config),
     event: {
       slug: publicSlug,
       name: config.event.name,

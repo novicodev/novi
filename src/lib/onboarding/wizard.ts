@@ -228,8 +228,13 @@ export function validateWizardTree(
   answers: AnswersTree,
 ): SectionValidationIssue[] {
   const def = wizardDefinition(eventType, capabilities);
+  const route = evaluateRoute(def, answers);
+  const reachableSections = new Set(
+    route.path.map((nodeId) => def.graph?.nodes.find((node) => node.id === nodeId)?.sectionId ?? nodeId),
+  );
   const issues: SectionValidationIssue[] = [];
   for (const section of def.sections) {
+    if (!reachableSections.has(section.id)) continue;
     for (const issue of validateSection(section.fields, answers)) {
       issues.push({ path: `${section.id}.${issue.path}`, message: issue.message });
     }

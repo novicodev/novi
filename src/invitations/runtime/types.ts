@@ -22,6 +22,22 @@ export type RuntimeRelease = {
   version: number;
 };
 
+/**
+ * Immutable presentation values from the invitation configuration. An
+ * implementation retains ownership of composition and fallback styling.
+ */
+export type RuntimeThemeOverrides = {
+  background?: string;
+  surface?: string;
+  text?: string;
+  muted?: string;
+  primary?: string;
+  accent?: string;
+  body?: string;
+  display?: string;
+  script?: string;
+};
+
 export type InvitationEvent = {
   slug: string;
   name: string;
@@ -92,6 +108,8 @@ export type InvitationMusic = {
 /** Runtime-facing data only. It deliberately contains no layout/editor state. */
 export type InvitationData = {
   release: RuntimeRelease;
+  /** Presentation tokens frozen with this draft/public snapshot. */
+  theme?: RuntimeThemeOverrides;
   event: InvitationEvent;
   content: InvitationContent;
   assets: InvitationAsset[];

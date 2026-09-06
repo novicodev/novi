@@ -190,6 +190,20 @@ describe("validateWizardTree — final validation re-runs before create (R5)", (
     const issues = validateWizardTree("boda", ["rsvp"], { date: "2030-06-15", coupleNames: "Ana y Luis" });
     expect(issues).toEqual([]);
   });
+
+  it("does not require unreachable XV ceremony fields when ceremony is disabled", () => {
+    const issues = validateWizardTree("xv", [], {
+      xvFullName: "Samanta Higuita Marín",
+      xvDisplayName: "Samanta",
+      xvDate: "2026-11-27",
+      hasReligiousCeremony: "no",
+      receptionVenue: "Argento Cristal",
+      receptionAddress: "Cra. 81 #34A-137, Laureles, Medellín",
+      receptionTime: "19:00",
+    });
+
+    expect(issues).toEqual([]);
+  });
 });
 
 describe("resolved wizard navigation and draft compatibility", () => {
