@@ -44,6 +44,23 @@ export type ServerOnboardingResolution = {
 };
 
 /**
+ * Replace one section as an authoritative snapshot.
+ *
+ * A checkpoint is not a partial patch: fields removed or cleared by the
+ * client must disappear from persisted answers, including fields from a
+ * conditional branch that is no longer active.
+ */
+export function replaceSectionAnswers(input: {
+  persisted: Record<string, unknown>;
+  submitted: Record<string, unknown>;
+  sectionFieldIds: readonly string[];
+}): AnswersTree {
+  const next = normalizeAnswers(input.persisted);
+  for (const fieldId of input.sectionFieldIds) delete next[fieldId];
+  return { ...next, ...normalizeAnswers(input.submitted) };
+}
+
+/**
  * Upgrade pre-graph XV answers to the dedicated XV field vocabulary.
  *
  * Older project events legitimately persisted the shared/base field ids. Once

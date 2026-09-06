@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCorrectedEventState,
   derivedConfigSummary,
+  replaceSectionAnswers,
   resolveServerOnboardingAnswers,
   resolveProjectEventTemplateKey,
 } from "./correction";
@@ -23,6 +24,24 @@ import type { EventFormDefinition } from "./types";
  */
 
 const basicDefault = basicDefaultConfig;
+
+describe("replaceSectionAnswers", () => {
+  it("removes cleared values and replaces only the submitted section", () => {
+    expect(replaceSectionAnswers({
+      persisted: { type: "xv", xvDisplayName: "Sofía", ceremonyVenue: "Parroquia", receptionVenue: "Casa" },
+      submitted: { ceremonyVenue: "Catedral" },
+      sectionFieldIds: ["ceremonyVenue", "ceremonyAddress"],
+    })).toEqual({ type: "xv", xvDisplayName: "Sofía", ceremonyVenue: "Catedral", receptionVenue: "Casa" });
+  });
+
+  it("clears every field from a section when its authoritative snapshot is empty", () => {
+    expect(replaceSectionAnswers({
+      persisted: { type: "xv", hasReligiousCeremony: true, ceremonyVenue: "Parroquia" },
+      submitted: {},
+      sectionFieldIds: ["hasReligiousCeremony", "ceremonyVenue"],
+    })).toEqual({ type: "xv" });
+  });
+});
 
 const branchingDefinition: EventFormDefinition = {
   sections: [
