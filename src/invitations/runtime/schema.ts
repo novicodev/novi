@@ -14,6 +14,20 @@ const RuntimeCapabilitySchema = z.enum(RUNTIME_CAPABILITIES);
 
 export const PublishedInvitationDataSchema = z.object({
   release: RuntimeReleaseSchema,
+  theme: z
+    .object({
+      background: z.string().min(1).max(200).optional(),
+      surface: z.string().min(1).max(200).optional(),
+      text: z.string().min(1).max(200).optional(),
+      muted: z.string().min(1).max(200).optional(),
+      primary: z.string().min(1).max(200).optional(),
+      accent: z.string().min(1).max(200).optional(),
+      body: z.string().min(1).max(200).optional(),
+      display: z.string().min(1).max(200).optional(),
+      script: z.string().min(1).max(200).optional(),
+    })
+    .strict()
+    .optional(),
   event: z.object({
     slug: z.string().min(3).max(60),
     name: z.string().min(1).max(120),

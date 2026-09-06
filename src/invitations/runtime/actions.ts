@@ -9,6 +9,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { buildInvitationData } from "./buildInvitationData";
 import { RuntimeReleaseSchema } from "./schema";
+import {
+  buildCorrectedEventState,
+  resolveProjectEventTemplateKey,
+} from "@/lib/onboarding/correction";
+import type { AnswersTree } from "@/lib/onboarding/types";
 
 async function getRuntimeEventIdentity(
   supabase: SupabaseClient,
@@ -89,14 +94,48 @@ export async function buildAndSaveRuntimeDraft(
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, slug, invitation_config")
+    .select(
+      "id, slug, name, type, template, form_answers, projects(template_id, templates(definition_ref))",
+    )
     .eq("project_id", projectId)
     .maybeSingle();
   if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
   if (!event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
 
-  const config = InvitationConfigSchema.safeParse(event.invitation_config);
-  if (!config.success) return { success: false, error: "Invitation config is invalid", code: "VALIDATION_ERROR" };
+  // `form_answers` is the canonical project input. Existing projects can have
+  // an obsolete/malformed derived blob while their answers remain valid (the
+  // correction UI already proves this by deriving the same projection at
+  // read-time). Build the runtime from that canonical source; do not silently
+  // overwrite the stored invitation_config from this runtime action.
+  let config;
+  try {
+    const templateKey = resolveProjectEventTemplateKey({
+      eventTemplate: event.template,
+      projectTemplateRef:
+        (event.projects as { templates?: { definition_ref?: string | null } | null } | null)
+          ?.templates?.definition_ref ?? null,
+    });
+    const corrected = buildCorrectedEventState({
+      eventType: event.type ?? "otro",
+      templateKey,
+      answers: (event.form_answers ?? {}) as AnswersTree,
+      eventIdentity: { name: event.name, slug: event.slug },
+    });
+    config = InvitationConfigSchema.safeParse(corrected.invitation_config);
+  } catch {
+    return {
+      success: false,
+      error: "No se pudo derivar una configuración válida desde las respuestas del proyecto.",
+      code: "VALIDATION_ERROR",
+    };
+  }
+  if (!config.success) {
+    return {
+      success: false,
+      error: "La configuración derivada desde las respuestas del proyecto es inválida.",
+      code: "VALIDATION_ERROR",
+    };
+  }
   const runtime = buildInvitationData(
     config.data,
     { eventSlug: event.slug, projectSlug: project.slug },

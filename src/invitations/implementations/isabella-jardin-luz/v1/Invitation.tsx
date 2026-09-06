@@ -1,18 +1,12 @@
 import type { InvitationData } from "@/invitations/runtime/types";
 import { Reveal } from "@/invitations/kit/motion/Reveal";
 import { formatGuestAddressee } from "@/invitations/kit/guest/format";
-import { useCountdown } from "@/invitations/kit/countdown/useCountdown";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
+import { IsabellaCountdown } from "./components/IsabellaCountdown";
 import "./isabella.css";
 
 function dateLabel(value: string, timeZone: string) { return new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone }).format(new Date(value)); }
 function timeLabel(value: string, timeZone: string) { return new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(new Date(value)); }
-
-function IsabellaCountdown({ target }: { target: string }) {
-  const left = useCountdown(target, { intervalMs: 1000 });
-  if (!left) return null;
-  return <div className="isabella-countdown" aria-label="Cuenta regresiva"><strong>{left.days}</strong><span>días</span><strong>{left.hours}</strong><span>horas</span><strong>{left.minutes}</strong><span>min</span></div>;
-}
 
 export default function IsabellaInvitation({ data }: { data: InvitationData }) {
   const { event, content, guest, rsvp, capabilities } = data;

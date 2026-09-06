@@ -11,7 +11,7 @@ export async function InvitationRuntime({ data }: { data: InvitationData }) {
   const Implementation = implementationModule.default;
 
   return (
-    <ThemeProvider theme={entry.theme}>
+    <ThemeProvider theme={entry.theme} overrides={data.theme}>
       <GuestProvider guest={data.guest}>
         <Implementation data={data} />
       </GuestProvider>

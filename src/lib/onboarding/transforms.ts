@@ -119,6 +119,7 @@ export function answersToInvitationConfig(
     ["event.date", text(normalized.xvDate) ?? text(normalized.date)],
     ["event.time", text(normalized.receptionTime) ?? text(normalized.time)],
     ["event.location", text(normalized.receptionVenue) ?? text(normalized.location)],
+    ["location.name", text(normalized.receptionVenue) ?? text(normalized.location)],
     ["event.description", description],
     ["location.address", text(normalized.receptionAddress) ?? text(normalized.address)],
     ["location.mapsUrl", text(normalized.receptionMapsUrl)],

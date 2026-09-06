@@ -10,6 +10,7 @@ export type RuntimeImplementationModule = {
 
 export type RuntimeRegistryEntry = {
   release: RuntimeRelease;
+  label: string;
   theme: InvitationTheme;
   load: () => Promise<RuntimeImplementationModule>;
 };
@@ -26,15 +27,23 @@ function releaseId(release: RuntimeRelease): string {
 export const runtimeRegistry = {
   "catalina-xv@1": {
     release: { implementationKey: "catalina-xv", version: 1 },
+    label: "Catalina · cuento de hadas",
     theme: catalinaTheme,
     load: () => import("@/invitations/implementations/catalina-xv/v1/Invitation"),
   },
   "isabella-jardin-luz@1": {
     release: { implementationKey: "isabella-jardin-luz", version: 1 },
+    label: "Isabella · jardín de luz",
     theme: isabellaTheme,
     load: () => import("@/invitations/implementations/isabella-jardin-luz/v1/Invitation"),
   },
 } as const satisfies Record<string, RuntimeRegistryEntry>;
+
+/** Serializable allowlist for the admin authoring control. */
+export const runtimeReleaseOptions = Object.values(runtimeRegistry).map(({ release, label }) => ({
+  release,
+  label,
+}));
 
 export function getRuntimeImplementation(
   release: RuntimeRelease,

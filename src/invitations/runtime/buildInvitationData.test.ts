@@ -32,4 +32,42 @@ describe("buildInvitationData", () => {
   it("does not build when confirmed runtime facts are incomplete", () => {
     expect(buildInvitationData(defaultConfig, { eventSlug: "event" }, { implementationKey: "catalina-xv", version: 1 })).toBeNull();
   });
+
+  it("derives the hero title from the confirmed protagonist when no title was entered", () => {
+    const result = buildInvitationData(
+      {
+        ...defaultConfig,
+        event: {
+          ...defaultConfig.event,
+          name: "Samanta",
+          protagonists: "Samanta",
+          date: "2026-11-27",
+          time: "19:00",
+        },
+        hero: { ...defaultConfig.hero, title: "" },
+        location: { ...defaultConfig.location, name: "Argento Cristal", address: "Cra. 81 #34A-137" },
+      },
+      { eventSlug: "event" },
+      { implementationKey: "catalina-xv", version: 1 },
+    );
+
+    expect(result?.content.hero.title).toBe("Samanta");
+  });
+
+  it("snapshots configured visual tokens without changing the selected release", () => {
+    const result = buildInvitationData(
+      {
+        ...defaultConfig,
+        event: { ...defaultConfig.event, name: "Ana", date: "2026-10-03", time: "19:00" },
+        hero: { ...defaultConfig.hero, title: "Ana" },
+        location: { ...defaultConfig.location, name: "La Mansión", address: "Santa Elena" },
+        theme: { ...defaultConfig.theme, primaryColor: "#123456", secondaryColor: "#fedcba" },
+      },
+      { eventSlug: "ana" },
+      { implementationKey: "isabella-jardin-luz", version: 1 },
+    );
+
+    expect(result?.release).toEqual({ implementationKey: "isabella-jardin-luz", version: 1 });
+    expect(result?.theme).toMatchObject({ primary: "#123456", accent: "#fedcba" });
+  });
 });

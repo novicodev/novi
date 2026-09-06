@@ -7,7 +7,7 @@ describe("published runtime document", () => {
     const parsed = PublishedInvitationDataSchema.parse(buildCatalinaRuntimeData());
     expect(parsed.release).toEqual({ implementationKey: "catalina-xv", version: 1 });
     expect(parsed).not.toHaveProperty("layout");
-    expect(parsed).not.toHaveProperty("theme");
+    expect(parsed.theme).toBeUndefined();
     expect(parsed).not.toHaveProperty("editor");
   });
 });

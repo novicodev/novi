@@ -17,8 +17,11 @@ security-invoker `published_invitations` view. Authoring is stored separately in
 `published_runtime`.
 
 The runtime contract contains only confirmed event/content/assets/guest data and
-capabilities needed to render. It does not mirror database rows and does not
-contain editor state, layout variants, or component styling.
+capabilities needed to render. It does not mirror database rows, editor state,
+layout variants, or component styling. It may snapshot a small set of resolved
+theme tokens from the invitation configuration; these are presentation values,
+not a generic styling API, and each implementation retains ownership of its
+composition and fallbacks.
 
 Implementations are selected by an exact `implementationKey@version`. The
 registry has one literal loader per release. There is no `latest` fallback and
@@ -45,6 +48,12 @@ music playback and RSVP interaction cross a client boundary.
   dynamic import.
 - Catalina keeps its visual components and CSS locally; the kit exposes behavior,
   not forced visual variants.
+- The admin runtime control selects an allowlisted release explicitly. Rebuilding
+  a draft retains that release, so one project cannot silently inherit another
+  project's composition.
+- A runtime snapshot may override its implementation's color and typography
+  defaults with the event's configured tokens. Missing tokens keep the exact
+  implementation defaults.
 - The first schema is intentionally narrow and will evolve only from evidence
   gathered while migrating real invitations.
 
