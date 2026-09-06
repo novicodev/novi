@@ -8,12 +8,15 @@ import {
   saveProjectOnboardingCheckpoint,
   uploadProjectOnboardingAsset,
 } from "@/lib/actions/project-onboarding";
-import { conceptualWizardStep, evaluateWizardRoute, routeSectionIds, wizardDefinition, wizardRouteSteps, WIZARD_STEPS } from "@/lib/onboarding/wizard";
+import { evaluateWizardRoute, routeSectionIds, wizardDefinition, wizardRouteSteps } from "@/lib/onboarding/wizard";
 import { cn } from "@/lib/utils";
 import { SectionScreen } from "@/app/request/wizard/SectionScreen";
 import { BriefScreen } from "@/app/request/wizard/BriefScreen";
 import { Button } from "@/components/ui/button";
 import type { AnswersTree } from "@/lib/onboarding/types";
+import { migrateLegacyOnboardingAnswers } from "@/lib/onboarding/correction";
+import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
+import { ProjectBriefDefinitionV3 } from "@/lib/project-brief/definition";
 
 type InitialOnboarding = {
   access: { revision: number; current_step?: string | null; status: string };
@@ -42,7 +45,7 @@ export function ClientOnboardingForm({
 
   const eventType = (initial.event.type as string) ?? "otro";
   const [revision, setRevision] = useState(initial.access.revision as number);
-  const [answers, setAnswers] = useState<AnswersTree>({ ...((initial.event.form_answers as AnswersTree) ?? {}) });
+  const [answers, setAnswers] = useState<AnswersTree>(() => migrateLegacyOnboardingAnswers(eventType, (initial.event.form_answers as AnswersTree) ?? {}));
   const [briefAnswers, setBriefAnswers] = useState<Record<string, unknown>>(
     (initial.brief?.content as Record<string, unknown>) ?? {},
   );
@@ -56,6 +59,10 @@ export function ClientOnboardingForm({
     [definition],
   );
   const route = useMemo(() => evaluateWizardRoute(definition, answers), [definition, answers]);
+  const readiness = useMemo(
+    () => eventType === "xv" ? evaluateXvReadiness({ answers, brief: briefAnswers, capabilities }) : null,
+    [answers, briefAnswers, capabilities, eventType],
+  );
   const resolvedSectionIds = useMemo(() => routeSectionIds(definition, route), [definition, route]);
   const routeSteps = useMemo(() => wizardRouteSteps(resolvedSectionIds), [resolvedSectionIds]);
   // Private wizard: no "tipo" card; filter out "tipo" and empty "contact" (no fields) to avoid blank screen
@@ -75,7 +82,8 @@ export function ClientOnboardingForm({
 
   const [stepIndex, setStepIndex] = useState(initialIndex);
   const currentStep = privateSteps[Math.min(stepIndex, privateSteps.length - 1)] ?? privateSteps[0] ?? "revisar";
-  const conceptualCurrent = conceptualWizardStep(currentStep);
+  const currentLabel = definition.sections.find((section) => section.id === currentStep)?.label
+    ?? ({ brief: "Dirección creativa", assets: "Fotos y referencias", revisar: "Revisión" }[currentStep] ?? currentStep);
 
   function advance() {
     setStepIndex((i) => Math.min(i + 1, privateSteps.length - 1));
@@ -143,22 +151,19 @@ export function ClientOnboardingForm({
       <nav aria-label="Progreso del formulario" data-testid="wizard-milestones" className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4 text-sm">
           <span className="font-medium text-foreground">
-            {WIZARD_STEPS.find((step) => step.id === conceptualCurrent)?.label ?? currentStep}
+            {currentLabel}
           </span>
           <span className="text-muted-foreground">
             {Math.min(stepIndex + 1, privateSteps.length)} de {privateSteps.length}
           </span>
         </div>
-        <div className="grid grid-cols-6 gap-1.5" aria-hidden="true">
-          {WIZARD_STEPS.map((step, index) => {
-            const currentIdx = WIZARD_STEPS.findIndex((item) => item.id === conceptualCurrent);
-            return (
-              <span
-                key={step.id}
-                className={cn("h-1 rounded-full bg-border transition-colors", index <= currentIdx && "bg-foreground")}
-              />
-            );
-          })}
+        <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${privateSteps.length}, minmax(0, 1fr))` }} aria-hidden="true">
+          {privateSteps.map((step, index) => (
+            <span
+              key={step}
+              className={cn("h-1 rounded-full bg-border transition-colors", index <= stepIndex && "bg-foreground")}
+            />
+          ))}
         </div>
         <p className="text-xs text-muted-foreground">Puedes guardar y continuar más tarde con este mismo enlace.</p>
       </nav>
@@ -282,9 +287,9 @@ export function ClientOnboardingForm({
 
           <div className="grid gap-4">
             <article className="rounded-2xl border bg-background p-5">
-              <h3 className="font-medium">Evento</h3>
+              <h3 className="font-medium">Datos confirmados</h3>
               <dl className="mt-3 grid gap-2 text-sm">
-                {Object.entries(answers).map(([key, value]) => {
+                {Object.entries(answers).filter(([key]) => key !== "type").map(([key, value]) => {
                   const field = answerFields.get(key);
                   const displayValue = typeof value === "boolean"
                     ? (value ? "Sí" : "No")
@@ -301,10 +306,10 @@ export function ClientOnboardingForm({
             </article>
 
             <article className="rounded-2xl border bg-background p-5" data-testid="review-brief">
-              <h3 className="font-medium">Brief creativo</h3>
+              <h3 className="font-medium">Dirección creativa</h3>
               <dl className="mt-3 grid gap-2 text-sm">
-                {Object.entries(briefAnswers).map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="font-medium">{Array.isArray(v) ? (v as unknown[]).join(", ") : String(v)}</dd></div>
+                {Object.entries(briefAnswers).filter(([key]) => key !== "title").map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{ProjectBriefDefinitionV3.fields.find((field) => field.key === k)?.label ?? k}</dt><dd className="text-right font-medium">{Array.isArray(v) ? (v as unknown[]).join(", ") : String(v)}</dd></div>
                 ))}
                 {Object.keys(briefAnswers).length === 0 && <p className="text-muted-foreground">Sin brief aún.</p>}
               </dl>
@@ -314,6 +319,16 @@ export function ClientOnboardingForm({
               <article className="rounded-2xl border bg-background p-5" data-testid="review-assets">
                 <h3 className="font-medium">Archivos</h3>
                 <ul className="mt-3 text-sm">{assets.map((a) => <li key={a.id}>{a.filename}</li>)}</ul>
+              </article>
+            )}
+
+            {readiness && readiness.productionPending.length > 0 && (
+              <article className="rounded-2xl border border-amber-300/60 bg-amber-50/50 p-5" data-testid="review-pending">
+                <h3 className="font-medium">Pendientes de producción</h3>
+                <p className="mt-1 text-sm text-muted-foreground">No impiden que Novi prepare el primer diseño.</p>
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
+                  {readiness.productionPending.map((pendingItem) => <li key={pendingItem.code}>{pendingItem.label}</li>)}
+                </ul>
               </article>
             )}
           </div>
@@ -338,7 +353,7 @@ export function ClientOnboardingForm({
               className="rounded-full bg-foreground px-6 py-3 text-background"
               data-testid="complete-onboarding"
             >
-              Finalizar onboarding
+              Enviar brief para diseño
             </Button>
           </div>
         </section>

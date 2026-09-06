@@ -200,6 +200,7 @@ describe("validateWizardTree — final validation re-runs before create (R5)", (
       receptionVenue: "Argento Cristal",
       receptionAddress: "Cra. 81 #34A-137, Laureles, Medellín",
       receptionTime: "19:00",
+      xvCopyMode: "novi_proposes",
     });
 
     expect(issues).toEqual([]);

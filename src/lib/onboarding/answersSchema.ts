@@ -37,6 +37,14 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const GUEST_COUNT_PATTERN = /^\d{1,5}$/;
 
+function validHttpsUrl(value: string): boolean {
+  try {
+    return new URL(value).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Per-control value schema. `guestCount` is the one id-special-cased field
  * (R5 / task 1.8): digits only, 1–5 chars.
@@ -58,6 +66,10 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
       .string()
       .trim()
       .regex(GUEST_COUNT_PATTERN, "Invitados inválido");
+  }
+
+  if (field.id === "ceremonyMapsUrl" || field.id === "receptionMapsUrl") {
+    return z.string(typeError).trim().max(500, "Enlace demasiado largo").refine(validHttpsUrl, "Usa un enlace https válido");
   }
 
   switch (field.control) {

@@ -106,6 +106,30 @@ export function migrateLegacyOnboardingAnswers(
   promote("gifts", "xvGifts");
   promote("rsvp", "xvRsvp");
 
+  if (migrated.xvDisplayName === undefined && migrated.xvFullName !== undefined) {
+    migrated.xvDisplayName = migrated.xvFullName;
+  }
+  if (migrated.showParents === true && migrated.xvHosts === undefined && migrated.parentNames !== undefined) {
+    migrated.xvHosts = migrated.parentNames;
+  }
+  const legacyCopy = [migrated.xvWelcome, migrated.xvDedication]
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+    .join("\n\n");
+  if (legacyCopy && migrated.xvSourceText === undefined) {
+    migrated.xvCopyMode = "adapt";
+    migrated.xvSourceText = legacyCopy;
+  }
+
+  for (const key of [
+    "xvFullName", "parentNames", "showParents", "xvGuestCount", "xvWelcome", "xvDedication",
+    "momentEntrance", "momentWaltz", "momentDanceWithDad", "momentDanceWithMom",
+    "momentShoeChange", "momentLastDoll", "momentCrowning", "momentToast",
+    "highlightedMoment", "otherSpecialMoment", "godparents", "chamberlain", "court",
+    "otherSpecialPeople",
+  ]) {
+    delete migrated[key];
+  }
+
   return migrated;
 }
 

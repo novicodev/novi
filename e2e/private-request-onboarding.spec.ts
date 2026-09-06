@@ -126,12 +126,15 @@ test.describe("private request → conversion → onboarding", () => {
         project_id: projectId,
         token_hash: hashOnboardingToken(token),
         issued_by: admin!.id,
-        current_step: "xv-details",
+        current_step: "xv-content",
       });
       expect(access.error).toBeNull();
 
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/start/${token}`);
+
+      await page.getByRole("combobox", { name: /trabajar el texto/i }).click();
+      await page.getByRole("option", { name: "Novi propone" }).click();
 
       const giftGroup = page.getByRole("radiogroup", { name: /regalos/i });
       const firstGiftCard = await giftGroup.locator('[data-slot="card"]').nth(0).boundingBox();
@@ -149,13 +152,14 @@ test.describe("private request → conversion → onboarding", () => {
       const dressGroup = page.getByRole("radiogroup", { name: /cómo quieres que se vistan/i });
       await dressGroup.getByRole("radio", { name: /^Formal Vestido/i }).click();
       await page.getByRole("button", { name: "Continuar" }).click();
-      await expect(page.getByRole("heading", { name: "Personas y momentos especiales" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Danos una dirección/i })).toBeVisible();
 
       const saved = await service.from("events").select("form_answers").eq("project_id", projectId).single();
       expect(saved.error).toBeNull();
       expect(saved.data?.form_answers).toMatchObject({
         xvDressCode: "formal",
         xvGifts: "both",
+        xvCopyMode: "novi_proposes",
       });
     } finally {
       await service.from("projects").delete().eq("id", projectId);

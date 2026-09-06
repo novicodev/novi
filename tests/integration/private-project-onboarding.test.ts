@@ -16,6 +16,17 @@ describe("private project onboarding security contract", () => {
         p_brief_content: null,
       } as never);
       expect(checkpoint.error?.message ?? "").toMatch(/permission|not found|denied/i);
+      const versionedCheckpoint = await client.rpc("save_project_onboarding_checkpoint_v2", {
+        p_access_id: crypto.randomUUID(),
+        p_expected_revision: 0,
+        p_current_step: "event",
+        p_event_id: crypto.randomUUID(),
+        p_event_state: null,
+        p_brief_content: null,
+        p_brief_definition_id: "brief-v3",
+        p_brief_definition_version: 3,
+      } as never);
+      expect(versionedCheckpoint.error?.message ?? "").toMatch(/permission|not found|denied/i);
     }
   });
 

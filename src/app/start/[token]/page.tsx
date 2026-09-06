@@ -14,7 +14,7 @@ export default async function ClientOnboardingPage({ params }: { params: Promise
     assets?: Array<{ id: string; filename: string; mime_type?: string; byte_size?: number; storage_path?: string }>;
     project?: { packages?: { capabilities?: string[] } | null };
   };
-  if (data.access.status === "completed") return <main className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-semibold">Información recibida</h1><p className="mt-3 text-muted-foreground">Tu proyecto ya está listo para que nuestro equipo comience.</p></main>;
+  if (data.access.status === "completed") return <main className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-semibold">Brief recibido · listo para diseñar</h1><p className="mt-3 text-muted-foreground">El equipo de Novi ya puede comenzar el primer boceto. Los datos que falten por confirmar se gestionarán durante producción.</p></main>;
   const capabilities = data.project?.packages?.capabilities ?? [];
   return <main className="landing min-h-screen px-4 py-8"><div className="mx-auto max-w-3xl"><h1 className="text-3xl font-medium">Completa tu proyecto</h1><p className="mt-2 text-muted-foreground">Puedes guardar y continuar más tarde con este mismo enlace.</p><ClientOnboardingForm token={token} initial={data} capabilities={capabilities} /></div></main>;
 }

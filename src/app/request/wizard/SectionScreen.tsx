@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { validateSection, wizardDefinition, type SectionValidationIssue } from "@/lib/onboarding/wizard";
 import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
 import { normalizeAnswers } from "@/lib/onboarding/transforms";
+import { visibleFields } from "@/lib/onboarding/graph";
 import type { AnswersTree, EventType } from "@/lib/onboarding/types";
 import type { WizardCustomer } from "@/stores/wizardStore";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,7 @@ export function SectionScreen({
     headingRef.current?.focus();
   }, [sectionId]);
 
-  const { control, register, handleSubmit, formState: { isSubmitting } } = useForm<SectionValues>({
+  const { control, register, handleSubmit, setFocus, formState: { isSubmitting } } = useForm<SectionValues>({
     defaultValues: {
       ...Object.fromEntries((section?.fields ?? []).map((field) => [field.id, initialAnswers[field.id] ?? ""])),
       ...(contact
@@ -79,6 +80,9 @@ export function SectionScreen({
         : {}),
     },
   });
+  const watchedValues = useWatch({ control });
+  const currentAnswers = normalizeAnswers({ ...initialAnswers, ...watchedValues });
+  const renderedFields = visibleFields(section?.fields ?? [], currentAnswers);
 
   function issueFor(fieldId: string): string | undefined {
     return issues.find((issue) => issue.path === fieldId)?.message;
@@ -86,19 +90,21 @@ export function SectionScreen({
 
   async function onSubmit(values: SectionValues) {
     if (!section) return;
-    const sectionFieldIds = visibleFieldIds({ sections: [section] });
+    const fields = visibleFields(section.fields, normalizeAnswers({ ...initialAnswers, ...values }));
+    const sectionFieldIds = visibleFieldIds({ sections: [{ ...section, fields }] });
     // Commit ONLY this section's visible answers — hidden fields never enter
     // the tree (public R4). Unfilled optional fields submit "" from RHF; the
     // permissive schemas reject "" for regex controls (date/time/guestCount),
     // so empty strings are normalized OUT here — the tree holds only real
     // answers (same semantics as the server-side normalizeAnswers).
     const committed = pickVisibleAnswers(normalizeAnswers(values), sectionFieldIds);
-    const sectionIssues = validateSection(section.fields, committed);
+    const sectionIssues = validateSection(fields, committed);
     if (contact && !String(values.customerName ?? "").trim()) {
       sectionIssues.push({ path: "customerName", message: "Campo obligatorio" });
     }
     if (sectionIssues.length > 0) {
       setIssues(sectionIssues);
+      setFocus(sectionIssues[0].path);
       return;
     }
     setIssues([]);
@@ -146,7 +152,7 @@ export function SectionScreen({
             </Field>
           </>
         )}
-        {(section?.fields ?? []).map((field) => (
+        {renderedFields.map((field) => (
           <AnswerField key={field.id} field={field} control={control} error={issueFor(field.id)} />
         ))}
       </FieldGroup>

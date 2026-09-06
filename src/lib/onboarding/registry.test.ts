@@ -89,20 +89,21 @@ describe("getEventFormDefinition — base + delta merge", () => {
     expect(getEventFormDefinition("otro")).toEqual(baseEventFormDefinition);
   });
 
-  it("registers the XV ceremony branch and rejoins at reception", () => {
+  it("registers the simplified XV v2 route and keeps ceremony fields conditional", () => {
     const def = getEventFormDefinition("xv");
     const ids = fieldIds(def);
 
     expect(ids).toEqual(expect.arrayContaining([
-      "xvFullName", "xvDisplayName", "xvDate", "hasReligiousCeremony",
-      "ceremonyVenue", "receptionVenue", "xvWelcome", "xvDedication",
-      "momentWaltz", "highlightedMoment",
+      "xvDisplayName", "xvDate", "xvHosts", "hasReligiousCeremony",
+      "ceremonyVenue", "receptionVenue", "xvCopyMode", "xvSourceText",
+      "xvRsvpPhone",
     ]));
-    expect(def.graph?.edges).toEqual(expect.arrayContaining([
-      expect.objectContaining({ from: "xv-ceremony-decision", to: "xv-ceremony" }),
-      expect.objectContaining({ from: "xv-ceremony-decision", to: "xv-reception" }),
-      expect.objectContaining({ from: "xv-ceremony", to: "xv-reception" }),
-    ]));
+    expect(def.graph?.version).toBe(2);
+    expect(def.graph?.nodes.map((node) => node.sectionId)).toEqual([
+      "xv-essentials", "xv-celebration", "xv-content", "revisar",
+    ]);
+    expect(def.sections.find((section) => section.id === "xv-celebration")?.fields.find((field) => field.id === "ceremonyVenue")?.visibleWhen)
+      .toEqual({ equals: { field: "hasReligiousCeremony", value: "yes" } });
   });
 
   it("marks boda coupleNames as REQUIRED (user decision — protagonists are a boda essential)", () => {

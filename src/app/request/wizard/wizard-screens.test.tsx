@@ -107,7 +107,7 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
   it("keeps a legacy XV free-text answer selected beside the new visual choices", () => {
     const html = renderToStaticMarkup(
       <SectionScreen
-        sectionId="xv-details"
+        sectionId="xv-content"
         eventType="xv"
         capabilities={["dress_code", "gifts"]}
         initialAnswers={{ xvDressCode: "Elegante con tenis", xvGifts: "Aporte para el viaje" }}

@@ -126,6 +126,38 @@ export type PaletteToken = (typeof PALETTE_TOKENS)[number];
 export type TypographyOption = (typeof TYPOGRAPHY_OPTIONS)[number];
 export type CreativeReadiness = (typeof CREATIVE_READINESS_OPTIONS)[number];
 
+// ── V3: concise XV design direction ──────────────────────────────────────
+
+export const XV_CREATIVE_APPROACHES = ["follow_idea", "interpret_references", "novi_proposes"] as const;
+export const XV_SENSATIONS = [
+  "alegre", "elegante", "delicada", "magica", "moderna", "energica", "intima", "sofisticada",
+] as const;
+export const V3_SENSATIONS_MIN = 1;
+export const V3_SENSATIONS_MAX = 3;
+export const V3_REFERENCE_NOTES_MAX = 1200;
+export const V3_AVOID_ELEMENTS_MAX = 1200;
+
+export const ProjectBriefDefinitionV3: ProjectBriefDefinition = {
+  id: "brief-v3",
+  version: 3,
+  description: "Concise XV design direction with a bounded creative approach, sensations and explained references.",
+  fields: [
+    { key: "title", label: "Título", type: "string", required: true, maxLength: V2_TITLE_MAX },
+    { key: "summary", label: "Inspiración para el diseño", type: "text", required: true, maxLength: V2_SUMMARY_MAX },
+    { key: "creativeApproach", label: "Cómo trabajar la idea", type: "string", required: true, maxLength: 40 },
+    {
+      key: "sensations",
+      label: "Sensaciones",
+      type: "json",
+      required: true,
+      jsonSchema: { type: "array", minItems: V3_SENSATIONS_MIN, maxItems: V3_SENSATIONS_MAX, items: { type: "string", enum: [...XV_SENSATIONS] } },
+    },
+    { key: "references", label: "Referencias", type: "json", required: false, jsonSchema: { type: "array", maxItems: V2_REFERENCES_MAX, items: { type: "string", maxLength: V2_REFERENCES_URL_MAX } } },
+    { key: "referenceNotes", label: "Qué gusta de las referencias", type: "text", required: false, maxLength: V3_REFERENCE_NOTES_MAX },
+    { key: "avoidElements", label: "Elementos o estilos a evitar", type: "text", required: false, maxLength: V3_AVOID_ELEMENTS_MAX },
+  ],
+};
+
 const HEX_COLOR_RE = /^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})$/;
 
 function isValidPaletteValue(value: string): boolean {
@@ -247,6 +279,7 @@ export const ProjectBriefDefinitionV2: ProjectBriefDefinition = {
 const DEFINITIONS = new Map<string, ProjectBriefDefinition>([
   [ProjectBriefDefinitionV1.id, ProjectBriefDefinitionV1],
   [ProjectBriefDefinitionV2.id, ProjectBriefDefinitionV2],
+  [ProjectBriefDefinitionV3.id, ProjectBriefDefinitionV3],
 ]);
 
 /**
@@ -334,6 +367,18 @@ export const ProjectBriefContentSchemaV2 = z
   .strict();
 
 export type BriefContentV2 = z.infer<typeof ProjectBriefContentSchemaV2>;
+
+export const ProjectBriefContentSchemaV3 = z.object({
+  title: z.string().min(1).max(V2_TITLE_MAX),
+  summary: z.string().min(1, "Cuéntanos qué debería inspirar el diseño").max(V2_SUMMARY_MAX),
+  creativeApproach: z.enum(XV_CREATIVE_APPROACHES),
+  sensations: z.array(z.enum(XV_SENSATIONS)).min(V3_SENSATIONS_MIN, "Elige al menos una sensación").max(V3_SENSATIONS_MAX, `Puedes elegir hasta ${V3_SENSATIONS_MAX} sensaciones`),
+  references: referencesSchema,
+  referenceNotes: z.string().max(V3_REFERENCE_NOTES_MAX).optional(),
+  avoidElements: z.string().max(V3_AVOID_ELEMENTS_MAX).optional(),
+}).strict();
+
+export type ProjectBriefContentV3 = z.infer<typeof ProjectBriefContentSchemaV3>;
 
 /**
  * Strict V1 schema requiring title/summary — mirrors the save boundary for V1.
@@ -500,8 +545,10 @@ export function validateBriefSave(
   errors.push(...contentResult.errors);
 
   // For V2, also run strict Zod to catch type mismatches not covered above
-  if (definition.id === "brief-v2" && errors.length === 0) {
-    const parsed = ProjectBriefContentSchemaV2.safeParse(content);
+  if ((definition.id === "brief-v2" || definition.id === "brief-v3") && errors.length === 0) {
+    const parsed = definition.id === "brief-v3"
+      ? ProjectBriefContentSchemaV3.safeParse(content)
+      : ProjectBriefContentSchemaV2.safeParse(content);
     if (!parsed.success) {
       for (const issue of parsed.error.issues) {
         const path = issue.path.join(".") || "content";

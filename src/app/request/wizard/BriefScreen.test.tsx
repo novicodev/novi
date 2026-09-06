@@ -38,4 +38,16 @@ describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
     expect(html).toContain("Continuar con los detalles");
     expect(html).toContain("Volver");
   });
+
+  it("renders the simplified one-screen XV brief-v3", () => {
+    const html = renderToStaticMarkup(
+      <BriefScreen initialAnswers={{}} eventType="xv" onCommit={noop} onNext={noop} onBack={noop} />,
+    );
+    expect(html).toContain("Danos una dirección, no decisiones de diseño");
+    expect(html).toContain("¿Cómo debería sentirse?");
+    expect(html).toContain("¿Qué debería inspirar el diseño?");
+    expect(html).not.toContain("Paleta de colores");
+    expect(html).not.toContain("Estilo de letras");
+    expect(html).not.toContain("1 de 2");
+  });
 });

@@ -6,6 +6,8 @@ import {
   isRevisionConflict,
   resolveDefinition,
   ProjectBriefContentSchema,
+  ProjectBriefContentSchemaV3,
+  ProjectBriefDefinitionV3,
   type ProjectBriefDefinition,
 } from "./definition";
 
@@ -182,6 +184,34 @@ describe("resolveDefinition", () => {
 
   it("returns undefined for correct id but wrong version", () => {
     expect(resolveDefinition("brief-v1", 2)).toBeUndefined();
+  });
+
+  it("keeps brief-v2 readable and resolves the XV brief-v3 independently", () => {
+    expect(resolveDefinition("brief-v2", 2)?.version).toBe(2);
+    expect(resolveDefinition("brief-v3", 3)).toEqual(ProjectBriefDefinitionV3);
+  });
+});
+
+describe("ProjectBriefContentSchemaV3", () => {
+  const valid = {
+    title: "Dirección creativa XV",
+    summary: "Una propuesta luminosa inspirada en su vestido.",
+    creativeApproach: "novi_proposes",
+    sensations: ["alegre", "delicada"],
+  };
+
+  it("accepts a concise direction without palettes or typography", () => {
+    expect(ProjectBriefContentSchemaV3.safeParse(valid).success).toBe(true);
+    expect(validateBriefSave(valid, ProjectBriefDefinitionV3).valid).toBe(true);
+  });
+
+  it("requires one to three bounded sensations", () => {
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, sensations: [] }).success).toBe(false);
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, sensations: ["alegre", "elegante", "moderna", "intima"] }).success).toBe(false);
+  });
+
+  it("rejects fields from brief-v2 instead of silently mixing contracts", () => {
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["pasteles"] }).success).toBe(false);
   });
 });
 

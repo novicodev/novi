@@ -7,10 +7,11 @@ import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import { buildCorrectedEventState, replaceSectionAnswers } from "@/lib/onboarding/correction";
 import { resolveFormDefinition } from "@/lib/onboarding/filter";
-import { evaluateRoute, sanitizeReachableAnswers } from "@/lib/onboarding/graph";
+import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
 import { PROJECT_ASSETS_BUCKET, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
+import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
 
 // ── Tokenized rate limiting (onboarding-specific, fail-closed, no PII) ──────
 // Plan § "Rate limiting tokenizado": 20 req/min por token hash. Reutiliza el
@@ -141,6 +142,11 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
       return { success: false, error: "La sección contiene respuestas no válidas", code: "VALIDATION_ERROR" };
     }
     const replaced = replaceSectionAnswers({ persisted, submitted: parsed.data.answers, sectionFieldIds });
+    const visible = new Set(visibleFields(section.fields, replaced).map((field) => field.id));
+    const hiddenSubmitted = Object.keys(parsed.data.answers).filter((key) => !visible.has(key));
+    if (hiddenSubmitted.length > 0) {
+      return { success: false, error: "La sección contiene respuestas que ya no aplican", code: "VALIDATION_ERROR" };
+    }
     const answers = EventFormAnswersSchema.safeParse(replaced);
     if (!answers.success) return { success: false, error: answers.error.issues[0].message, code: "VALIDATION_ERROR" };
     // Checkpoints merge one section at a time. Re-evaluate after a branch
@@ -151,13 +157,18 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
     eventState = state;
   }
-  const { data, error } = await supabase.rpc("save_project_onboarding_checkpoint", {
+  const briefDefinition = event.type === "xv"
+    ? { id: "brief-v3", version: 3 }
+    : { id: "brief-v2", version: 2 };
+  const { data, error } = await supabase.rpc("save_project_onboarding_checkpoint_v2", {
     p_access_id: access.id,
     p_expected_revision: access.revision,
     p_current_step: parsed.data.currentStep,
     p_event_id: event.id,
     p_event_state: eventState,
     p_brief_content: parsed.data.brief ?? null,
+    p_brief_definition_id: briefDefinition.id,
+    p_brief_definition_version: briefDefinition.version,
   });
   if (error) {
     observeOnboarding(hash, error.message.includes("Revision conflict") ? "REVISION_CONFLICT" : "DB_ERROR", "rejected", startedAt);
@@ -205,11 +216,16 @@ export async function completeProjectOnboarding(input: unknown): Promise<Result<
   const capabilities = (project.packages as { capabilities?: string[] } | null)?.capabilities ?? [];
   const answers = EventFormAnswersSchema.safeParse(event.form_answers ?? {});
   if (!answers.success) return { success: false, error: "Revisa la información del evento", code: "INCOMPLETE" };
-  const issues = validateWizardTree(String(event.type ?? answers.data.type ?? "otro"), capabilities, answers.data);
-  if (issues.length) return { success: false, error: issues[0].message, code: "INCOMPLETE" };
+  const eventType = String(event.type ?? answers.data.type ?? "otro");
+  const issues = validateWizardTree(eventType, capabilities, answers.data);
+  if (eventType !== "xv" && issues.length) return { success: false, error: issues[0].message, code: "INCOMPLETE" };
   const def = resolveDefinition(brief.definition_id, brief.definition_version);
   const briefCheck = def && validateBriefSave({ title: brief.title, summary: brief.summary, ...(brief.content as Record<string, unknown>) }, def);
   if (!briefCheck || !briefCheck.valid) return { success: false, error: "Completa el brief", code: "INCOMPLETE" };
+  if (eventType === "xv") {
+    const readiness = evaluateXvReadiness({ answers: answers.data, brief: brief.content as Record<string, unknown>, capabilities });
+    if (!readiness.readyForDesign) return { success: false, error: readiness.designBlockers[0].label, code: "INCOMPLETE" };
+  }
   const { data, error } = await supabase.rpc("complete_project_onboarding", { p_access_id: access.id, p_expected_revision: access.revision });
   if (error) {
     observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);

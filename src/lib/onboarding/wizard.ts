@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AnswersTree, EventFormDefinition, EventType, FormField, RouteResult } from "./types";
-import { evaluateRoute } from "./graph";
+import { evaluateRoute, visibleFields } from "./graph";
 import { dropSupersededFields, filterFormDefinition } from "./filter";
 import { getEventFormDefinition } from "./registry";
 import { fieldSchema, requiredFieldSchema } from "./answersSchema";
@@ -180,8 +180,8 @@ export function wizardRouteSteps(resolvedSectionIds: string[]): string[] {
 
 /** Map fine-grained DAG nodes onto the human-facing progress milestones. */
 export function conceptualWizardStep(step: string): WizardStepId {
-  if (["contact", "event-essentials", "event-logistics", "large-party", "intimate-party", "xv-essentials", "xv-ceremony-decision", "xv-ceremony", "xv-reception"].includes(step)) return "tu-evento";
-  if (["content-story", "content-details", "xv-content", "xv-details", "xv-special"].includes(step)) return "informacion";
+  if (["contact", "event-essentials", "event-logistics", "large-party", "intimate-party", "xv-essentials", "xv-celebration"].includes(step)) return "tu-evento";
+  if (["content-story", "content-details", "xv-content"].includes(step)) return "informacion";
   return step as WizardStepId;
 }
 
@@ -235,7 +235,7 @@ export function validateWizardTree(
   const issues: SectionValidationIssue[] = [];
   for (const section of def.sections) {
     if (!reachableSections.has(section.id)) continue;
-    for (const issue of validateSection(section.fields, answers)) {
+    for (const issue of validateSection(visibleFields(section.fields, answers), answers)) {
       issues.push({ path: `${section.id}.${issue.path}`, message: issue.message });
     }
   }
