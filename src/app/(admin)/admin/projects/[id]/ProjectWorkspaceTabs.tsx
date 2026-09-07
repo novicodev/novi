@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { User, Users, Settings } from "lucide-react";
 import { ProjectStatusForm } from "./ProjectStatusForm";
@@ -266,7 +266,7 @@ export function ProjectWorkspaceTabs({
     return [
       { label: "Solicitud", done: hasCreated, at: createdAt },
       { label: "Convertido", done: !!createdAt, at: createdAt },
-      { label: "Recopilando info", done: recopilandoDone, at: onboardingCompleted, active: onboarding?.status === "active", checkLabel: datosCompletos ? "✓ Datos completos" : null } as { label: string; done: boolean; at: string | null; active?: boolean; checkLabel?: string | null },
+      { label: "Recopilando info", done: recopilandoDone, at: onboardingCompleted, active: onboarding?.status === "active", checkLabel: datosCompletos ? "✓ Brief recibido · listo para diseñar" : null } as { label: string; done: boolean; at: string | null; active?: boolean; checkLabel?: string | null },
       { label: "Aprobado", done: !!approved, at: approved },
     ];
   }, [activity, onboarding, project.status]);
@@ -276,7 +276,14 @@ export function ProjectWorkspaceTabs({
   const datosCompletosForStepper = statusIndex >= PROJECT_STATUSES.indexOf("ready");
 
   const configRows = derivedConfig ? derivedConfigSummary(derivedConfig) : [];
-  const siteOrigin = typeof window !== "undefined" ? window.location.origin : "";
+  // Read the browser origin after hydration. Rendering it conditionally during
+  // SSR made CopyButton appear only on the client and caused a hydration
+  // mismatch in the project workspace.
+  const siteOrigin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
   const editorUrl = `${siteOrigin}/admin/events/${event?.id ?? ""}/edit`;
   const publicPath = buildProjectPublicInvitationPath(
     project.slug,
@@ -286,12 +293,12 @@ export function ProjectWorkspaceTabs({
 
   // brief derived chips
   const content = (brief?.content ?? {}) as Record<string, unknown>;
-  const visualPreferences = (content.visualPreferences as string[] | undefined) ?? [];
-  const palette = (content.palette as string[] | undefined) ?? [];
+  const visualPreferences = Array.isArray(content.visualPreferences) ? content.visualPreferences as string[] : [];
+  const palette = Array.isArray(content.palette) ? content.palette as string[] : [];
   const typography = (content.typography as string | undefined) ?? null;
-  const references = (content.references as string[] | undefined) ?? [];
-  const desiredElements = (content.desiredElements as string[] | undefined) ?? [];
-  const avoidElements = (content.avoidElements as string[] | undefined) ?? [];
+  const references = Array.isArray(content.references) ? content.references as string[] : [];
+  const desiredElements = Array.isArray(content.desiredElements) ? content.desiredElements as string[] : [];
+  const avoidElements = Array.isArray(content.avoidElements) ? content.avoidElements as string[] : [];
   const freeStyle = (content.freeStyle as string | undefined) ?? null;
 
   const tareasLabel = `Tareas · ${tasks.length}`;
@@ -319,6 +326,15 @@ export function ProjectWorkspaceTabs({
 
       {tab === "resumen" && (
         <div className="space-y-4">
+          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Ficha para diseño</h2>
+            <div className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Datos confirmados</p><p className="mt-1">{derivedConfig ? [derivedConfig.event?.protagonists, derivedConfig.event?.date, derivedConfig.location?.name].filter(Boolean).join(" · ") || "Por confirmar" : "Por confirmar"}</p></div>
+              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Dirección creativa</p><p className="mt-1">{[content.sensations, content.inspiration, content.referenceNotes].flat().filter((value) => typeof value === "string" && value.trim()).join(" · ") || brief?.summary || "Por confirmar"}</p></div>
+              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Archivos autorizados</p><p className="mt-1">{assets.filter((asset) => asset.purpose === "invitation" && asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Ninguno"}</p></div>
+              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Referencias y pendientes</p><p className="mt-1">{assets.filter((asset) => asset.purpose !== "invitation" || !asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Sin archivos pendientes"}</p></div>
+            </div>
+          </section>
           {/* Ficha */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Ficha</h2>

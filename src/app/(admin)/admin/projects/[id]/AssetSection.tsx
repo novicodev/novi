@@ -59,6 +59,7 @@ function AssetCard({
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {formatBytes(asset.byte_size)} · {formatRelative(asset.created_at)}
         </p>
+        <p className="text-xs font-medium">{asset.purpose === "invitation" ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</p>
         <p className="truncate font-mono text-[11px] text-zinc-400" title={asset.storage_path}>
           {asset.storage_path}
         </p>
@@ -169,6 +170,12 @@ export function AssetSection({
             className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-medium file:text-white dark:file:bg-white dark:file:text-zinc-900"
           />
         </div>
+        <select name="purpose" required aria-label="Uso del archivo" className="rounded-lg border bg-white px-3 py-2 text-sm dark:bg-zinc-900">
+          <option value="">Selecciona el uso</option>
+          <option value="invitation">Usar en la invitación</option>
+          <option value="reference">Solo referencia</option>
+        </select>
+        <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="usageConsent" value="true" /> Confirmo autorización de uso</label>
         <button
           type="submit"
           disabled={isPending}

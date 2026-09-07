@@ -121,7 +121,18 @@ export default async function AdminGuestsPage({ params }: { params: Promise<Para
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <CopyLinkButton link={guest.link} name={guest.name} />
+                    <div className="flex min-w-[18rem] max-w-[32rem] flex-col gap-2">
+                      <a
+                        href={guest.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="max-w-full truncate font-mono text-xs text-blue-700 underline underline-offset-2 hover:text-blue-900 dark:text-blue-300 dark:hover:text-blue-200"
+                        title={guest.link}
+                      >
+                        {guest.link}
+                      </a>
+                      <CopyLinkButton link={guest.link} name={guest.name} />
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <GuestStatusToggle guestId={guest.id} status={guest.status} />

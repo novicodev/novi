@@ -30,6 +30,7 @@ import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import {
   PROJECT_ASSETS_BUCKET,
   projectAssetPath,
+  classifyProjectAsset,
   validateProjectAssetUpload,
 } from "@/lib/storage/project-assets";
 import type { ActionResult } from "./events";
@@ -42,6 +43,8 @@ export interface ProjectAssetRow {
   mime_type: string;
   byte_size: number;
   created_at: string;
+  purpose: "invitation" | "reference" | null;
+  usage_consent_at: string | null;
 }
 
 // ── listProjectAssets ──────────────────────────────────────────────────────
@@ -106,6 +109,8 @@ export async function uploadProjectAsset(
   if (!file || !(file instanceof File) || file.size === 0) {
     return { success: false, error: "No file provided", code: "INVALID_FILE" };
   }
+  const classification = classifyProjectAsset({ purpose: formData.get("purpose"), usageConsent: formData.get("usageConsent") });
+  if (!classification.valid) return { success: false, error: "Clasificación o autorización inválida", code: "INVALID_CLASSIFICATION" };
 
   // Server-side MIME/size/filename validation BEFORE any write.
   const validation = validateProjectAssetUpload(file);
@@ -167,6 +172,8 @@ export async function uploadProjectAsset(
       filename: file.name,
       mime_type: file.type,
       byte_size: file.size,
+      purpose: classification.purpose,
+      usage_consent_at: classification.usageConsentAt,
     })
     .select("id")
     .single();

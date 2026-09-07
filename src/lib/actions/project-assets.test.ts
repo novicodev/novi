@@ -153,8 +153,21 @@ describe("uploadProjectAsset", () => {
 function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormData {
   const fd = new FormData();
   fd.set("file", new File([new Uint8Array(size)], name, { type }));
+  fd.set("purpose", "reference");
   return fd;
 }
+
+  it("requires explicit consent for an invitation asset", async () => {
+    const chains = mockTables({ project_assets: {} });
+    storageFrom.mockReturnValue({ upload: vi.fn() });
+    const form = fakeForm();
+    form.set("purpose", "invitation");
+    const { uploadProjectAsset } = await import("./project-assets");
+    const result = await uploadProjectAsset("11111111-1111-4111-8111-111111111111", form);
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.code).toBe("INVALID_CLASSIFICATION");
+    expect(chains.get("project_assets")!.insert).not.toHaveBeenCalled();
+  });
 
   it("uploads an allowed image under the project prefix and records metadata", async () => {
     const chains = mockTables({ project_assets: {} });
