@@ -119,9 +119,23 @@ export function migrateLegacyOnboardingAnswers(
     migrated.xvCopyMode = "adapt";
     migrated.xvSourceText = legacyCopy;
   }
+  if (migrated.xvTextMode === undefined && migrated.xvCopyMode !== undefined) {
+    migrated.xvTextMode = migrated.xvCopyMode === "novi_proposes" ? "novi_proposes" : "have_text";
+  }
+  if (migrated.xvTextMode === "have_text") {
+    const primaryText = typeof migrated.xvSourceText === "string"
+      ? migrated.xvSourceText
+      : migrated.xvWelcome;
+    const textParts = [primaryText, migrated.xvGuestInfo]
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+    migrated.xvWelcome = [...new Set(textParts)].join("\n\n");
+    delete migrated.xvGuestInfo;
+  }
+  delete migrated.xvCopyMode;
+  delete migrated.xvSourceText;
 
   for (const key of [
-    "xvFullName", "parentNames", "showParents", "xvGuestCount", "xvWelcome", "xvDedication",
+    "xvFullName", "parentNames", "showParents", "xvGuestCount", "xvDedication",
     "momentEntrance", "momentWaltz", "momentDanceWithDad", "momentDanceWithMom",
     "momentShoeChange", "momentLastDoll", "momentCrowning", "momentToast",
     "highlightedMoment", "otherSpecialMoment", "godparents", "chamberlain", "court",

@@ -111,13 +111,15 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
 
   async function submit(values: Record<string, unknown>) {
     const references = splitList(values.references, /\r?\n/);
+    const includesReferences = creativeApproach !== "novi_proposes";
+    const includesReferenceNotes = creativeApproach === "interpret_references";
     const candidate = {
       title: "Dirección creativa XV",
       summary: String(values.summary ?? "").trim(),
       creativeApproach,
       sensations,
-      ...(references.length ? { references } : {}),
-      ...(String(values.referenceNotes ?? "").trim() ? { referenceNotes: String(values.referenceNotes).trim() } : {}),
+      ...(includesReferences && references.length ? { references } : {}),
+      ...(includesReferenceNotes && String(values.referenceNotes ?? "").trim() ? { referenceNotes: String(values.referenceNotes).trim() } : {}),
       ...(String(values.avoidElements ?? "").trim() ? { avoidElements: String(values.avoidElements).trim() } : {}),
     };
     const parsed = ProjectBriefContentSchemaV3.safeParse(candidate);
@@ -155,9 +157,9 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
         <FieldSet data-invalid={!!errors.creativeApproach}>
           <FieldLegend>¿Cómo quieres que trabajemos la idea?</FieldLegend>
           <ToggleGroup value={creativeApproach ? [creativeApproach] : []} onValueChange={(next) => setValue("creativeApproach", next.at(-1) ?? "", { shouldDirty: true })} aria-label="Cómo trabajar la idea" variant="outline" className="grid w-full gap-2 sm:grid-cols-3">
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[0]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Seguir una idea que ya tenemos</ToggleGroupItem>
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[1]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Interpretar nuestras referencias</ToggleGroupItem>
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[2]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Recibir una propuesta de Novi</ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[0]} className="h-auto min-h-20 whitespace-normal rounded-xl px-3 py-3 text-left"><span><span className="block font-medium">Ya tenemos una idea</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Cuéntanos cómo la imaginas.</span></span></ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[1]} className="h-auto min-h-20 whitespace-normal rounded-xl px-3 py-3 text-left"><span><span className="block font-medium">Tenemos referencias</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Muéstranos qué les gusta.</span></span></ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[2]} className="h-auto min-h-20 whitespace-normal rounded-xl px-3 py-3 text-left"><span><span className="block font-medium">Queremos una propuesta de Novi</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Nos encargamos de plantear la dirección.</span></span></ToggleGroupItem>
           </ToggleGroup>
           {errors.creativeApproach && <FieldError>{errors.creativeApproach}</FieldError>}
         </FieldSet>
@@ -172,7 +174,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
         </FieldSet>
 
         <Field data-invalid={!!errors.summary}>
-          <FieldLabel htmlFor="brief-summary">¿Qué debería inspirar el diseño?</FieldLabel>
+          <FieldLabel htmlFor="brief-summary">{creativeApproach === "follow_idea" ? "Cuéntanos cómo la imaginas" : creativeApproach === "interpret_references" ? "¿Qué les gusta de esas referencias?" : "¿Qué debería inspirar el diseño?"}</FieldLabel>
           <FieldContent>
             <Textarea id="brief-summary" rows={5} maxLength={2000} placeholder="Cuéntanos sobre su personalidad, vestido, decoración, colores o elementos importantes." {...register("summary")} aria-invalid={!!errors.summary} />
             <FieldDescription>{summary.length}/2000</FieldDescription>
@@ -180,18 +182,18 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
           </FieldContent>
         </Field>
 
-        <Field data-invalid={!!errors.references}>
+        {creativeApproach !== "novi_proposes" && <Field data-invalid={!!errors.references}>
           <FieldLabel htmlFor="brief-references">Referencias visuales</FieldLabel>
           <FieldContent>
             <Textarea id="brief-references" rows={3} placeholder={"Un enlace https por línea (opcional)"} {...register("references")} aria-invalid={!!errors.references} />
             {errors.references && <FieldError>Revisa que cada referencia sea un enlace https.</FieldError>}
           </FieldContent>
-        </Field>
+        </Field>}
 
-        <Field data-invalid={!!errors.referenceNotes}>
+        {creativeApproach === "interpret_references" && <Field data-invalid={!!errors.referenceNotes}>
           <FieldLabel htmlFor="brief-reference-notes">¿Qué les gusta de esas referencias?</FieldLabel>
           <Textarea id="brief-reference-notes" rows={3} maxLength={1200} placeholder="Por ejemplo: la composición, los colores o el ambiente; no necesariamente todo." {...register("referenceNotes")} />
-        </Field>
+        </Field>}
 
         <Field data-invalid={!!errors.avoidElements}>
           <FieldLabel htmlFor="brief-avoid">¿Qué deberíamos evitar?</FieldLabel>
@@ -201,7 +203,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
 
       <div className="flex items-center justify-between gap-4 border-t pt-6">
         <Button type="button" variant="ghost" onClick={onBack}>Volver</Button>
-        <Button type="submit" disabled={isSubmitting}>Guardar y continuar</Button>
+        <Button type="submit" disabled={isSubmitting}>Continuar</Button>
       </div>
     </form>
   );

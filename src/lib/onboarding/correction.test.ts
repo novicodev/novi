@@ -262,9 +262,8 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
       xvDisplayName: "Catalina Valencia",
       xvDate: "2026-10-03",
       receptionTime: "19:00",
-      xvCopyMode: "adapt",
-      xvSourceText: "Acompáñame a celebrar\n\nUna noche para recordar",
-      xvGuestInfo: "Recepción y baile",
+      xvTextMode: "have_text",
+      xvWelcome: "Acompáñame a celebrar\n\nUna noche para recordar\n\nRecepción y baile",
     });
     expect(state.form_answers).not.toHaveProperty("celebrant");
     expect(state.form_answers).not.toHaveProperty("date");
@@ -273,8 +272,10 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     expect(state.invitation_config.event.date).toBe("2026-10-03");
     expect(state.invitation_config.event.time).toBe("19:00");
     expect(state.invitation_config.intro?.story).toBe(basicDefault.intro?.story);
-    expect(state.invitation_config.hero?.subtitle).toBe(basicDefault.hero?.subtitle);
-    expect(state.invitation_config.event.description).toBe("Recepción y baile");
+    expect(state.invitation_config.hero?.subtitle).toBe(
+      "Acompáñame a celebrar\n\nUna noche para recordar\n\nRecepción y baile",
+    );
+    expect(state.invitation_config.event.description).toBe(basicDefault.event.description);
   });
 
   it("keeps current XV answers when legacy and current ids coexist", () => {

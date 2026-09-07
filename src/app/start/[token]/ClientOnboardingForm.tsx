@@ -165,7 +165,7 @@ export function ClientOnboardingForm({
             />
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Puedes guardar y continuar más tarde con este mismo enlace.</p>
+        <span aria-live="polite" className="min-h-4 text-xs text-muted-foreground">{message === "Guardado." || message === "Brief guardado." ? "Guardado hace un momento" : ""}</span>
       </nav>
 
       {currentStep !== "brief" && currentStep !== "assets" && currentStep !== "revisar" ? (

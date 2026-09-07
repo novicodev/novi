@@ -16,6 +16,7 @@ export type VisualChoiceOption = {
   description?: string;
   icon?: ChoiceIcon;
   secondaryIcon?: ChoiceIcon;
+  illustration?: boolean;
   disabled?: boolean;
 };
 
@@ -79,7 +80,9 @@ function ChoiceCard({
         <div
           aria-hidden="true"
           className={cn(
-            "flex size-11 items-center justify-center gap-0.5 rounded-xl bg-muted text-muted-foreground transition-colors [&_svg]:size-5",
+            option.illustration
+              ? "flex min-h-16 w-full items-center justify-center gap-2 rounded-xl bg-muted text-muted-foreground transition-colors [&_svg]:size-8"
+              : "flex size-11 items-center justify-center gap-0.5 rounded-xl bg-muted text-muted-foreground transition-colors [&_svg]:size-5",
             selected && "bg-primary text-primary-foreground",
           )}
         >
