@@ -360,7 +360,7 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
         id: "xv-content",
         label: "El contenido de tu invitación",
         fields: [
-          { id: "xvTextMode", label: "¿Cómo quieres trabajar el texto?", control: "visual-choice", required: true, options: [{ label: "Novi lo redacta", value: "novi_proposes", description: "Preparamos una propuesta para ti." }, { label: "Tengo un texto", value: "have_text", description: "Ya sabes qué quieres decir." }, { label: "Quiero partir de una idea", value: "refine_idea", description: "La refinamos contigo." }] },
+          { id: "xvTextMode", label: "¿Cómo quieres trabajar el texto?", control: "visual-choice", options: [{ label: "Novi lo redacta", value: "novi_proposes", description: "Preparamos una propuesta para ti." }, { label: "Tengo un texto", value: "have_text", description: "Ya sabes qué quieres decir." }, { label: "Quiero partir de una idea", value: "refine_idea", description: "La refinamos contigo." }] },
           { id: "xvWelcome", label: "Comparte el texto que quieres incluir", control: "textarea", maxLength: 500, mapsTo: "hero.subtitle", visibleWhen: { equals: { field: "xvTextMode", value: "have_text" } } },
           { id: "xvDedication", label: "Cuéntanos la idea o mensaje que quieres transmitir", control: "textarea", maxLength: 500, mapsTo: "intro.story", visibleWhen: { equals: { field: "xvTextMode", value: "refine_idea" } } },
           { id: "xvGuestInfo", label: "¿Hay algo que deba aparecer sí o sí?", control: "textarea", maxLength: 500, mapsTo: "event.description", visibleWhen: { equals: { field: "xvTextMode", value: "novi_proposes" } } },

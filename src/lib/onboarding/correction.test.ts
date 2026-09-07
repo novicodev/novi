@@ -262,9 +262,8 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
       xvDisplayName: "Catalina Valencia",
       xvDate: "2026-10-03",
       receptionTime: "19:00",
-      xvCopyMode: "adapt",
-      xvSourceText: "Acompáñame a celebrar\n\nUna noche para recordar",
-      xvGuestInfo: "Recepción y baile",
+      xvTextMode: "have_text",
+      xvWelcome: "Acompáñame a celebrar\n\nUna noche para recordar\n\nRecepción y baile",
     });
     expect(state.form_answers).not.toHaveProperty("celebrant");
     expect(state.form_answers).not.toHaveProperty("date");

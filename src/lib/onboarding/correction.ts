@@ -119,9 +119,20 @@ export function migrateLegacyOnboardingAnswers(
     migrated.xvCopyMode = "adapt";
     migrated.xvSourceText = legacyCopy;
   }
+  if (migrated.xvTextMode === undefined && migrated.xvCopyMode !== undefined) {
+    migrated.xvTextMode = migrated.xvCopyMode === "novi_proposes" ? "novi_proposes" : "have_text";
+  }
+  if (migrated.xvTextMode === "have_text" && migrated.xvWelcome === undefined) {
+    const source = typeof migrated.xvSourceText === "string" ? migrated.xvSourceText : "";
+    const details = typeof migrated.xvGuestInfo === "string" ? migrated.xvGuestInfo : "";
+    migrated.xvWelcome = [source, details].filter(Boolean).join("\n\n");
+    delete migrated.xvGuestInfo;
+  }
+  delete migrated.xvCopyMode;
+  delete migrated.xvSourceText;
 
   for (const key of [
-    "xvFullName", "parentNames", "showParents", "xvGuestCount", "xvWelcome", "xvDedication",
+    "xvFullName", "parentNames", "showParents", "xvGuestCount", "xvDedication",
     "momentEntrance", "momentWaltz", "momentDanceWithDad", "momentDanceWithMom",
     "momentShoeChange", "momentLastDoll", "momentCrowning", "momentToast",
     "highlightedMoment", "otherSpecialMoment", "godparents", "chamberlain", "court",
