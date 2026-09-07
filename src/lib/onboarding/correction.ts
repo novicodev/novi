@@ -122,10 +122,10 @@ export function migrateLegacyOnboardingAnswers(
   if (migrated.xvTextMode === undefined && migrated.xvCopyMode !== undefined) {
     migrated.xvTextMode = migrated.xvCopyMode === "novi_proposes" ? "novi_proposes" : "have_text";
   }
-  if (migrated.xvTextMode === "have_text" && migrated.xvWelcome === undefined) {
-    const source = typeof migrated.xvSourceText === "string" ? migrated.xvSourceText : "";
-    const details = typeof migrated.xvGuestInfo === "string" ? migrated.xvGuestInfo : "";
-    migrated.xvWelcome = [source, details].filter(Boolean).join("\n\n");
+  if (migrated.xvTextMode === "have_text") {
+    const textParts = [migrated.xvWelcome, migrated.xvSourceText, migrated.xvGuestInfo]
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
+    migrated.xvWelcome = [...new Set(textParts)].join("\n\n");
     delete migrated.xvGuestInfo;
   }
   delete migrated.xvCopyMode;
