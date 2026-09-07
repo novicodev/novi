@@ -5,7 +5,7 @@ import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
-import { buildCorrectedEventState } from "@/lib/onboarding/correction";
+import { buildCorrectedEventState, replaceSectionAnswers } from "@/lib/onboarding/correction";
 import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
@@ -45,10 +45,16 @@ const TokenSchema = z.string().min(32).max(256);
 const CheckpointSchema = z.object({
   token: TokenSchema,
   expectedRevision: z.number().int().nonnegative(),
+  /** Step to resume after this checkpoint has been persisted. */
   currentStep: z.string().trim().min(1).max(80),
+  sectionId: z.string().trim().min(1).max(80).optional(),
   answers: z.record(z.string(), z.unknown()).optional(),
   brief: z.record(z.string(), z.unknown()).optional(),
-}).strict();
+}).strict().superRefine((value, ctx) => {
+  if (value.answers !== undefined && value.sectionId === undefined) {
+    ctx.addIssue({ code: "custom", path: ["sectionId"], message: "Falta la sección que se está guardando" });
+  }
+});
 
 async function findAccess(token: string) {
   const supabase = createServiceRoleClient();
@@ -119,18 +125,28 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     .eq("project_id", access.project_id).maybeSingle();
   if (!event) return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   let eventState: Record<string, unknown> | null = null;
-  if (parsed.data.answers) {
-    const merged = { ...((event.form_answers ?? {}) as Record<string, unknown>), ...parsed.data.answers };
-    const answers = EventFormAnswersSchema.safeParse(merged);
-    if (!answers.success) return { success: false, error: answers.error.issues[0].message, code: "VALIDATION_ERROR" };
+  if (parsed.data.answers !== undefined) {
     const templateRef = (event.projects as { templates?: { definition_ref?: string } | null } | null)?.templates?.definition_ref ?? null;
     const { data: projForCaps } = await supabase.from("projects").select("packages(capabilities)").eq("id", access.project_id).maybeSingle();
     const caps = (projForCaps?.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [];
-    const eventType = String(answers.data.type ?? event.type ?? "otro");
+    const persisted = (event.form_answers ?? {}) as Record<string, unknown>;
+    const eventType = String(persisted.type ?? event.type ?? "otro");
+    const definition = resolveFormDefinition(eventType, caps);
+    const section = definition.sections.find((candidate) => candidate.id === parsed.data.sectionId);
+    if (!section) return { success: false, error: "La sección no pertenece a este formulario", code: "VALIDATION_ERROR" };
+    const sectionFieldIds = section.fields.map((field) => field.id);
+    const allowed = new Set(sectionFieldIds);
+    const unexpected = Object.keys(parsed.data.answers).filter((key) => !allowed.has(key));
+    if (unexpected.length > 0) {
+      return { success: false, error: "La sección contiene respuestas no válidas", code: "VALIDATION_ERROR" };
+    }
+    const replaced = replaceSectionAnswers({ persisted, submitted: parsed.data.answers, sectionFieldIds });
+    const answers = EventFormAnswersSchema.safeParse(replaced);
+    if (!answers.success) return { success: false, error: answers.error.issues[0].message, code: "VALIDATION_ERROR" };
     // Checkpoints merge one section at a time. Re-evaluate after a branch
     // decision so answers saved by the now-abandoned branch are removed before
     // correction/transforms run (the private flow has no client store cleanup).
-    const route = evaluateRoute(resolveFormDefinition(eventType, caps), answers.data);
+    const route = evaluateRoute(definition, answers.data);
     const reachableAnswers = sanitizeReachableAnswers(answers.data, [...route.reachableFieldIds, "type"]);
     const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
     eventState = state;

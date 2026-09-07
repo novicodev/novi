@@ -12,6 +12,7 @@ import {
   V2_VISUAL_PREFERENCES_MAX,
 } from "@/lib/project-brief/definition";
 import type { EventType } from "@/lib/onboarding/types";
+import { commitAndAdvance } from "@/lib/onboarding/commit";
 import { Button } from "@/components/ui/button";
 import {
   Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel,
@@ -23,7 +24,8 @@ import { cn } from "@/lib/utils";
 
 type BriefScreenProps = {
   initialAnswers: Record<string, unknown>;
-  onCommit: (values: Record<string, unknown>) => void;
+  /** Return false (or resolve false) to keep the user on this screen. */
+  onCommit: (values: Record<string, unknown>) => void | boolean | Promise<void | boolean>;
   onNext: () => void;
   onBack: () => void;
   eventType?: EventType;
@@ -100,7 +102,7 @@ export function BriefScreen({ initialAnswers, onCommit, onNext, onBack, eventTyp
   const summary = String(watch("summary") ?? "");
   const creativeReadiness = String(watch("creativeReadiness") ?? "");
 
-  function onSubmit(values: Record<string, unknown>) {
+  async function onSubmit(values: Record<string, unknown>) {
     const references = splitList(values.references, /\r?\n/);
     const desiredElements = splitList(values.desiredElements);
     const avoidElements = splitList(values.avoidElements);
@@ -130,8 +132,11 @@ export function BriefScreen({ initialAnswers, onCommit, onNext, onBack, eventTyp
       return;
     }
     setErrors({});
-    onCommit(parsed.data as unknown as Record<string, unknown>);
-    onNext();
+    await commitAndAdvance({
+      value: parsed.data as unknown as Record<string, unknown>,
+      commit: onCommit,
+      advance: onNext,
+    });
   }
 
   function continueToDetails(values: Record<string, unknown>) {

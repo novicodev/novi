@@ -85,12 +85,27 @@ export function ClientOnboardingForm({
   }
 
   async function handleCommitSection(values: AnswersTree) {
-    const merged = { ...answers, ...values };
-    setAnswers(merged);
+    const section = definition.sections.find((candidate) => candidate.id === currentStep);
+    if (!section) {
+      setMessage("No pudimos identificar esta sección.");
+      return false;
+    }
+    const merged = { ...answers };
+    for (const field of section.fields) delete merged[field.id];
+    Object.assign(merged, values);
+    const nextRoute = evaluateWizardRoute(definition, merged);
+    const nextRouteSteps = wizardRouteSteps(routeSectionIds(definition, nextRoute)).filter((id) => id !== "tipo");
+    const contactSection = definition.sections.find((candidate) => candidate.id === "contact");
+    const nextPrivateSteps = contactSection && contactSection.fields.length === 0
+      ? nextRouteSteps.filter((id) => id !== "contact")
+      : nextRouteSteps;
+    const savedStepIndex = nextPrivateSteps.indexOf(currentStep);
+    const resumeStep = nextPrivateSteps[Math.min(savedStepIndex + 1, nextPrivateSteps.length - 1)] ?? "revisar";
     const result = await saveProjectOnboardingCheckpoint({
       token,
       expectedRevision: revision,
-      currentStep,
+      currentStep: resumeStep,
+      sectionId: currentStep,
       answers: values,
     });
     if (!result.success) {
@@ -98,6 +113,7 @@ export function ClientOnboardingForm({
       if (result.code === "REVISION_CONFLICT") setMessage("El formulario cambió; recarga la página.");
       return false;
     }
+    setAnswers(merged);
     setRevision(result.data.revision);
     setMessage("Guardado.");
     return true;
@@ -105,11 +121,10 @@ export function ClientOnboardingForm({
 
   async function handleCommitBrief(values: Record<string, unknown>) {
     // BriefScreen already validates V2; persist via checkpoint
-    setBriefAnswers(values);
     const result = await saveProjectOnboardingCheckpoint({
       token,
       expectedRevision: revision,
-      currentStep: "brief",
+      currentStep: "assets",
       brief: values,
     });
     if (!result.success) {
@@ -117,6 +132,7 @@ export function ClientOnboardingForm({
       if (result.code === "REVISION_CONFLICT") setMessage("El formulario cambió; recarga la página.");
       return false;
     }
+    setBriefAnswers(values);
     setRevision(result.data.revision);
     setMessage("Brief guardado.");
     return true;
@@ -166,12 +182,7 @@ export function ClientOnboardingForm({
         <BriefScreen
           initialAnswers={briefAnswers}
           eventType={eventType as never}
-          onCommit={(values) =>
-            startTransition(async () => {
-              const ok = await handleCommitBrief(values);
-              if (ok) advance();
-            })
-          }
+          onCommit={handleCommitBrief}
           onNext={advance}
           onBack={back}
         />
@@ -243,7 +254,7 @@ export function ClientOnboardingForm({
                   const result = await saveProjectOnboardingCheckpoint({
                     token,
                     expectedRevision: revision,
-                    currentStep: "assets",
+                    currentStep: "revisar",
                   });
                   if (!result.success) {
                     setMessage(result.error);
