@@ -74,7 +74,8 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
 
   switch (field.control) {
     case "text":
-    case "textarea": {
+    case "textarea":
+    case "color-choice": {
       let schema = z
         .string(typeError)
         .trim()
@@ -91,6 +92,8 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
     case "time":
       return z.string(typeError).regex(TIME_PATTERN, "Hora inválida");
     case "select":
+    case "segmented":
+      if (field.allowLegacyValue) return z.string(typeError).trim().max(field.maxLength ?? 200, "Texto demasiado largo").refine(noMarkup, "Texto inválido");
       if (field.options && field.options.length > 0) {
         const values = field.options.map((o) => o.value);
         return z.enum(values as [string, ...string[]], typeError as never);

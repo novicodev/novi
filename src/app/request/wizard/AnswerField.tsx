@@ -124,6 +124,12 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
         />
       );
     }
+    case "segmented":
+      return <ToggleGroup value={typeof rhf.value === "string" && rhf.value ? [rhf.value] : []} onValueChange={(values) => rhf.onChange(values.at(-1) ?? "")} aria-label={field.label} variant="outline" className="grid w-full grid-cols-2 gap-2">{(field.options ?? []).map((option) => <ToggleGroupItem key={option.value} value={option.value} className="min-h-11 rounded-xl">{option.label}</ToggleGroupItem>)}</ToggleGroup>;
+    case "color-choice": {
+      const selected = typeof rhf.value === "string" ? rhf.value.split("|").filter(Boolean) : [];
+      return <div role="group" aria-label={field.label} className="grid grid-cols-3 gap-2 min-[390px]:grid-cols-6">{(field.options ?? []).map((option) => { const active = selected.includes(option.value); return <button key={option.value} type="button" aria-pressed={active} onClick={() => rhf.onChange(active ? selected.filter((value) => value !== option.value).join("|") : [...selected, option.value].join("|"))} className="flex min-h-16 flex-col items-center justify-center gap-2 rounded-xl border px-2 text-xs aria-pressed:border-foreground aria-pressed:bg-muted"><span aria-hidden="true" className={`size-6 rounded-full border border-border ${option.swatchClassName ?? "bg-muted"}`} />{option.label}</button>; })}</div>;
+    }
     case "toggle":
       return (
         // Base UI ToggleGroup: value/onValueChange are ALWAYS arrays (single
@@ -171,7 +177,7 @@ export function AnswerField({ field, control, error }: AnswerFieldProps) {
       name={field.id}
       render={({ field: rhf }) => (
         <Field data-invalid={!!error}>
-          <FieldLabel htmlFor={field.control === "visual-choice" ? undefined : field.id} id={`${field.id}-label`}>
+          <FieldLabel htmlFor={field.control === "visual-choice" || field.control === "color-choice" ? undefined : field.id} id={`${field.id}-label`}>
             {field.label}
           </FieldLabel>
           <FieldContent>

@@ -41,6 +41,8 @@ export const FORM_CONTROL_TYPES = [
   "time",
   "select",
   "toggle",
+  "segmented",
+  "color-choice",
   "visual-choice",
 ] as const;
 
@@ -53,6 +55,8 @@ export type FormFieldOption = {
   description?: string;
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
   secondaryIcon?: ComponentType<SVGProps<SVGSVGElement>>;
+  swatchClassName?: string;
+  illustration?: boolean;
 };
 
 /**
