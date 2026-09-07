@@ -275,7 +275,7 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     expect(state.invitation_config.hero?.subtitle).toBe(
       "Acompáñame a celebrar\n\nUna noche para recordar\n\nRecepción y baile",
     );
-    expect(state.invitation_config.event.description).toBe("Recepción y baile");
+    expect(state.invitation_config.event.description).toBe(basicDefault.event.description);
   });
 
   it("keeps current XV answers when legacy and current ids coexist", () => {
