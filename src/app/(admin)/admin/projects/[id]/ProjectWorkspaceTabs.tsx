@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { User, Users, Settings } from "lucide-react";
 import { ProjectStatusForm } from "./ProjectStatusForm";
@@ -279,8 +279,11 @@ export function ProjectWorkspaceTabs({
   // Read the browser origin after hydration. Rendering it conditionally during
   // SSR made CopyButton appear only on the client and caused a hydration
   // mismatch in the project workspace.
-  const [siteOrigin, setSiteOrigin] = useState("");
-  useEffect(() => setSiteOrigin(window.location.origin), []);
+  const siteOrigin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
   const editorUrl = `${siteOrigin}/admin/events/${event?.id ?? ""}/edit`;
   const publicPath = buildProjectPublicInvitationPath(
     project.slug,
