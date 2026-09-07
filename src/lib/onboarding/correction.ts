@@ -123,7 +123,10 @@ export function migrateLegacyOnboardingAnswers(
     migrated.xvTextMode = migrated.xvCopyMode === "novi_proposes" ? "novi_proposes" : "have_text";
   }
   if (migrated.xvTextMode === "have_text") {
-    const textParts = [migrated.xvWelcome, migrated.xvSourceText, migrated.xvGuestInfo]
+    const primaryText = typeof migrated.xvSourceText === "string"
+      ? migrated.xvSourceText
+      : migrated.xvWelcome;
+    const textParts = [primaryText, migrated.xvGuestInfo]
       .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
     migrated.xvWelcome = [...new Set(textParts)].join("\n\n");
     delete migrated.xvGuestInfo;
