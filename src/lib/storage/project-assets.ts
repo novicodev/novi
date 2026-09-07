@@ -32,6 +32,19 @@ export const ALLOWED_PROJECT_ASSET_MIME = [
 
 export type ProjectAssetMime = (typeof ALLOWED_PROJECT_ASSET_MIME)[number];
 
+export const PROJECT_ASSET_PURPOSES = ["invitation", "reference"] as const;
+export type ProjectAssetPurpose = (typeof PROJECT_ASSET_PURPOSES)[number];
+
+export function classifyProjectAsset(input: {
+  purpose: FormDataEntryValue | null;
+  usageConsent: FormDataEntryValue | null;
+}): { valid: true; purpose: ProjectAssetPurpose; usageConsentAt: string | null } | { valid: false } {
+  if (!PROJECT_ASSET_PURPOSES.includes(input.purpose as ProjectAssetPurpose)) return { valid: false };
+  const purpose = input.purpose as ProjectAssetPurpose;
+  if (purpose === "invitation" && input.usageConsent !== "true") return { valid: false };
+  return { valid: true, purpose, usageConsentAt: purpose === "invitation" ? new Date().toISOString() : null };
+}
+
 export type ProjectAssetValidationError =
   | "FILE_TOO_LARGE"
   | "INVALID_MIME_TYPE"

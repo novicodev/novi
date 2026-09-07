@@ -86,7 +86,7 @@ export async function buildAndSaveRuntimeDraft(
 
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id, slug")
+    .select("id, slug, packages(capabilities)")
     .eq("id", projectId)
     .maybeSingle();
   if (projectError) return { success: false, error: projectError.message, code: "DB_ERROR" };
@@ -120,6 +120,7 @@ export async function buildAndSaveRuntimeDraft(
       templateKey,
       answers: (event.form_answers ?? {}) as AnswersTree,
       eventIdentity: { name: event.name, slug: event.slug },
+      capabilities: (project.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [],
     });
     config = InvitationConfigSchema.safeParse(corrected.invitation_config);
   } catch {

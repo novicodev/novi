@@ -22,7 +22,7 @@ type InitialOnboarding = {
   access: { revision: number; current_step?: string | null; status: string };
   event: { type?: string; form_answers?: Record<string, unknown> };
   brief?: { content?: Record<string, unknown> } | null;
-  assets?: Array<{ id: string; filename: string; mime_type?: string; byte_size?: number; storage_path?: string }>;
+  assets?: Array<{ id: string; filename: string; mime_type?: string; byte_size?: number; storage_path?: string; purpose?: "invitation" | "reference" | null; usage_consent_at?: string | null }>;
   project?: { packages?: { capabilities?: string[] } | null };
   capabilities?: string[];
 };
@@ -216,6 +216,15 @@ export function ClientOnboardingForm({
             }
           >
             <input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" required className="text-sm" />
+            <select name="purpose" required aria-label="Uso del archivo" className="rounded-md border bg-background px-3 py-2 text-sm">
+              <option value="">¿Cómo debemos usarlo?</option>
+              <option value="invitation">Usar en la invitación</option>
+              <option value="reference">Solo referencia</option>
+            </select>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="usageConsent" value="true" />
+              Autorizo su uso si lo marqué para la invitación
+            </label>
             <Button disabled={pending} type="submit" variant="outline">Subir</Button>
           </form>
 
@@ -223,7 +232,7 @@ export function ClientOnboardingForm({
             <ul className="flex flex-col gap-2" data-testid="private-assets-list">
               {assets.map((asset) => (
                 <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border bg-background px-3 py-3 text-sm">
-                  <span className="min-w-0 truncate">{asset.filename}</span>
+                  <span className="min-w-0 truncate">{asset.filename} · {asset.purpose === "invitation" ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</span>
                   <Button
                     type="button"
                     variant="ghost"
