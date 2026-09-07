@@ -38,7 +38,7 @@ describe("private wizard declarativo", () => {
 
   it("expone regalos y vestimenta XV como opciones visuales sin invalidar respuestas históricas", () => {
     const def = wizardDefinition("xv", ["dress_code", "gifts"]);
-    const details = def.sections.find((section) => section.id === "xv-details");
+    const details = def.sections.find((section) => section.id === "xv-content");
     const dressCode = details?.fields.find((field) => field.id === "xvDressCode");
     const gifts = details?.fields.find((field) => field.id === "xvGifts");
 

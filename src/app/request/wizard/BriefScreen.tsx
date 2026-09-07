@@ -1,15 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Circle, Diamond, Flower2, Leaf, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import {
   PALETTE_TOKENS,
   CREATIVE_READINESS_OPTIONS,
   ProjectBriefContentSchemaV2,
+  ProjectBriefContentSchemaV3,
   TYPOGRAPHY_OPTIONS,
   VISUAL_PREFERENCES,
   V2_VISUAL_PREFERENCES_MAX,
+  V3_SENSATIONS_MAX,
+  XV_CREATIVE_APPROACHES,
+  XV_SENSATIONS,
 } from "@/lib/project-brief/definition";
 import type { EventType } from "@/lib/onboarding/types";
 import { commitAndAdvance } from "@/lib/onboarding/commit";
@@ -75,7 +79,140 @@ function splitList(value: unknown, separator: RegExp = /[,\n]/): string[] {
   return value.split(separator).map((item) => item.trim()).filter(Boolean);
 }
 
-export function BriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType }: BriefScreenProps) {
+const XV_SENSATION_LABELS: Record<(typeof XV_SENSATIONS)[number], string> = {
+  alegre: "Alegre",
+  elegante: "Elegante",
+  delicada: "Delicada",
+  magica: "Mágica",
+  moderna: "Moderna",
+  energica: "Enérgica",
+  intima: "Íntima",
+  sofisticada: "Sofisticada",
+};
+
+function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreenProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  useEffect(() => { headingRef.current?.focus(); }, []);
+
+  const { control, register, handleSubmit, setValue, formState: { isSubmitting } } = useForm<Record<string, unknown>>({
+    defaultValues: {
+      creativeApproach: initialAnswers.creativeApproach ?? "",
+      sensations: initialAnswers.sensations ?? [],
+      summary: initialAnswers.summary ?? "",
+      references: Array.isArray(initialAnswers.references) ? initialAnswers.references.join("\n") : "",
+      referenceNotes: initialAnswers.referenceNotes ?? "",
+      avoidElements: initialAnswers.avoidElements ?? "",
+    },
+  });
+  const creativeApproach = String(useWatch({ control, name: "creativeApproach" }) ?? "");
+  const sensations = (useWatch({ control, name: "sensations" }) as string[]) ?? [];
+  const summary = String(useWatch({ control, name: "summary" }) ?? "");
+
+  async function submit(values: Record<string, unknown>) {
+    const references = splitList(values.references, /\r?\n/);
+    const candidate = {
+      title: "Dirección creativa XV",
+      summary: String(values.summary ?? "").trim(),
+      creativeApproach,
+      sensations,
+      ...(references.length ? { references } : {}),
+      ...(String(values.referenceNotes ?? "").trim() ? { referenceNotes: String(values.referenceNotes).trim() } : {}),
+      ...(String(values.avoidElements ?? "").trim() ? { avoidElements: String(values.avoidElements).trim() } : {}),
+    };
+    const parsed = ProjectBriefContentSchemaV3.safeParse(candidate);
+    if (!parsed.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? "form");
+        if (!nextErrors[key]) nextErrors[key] = issue.message;
+      }
+      setErrors(nextErrors);
+      return;
+    }
+    setErrors({});
+    await commitAndAdvance({ value: parsed.data as Record<string, unknown>, commit: onCommit, advance: onNext });
+  }
+
+  function updateSensations(next: string[]) {
+    if (next.length > V3_SENSATIONS_MAX) {
+      setErrors((current) => ({ ...current, sensations: `Puedes elegir hasta ${V3_SENSATIONS_MAX} sensaciones.` }));
+      return;
+    }
+    setErrors((current) => ({ ...current, sensations: "" }));
+    setValue("sensations", next, { shouldDirty: true });
+  }
+
+  return (
+    <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-8" data-testid="brief-screen">
+      <header className="flex max-w-2xl flex-col gap-2">
+        <p className="text-sm font-medium text-muted-foreground">Dirección creativa</p>
+        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-medium sm:text-3xl">Danos una dirección, no decisiones de diseño</h2>
+        <p className="text-sm leading-6 text-muted-foreground">Con estas pistas Novi puede preparar un primer boceto coherente. No necesitas elegir tipografías ni una paleta definitiva.</p>
+      </header>
+
+      <FieldGroup className="gap-8">
+        <FieldSet data-invalid={!!errors.creativeApproach}>
+          <FieldLegend>¿Cómo quieres que trabajemos la idea?</FieldLegend>
+          <ToggleGroup value={creativeApproach ? [creativeApproach] : []} onValueChange={(next) => setValue("creativeApproach", next.at(-1) ?? "", { shouldDirty: true })} aria-label="Cómo trabajar la idea" variant="outline" className="grid w-full gap-2 sm:grid-cols-3">
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[0]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Seguir una idea que ya tenemos</ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[1]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Interpretar nuestras referencias</ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[2]} className="h-auto min-h-16 whitespace-normal rounded-xl px-3 py-3">Recibir una propuesta de Novi</ToggleGroupItem>
+          </ToggleGroup>
+          {errors.creativeApproach && <FieldError>{errors.creativeApproach}</FieldError>}
+        </FieldSet>
+
+        <FieldSet data-invalid={!!errors.sensations}>
+          <FieldLegend>¿Cómo debería sentirse?</FieldLegend>
+          <FieldDescription>Elige de 1 a 3 sensaciones.</FieldDescription>
+          <ToggleGroup value={sensations} onValueChange={updateSensations} aria-label="Sensaciones" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+            {XV_SENSATIONS.map((option) => <ToggleGroupItem key={option} value={option} className="h-12 rounded-xl">{XV_SENSATION_LABELS[option]}</ToggleGroupItem>)}
+          </ToggleGroup>
+          {errors.sensations && <FieldError>{errors.sensations}</FieldError>}
+        </FieldSet>
+
+        <Field data-invalid={!!errors.summary}>
+          <FieldLabel htmlFor="brief-summary">¿Qué debería inspirar el diseño?</FieldLabel>
+          <FieldContent>
+            <Textarea id="brief-summary" rows={5} maxLength={2000} placeholder="Cuéntanos sobre su personalidad, vestido, decoración, colores o elementos importantes." {...register("summary")} aria-invalid={!!errors.summary} />
+            <FieldDescription>{summary.length}/2000</FieldDescription>
+            {errors.summary && <FieldError>{errors.summary}</FieldError>}
+          </FieldContent>
+        </Field>
+
+        <Field data-invalid={!!errors.references}>
+          <FieldLabel htmlFor="brief-references">Referencias visuales</FieldLabel>
+          <FieldContent>
+            <Textarea id="brief-references" rows={3} placeholder={"Un enlace https por línea (opcional)"} {...register("references")} aria-invalid={!!errors.references} />
+            {errors.references && <FieldError>Revisa que cada referencia sea un enlace https.</FieldError>}
+          </FieldContent>
+        </Field>
+
+        <Field data-invalid={!!errors.referenceNotes}>
+          <FieldLabel htmlFor="brief-reference-notes">¿Qué les gusta de esas referencias?</FieldLabel>
+          <Textarea id="brief-reference-notes" rows={3} maxLength={1200} placeholder="Por ejemplo: la composición, los colores o el ambiente; no necesariamente todo." {...register("referenceNotes")} />
+        </Field>
+
+        <Field data-invalid={!!errors.avoidElements}>
+          <FieldLabel htmlFor="brief-avoid">¿Qué deberíamos evitar?</FieldLabel>
+          <Textarea id="brief-avoid" rows={3} maxLength={1200} placeholder="Colores, estilos, símbolos o recursos que no representan a la quinceañera." {...register("avoidElements")} />
+        </Field>
+      </FieldGroup>
+
+      <div className="flex items-center justify-between gap-4 border-t pt-6">
+        <Button type="button" variant="ghost" onClick={onBack}>Volver</Button>
+        <Button type="submit" disabled={isSubmitting}>Guardar y continuar</Button>
+      </div>
+    </form>
+  );
+}
+
+export function BriefScreen(props: BriefScreenProps) {
+  if (props.eventType === "xv") return <XvBriefScreen {...props} />;
+  return <LegacyBriefScreen {...props} />;
+}
+
+function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType }: BriefScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [briefPage, setBriefPage] = useState<0 | 1>(0);

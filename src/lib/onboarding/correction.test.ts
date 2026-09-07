@@ -259,12 +259,11 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
 
     expect(state.form_answers).toMatchObject({
       type: "xv",
-      xvFullName: "Catalina Valencia",
       xvDisplayName: "Catalina Valencia",
       xvDate: "2026-10-03",
       receptionTime: "19:00",
-      xvDedication: "Una noche para recordar",
-      xvWelcome: "Acompáñame a celebrar",
+      xvCopyMode: "adapt",
+      xvSourceText: "Acompáñame a celebrar\n\nUna noche para recordar",
       xvGuestInfo: "Recepción y baile",
     });
     expect(state.form_answers).not.toHaveProperty("celebrant");
@@ -273,8 +272,8 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     expect(state.invitation_config.event.protagonists).toBe("Catalina Valencia");
     expect(state.invitation_config.event.date).toBe("2026-10-03");
     expect(state.invitation_config.event.time).toBe("19:00");
-    expect(state.invitation_config.intro?.story).toBe("Una noche para recordar");
-    expect(state.invitation_config.hero?.subtitle).toBe("Acompáñame a celebrar");
+    expect(state.invitation_config.intro?.story).toBe(basicDefault.intro?.story);
+    expect(state.invitation_config.hero?.subtitle).toBe(basicDefault.hero?.subtitle);
     expect(state.invitation_config.event.description).toBe("Recepción y baile");
   });
 
@@ -294,10 +293,10 @@ describe("buildCorrectedEventState — unidirectional deterministic sync (D8)", 
     });
 
     expect(state.form_answers).toMatchObject({
-      xvFullName: "Catalina Valencia Gutierrez",
       xvDisplayName: "Catalina",
       xvDate: "2026-10-03",
     });
+    expect(state.form_answers).not.toHaveProperty("xvFullName");
     expect(state.form_answers).not.toHaveProperty("celebrant");
     expect(state.form_answers).not.toHaveProperty("date");
   });

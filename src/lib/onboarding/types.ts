@@ -78,6 +78,8 @@ export type FormField = {
   /** Visibility gate: the field renders ONLY when this capability is present
    *  in the selected package's `packages.capabilities` (D4). */
   capability?: CapabilityId;
+  /** Answer-based visibility using the same declarative predicates as routing. */
+  visibleWhen?: BranchPredicate;
   /** Derived config path — the transform's projection target (D5). */
   mapsTo?: string;
   /**

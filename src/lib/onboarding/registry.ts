@@ -104,30 +104,21 @@ const bodaNavigationGraph: NavigationGraph = {
   ],
 };
 
-/** XV has a structural ceremony decision; both paths rejoin at the reception. */
+/** XV v2 keeps six client milestones: three factual screens, brief, files, review. */
 const xvNavigationGraph: NavigationGraph = {
-  version: 1,
+  version: 2,
   start: "xv-essentials",
   review: "review",
   nodes: [
     { id: "xv-essentials", sectionId: "xv-essentials" },
-    { id: "xv-ceremony-decision", sectionId: "xv-ceremony-decision" },
-    { id: "xv-ceremony", sectionId: "xv-ceremony" },
-    { id: "xv-reception", sectionId: "xv-reception" },
+    { id: "xv-celebration", sectionId: "xv-celebration" },
     { id: "xv-content", sectionId: "xv-content" },
-    { id: "xv-details", sectionId: "xv-details" },
-    { id: "xv-special", sectionId: "xv-special" },
     { id: "review", sectionId: "revisar", terminal: "revisar" },
   ],
   edges: [
-    { from: "xv-essentials", to: "xv-ceremony-decision", priority: 1 },
-    { from: "xv-ceremony-decision", to: "xv-ceremony", priority: 1, when: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
-    { from: "xv-ceremony-decision", to: "xv-reception", priority: 2 },
-    { from: "xv-ceremony", to: "xv-reception", priority: 1 },
-    { from: "xv-reception", to: "xv-content", priority: 1 },
-    { from: "xv-content", to: "xv-details", priority: 1 },
-    { from: "xv-details", to: "xv-special", priority: 1 },
-    { from: "xv-special", to: "review", priority: 1 },
+    { from: "xv-essentials", to: "xv-celebration", priority: 1 },
+    { from: "xv-celebration", to: "xv-content", priority: 1 },
+    { from: "xv-content", to: "review", priority: 1 },
   ],
 };
 
@@ -340,64 +331,53 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
         id: "xv-essentials",
         label: "La quinceañera",
         fields: [
-          { id: "xvFullName", label: "Nombre completo de la quinceañera", control: "text", required: true, maxLength: 100, placeholder: "Ej.: Valentina Gómez" },
-          { id: "xvDisplayName", label: "¿Cómo quieres que aparezca su nombre en la invitación?", control: "text", required: true, maxLength: 100, mapsTo: "event.protagonists", placeholder: "Ej.: Valentina" },
-          { id: "xvDate", label: "Fecha de los XV", control: "date", required: true, mapsTo: "event.date", help: "Formato AAAA-MM-DD" },
-          { id: "parentNames", label: "Nombres de los padres", control: "text", maxLength: 200, placeholder: "Ej.: María Gómez y Carlos Pérez" },
-          { id: "showParents", label: "¿Quieres mostrar los nombres de los padres?", control: "toggle" },
+          { id: "xvDisplayName", label: "Nombre como debe aparecer en la invitación", control: "text", required: true, maxLength: 100, mapsTo: "event.protagonists", placeholder: "Ej.: Valentina" },
+          { id: "xvDate", label: "Fecha de los XV", control: "date", mapsTo: "event.date", help: "Si aún no está confirmada, puedes dejarla pendiente." },
+          { id: "xvHosts", label: "Nombres de quienes invitan", control: "text", maxLength: 200, placeholder: "Solo si deben aparecer en la invitación" },
         ],
       },
       {
-        id: "xv-ceremony-decision",
-        label: "Ceremonia religiosa",
+        id: "xv-celebration",
+        label: "La celebración",
         fields: [
-          { id: "hasReligiousCeremony", label: "¿Tu celebración tendrá ceremonia religiosa?", control: "select", required: true, options: [{ label: "Sí", value: "yes" }, { label: "No", value: "no" }] },
-        ],
-      },
-      {
-        id: "xv-ceremony",
-        label: "La ceremonia",
-        fields: [
-          { id: "ceremonyVenue", label: "Nombre de la iglesia o lugar", control: "text", required: true, maxLength: 200 },
-          { id: "ceremonyAddress", label: "Dirección", control: "text", required: true, maxLength: 200 },
-          { id: "ceremonyTime", label: "Hora de la ceremonia", control: "time", required: true },
-          { id: "ceremonyMapsUrl", label: "Enlace de Google Maps", control: "text", maxLength: 500, placeholder: "https://maps.google.com/..." },
-        ],
-      },
-      {
-        id: "xv-reception",
-        label: "La recepción",
-        fields: [
-          { id: "receptionVenue", label: "Lugar de la recepción", control: "text", required: true, maxLength: 200, mapsTo: "event.location" },
-          { id: "receptionAddress", label: "Dirección", control: "text", required: true, maxLength: 200, mapsTo: "location.address" },
-          { id: "receptionTime", label: "Hora principal", control: "time", required: true, mapsTo: "event.time" },
+          { id: "hasReligiousCeremony", label: "¿Habrá ceremonia religiosa?", control: "select", required: true, options: [{ label: "Sí", value: "yes" }, { label: "No", value: "no" }, { label: "Aún no lo sabemos", value: "undecided" }] },
+          { id: "ceremonyVenue", label: "Lugar de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
+          { id: "ceremonyAddress", label: "Dirección de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
+          { id: "ceremonyTime", label: "Hora de la ceremonia", control: "time", visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
+          { id: "ceremonyMapsUrl", label: "Enlace de Maps de la ceremonia", control: "text", maxLength: 500, placeholder: "https://maps.google.com/...", visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
+          { id: "receptionVenue", label: "Lugar de la recepción", control: "text", maxLength: 200, mapsTo: "event.location" },
+          { id: "receptionAddress", label: "Dirección de la recepción", control: "text", maxLength: 200, mapsTo: "location.address" },
+          { id: "receptionTime", label: "Hora de la recepción", control: "time", mapsTo: "event.time" },
           { id: "receptionMapsUrl", label: "Enlace de Google Maps", control: "text", maxLength: 500, mapsTo: "location.mapsUrl", placeholder: "https://maps.google.com/..." },
-          { id: "xvGuestCount", label: "Cantidad aproximada de invitados", control: "text", maxLength: 5, help: "Solo números, hasta 5 dígitos" },
         ],
       },
       {
         id: "xv-content",
-        label: "El mensaje de tu invitación",
+        label: "Qué debe comunicar",
         fields: [
-          { id: "xvWelcome", label: "Mensaje o bienvenida", control: "textarea", maxLength: 500, mapsTo: "hero.subtitle" },
-          { id: "xvDedication", label: "Dedicatoria", control: "textarea", maxLength: 500, mapsTo: "intro.story" },
-          { id: "xvGuestInfo", label: "Información adicional para invitados", control: "textarea", maxLength: 500, mapsTo: "event.description" },
-        ],
-      },
-      {
-        id: "xv-details",
-        label: "Detalles de la celebración",
-        fields: [
+          { id: "xvCopyMode", label: "¿Cómo quieres trabajar el texto?", control: "select", required: true, options: [{ label: "Novi propone", value: "novi_proposes" }, { label: "Tengo un texto para adaptar", value: "adapt" }, { label: "Usar exactamente mi texto", value: "exact" }] },
+          { id: "xvSourceText", label: "Texto que quieres compartir", control: "textarea", required: true, maxLength: 2000, visibleWhen: { in: { field: "xvCopyMode", values: ["adapt", "exact"] } } },
+          { id: "xvGuestInfo", label: "Información que debe aparecer obligatoriamente", control: "textarea", maxLength: 800, mapsTo: "event.description" },
           { id: "xvDressCode", label: "¿Cómo quieres que se vistan tus invitados?", control: "visual-choice", options: DRESS_CODE_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 200, capability: "dress_code" },
           { id: "xvRsvp", label: "¿Quieres confirmación de asistencia (RSVP)?", control: "toggle", capability: "rsvp", mapsTo: "rsvp.enabled" },
-          { id: "xvRsvpDeadline", label: "Fecha límite de confirmación", control: "date", capability: "rsvp" },
+          { id: "xvRsvpPhone", label: "WhatsApp para confirmar asistencia", control: "text", maxLength: 40, capability: "rsvp", visibleWhen: { equals: { field: "xvRsvp", value: true } } },
+          { id: "xvRsvpDeadline", label: "Fecha límite de confirmación", control: "date", capability: "rsvp", visibleWhen: { equals: { field: "xvRsvp", value: true } } },
           { id: "xvGifts", label: "¿Qué quieres contar sobre los regalos?", control: "visual-choice", options: GIFT_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 500, capability: "gifts" },
         ],
       },
       {
-        id: "xv-special",
-        label: "Personas y momentos especiales",
+        // Kept outside graph v2 so the super-set schema can read old rows.
+        // Compatibility migration removes or promotes these keys before route
+        // validation; they are never rendered again.
+        id: "xv-legacy",
+        label: "XV legacy",
         fields: [
+          { id: "xvFullName", label: "Nombre completo", control: "text", maxLength: 100 },
+          { id: "parentNames", label: "Nombres de los padres", control: "text", maxLength: 200 },
+          { id: "showParents", label: "Mostrar padres", control: "toggle" },
+          { id: "xvGuestCount", label: "Cantidad de invitados", control: "text", maxLength: 5 },
+          { id: "xvWelcome", label: "Bienvenida", control: "textarea", maxLength: 500 },
+          { id: "xvDedication", label: "Dedicatoria", control: "textarea", maxLength: 500 },
           { id: "momentEntrance", label: "Destacar la entrada de la quinceañera", control: "toggle" },
           { id: "momentWaltz", label: "Destacar el vals", control: "toggle" },
           { id: "momentDanceWithDad", label: "Destacar el baile con papá", control: "toggle" },

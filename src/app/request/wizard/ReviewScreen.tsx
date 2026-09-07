@@ -159,7 +159,11 @@ export function ReviewScreen({
     fd.set("packageId", packageId);
     fd.set("templateId", templateId);
     fd.set("answers", JSON.stringify(committed));
-    fd.set("brief", JSON.stringify({ definitionId: "brief-v2", definitionVersion: 2, content: briefAnswers }));
+    fd.set("brief", JSON.stringify({
+      definitionId: eventType === "xv" ? "brief-v3" : "brief-v2",
+      definitionVersion: eventType === "xv" ? 3 : 2,
+      content: briefAnswers,
+    }));
     fd.set("idempotencyKey", idempotencyKey);
     fd.set("honeypot", website);
     for (const f of stagedFiles) fd.append("files", f);

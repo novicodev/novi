@@ -95,7 +95,7 @@ export function validateNavigationGraph(graph: NavigationGraph): GraphFinding[] 
   return findings;
 }
 
-function predicateMatches(predicate: BranchPredicate, answers: AnswersTree): boolean {
+export function predicateMatches(predicate: BranchPredicate, answers: AnswersTree): boolean {
   if ("equals" in predicate) {
     const { field, value } = predicate.equals;
     return answers[field] === value;
@@ -109,20 +109,27 @@ function predicateMatches(predicate: BranchPredicate, answers: AnswersTree): boo
   return false;
 }
 
+export function visibleFields<T extends { visibleWhen?: BranchPredicate }>(
+  fields: readonly T[],
+  answers: AnswersTree,
+): T[] {
+  return fields.filter((field) => !field.visibleWhen || predicateMatches(field.visibleWhen, answers));
+}
+
 function sortedEdges(edges: FormEdge[]): FormEdge[] {
   return [...edges].sort((left, right) => left.priority - right.priority);
 }
 
-function linearRoute(definition: EventFormDefinition): RouteResult {
+function linearRoute(definition: EventFormDefinition, answers: AnswersTree): RouteResult {
   const path = definition.sections.map((section) => section.id);
-  const reachableFieldIds = definition.sections.flatMap((section) => section.fields.map((field) => field.id));
+  const reachableFieldIds = definition.sections.flatMap((section) => visibleFields(section.fields, answers).map((field) => field.id));
   return { path, current: path[0] ?? "", next: path[1] ?? null, previous: null, reachableFieldIds, terminal: false };
 }
 
 export function evaluateRoute(definition: EventFormDefinition, answers: AnswersTree): RouteResult {
   const graph = definition.graph;
-  if (!graph || graph.edges.length === 0) return linearRoute(definition);
-  if (validateNavigationGraph(graph).length > 0) return linearRoute(definition);
+  if (!graph || graph.edges.length === 0) return linearRoute(definition, answers);
+  if (validateNavigationGraph(graph).length > 0) return linearRoute(definition, answers);
   const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
   const path: string[] = [];
   let current = graph.start;
@@ -139,7 +146,7 @@ export function evaluateRoute(definition: EventFormDefinition, answers: AnswersT
   const sectionIds = new Set(path.map((id) => nodes.get(id)?.sectionId));
   const reachableFieldIds = definition.sections
     .filter((section) => sectionIds.has(section.id))
-    .flatMap((section) => section.fields.map((field) => field.id));
+    .flatMap((section) => visibleFields(section.fields, answers).map((field) => field.id));
   return {
     path,
     current: path[0] ?? graph.start,

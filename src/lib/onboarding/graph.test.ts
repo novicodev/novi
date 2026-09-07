@@ -82,6 +82,21 @@ describe("evaluateRoute", () => {
       terminal: false,
     });
   });
+
+  it("excludes answer-hidden fields from the reachable persistence set", () => {
+    const conditional: EventFormDefinition = {
+      sections: [{
+        id: "event",
+        label: "Evento",
+        fields: [
+          { id: "hasCeremony", label: "Ceremonia", control: "toggle" },
+          { id: "ceremonyVenue", label: "Lugar", control: "text", visibleWhen: { equals: { field: "hasCeremony", value: true } } },
+        ],
+      }],
+    };
+    expect(evaluateRoute(conditional, { hasCeremony: false }).reachableFieldIds).toEqual(["hasCeremony"]);
+    expect(evaluateRoute(conditional, { hasCeremony: true }).reachableFieldIds).toEqual(["hasCeremony", "ceremonyVenue"]);
+  });
 });
 
 describe("reachable answer cleanup", () => {
