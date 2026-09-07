@@ -116,7 +116,7 @@ export function buildInvitationData(
             channel: "whatsapp",
             phone: config.rsvp.whatsappNumber.trim(),
             message: config.rsvp.text?.trim() || `Confirmo mi asistencia a ${config.event.name}.`,
-            deadline: null,
+            deadline: config.rsvp.deadline?.trim() ? `${config.rsvp.deadline.trim()}T23:59:59-05:00` : null,
           }
         : null,
     music: config.musicUrl?.trim()

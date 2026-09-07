@@ -44,7 +44,8 @@ export const locationSchema = z.object({
 export const rsvpSchema = z.object({
   enabled: z.boolean().default(true),
   text: z.string().max(300).nullable().optional(),
-  whatsappNumber: z.string().max(20).nullable().optional(),
+  whatsappNumber: z.string().max(40).nullable().optional(),
+  deadline: z.string().nullable().optional(),
 });
 
 export const themeSchema = z.object({
@@ -67,7 +68,7 @@ export const themeSchema = z.object({
 });
 
 export const introSchema = z.object({
-  story: z.string().max(500).nullable().optional(),
+  story: z.string().max(1200).nullable().optional(),
   guestLabel: z.string().max(100).nullable().optional(),
 });
 

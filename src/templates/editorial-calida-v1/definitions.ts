@@ -86,6 +86,7 @@ export const editorialCalidaV1Definitions: ComponentDefinition<SectionId>[] = [
         { path: "rsvp.enabled", label: "Habilitar RSVP", control: "toggle", nullable: false },
         { path: "rsvp.text", label: "Texto RSVP", control: "textarea", nullable: true, placeholder: "Confirma tu asistencia...", maxLength: 300 },
         { path: "rsvp.whatsappNumber", label: "WhatsApp", control: "text", nullable: true, placeholder: "+52 55 1234 5678", maxLength: 20 },
+        { path: "rsvp.deadline", label: "Fecha límite", control: "text", nullable: true },
       ],
     },
   },

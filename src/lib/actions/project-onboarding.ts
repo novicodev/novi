@@ -10,7 +10,7 @@ import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
-import { PROJECT_ASSETS_BUCKET, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
+import { PROJECT_ASSETS_BUCKET, classifyProjectAsset, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
 import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
 
 // ── Tokenized rate limiting (onboarding-specific, fail-closed, no PII) ──────
@@ -85,7 +85,7 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
     supabase.from("projects").select("id, status, package_id, template_id, slug, packages(capabilities), templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
     supabase.from("events").select("id, name, type, date, time, location, celebrant, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
-    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path").eq("project_id", access.project_id).order("created_at"),
+    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path, purpose, usage_consent_at").eq("project_id", access.project_id).order("created_at"),
   ]);
   if (!project || !event) {
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
@@ -244,6 +244,8 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
   if (!(file instanceof File)) return { success: false, error: "Archivo inválido", code: "VALIDATION_ERROR" };
+  const classification = classifyProjectAsset({ purpose: formData.get("purpose"), usageConsent: formData.get("usageConsent") });
+  if (!classification.valid) return { success: false, error: "Indica el uso del archivo y autoriza las fotos destinadas a la invitación", code: "INVALID_CLASSIFICATION" };
   const hash = hashOnboardingToken(token);
   if (!consumeOnboardingRateLimit(hash)) {
     observeOnboarding(hash, "RATE_LIMITED", "rejected", startedAt);
@@ -272,7 +274,7 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
     observeOnboarding(hash, "STORAGE_ERROR", "rejected", startedAt);
     return { success: false, error: "No pudimos subir el archivo", code: "STORAGE_ERROR" };
   }
-  const { data, error } = await supabase.from("project_assets").insert({ project_id: access.project_id, storage_path: path, filename: file.name, mime_type: file.type, byte_size: file.size }).select("id, filename").single();
+  const { data, error } = await supabase.from("project_assets").insert({ project_id: access.project_id, storage_path: path, filename: file.name, mime_type: file.type, byte_size: file.size, purpose: classification.purpose, usage_consent_at: classification.usageConsentAt }).select("id, filename").single();
   if (error) {
     await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([path]);
     observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);

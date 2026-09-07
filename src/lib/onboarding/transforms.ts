@@ -123,9 +123,11 @@ export function answersToInvitationConfig(
     ["event.description", description],
     ["location.address", text(normalized.receptionAddress) ?? text(normalized.address)],
     ["location.mapsUrl", text(normalized.receptionMapsUrl)],
-    ["intro.story", text(normalized.xvDedication) ?? text(normalized.message)],
+    ["intro.story", normalized.xvCopyMode === "exact" ? text(normalized.xvSourceText) : text(normalized.xvDedication) ?? text(normalized.message)],
     ["hero.subtitle", text(normalized.xvWelcome) ?? text(normalized.welcome)],
     ["rsvp.enabled", bool(normalized.xvRsvp) ?? bool(normalized.rsvp)],
+    ["rsvp.whatsappNumber", text(normalized.xvRsvpPhone)],
+    ["rsvp.deadline", text(normalized.xvRsvpDeadline)],
   ];
 
   for (const [path, value] of projections) {
