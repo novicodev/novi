@@ -11,7 +11,7 @@ type ProjectCard = {
   updated_at: string;
   customerName: string | null;
   packageName: string | null;
-  packagePrice: number | null;
+  agreedTotal: number | null;
   templateName: string | null;
   eventStatus: string | null;
   onboardingStatus: string | null;
@@ -193,7 +193,7 @@ export function ProjectListClient({
                   {p.packageName && (
                     <p>
                       <span className="font-medium text-zinc-700 dark:text-zinc-200">{p.packageName}</span>
-                      {p.packagePrice != null && <span className="ml-1">· {formatPriceCOP(p.packagePrice)}</span>}
+                      <span className="ml-1">· {p.agreedTotal == null ? "Precio por definir" : formatPriceCOP(p.agreedTotal)}</span>
                     </p>
                   )}
                   {p.templateName && <p>Plantilla: {p.templateName}</p>}

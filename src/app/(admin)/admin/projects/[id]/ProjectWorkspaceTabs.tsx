@@ -221,7 +221,7 @@ export function ProjectWorkspaceTabs({
   // enriched
   customerName,
   packageName,
-  packagePrice,
+  agreedTotal,
   templateName,
   derivedConfig,
   organizerAccount,
@@ -247,7 +247,7 @@ export function ProjectWorkspaceTabs({
   assignees: string[];
   customerName: string | null;
   packageName: string | null;
-  packagePrice: number | null;
+  agreedTotal: number | null;
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
   organizerAccount: OrganizerAccountRow | null;
@@ -340,7 +340,8 @@ export function ProjectWorkspaceTabs({
             <h2 className="text-sm font-semibold">Ficha</h2>
             <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
               <div><dt className="text-xs text-zinc-500">Cliente</dt><dd className="font-medium">{customerName ?? "—"}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Paquete</dt><dd className="font-medium">{packageName ?? "—"}{packagePrice != null ? ` · ${new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(packagePrice)}` : ""}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Paquete</dt><dd className="font-medium">{packageName ?? "—"}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Precio acordado</dt><dd className="font-medium">{agreedTotal == null ? "Por definir" : new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(agreedTotal)}</dd></div>
               <div><dt className="text-xs text-zinc-500">Plantilla</dt><dd className="font-medium">{templateName ?? "—"}</dd></div>
               <div><dt className="text-xs text-zinc-500">Slug</dt><dd className="font-mono text-xs">/{project.slug}</dd></div>
             </dl>

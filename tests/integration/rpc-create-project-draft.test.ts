@@ -41,7 +41,6 @@ maybe("create_project_draft RPC (WU-4)", () => {
   let service: SupabaseClient;
   let anon: SupabaseClient;
   let packageId: string;
-  let packagePrice: number;
   let basicTemplateId: string;
   let editorialTemplateId: string;
   const tag = Date.now().toString(36);
@@ -66,10 +65,9 @@ maybe("create_project_draft RPC (WU-4)", () => {
   beforeAll(async () => {
     service = serviceClient();
     anon = anonClient();
-    const pkg = await service.from("packages").select("id, price").eq("slug", "basico").single();
+    const pkg = await service.from("packages").select("id").eq("slug", "basico").single();
     if (pkg.error) throw new Error(`catalog seed missing basico: ${pkg.error.message}`);
     packageId = pkg.data!.id;
-    packagePrice = pkg.data!.price;
 
     const basic = await service.from("templates").select("id").eq("slug", "basic-event").single();
     const editorial = await service
@@ -138,7 +136,7 @@ maybe("create_project_draft RPC (WU-4)", () => {
       .single();
     expect(order.error).toBeNull();
     expect(order.data!.status).toBe("draft");
-    expect(order.data!.total).toBe(packagePrice); // price snapshot from package
+    expect(order.data!.total).toBeNull(); // agreed price is unknown until an admin sets it
     expect(order.data!.currency).toBe("COP");
     expect(order.data!.customer_id).toBe(customer.data!.id);
 

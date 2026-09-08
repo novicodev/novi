@@ -10,6 +10,8 @@ import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
+import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
+import { AgreedTotalForm } from "./AgreedTotalForm";
 
 export const dynamic = "force-dynamic";
 
@@ -27,13 +29,14 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   const { project, event, brief, indicators } = result.data;
   const targets = validTargets(project.status);
 
-  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult] = await Promise.all([
+  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult] = await Promise.all([
     listProjectTasks(project.id),
     listProjectActivity(project.id, 100),
     listProjectAssets(project.id),
     listProjectImplementations(project.id),
     getProjectOnboardingAccess(project.id),
     getOrganizerAccountForProject(project.id),
+    getProjectAgreedTotal(project.id),
   ]);
 
   const tasks = tasksResult.success ? tasksResult.data : [];
@@ -47,7 +50,6 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   // Enriched: customer/package/template + derived config
   let customerName: string | null = null;
   let packageName: string | null = null;
-  let packagePrice: number | null = null;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
 
@@ -57,12 +59,11 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
     if (projRow) {
       const [c, p, t] = await Promise.all([
         projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
-        projRow.package_id ? sb.from("packages").select("name, price").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
+        projRow.package_id ? sb.from("packages").select("name").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
         projRow.template_id ? sb.from("templates").select("name, definition_ref").eq("id", projRow.template_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       customerName = (c as { data?: { name?: string } })?.data?.name ?? null;
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
-      packagePrice = (p as { data?: { price?: number } })?.data?.price ?? null;
       const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
       templateName = td?.name ?? td?.definition_ref ?? null;
     }
@@ -83,6 +84,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         <p className="mt-1 text-xs text-zinc-500">{indicators.summary}</p>
       </div>
 
+      {agreedTotalResult.success && <AgreedTotalForm projectId={project.id} initialTotal={agreedTotalResult.data.total} />}
+
       <ProjectWorkspaceTabs
         project={project}
         event={event}
@@ -97,7 +100,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         assignees={assignees}
         customerName={customerName}
         packageName={packageName}
-        packagePrice={packagePrice}
+        agreedTotal={agreedTotalResult.success ? agreedTotalResult.data.total : null}
         templateName={templateName}
         derivedConfig={derivedConfig}
         organizerAccount={organizerAccount}
