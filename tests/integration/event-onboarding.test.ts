@@ -228,11 +228,17 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
     // (20260902000003), so this project DOES resolve publicly while the
     // view still projects ONLY published_config.
     pubProjectSlug = uniqueSlug("wu1-pub");
+    const pubOrder = await service
+      .from("orders")
+      .insert({ customer_id: customer.data!.id, package_id: packageId, total: 149000, currency: "COP" })
+      .select("id")
+      .single();
+    if (pubOrder.error) throw new Error(`published order seed: ${pubOrder.error.message}`);
     const pubProject = await service
       .from("projects")
       .insert({
         customer_id: customer.data!.id,
-        order_id: order.data!.id,
+        order_id: pubOrder.data!.id,
         package_id: packageId,
         template_id: templateId,
         status: "approved",

@@ -6,6 +6,7 @@ import {
   plainUserClient,
   serviceClient,
 } from "./helpers";
+import { createFixtureCommercialRefs } from "./project-fixtures";
 
 /**
  * RPC `create_project_with_brief` — availability and security contract
@@ -35,18 +36,9 @@ interface FixtureRefs {
 }
 
 async function fixtureRefs(): Promise<FixtureRefs> {
-  const pick = async (table: string): Promise<string> => {
-    const { data, error } = await service.from(table).select("id").limit(1).single();
-    if (error || !data) {
-      throw new Error(`no fixture row in ${table}: ${error?.message}`);
-    }
-    return data.id as string;
-  };
+  const refs = await createFixtureCommercialRefs(service, "brief-rpc");
   return {
-    customer_id: await pick("customers"),
-    order_id: await pick("orders"),
-    package_id: await pick("packages"),
-    template_id: await pick("templates"),
+    customer_id: refs.customerId, order_id: refs.orderId, package_id: refs.packageId, template_id: refs.templateId,
   };
 }
 
