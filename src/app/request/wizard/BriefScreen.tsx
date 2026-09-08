@@ -11,6 +11,7 @@ import {
   TYPOGRAPHY_OPTIONS,
   VISUAL_PREFERENCES,
   V2_VISUAL_PREFERENCES_MAX,
+  V3_PALETTE_MAX,
   V3_SENSATIONS_MAX,
   XV_CREATIVE_APPROACHES,
   XV_SENSATIONS,
@@ -33,6 +34,7 @@ type BriefScreenProps = {
   onNext: () => void;
   onBack: () => void;
   eventType?: EventType;
+  className?: string;
 };
 
 type StyleOption = {
@@ -59,13 +61,13 @@ const STYLE_OPTIONS: StyleOption[] = [
   { value: "coquette", label: "Coquette", description: "Dulce y coqueto", icon: Flower2, sampleClassName: "font-display text-2xl italic" },
 ];
 
-const PALETTE_OPTIONS: Record<string, { label: string; colors: string[] }> = {
-  neutros: { label: "Neutros", colors: ["bg-stone-200", "bg-stone-400", "bg-stone-700"] },
-  pasteles: { label: "Pasteles", colors: ["bg-pink-200", "bg-sky-200", "bg-yellow-100"] },
-  vibrantes: { label: "Vibrantes", colors: ["bg-red-500", "bg-amber-400", "bg-cyan-700"] },
-  tierra: { label: "Tierra", colors: ["bg-orange-400", "bg-amber-800", "bg-lime-700"] },
-  monocromo: { label: "Monocromo", colors: ["bg-zinc-100", "bg-zinc-500", "bg-zinc-900"] },
-  jewel: { label: "Tonos joya", colors: ["bg-rose-900", "bg-emerald-900", "bg-blue-900"] },
+const PALETTE_OPTIONS: Record<(typeof PALETTE_TOKENS)[number], { label: string; description: string; colors: [string, string, string] }> = {
+  neutros: { label: "Neutros", description: "Suaves y atemporales", colors: ["#eee8dc", "#b5aa9b", "#4e4843"] },
+  pasteles: { label: "Pasteles", description: "Ligeros y luminosos", colors: ["#f4ced9", "#d7e3f1", "#f3e5ad"] },
+  vibrantes: { label: "Vibrantes", description: "Alegres y expresivos", colors: ["#e85772", "#f5ac36", "#247b87"] },
+  tierra: { label: "Tierra", description: "Cálidos y naturales", colors: ["#d49a69", "#926145", "#4c6a4b"] },
+  monocromo: { label: "Monocromo", description: "Gráfico y sobrio", colors: ["#f1f0ec", "#999894", "#292927"] },
+  jewel: { label: "Tonos joya", description: "Profundos y sofisticados", colors: ["#7c3146", "#17675f", "#224d78"] },
 };
 
 const TYPOGRAPHY_LABELS: Record<string, string> = {
@@ -90,7 +92,7 @@ const XV_SENSATION_LABELS: Record<(typeof XV_SENSATIONS)[number], string> = {
   sofisticada: "Sofisticada",
 };
 
-function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreenProps) {
+function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className }: BriefScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => { headingRef.current?.focus(); }, []);
@@ -99,6 +101,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
     defaultValues: {
       creativeApproach: initialAnswers.creativeApproach ?? "",
       sensations: initialAnswers.sensations ?? [],
+      palette: initialAnswers.palette ?? [],
       summary: initialAnswers.summary ?? "",
       references: Array.isArray(initialAnswers.references) ? initialAnswers.references.join("\n") : "",
       referenceNotes: initialAnswers.referenceNotes ?? "",
@@ -107,6 +110,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
   });
   const creativeApproach = String(useWatch({ control, name: "creativeApproach" }) ?? "");
   const sensations = (useWatch({ control, name: "sensations" }) as string[]) ?? [];
+  const palette = (useWatch({ control, name: "palette" }) as string[]) ?? [];
   const summary = String(useWatch({ control, name: "summary" }) ?? "");
 
   async function submit(values: Record<string, unknown>) {
@@ -118,6 +122,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
       summary: String(values.summary ?? "").trim(),
       creativeApproach,
       sensations,
+      ...(palette.length ? { palette } : {}),
       ...(includesReferences && references.length ? { references } : {}),
       ...(includesReferenceNotes && String(values.referenceNotes ?? "").trim() ? { referenceNotes: String(values.referenceNotes).trim() } : {}),
       ...(String(values.avoidElements ?? "").trim() ? { avoidElements: String(values.avoidElements).trim() } : {}),
@@ -145,11 +150,20 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
     setValue("sensations", next, { shouldDirty: true });
   }
 
+  function updatePalette(next: string[]) {
+    if (next.length > V3_PALETTE_MAX) {
+      setErrors((current) => ({ ...current, palette: `Puedes elegir hasta ${V3_PALETTE_MAX} paletas.` }));
+      return;
+    }
+    setErrors((current) => ({ ...current, palette: "" }));
+    setValue("palette", next, { shouldDirty: true });
+  }
+
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-8" data-testid="brief-screen">
+    <form onSubmit={handleSubmit(submit)} noValidate className={cn("flex flex-col gap-8", className)} data-testid="brief-screen">
       <header className="flex max-w-2xl flex-col gap-2">
         <p className="text-sm font-medium text-muted-foreground">Dirección creativa</p>
-        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-medium sm:text-3xl">Danos una dirección, no decisiones de diseño</h2>
+        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none sm:text-3xl">Danos una dirección, no decisiones de diseño</h2>
         <p className="text-sm leading-6 text-muted-foreground">Con estas pistas Novi puede preparar un primer boceto coherente. No necesitas elegir tipografías ni una paleta definitiva.</p>
       </header>
 
@@ -171,6 +185,30 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
             {XV_SENSATIONS.map((option) => <ToggleGroupItem key={option} value={option} className="h-12 rounded-xl">{XV_SENSATION_LABELS[option]}</ToggleGroupItem>)}
           </ToggleGroup>
           {errors.sensations && <FieldError>{errors.sensations}</FieldError>}
+        </FieldSet>
+
+        <FieldSet data-invalid={!!errors.palette}>
+          <FieldLegend>Paleta que te atrae</FieldLegend>
+          <FieldDescription>Opcional. Elige hasta 2 ambientes de color que se sientan cercanos; no fija los colores finales.</FieldDescription>
+          <ToggleGroup value={palette} onValueChange={updatePalette} aria-label="Paleta que te atrae" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
+            {PALETTE_TOKENS.map((option) => {
+              const paletteOption = PALETTE_OPTIONS[option];
+              return (
+                <ToggleGroupItem key={option} value={option} className="onboarding-palette-card h-auto min-h-24 items-start justify-start rounded-xl px-3 py-3 text-left">
+                  <span className="flex w-full flex-col gap-2">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex -space-x-1.5" aria-hidden="true">
+                        {paletteOption.colors.map((color) => <span key={color} className="size-5 rounded-full border border-background shadow-sm" style={{ backgroundColor: color }} />)}
+                      </span>
+                      <span data-slot="palette-check" aria-hidden="true">✓</span>
+                    </span>
+                    <span className="flex flex-col gap-0.5 whitespace-normal"><span className="font-medium">{paletteOption.label}</span><span className="text-xs font-normal text-muted-foreground">{paletteOption.description}</span></span>
+                  </span>
+                </ToggleGroupItem>
+              );
+            })}
+          </ToggleGroup>
+          {errors.palette && <FieldError>{errors.palette}</FieldError>}
         </FieldSet>
 
         <Field data-invalid={!!errors.summary}>
@@ -201,7 +239,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack }: BriefScreen
         </Field>
       </FieldGroup>
 
-      <div className="flex items-center justify-between gap-4 border-t pt-6">
+      <div className="onboarding-action-bar flex items-center justify-between gap-4">
         <Button type="button" variant="ghost" onClick={onBack}>Volver</Button>
         <Button type="submit" disabled={isSubmitting}>Continuar</Button>
       </div>
@@ -214,7 +252,7 @@ export function BriefScreen(props: BriefScreenProps) {
   return <LegacyBriefScreen {...props} />;
 }
 
-function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType }: BriefScreenProps) {
+function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType, className }: BriefScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [briefPage, setBriefPage] = useState<0 | 1>(0);
@@ -308,7 +346,7 @@ function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType
   }
 
   return (
-    <form onSubmit={handleSubmit(briefPage === 0 ? continueToDetails : onSubmit)} noValidate className="flex flex-col gap-8" data-testid="brief-screen">
+    <form onSubmit={handleSubmit(briefPage === 0 ? continueToDetails : onSubmit)} noValidate className={cn("flex flex-col gap-8", className)} data-testid="brief-screen">
       <header className="flex max-w-2xl flex-col gap-2">
         <div className="flex items-center justify-between text-sm">
           <p className="font-medium text-muted-foreground">La parte creativa</p>
@@ -317,7 +355,7 @@ function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType
         <div className="grid grid-cols-2 gap-1.5" aria-label={`Brief creativo, etapa ${briefPage + 1} de 2`}>
           {[0, 1].map((page) => <span key={page} className={cn("h-1 rounded-full bg-border", page <= briefPage && "bg-foreground")} />)}
         </div>
-        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-medium sm:text-3xl">
+        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none sm:text-3xl">
           {briefPage === 0 ? "¿Cómo quieres que se sienta tu invitación?" : "Afinemos los detalles"}
         </h2>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -385,7 +423,7 @@ function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType
               <ToggleGroupItem key={option} value={option} className="h-auto min-h-16 justify-start rounded-xl px-3 py-3 aria-pressed:border-foreground aria-pressed:bg-muted">
                 <span className="flex items-center gap-2">
                   <span className="flex -space-x-1" aria-hidden="true">
-                    {PALETTE_OPTIONS[option].colors.map((color) => <span key={color} className={`size-5 rounded-full border border-background ${color}`} />)}
+                    {PALETTE_OPTIONS[option].colors.map((color) => <span key={color} className="size-5 rounded-full border border-background shadow-sm" style={{ backgroundColor: color }} />)}
                   </span>
                   <span>{PALETTE_OPTIONS[option].label}</span>
                 </span>
@@ -447,7 +485,7 @@ function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType
         </FieldGroup>
       )}
 
-      <div className="flex items-center justify-between gap-4 border-t pt-6">
+      <div className="onboarding-action-bar flex items-center justify-between gap-4">
         <Button type="button" variant="ghost" onClick={() => briefPage === 0 ? onBack() : setBriefPage(0)}>
           Volver
         </Button>

@@ -134,13 +134,14 @@ export const XV_SENSATIONS = [
 ] as const;
 export const V3_SENSATIONS_MIN = 1;
 export const V3_SENSATIONS_MAX = 3;
+export const V3_PALETTE_MAX = 2;
 export const V3_REFERENCE_NOTES_MAX = 1200;
 export const V3_AVOID_ELEMENTS_MAX = 1200;
 
 export const ProjectBriefDefinitionV3: ProjectBriefDefinition = {
   id: "brief-v3",
   version: 3,
-  description: "Concise XV design direction with a bounded creative approach, sensations and explained references.",
+  description: "Concise XV design direction with a bounded creative approach, sensations, optional palette preference and explained references.",
   fields: [
     { key: "title", label: "Título", type: "string", required: true, maxLength: V2_TITLE_MAX },
     { key: "summary", label: "Inspiración para el diseño", type: "text", required: true, maxLength: V2_SUMMARY_MAX },
@@ -151,6 +152,13 @@ export const ProjectBriefDefinitionV3: ProjectBriefDefinition = {
       type: "json",
       required: true,
       jsonSchema: { type: "array", minItems: V3_SENSATIONS_MIN, maxItems: V3_SENSATIONS_MAX, items: { type: "string", enum: [...XV_SENSATIONS] } },
+    },
+    {
+      key: "palette",
+      label: "Paleta de referencia",
+      type: "json",
+      required: false,
+      jsonSchema: { type: "array", maxItems: V3_PALETTE_MAX, items: { type: "string", enum: [...PALETTE_TOKENS] } },
     },
     { key: "references", label: "Referencias", type: "json", required: false, jsonSchema: { type: "array", maxItems: V2_REFERENCES_MAX, items: { type: "string", maxLength: V2_REFERENCES_URL_MAX } } },
     { key: "referenceNotes", label: "Qué gusta de las referencias", type: "text", required: false, maxLength: V3_REFERENCE_NOTES_MAX },
@@ -327,6 +335,11 @@ const paletteSchema = z
   .max(V2_PALETTE_MAX)
   .optional();
 
+const v3PaletteSchema = z
+  .array(z.enum(PALETTE_TOKENS))
+  .max(V3_PALETTE_MAX, `Puedes elegir hasta ${V3_PALETTE_MAX} paletas`)
+  .optional();
+
 const typographySchema = z
   .enum(TYPOGRAPHY_OPTIONS as unknown as [string, ...string[]])
   .optional();
@@ -373,6 +386,7 @@ export const ProjectBriefContentSchemaV3 = z.object({
   summary: z.string().min(1, "Cuéntanos qué debería inspirar el diseño").max(V2_SUMMARY_MAX),
   creativeApproach: z.enum(XV_CREATIVE_APPROACHES),
   sensations: z.array(z.enum(XV_SENSATIONS)).min(V3_SENSATIONS_MIN, "Elige al menos una sensación").max(V3_SENSATIONS_MAX, `Puedes elegir hasta ${V3_SENSATIONS_MAX} sensaciones`),
+  palette: v3PaletteSchema,
   references: referencesSchema,
   referenceNotes: z.string().max(V3_REFERENCE_NOTES_MAX).optional(),
   avoidElements: z.string().max(V3_AVOID_ELEMENTS_MAX).optional(),

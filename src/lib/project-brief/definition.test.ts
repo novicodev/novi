@@ -200,7 +200,7 @@ describe("ProjectBriefContentSchemaV3", () => {
     sensations: ["alegre", "delicada"],
   };
 
-  it("accepts a concise direction without palettes or typography", () => {
+  it("accepts a concise direction without a palette or typography", () => {
     expect(ProjectBriefContentSchemaV3.safeParse(valid).success).toBe(true);
     expect(validateBriefSave(valid, ProjectBriefDefinitionV3).valid).toBe(true);
   });
@@ -210,8 +210,10 @@ describe("ProjectBriefContentSchemaV3", () => {
     expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, sensations: ["alegre", "elegante", "moderna", "intima"] }).success).toBe(false);
   });
 
-  it("rejects fields from brief-v2 instead of silently mixing contracts", () => {
-    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["pasteles"] }).success).toBe(false);
+  it("accepts up to two bounded palette preferences", () => {
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["pasteles", "jewel"] }).success).toBe(true);
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["pasteles", "jewel", "tierra"] }).success).toBe(false);
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["inventada"] }).success).toBe(false);
   });
 });
 
