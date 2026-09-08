@@ -72,6 +72,10 @@ describe("client_onboarding RPC: grants + RLS + atomicity", () => {
     expect(e1).toBeNull();
     expect((first as { project_id: string }).project_id).toBe(projectId);
 
+    const { data: project } = await service.from("projects").select("order_id").eq("id", projectId).single();
+    const { data: order } = await service.from("orders").select("total").eq("id", project!.order_id).single();
+    expect(order?.total).toBeNull();
+
     // idempotent repeat returns same result without duplicate
     const dup = { ...(payload as unknown as Record<string, unknown>), p_project_id: crypto.randomUUID() } as never;
     const { data: second, error: e2 } = await service.rpc("create_client_project", dup);

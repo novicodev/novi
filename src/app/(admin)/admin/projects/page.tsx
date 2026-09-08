@@ -45,7 +45,7 @@ export default async function AdminProjectsPage({
   const db = serviceSupabase ?? supabase;
 
   const [{ data: projects, error }, { data: events }, { data: onboardings }, { data: activities }] = await Promise.all([
-    db.from("projects").select("id, slug, status, updated_at, customer_id, package_id, template_id").order("updated_at", { ascending: false }),
+    db.from("projects").select("id, slug, status, updated_at, customer_id, order_id, package_id, template_id").order("updated_at", { ascending: false }),
     db.from("events").select("project_id, status").not("project_id", "is", null),
     db.from("project_onboarding_access").select("project_id, status, last_used_at, updated_at"),
     db.from("project_activity").select("project_id, occurred_at, event_type").order("occurred_at", { ascending: false }).limit(500),
@@ -62,16 +62,19 @@ export default async function AdminProjectsPage({
   // Enrich customers/packages/templates via separate queries (robust to missing FK joins)
   const customerIds = [...new Set((projects ?? []).map((p) => p.customer_id).filter(Boolean))];
   const packageIds = [...new Set((projects ?? []).map((p) => p.package_id).filter(Boolean))];
+  const orderIds = [...new Set((projects ?? []).map((p) => p.order_id).filter(Boolean))];
   const templateIds = [...new Set((projects ?? []).map((p) => p.template_id).filter(Boolean))];
 
-  const [{ data: customers }, { data: packages }, { data: templates }] = await Promise.all([
+  const [{ data: customers }, { data: packages }, { data: templates }, { data: orders }] = await Promise.all([
     customerIds.length ? db.from("customers").select("id, name").in("id", customerIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
-    packageIds.length ? db.from("packages").select("id, name, price").in("id", packageIds) : Promise.resolve({ data: [] as { id: string; name: string; price: number }[] }),
+    packageIds.length ? db.from("packages").select("id, name").in("id", packageIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     templateIds.length ? db.from("templates").select("id, name, definition_ref").in("id", templateIds) : Promise.resolve({ data: [] as { id: string; name: string | null; definition_ref: string }[] }),
+    orderIds.length ? db.from("orders").select("id, total").in("id", orderIds) : Promise.resolve({ data: [] as { id: string; total: number | null }[] }),
   ]);
 
   const customerMap = new Map((customers ?? []).map((c) => [c.id, c.name as string]));
-  const packageMap = new Map((packages ?? []).map((p) => [p.id, { name: p.name as string, price: (p.price as number | null) ?? null }]));
+  const packageMap = new Map((packages ?? []).map((p) => [p.id, p.name as string]));
+  const orderTotalMap = new Map((orders ?? []).map((order) => [order.id, (order.total as number | null) ?? null]));
   const templateMap = new Map((templates ?? []).map((t) => [t.id, (t.name as string | null) ?? (t.definition_ref as string)]));
   const eventByProject = new Map((events ?? []).map((ev) => [ev.project_id as string, ev.status as string]));
   const onboardingByProject = new Map((onboardings ?? []).map((o) => [o.project_id as string, o]));
@@ -87,8 +90,8 @@ export default async function AdminProjectsPage({
     status: p.status as string,
     updated_at: p.updated_at as string,
     customerName: customerMap.get(p.customer_id as string) ?? null,
-    packageName: packageMap.get(p.package_id as string)?.name ?? null,
-    packagePrice: packageMap.get(p.package_id as string)?.price ?? null,
+    packageName: packageMap.get(p.package_id as string) ?? null,
+    agreedTotal: orderTotalMap.get(p.order_id as string) ?? null,
     templateName: templateMap.get(p.template_id as string) ?? null,
     eventStatus: eventByProject.get(p.id as string) ?? null,
     onboardingStatus: (onboardingByProject.get(p.id as string)?.status as string | undefined) ?? null,
