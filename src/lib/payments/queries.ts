@@ -1,0 +1,168 @@
+"use server";
+
+import { z } from "zod";
+import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { createServiceRoleClient } from "@/lib/supabase/server";
+import { calculateProjectPaymentSummary } from "./calculateProjectPaymentSummary";
+import {
+  normalizeCopAmount,
+  PaymentMethodSchema,
+  PaymentSourceSchema,
+  PaymentStatusSchema,
+  PaymentTypeSchema,
+  ProjectIdSchema,
+  ProjectIdsSchema,
+} from "./schemas";
+import type { PaymentResult, ProjectPayment, ProjectPaymentSummary } from "./types";
+
+const PaymentRowSchema = z.object({
+  id: z.uuid(),
+  project_id: z.uuid(),
+  amount: z.unknown(),
+  payment_type: PaymentTypeSchema,
+  method: PaymentMethodSchema,
+  status: PaymentStatusSchema,
+  paid_at: z.string().nullable(),
+  reference: z.string().nullable(),
+  notes: z.string().nullable(),
+  source: PaymentSourceSchema,
+  created_at: z.string(),
+});
+
+function toProjectPayment(value: unknown): ProjectPayment {
+  const row = PaymentRowSchema.parse(value);
+  const amount = normalizeCopAmount(row.amount);
+  if (amount === 0) throw new Error("Un pago debe tener un importe positivo");
+  return {
+    id: row.id,
+    projectId: row.project_id,
+    amount,
+    paymentType: row.payment_type,
+    method: row.method,
+    status: row.status,
+    paidAt: row.paid_at,
+    reference: row.reference,
+    notes: row.notes,
+    source: row.source,
+    createdAt: row.created_at,
+  };
+}
+
+function configurationError<T>(): PaymentResult<T> {
+  return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
+}
+
+async function requirePaymentsAdmin<T>(): Promise<PaymentResult<T> | null> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: "UNAUTHORIZED" };
+  return null;
+}
+
+async function getProjectTotals(projectIds: readonly string[]): Promise<PaymentResult<Map<string, number | null>>> {
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return configurationError();
+  }
+
+  const { data, error } = await supabase
+    .from("projects")
+    .select("id, orders(total, currency)")
+    .in("id", projectIds);
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+
+  const totals = new Map<string, number | null>();
+  try {
+    for (const project of data ?? []) {
+      const row = project as { id: string; orders: { total: unknown; currency: string } | { total: unknown; currency: string }[] | null };
+      const order = Array.isArray(row.orders) ? row.orders[0] : row.orders;
+      if (!order || order.currency !== "COP") throw new Error("Precio del proyecto no encontrado");
+      totals.set(row.id, order.total === null ? null : normalizeCopAmount(order.total));
+    }
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Invalid project total", code: "DB_ERROR" };
+  }
+
+  return { success: true, data: totals };
+}
+
+async function getPaymentsForProjectIds(projectIds: readonly string[]): Promise<PaymentResult<ProjectPayment[]>> {
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return configurationError();
+  }
+
+  const { data, error } = await supabase
+    .from("project_payments")
+    .select("id, project_id, amount, payment_type, method, status, paid_at, reference, notes, source, created_at")
+    .in("project_id", projectIds)
+    .order("paid_at", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+
+  try {
+    return { success: true, data: (data ?? []).map(toProjectPayment) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Invalid payment data", code: "DB_ERROR" };
+  }
+}
+
+export async function getProjectPayments(projectId: string): Promise<PaymentResult<ProjectPayment[]>> {
+  const denied = await requirePaymentsAdmin<ProjectPayment[]>();
+  if (denied) return denied;
+  if (!ProjectIdSchema.safeParse(projectId).success) {
+    return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
+  }
+
+  const totals = await getProjectTotals([projectId]);
+  if (!totals.success) return totals;
+  if (!totals.data.has(projectId)) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
+  return getPaymentsForProjectIds([projectId]);
+}
+
+export async function getProjectPaymentSummary(projectId: string): Promise<PaymentResult<ProjectPaymentSummary>> {
+  const denied = await requirePaymentsAdmin<ProjectPaymentSummary>();
+  if (denied) return denied;
+  if (!ProjectIdSchema.safeParse(projectId).success) {
+    return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
+  }
+
+  const totals = await getProjectTotals([projectId]);
+  if (!totals.success) return totals;
+  const total = totals.data.get(projectId);
+  if (total === undefined) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
+
+  const payments = await getPaymentsForProjectIds([projectId]);
+  if (!payments.success) return payments;
+  return { success: true, data: calculateProjectPaymentSummary(total, payments.data) };
+}
+
+/** Fetch every requested project's summary with two bounded queries, never N+1. */
+export async function getProjectPaymentSummaries(projectIds: unknown): Promise<PaymentResult<Map<string, ProjectPaymentSummary>>> {
+  const denied = await requirePaymentsAdmin<Map<string, ProjectPaymentSummary>>();
+  if (denied) return denied;
+  const parsed = ProjectIdsSchema.safeParse(projectIds);
+  if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+
+  const totals = await getProjectTotals(parsed.data);
+  if (!totals.success) return totals;
+  if (totals.data.size !== parsed.data.length) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
+
+  const payments = await getPaymentsForProjectIds(parsed.data);
+  if (!payments.success) return payments;
+  const paymentsByProject = new Map<string, ProjectPayment[]>();
+  for (const payment of payments.data) {
+    const rows = paymentsByProject.get(payment.projectId) ?? [];
+    rows.push(payment);
+    paymentsByProject.set(payment.projectId, rows);
+  }
+
+  const summaries = new Map<string, ProjectPaymentSummary>();
+  for (const projectId of parsed.data) {
+    summaries.set(projectId, calculateProjectPaymentSummary(totals.data.get(projectId) ?? null, paymentsByProject.get(projectId) ?? []));
+  }
+  return { success: true, data: summaries };
+}
