@@ -5,8 +5,8 @@ import {
   adminClient,
   plainUserClient,
   serviceClient,
-  uniqueSlug,
 } from "./helpers";
+import { createFixtureProject } from "./project-fixtures";
 
 /**
  * RPC `transition_project_status` — availability, security, and ATOMICITY
@@ -32,25 +32,7 @@ let service: SupabaseClient;
 
 /** Create a fixture draft project via the service client (bypasses RLS). */
 async function createDraftProject(base: string): Promise<string> {
-  const pick = async (table: string): Promise<string> => {
-    const { data, error } = await service.from(table).select("id").limit(1).single();
-    if (error || !data) throw new Error(`no fixture row in ${table}: ${error?.message}`);
-    return data.id as string;
-  };
-  const { data, error } = await service
-    .from("projects")
-    .insert({
-      customer_id: await pick("customers"),
-      order_id: await pick("orders"),
-      package_id: await pick("packages"),
-      template_id: await pick("templates"),
-      status: "draft",
-      slug: uniqueSlug(base),
-    })
-    .select("id")
-    .single();
-  if (error || !data) throw new Error(`fixture project insert failed: ${error?.message}`);
-  return data.id;
+  return (await createFixtureProject(service, base)).id;
 }
 
 /** Ground-truth status read via the service client. */

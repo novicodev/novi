@@ -6,6 +6,7 @@ import {
   plainUserClient,
   serviceClient,
 } from "./helpers";
+import { createFixtureProject } from "./project-fixtures";
 
 /** Helper: assert that a Supabase select on an untyped table returned no rows. */
 function expectEmptyOrError(data: unknown, error: unknown): void {
@@ -30,24 +31,7 @@ let projectId: string;
 beforeAll(async () => {
   service = serviceClient();
 
-  // Create a fixture project via service role (bypasses RLS)
-  const { data: project, error: projectErr } = await service
-    .from("projects")
-    .insert({
-      customer_id: (await service.from("customers").select("id").limit(1).single()).data?.id ?? "00000000-0000-0000-0000-000000000000",
-      order_id: (await service.from("orders").select("id").limit(1).single()).data?.id ?? "00000000-0000-0000-0000-000000000000",
-      package_id: (await service.from("packages").select("id").limit(1).single()).data?.id ?? "00000000-0000-0000-0000-000000000000",
-      template_id: (await service.from("templates").select("id").limit(1).single()).data?.id ?? "00000000-0000-0000-0000-000000000000",
-      status: "draft",
-      slug: `brief-rls-${Date.now().toString(36)}`,
-    })
-    .select("id")
-    .single();
-
-  if (projectErr || !project) {
-    throw new Error(`fixture project insert failed: ${projectErr?.message}`);
-  }
-  projectId = project.id;
+  projectId = (await createFixtureProject(service, "brief-rls")).id;
 });
 
 // ── project_briefs RLS ────────────────────────────────────────────────────

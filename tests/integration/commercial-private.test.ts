@@ -47,6 +47,7 @@ maybe("WU-2 commercial private-first RLS + published_invitations view", () => {
   // Fixture ids (seeded via service_role in beforeAll, torn down in afterAll).
   let customerId: string;
   let orderId: string;
+  let draftOrderId: string;
   let pubProjectSlug: string;
   let draftProjectSlug: string;
   let legacySlug: string;
@@ -128,11 +129,18 @@ maybe("WU-2 commercial private-first RLS + published_invitations view", () => {
     pubEventId = pubEvent.data!.id;
 
     draftProjectSlug = uniqueSlug("wu2-draft");
+    const draftOrder = await service
+      .from("orders")
+      .insert({ customer_id: customerId, package_id: packageId, total: 149000, currency: "COP" })
+      .select("id")
+      .single();
+    if (draftOrder.error) throw new Error(`draft order seed: ${draftOrder.error.message}`);
+    draftOrderId = draftOrder.data!.id;
     const draftProject = await service
       .from("projects")
       .insert({
         customer_id: customerId,
-        order_id: orderId,
+        order_id: draftOrderId,
         package_id: packageId,
         template_id: templateId,
         status: "draft",
@@ -174,7 +182,7 @@ maybe("WU-2 commercial private-first RLS + published_invitations view", () => {
     // Tear down in FK order (events → projects/orders → customer).
     await service.from("events").delete().like("slug", "wu2-%");
     await service.from("projects").delete().in("slug", [pubProjectSlug, draftProjectSlug]);
-    await service.from("orders").delete().eq("id", orderId);
+    await service.from("orders").delete().in("id", [orderId, draftOrderId]);
     await service.from("customers").delete().eq("id", customerId);
   });
 

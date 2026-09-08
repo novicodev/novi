@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync } from "node:child_process";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serviceClient, uniqueSlug } from "./helpers";
+import { createFixtureProject } from "./project-fixtures";
 
 /**
  * projects.status CHECK regression (Phase 4 / task 4.1 — "no published
@@ -71,26 +72,7 @@ function dbSql(sql: string): string {
 
 /** Create a fixture project via the service client (bypasses RLS). */
 async function createProject(status: string, base: string): Promise<{ id: string; slug: string }> {
-  const pick = async (table: string): Promise<string> => {
-    const { data, error } = await service.from(table).select("id").limit(1).single();
-    if (error || !data) throw new Error(`no fixture row in ${table}: ${error?.message}`);
-    return data.id as string;
-  };
-  const slug = uniqueSlug(base);
-  const { data, error } = await service
-    .from("projects")
-    .insert({
-      customer_id: await pick("customers"),
-      order_id: await pick("orders"),
-      package_id: await pick("packages"),
-      template_id: await pick("templates"),
-      status,
-      slug,
-    })
-    .select("id, slug")
-    .single();
-  if (error || !data) throw new Error(`fixture project insert failed: ${error?.message}`);
-  return { id: data.id as string, slug };
+  return createFixtureProject(service, base, status);
 }
 
 async function projectStatus(slug: string): Promise<string | null> {
