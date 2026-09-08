@@ -82,7 +82,7 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
             if (!open) rhf.onBlur();
           }}
         >
-          <SelectTrigger aria-label={field.label} aria-invalid={invalid}>
+          <SelectTrigger className="w-full" aria-label={field.label} aria-invalid={invalid}>
             {/* Explicit children win over base-ui's items-prop label lookup
                 (children-Item usage leaves the store's items empty, so the
                 value would render as the raw option value otherwise). */}

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AnswerField } from "./AnswerField";
+import { cn } from "@/lib/utils";
 
 /**
  * One wizard section (design D2/D6): RHF form per section with a MANUAL
@@ -46,6 +47,7 @@ type SectionScreenProps = {
   onCustomer: (customer: Partial<WizardCustomer>) => void;
   onNext: () => void;
   onBack: () => void;
+  className?: string;
 };
 
 export function SectionScreen({
@@ -59,6 +61,7 @@ export function SectionScreen({
   onCustomer,
   onNext,
   onBack,
+  className,
 }: SectionScreenProps) {
   const section = useMemo(
     () => wizardDefinition(eventType, capabilities).sections.find((s) => s.id === sectionId) ?? null,
@@ -121,9 +124,9 @@ export function SectionScreen({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-8">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className={cn("flex flex-col gap-8", className)}>
       <header className="flex flex-col gap-2">
-        <h2 ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="text-2xl font-medium">{section?.label ?? "Tu evento"}</h2>
+        <h2 ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="text-2xl font-medium focus:outline-none">{section?.label ?? "Tu evento"}</h2>
         {contact && <p className="text-sm text-muted-foreground">Solo necesitamos una forma de mantenernos en contacto.</p>}
         {sectionId === "event-essentials" && <p className="text-sm text-muted-foreground">Cuéntanos los datos que definen la fecha.</p>}
         {sectionId === "event-logistics" && <p className="text-sm text-muted-foreground">Esto nos ayuda a preparar el tono y la logística de tu invitación.</p>}
@@ -156,7 +159,7 @@ export function SectionScreen({
           <AnswerField key={field.id} field={field} control={control} error={issueFor(field.id)} />
         ))}
       </FieldGroup>
-      <div className="flex items-center justify-between gap-4">
+      <div className="onboarding-action-bar flex items-center justify-between gap-4">
         <Button type="button" variant="ghost" onClick={onBack}>
           Volver
         </Button>

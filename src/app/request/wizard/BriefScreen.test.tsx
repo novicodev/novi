@@ -46,7 +46,7 @@ describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
     expect(html).toContain("Danos una dirección, no decisiones de diseño");
     expect(html).toContain("¿Cómo debería sentirse?");
     expect(html).toContain("¿Qué debería inspirar el diseño?");
-    expect(html).not.toContain("Paleta de colores");
+    expect(html).toContain("Paleta que te atrae");
     expect(html).not.toContain("Estilo de letras");
     expect(html).not.toContain("1 de 2");
   });

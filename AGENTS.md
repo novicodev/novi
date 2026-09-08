@@ -42,3 +42,13 @@ Work on one primary Issue per isolated branch. Use `feat/<short-name>`, `fix/<sh
 Avoid unrelated cleanup and new dependencies. Never run destructive operations or production migrations. Database migrations are append-only: inspect existing migrations and affected RLS/grants first, include rollback and local verification notes, and require human review. Use only local Supabase credentials for database-backed tests.
 
 Run the validations appropriate to the changed surface and report exact commands and results in the pull request. The baseline gate is `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build`. Run `pnpm test:integration` for database, RLS, RPC, or Storage changes and `pnpm test:e2e` for affected critical browser journeys after preparing the local test stack described above. Do not bypass failing CI; explain unrelated or environment-dependent failures explicitly.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
