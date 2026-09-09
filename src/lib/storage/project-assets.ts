@@ -35,6 +35,12 @@ export type ProjectAssetMime = (typeof ALLOWED_PROJECT_ASSET_MIME)[number];
 export const PROJECT_ASSET_PURPOSES = ["invitation", "reference"] as const;
 export type ProjectAssetPurpose = (typeof PROJECT_ASSET_PURPOSES)[number];
 
+/**
+ * Filter for creative assets. Payment receipts deliberately remain private to
+ * the finance flow even though they reuse the same metadata table/bucket.
+ */
+export const CREATIVE_PROJECT_ASSET_PURPOSE_FILTER = "purpose.is.null,purpose.in.(invitation,reference)";
+
 export function classifyProjectAsset(input: {
   purpose: FormDataEntryValue | null;
   usageConsent: FormDataEntryValue | null;

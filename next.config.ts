@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Manual-payment receipts permit a real 10 MB file plus multipart framing.
+    // Server Actions default to 1 MB, which would reject a valid receipt before
+    // the server-side MIME/signature validation runs.
+    serverActions: {
+      bodySizeLimit: "11mb",
+    },
+  },
   // Supabase Storage hosts invitation gallery/hero images.
   // Required for next/image optimization of remote Storage URLs.
   // Without this, <Image src="https://<project>.supabase.co/storage/..."> throws.
