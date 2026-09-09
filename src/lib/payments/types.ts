@@ -38,4 +38,4 @@ export type ProjectPaymentSummary = PaymentStatusSummary & {
 
 export type PaymentResult<T> =
   | { success: true; data: T }
-  | { success: false; error: string; code: "UNAUTHORIZED" | "VALIDATION_ERROR" | "NOT_FOUND" | "DB_ERROR" | "CONFIGURATION_ERROR" };
+  | { success: false; error: string; code: "UNAUTHORIZED" | "VALIDATION_ERROR" | "NOT_FOUND" | "DB_ERROR" | "CONFIGURATION_ERROR" | "STORAGE_ERROR" | "CONFLICT" };

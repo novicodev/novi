@@ -10,7 +10,7 @@ import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
-import { PROJECT_ASSETS_BUCKET, classifyProjectAsset, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
+import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, PROJECT_ASSETS_BUCKET, classifyProjectAsset, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
 import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
 
 // ── Tokenized rate limiting (onboarding-specific, fail-closed, no PII) ──────
@@ -85,7 +85,7 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
     supabase.from("projects").select("id, status, package_id, template_id, slug, packages(capabilities), templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
     supabase.from("events").select("id, name, type, date, time, location, celebrant, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
-    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path, purpose, usage_consent_at").eq("project_id", access.project_id).order("created_at"),
+    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path, purpose, usage_consent_at").eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER).order("created_at"),
   ]);
   if (!project || !event) {
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
@@ -261,7 +261,7 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
-  const { count } = await supabase.from("project_assets").select("id", { count: "exact", head: true }).eq("project_id", access.project_id);
+  const { count } = await supabase.from("project_assets").select("id", { count: "exact", head: true }).eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER);
   if ((count ?? 0) >= 5) {
     observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
     return { success: false, error: "Máximo 5 archivos", code: "VALIDATION_ERROR" };

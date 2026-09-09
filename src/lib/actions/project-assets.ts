@@ -29,6 +29,7 @@ import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import {
   PROJECT_ASSETS_BUCKET,
+  CREATIVE_PROJECT_ASSET_PURPOSE_FILTER,
   projectAssetPath,
   classifyProjectAsset,
   validateProjectAssetUpload,
@@ -71,6 +72,7 @@ export async function listProjectAssets(
     .from("project_assets")
     .select("*")
     .eq("project_id", projectId)
+    .or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER)
     .order("created_at", { ascending: false });
 
   if (error) {

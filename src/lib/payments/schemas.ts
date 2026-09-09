@@ -15,6 +15,23 @@ export const PaymentTypeSchema = z.enum(["deposit", "balance", "full", "addon", 
 export const PaymentMethodSchema = z.enum(["nequi", "daviplata", "bancolombia", "cash", "other"]);
 export const PaymentSourceSchema = z.enum(["manual", "gateway"]);
 
+const OptionalPaymentText = (max: number) => z.string().trim().max(max).transform((value) => value || null);
+
+/**
+ * Client-provided values for a completed manual payment. The file has a
+ * separate binary validator because Zod cannot inspect its magic bytes.
+ */
+export const RegisterManualPaymentSchema = z.object({
+  projectId: ProjectIdSchema,
+  operationId: z.uuid(),
+  amount: z.coerce.number().finite().int().min(1).max(MAX_COP_AMOUNT),
+  paymentType: PaymentTypeSchema,
+  method: PaymentMethodSchema,
+  paidAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString()),
+  reference: OptionalPaymentText(160),
+  notes: OptionalPaymentText(2_000),
+}).strict();
+
 export function normalizeCopAmount(value: unknown): number {
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value) || value < 0 || value > MAX_COP_AMOUNT) {
