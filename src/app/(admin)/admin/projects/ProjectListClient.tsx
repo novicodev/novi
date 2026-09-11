@@ -3,8 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatRelative } from "@/lib/human-time";
+import type { ProjectPaymentSummary } from "@/lib/payments/types";
 
-type ProjectCard = {
+export type ProjectCard = {
   id: string;
   slug: string;
   status: string;
@@ -18,6 +19,7 @@ type ProjectCard = {
   onboardingLastUsedAt: string | null;
   lastActivityAt: string | null;
   lastActivityType: string | null;
+  paymentSummary: ProjectPaymentSummary | null;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -42,13 +44,45 @@ const ONBOARDING_LABEL: Record<string, { label: string; dot: string }> = {
   revoked: { label: "Link revocado", dot: "bg-red-500" },
 };
 
-function formatPriceCOP(value: number): string {
+export function formatPriceCOP(value: number): string {
   try {
     return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
   } catch {
     return `$${value}`;
   }
 }
+
+export function formatCompactCOP(value: number | null): string {
+  if (value === null) return "Total por definir";
+  if (value < 1_000) return formatPriceCOP(value);
+
+  const units = [
+    { threshold: 1_000_000_000, suffix: "B" },
+    { threshold: 1_000_000, suffix: "M" },
+    { threshold: 1_000, suffix: "k" },
+  ] as const;
+  const unit = units.find(({ threshold }) => value >= threshold);
+  if (!unit) return formatPriceCOP(value);
+
+  const compact = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 1 }).format(value / unit.threshold);
+  return `$${compact}${unit.suffix}`;
+}
+
+const FINANCIAL_STATUS_LABELS: Record<ProjectPaymentSummary["paymentStatus"], string> = {
+  unpriced: "Por definir",
+  unpaid: "Sin pago",
+  partial: "Parcial",
+  paid: "Pagado",
+  overpaid: "Sobrepago",
+};
+
+const FINANCIAL_STATUS_STYLES: Record<ProjectPaymentSummary["paymentStatus"], string> = {
+  unpriced: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  unpaid: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
+  partial: "bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200",
+  paid: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+  overpaid: "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
+};
 
 const STATUS_FILTERS = [
   { key: "all", label: "Todos" },
@@ -63,10 +97,12 @@ export function ProjectListClient({
   projects,
   initialStatus,
   initialOnboardingFilter,
+  financialSummaryError,
 }: {
   projects: ProjectCard[];
   initialStatus?: string;
   initialOnboardingFilter?: string;
+  financialSummaryError: string | null;
 }) {
   const [query, setQuery] = useState("");
   const [copiedProjectId, setCopiedProjectId] = useState<string | null>(null);
@@ -164,6 +200,11 @@ export function ProjectListClient({
       </div>
 
       {copyError && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{copyError}</p>}
+      {financialSummaryError && (
+        <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          La señal financiera no está disponible en este momento. Los datos mostrados no incluyen un cálculo financiero.
+        </p>
+      )}
 
       {slice.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-white p-10 text-center dark:bg-zinc-950 dark:border-zinc-800">
@@ -193,10 +234,42 @@ export function ProjectListClient({
                   {p.packageName && (
                     <p>
                       <span className="font-medium text-zinc-700 dark:text-zinc-200">{p.packageName}</span>
-                      <span className="ml-1">· {p.agreedTotal == null ? "Precio por definir" : formatPriceCOP(p.agreedTotal)}</span>
                     </p>
                   )}
                   {p.templateName && <p>Plantilla: {p.templateName}</p>}
+                </div>
+
+                <div className="mt-3 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-900/70" aria-label="Señal financiera">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Finanzas</span>
+                    {p.paymentSummary ? (
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${FINANCIAL_STATUS_STYLES[p.paymentSummary.paymentStatus]}`}>
+                        {FINANCIAL_STATUS_LABELS[p.paymentSummary.paymentStatus]}
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-zinc-500">No disponible</span>
+                    )}
+                  </div>
+                  {p.paymentSummary && (
+                    <>
+                      <p
+                        className="mt-1 text-sm font-semibold text-zinc-800 dark:text-zinc-100"
+                        title={`Pagado: ${formatPriceCOP(p.paymentSummary.paidAmount)} · Total: ${p.agreedTotal == null ? "Por definir" : formatPriceCOP(p.agreedTotal)}`}
+                      >
+                        <span aria-hidden="true">
+                          {formatCompactCOP(p.paymentSummary.paidAmount)} / {formatCompactCOP(p.agreedTotal)}
+                        </span>
+                        <span className="sr-only">
+                          Pagado {formatPriceCOP(p.paymentSummary.paidAmount)}. Total {p.agreedTotal == null ? "por definir" : formatPriceCOP(p.agreedTotal)}.
+                        </span>
+                      </p>
+                      {p.paymentSummary.paymentStatus === "overpaid" && p.paymentSummary.overpayment > 0 && (
+                        <p className="mt-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                          Sobrepago: {formatCompactCOP(p.paymentSummary.overpayment)}
+                        </p>
+                      )}
+                    </>
+                  )}
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
