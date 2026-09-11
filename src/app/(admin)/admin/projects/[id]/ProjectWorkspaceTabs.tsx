@@ -226,6 +226,8 @@ export function ProjectWorkspaceTabs({
   agreedTotal,
   paymentSummary,
   paymentSummaryError,
+  paymentHistory,
+  paymentHistoryError,
   templateName,
   derivedConfig,
   organizerAccount,
@@ -254,6 +256,8 @@ export function ProjectWorkspaceTabs({
   agreedTotal: number | null;
   paymentSummary: ProjectPaymentSummary | null;
   paymentSummaryError: string | null;
+  paymentHistory: import("@/lib/payments/types").ProjectPayment[] | null;
+  paymentHistoryError: string | null;
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
   organizerAccount: OrganizerAccountRow | null;
@@ -533,6 +537,8 @@ export function ProjectWorkspaceTabs({
           agreedTotal={agreedTotal}
           summary={paymentSummary}
           summaryError={paymentSummaryError}
+          paymentHistory={paymentHistory}
+          paymentHistoryError={paymentHistoryError}
         />
       )}
 

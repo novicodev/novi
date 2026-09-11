@@ -26,6 +26,9 @@ const PaymentRowSchema = z.object({
   reference: z.string().nullable(),
   notes: z.string().nullable(),
   source: PaymentSourceSchema,
+  receipt_asset_id: z.uuid().nullable(),
+  receipt_purpose: z.literal("payment_receipt"),
+  created_by_user_id: z.uuid().nullable(),
   created_at: z.string(),
 });
 
@@ -44,6 +47,8 @@ function toProjectPayment(value: unknown): ProjectPayment {
     reference: row.reference,
     notes: row.notes,
     source: row.source,
+    receiptAssetId: row.receipt_asset_id,
+    createdByUserId: row.created_by_user_id,
     createdAt: row.created_at,
   };
 }
@@ -97,7 +102,7 @@ async function getPaymentsForProjectIds(projectIds: readonly string[]): Promise<
 
   const { data, error } = await supabase
     .from("project_payments")
-    .select("id, project_id, amount, payment_type, method, status, paid_at, reference, notes, source, created_at")
+    .select("id, project_id, amount, payment_type, method, status, paid_at, reference, notes, source, receipt_asset_id, receipt_purpose, created_by_user_id, created_at")
     .in("project_id", projectIds)
     .order("paid_at", { ascending: false })
     .order("created_at", { ascending: false });
