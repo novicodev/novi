@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { setProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
 
 function formatCop(value: number): string {
@@ -8,6 +9,7 @@ function formatCop(value: number): string {
 }
 
 export function AgreedTotalForm({ projectId, initialTotal }: { projectId: string; initialTotal: number | null }) {
+  const router = useRouter();
   const [value, setValue] = useState(initialTotal === null ? "" : String(initialTotal));
   const [savedTotal, setSavedTotal] = useState(initialTotal);
   const [message, setMessage] = useState<string | null>(null);
@@ -25,6 +27,7 @@ export function AgreedTotalForm({ projectId, initialTotal }: { projectId: string
       setValue(result.data.total === null ? "" : String(result.data.total));
       setSavedTotal(result.data.total);
       setMessage(result.data.changed ? "Precio acordado actualizado." : "El precio ya tenía este valor.");
+      router.refresh();
     });
   }
 
