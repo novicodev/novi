@@ -107,4 +107,37 @@ describe("register_manual_project_payment RPC", () => {
     expect(error).toBeNull();
     expect(data).toEqual([]);
   });
+
+  it("corrects a manual payment atomically, increments its revision, and records a bounded audit entry", async () => {
+    const result = await service.rpc("update_manual_project_payment", {
+      p_project_id: projectId,
+      p_payment_id: paymentId!,
+      p_expected_revision: 0,
+      p_amount: 50_000,
+      p_payment_type: "deposit",
+      p_method: "nequi",
+      p_status: "refunded",
+      p_paid_at: "2026-09-10T10:00:00.000Z",
+      p_reference: "TRX-106-CORREGIDO",
+      p_notes: "Devolución confirmada fuera de Novi",
+      p_correction_reason: "La transferencia fue devuelta fuera de Novi.",
+      p_actor_user_id: actorId,
+      p_new_storage_path: null,
+      p_new_filename: null,
+      p_new_mime_type: null,
+      p_new_byte_size: null,
+    } as never).single();
+    expect(result.error).toBeNull();
+    expect(result.data).toMatchObject({ payment_id: paymentId, revision: 1, old_receipt_asset_id: null });
+
+    const [payment, activity, stale] = await Promise.all([
+      service.from("project_payments").select("status, revision, reference").eq("id", paymentId!).single(),
+      service.from("project_activity").select("actor_user_id, actor_kind, event_type, metadata").eq("project_id", projectId).eq("event_type", "payment_updated").order("occurred_at", { ascending: false }).limit(1).single(),
+      service.rpc("update_manual_project_payment", { p_project_id: projectId, p_payment_id: paymentId!, p_expected_revision: 0, p_amount: 50_000, p_payment_type: "deposit", p_method: "nequi", p_status: "refunded", p_paid_at: "2026-09-10T10:00:00.000Z", p_reference: null, p_notes: null, p_correction_reason: "Segundo escritor con revisión desactualizada.", p_actor_user_id: actorId } as never),
+    ]);
+    expect(payment.data).toMatchObject({ status: "refunded", revision: 1, reference: "TRX-106-CORREGIDO" });
+    expect(activity.data).toMatchObject({ actor_user_id: actorId, actor_kind: "admin", event_type: "payment_updated" });
+    expect((activity.data?.metadata as { changed_fields?: string[] }).changed_fields).toEqual(expect.arrayContaining(["status", "reference", "notes"]));
+    expect(stale.error?.message.toLowerCase()).toContain("concurrently");
+  });
 });

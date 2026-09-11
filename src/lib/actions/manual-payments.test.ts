@@ -83,4 +83,27 @@ describe("registerManualPayment", () => {
     expect(result).toMatchObject({ success: false, code: "CONFLICT" });
     expect(mocks.upload).not.toHaveBeenCalled();
   });
+
+  it("sends only allowed correction fields plus the revision guard to the atomic RPC", async () => {
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin-1" } });
+    const mocks = setup();
+    mocks.rpc.mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { payment_id: "payment-1", revision: 2, old_receipt_asset_id: null, old_storage_path: null }, error: null }) });
+    const correction = form({
+      paymentId: "33333333-3333-4333-8333-333333333333",
+      expectedRevision: "1",
+      status: "refunded",
+      correctionReason: "El pago fue devuelto por transferencia externa.",
+    });
+    correction.delete("operationId");
+    correction.delete("receipt");
+    const { updateManualPayment } = await import("./manual-payments");
+    const result = await updateManualPayment(correction);
+    expect(result).toEqual({ success: true, data: { paymentId: "payment-1", revision: 2, cleanupWarning: null } });
+    expect(mocks.rpc).toHaveBeenCalledWith("update_manual_project_payment", expect.objectContaining({
+      p_expected_revision: 1,
+      p_status: "refunded",
+      p_actor_user_id: "admin-1",
+      p_new_storage_path: null,
+    }));
+  });
 });

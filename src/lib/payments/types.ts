@@ -24,6 +24,7 @@ export interface ProjectPayment {
   source: PaymentSource;
   receiptAssetId: string | null;
   createdByUserId: string | null;
+  revision: number;
   createdAt: string;
 }
 

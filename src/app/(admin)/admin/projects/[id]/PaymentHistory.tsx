@@ -1,5 +1,6 @@
 import type { ProjectPayment } from "@/lib/payments/types";
 import { formatCopAmount } from "./PaymentSummaryCard";
+import { EditManualPaymentForm } from "./EditManualPaymentForm";
 
 const TYPE_LABELS: Record<ProjectPayment["paymentType"], string> = {
   deposit: "Anticipo",
@@ -115,6 +116,7 @@ export function PaymentHistory({
                   Ver comprobante
                 </a>
               )}
+              {payment.source === "manual" && <EditManualPaymentForm projectId={projectId} payment={payment} />}
             </li>
           ))}
         </ol>

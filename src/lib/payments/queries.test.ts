@@ -26,6 +26,7 @@ function payment(overrides: Record<string, unknown> = {}) {
     receipt_asset_id: "55555555-5555-4555-8555-555555555555",
     receipt_purpose: "payment_receipt",
     created_by_user_id: "66666666-6666-4666-8666-666666666666",
+    revision: 0,
     created_at: "2026-09-08T09:00:00.000Z",
     ...overrides,
   };
