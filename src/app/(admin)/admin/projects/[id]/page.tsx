@@ -11,7 +11,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
-import { AgreedTotalForm } from "./AgreedTotalForm";
+import { getProjectPaymentSummary } from "@/lib/payments/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +29,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   const { project, event, brief, indicators } = result.data;
   const targets = validTargets(project.status);
 
-  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult] = await Promise.all([
+  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult, paymentSummaryResult] = await Promise.all([
     listProjectTasks(project.id),
     listProjectActivity(project.id, 100),
     listProjectAssets(project.id),
@@ -37,6 +37,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
     getProjectOnboardingAccess(project.id),
     getOrganizerAccountForProject(project.id),
     getProjectAgreedTotal(project.id),
+    getProjectPaymentSummary(project.id),
   ]);
 
   const tasks = tasksResult.success ? tasksResult.data : [];
@@ -84,8 +85,6 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         <p className="mt-1 text-xs text-zinc-500">{indicators.summary}</p>
       </div>
 
-      {agreedTotalResult.success && <AgreedTotalForm projectId={project.id} initialTotal={agreedTotalResult.data.total} />}
-
       <ProjectWorkspaceTabs
         project={project}
         event={event}
@@ -101,6 +100,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         customerName={customerName}
         packageName={packageName}
         agreedTotal={agreedTotalResult.success ? agreedTotalResult.data.total : null}
+        paymentSummary={paymentSummaryResult.success ? paymentSummaryResult.data : null}
+        paymentSummaryError={paymentSummaryResult.success ? null : paymentSummaryResult.error}
         templateName={templateName}
         derivedConfig={derivedConfig}
         organizerAccount={organizerAccount}

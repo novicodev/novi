@@ -20,8 +20,10 @@ import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 import { CopyButton } from "@/components/ui/copy-button";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { RuntimeActions } from "./RuntimeActions";
+import { PaymentSection } from "./PaymentSection";
+import type { ProjectPaymentSummary } from "@/lib/payments/types";
 
-type Tab = "resumen" | "contenido" | "tareas" | "archivos";
+type Tab = "resumen" | "contenido" | "pagos" | "tareas" | "archivos";
 
 type ActivityItem = {
   id: string;
@@ -222,6 +224,8 @@ export function ProjectWorkspaceTabs({
   customerName,
   packageName,
   agreedTotal,
+  paymentSummary,
+  paymentSummaryError,
   templateName,
   derivedConfig,
   organizerAccount,
@@ -248,6 +252,8 @@ export function ProjectWorkspaceTabs({
   customerName: string | null;
   packageName: string | null;
   agreedTotal: number | null;
+  paymentSummary: ProjectPaymentSummary | null;
+  paymentSummaryError: string | null;
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
   organizerAccount: OrganizerAccountRow | null;
@@ -317,9 +323,10 @@ export function ProjectWorkspaceTabs({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {tabBtn("resumen", "Resumen")}
         {tabBtn("contenido", "Contenido")}
+        {tabBtn("pagos", "Pagos")}
         {tabBtn("tareas", tareasLabel)}
         {tabBtn("archivos", "Archivos & Actividad")}
       </div>
@@ -518,6 +525,15 @@ export function ProjectWorkspaceTabs({
             </div>
           </section>
         </div>
+      )}
+
+      {tab === "pagos" && (
+        <PaymentSection
+          projectId={project.id}
+          agreedTotal={agreedTotal}
+          summary={paymentSummary}
+          summaryError={paymentSummaryError}
+        />
       )}
 
       {tab === "archivos" && (
