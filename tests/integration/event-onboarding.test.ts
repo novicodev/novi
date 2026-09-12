@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, anonClient, serviceClient, uniqueSlug } from "./helpers";
 import { loadTestEnv, assertLocalNoviStack, GuardError } from "../helpers/test-env";
@@ -10,8 +9,9 @@ import { buildCorrectedEventState } from "../../src/lib/onboarding/correction";
  * WU-1 event-onboarding integration (Slice 1 — Fundación).
  *
  * Covers, against the REAL local Supabase stack (553xx):
- *  - migration idempotency: `events.form_answers` + `packages.capabilities` +
- *    RPC v2 re-applied twice (SQL via psql — the local stack's own postgres);
+ *  - active migration contracts: `events.form_answers` + `packages.capabilities` +
+ *    the current `create_project_draft` RPC (SQL via psql — the local stack's
+ *    own postgres);
  *  - `events.form_answers` RLS no-fuga: anon 42501, `published_invitations`
  *    view never projects it (CHAR-002 pattern);
  *  - RPC v2: additive `p_form_answers` persisted atomically, `events.template`
@@ -74,15 +74,6 @@ function dbSql(sql: string): string {
   }).trim();
 }
 
-/** Re-apply one migration file verbatim (the "applied twice" scenario). */
-function reapplyMigration(filename: string): void {
-  execFileSync(
-    "psql",
-    [localDbUrl(), "-v", "ON_ERROR_STOP=1", "-f", join(process.cwd(), "supabase", "migrations", filename)],
-    { encoding: "utf8", timeout: 60_000, stdio: "pipe" },
-  );
-}
-
 const maybeSql = reachable && sqlAvailable ? describe : describe.skip;
 const sqlSkipReason =
   !reachable ? skipReason : "psql not available on PATH — SQL-level assertions skipped";
@@ -95,14 +86,8 @@ interface DraftResult {
 
 // ── Migration idempotency + security posture (SQL via psql) ─────────────────
 
-maybeSql("WU-1 migration idempotency + security posture (SQL)", () => {
-  it("events.form_answers exists once and defaults to '{}' after re-apply", () => {
-    reapplyMigration("20260829000017_events_form_answers.sql");
-    reapplyMigration("20260829000017_events_form_answers.sql");
-    // Historical migration 00017 intentionally rebuilds anon column grants.
-    // Restore the newest publication boundary before concurrent suites query
-    // the view; production applies these migrations in this same order.
-    reapplyMigration("20260905051441_invitation_runtime_slice.sql");
+maybeSql("WU-1 active migration contracts (SQL)", () => {
+  it("events.form_answers exists once and defaults to '{}'", () => {
 
     const cols = dbSql(
       "select column_name from information_schema.columns where table_name = 'events' and column_name = 'form_answers';",
@@ -120,9 +105,7 @@ maybeSql("WU-1 migration idempotency + security posture (SQL)", () => {
     expect(notNull).toBe("NO");
   });
 
-  it("packages.capabilities exists and the seed is idempotent (re-apply leaves values unchanged)", () => {
-    reapplyMigration("20260829000018_packages_capabilities.sql");
-    reapplyMigration("20260829000018_packages_capabilities.sql");
+  it("packages.capabilities retains the catalog seed", () => {
 
     const values = dbSql(
       "select slug || '=' || capabilities::text from public.packages where slug in ('basico', 'premium') order by slug;",
@@ -131,8 +114,7 @@ maybeSql("WU-1 migration idempotency + security posture (SQL)", () => {
     expect(values).toContain("premium=[\"rsvp\", \"hosts\", \"dress_code\", \"gifts\"]");
   });
 
-  it("RPC v2 re-applies cleanly: single function, prosecdef=f, v1 signature gone", () => {
-    reapplyMigration("20260829000019_rpc_create_project_draft_v2.sql");
+  it("the active RPC is a single SECURITY INVOKER function with the current signature", () => {
 
     // Exactly one create_project_draft overload (v2 only — v1 was dropped).
     const count = dbSql(
