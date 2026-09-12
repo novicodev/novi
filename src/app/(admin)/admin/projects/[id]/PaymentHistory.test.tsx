@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { vi } from "vitest";
 import type { ProjectPayment } from "@/lib/payments/types";
 import { PaymentHistory } from "./PaymentHistory";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const projectId = "11111111-1111-4111-8111-111111111111";
 
@@ -19,6 +22,7 @@ function payment(overrides: Partial<ProjectPayment> = {}): ProjectPayment {
     source: "manual",
     receiptAssetId: "33333333-3333-4333-8333-333333333333",
     createdByUserId: "44444444-4444-4444-8444-444444444444",
+    revision: 0,
     createdAt: "2026-09-10T15:31:00Z",
     ...overrides,
   };
@@ -42,6 +46,7 @@ describe("PaymentHistory", () => {
     expect(html).toContain("Por admin");
     expect(html).toContain(`/admin/projects/${projectId}/payments/${payment().id}/receipt`);
     expect(html).not.toContain("storage_path");
+    expect(html).toContain("Corregir pago");
   });
 
   it("renders every status label and omits a receipt action when no asset exists", () => {

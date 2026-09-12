@@ -32,6 +32,25 @@ export const RegisterManualPaymentSchema = z.object({
   notes: OptionalPaymentText(2_000),
 }).strict();
 
+export const UpdateManualPaymentSchema = z.object({
+  projectId: ProjectIdSchema,
+  paymentId: z.uuid(),
+  expectedRevision: z.coerce.number().int().nonnegative(),
+  amount: z.coerce.number().finite().int().min(1).max(MAX_COP_AMOUNT),
+  paymentType: PaymentTypeSchema,
+  method: PaymentMethodSchema,
+  status: PaymentStatusSchema,
+  paidAt: z.union([z.iso.datetime({ offset: true }), z.literal("")])
+    .transform((value) => value ? new Date(value).toISOString() : null),
+  reference: OptionalPaymentText(160),
+  notes: OptionalPaymentText(2_000),
+  correctionReason: z.string().trim().min(10).max(500),
+}).strict().superRefine((value, context) => {
+  if ((value.status === "confirmed" || value.status === "refunded") && !value.paidAt) {
+    context.addIssue({ code: "custom", path: ["paidAt"], message: "La fecha es obligatoria para este estado" });
+  }
+});
+
 export function normalizeCopAmount(value: unknown): number {
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value) || value < 0 || value > MAX_COP_AMOUNT) {
