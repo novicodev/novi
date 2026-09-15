@@ -19,7 +19,8 @@ import { OrganizerAccessSection } from "./OrganizerAccessSection";
 import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 import { CopyButton } from "@/components/ui/copy-button";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
-import { RuntimeActions } from "./RuntimeActions";
+// Invitation Runtime queda temporalmente fuera de la interfaz administrativa.
+// import { RuntimeActions } from "./RuntimeActions";
 import { PaymentSection } from "./PaymentSection";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
 
@@ -362,6 +363,7 @@ export function ProjectWorkspaceTabs({
                 <span className="rounded-full bg-zinc-100 px-2 py-1 dark:bg-zinc-800">{indicators.event.label}</span>
               </div>
             )}
+            {/* Invitation Runtime temporalmente oculto; se conserva la implementación para retomarla.
             {event ? (
               <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Invitation Runtime</p>
@@ -375,6 +377,7 @@ export function ProjectWorkspaceTabs({
                 />
               </div>
             ) : null}
+            */}
             <p className="mt-2 text-xs text-zinc-500">{indicators.summary}</p>
             <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
               <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
