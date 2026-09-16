@@ -30,7 +30,12 @@ export function filterFormDefinition(
 
   const sections: FormSection[] = def.sections.map((section) => ({
     ...section,
-    fields: section.fields.filter((field) => !field.capability || effective.has(field.capability)),
+    fields: section.fields
+      .filter((field) => !field.capability || effective.has(field.capability))
+      .map((field) => ({
+        ...field,
+        options: field.options?.filter((option) => !option.capability || effective.has(option.capability)),
+      })),
   }));
 
   return def.graph ? { sections, graph: def.graph } : { sections };

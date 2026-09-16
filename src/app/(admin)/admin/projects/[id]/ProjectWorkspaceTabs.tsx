@@ -232,6 +232,8 @@ export function ProjectWorkspaceTabs({
   templateName,
   derivedConfig,
   organizerAccount,
+  packageCapabilities,
+  xvGifts,
 }: {
   project: { id: string; slug: string; status: string };
   event: {
@@ -262,6 +264,8 @@ export function ProjectWorkspaceTabs({
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
   organizerAccount: OrganizerAccountRow | null;
+  packageCapabilities: string[];
+  xvGifts: string | null;
 }) {
   const [tab, setTab] = useState<Tab>("resumen");
 
@@ -378,6 +382,7 @@ export function ProjectWorkspaceTabs({
               </div>
             ) : null}
             */}
+            {packageCapabilities.includes("giftRegistry") ? <div className="mt-4 rounded-lg border bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60"><p className="font-medium">Mesa de regalos Novi</p><p className="mt-1 text-zinc-500">{xvGifts === "novi_registry" ? "Solicitada" : "Disponible"}</p></div> : null}
             <p className="mt-2 text-xs text-zinc-500">{indicators.summary}</p>
             <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
               <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
@@ -385,6 +390,7 @@ export function ProjectWorkspaceTabs({
                 {event ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Link href={`/admin/events/${event.id}/edit`} className="font-medium underline">Boceto (editor)</Link>
+                    {packageCapabilities.includes("guestManagement") ? <Link href={`/admin/events/${event.id}/guests`} className="font-medium underline">Gestionar invitados</Link> : null}
                     {siteOrigin ? <CopyButton value={editorUrl} label="Copiar enlace" /> : null}
                     <span className="text-zinc-500">Solo para el equipo</span>
                   </div>
@@ -405,7 +411,7 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
           </section>
-          <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} />
+          {packageCapabilities.includes("guestManagement") ? <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} /> : null}
 
           {/* Timeline */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
