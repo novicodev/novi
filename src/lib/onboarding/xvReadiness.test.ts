@@ -36,6 +36,26 @@ describe("evaluateXvReadiness", () => {
     expect(result.capabilityBlockers.rsvp.map((entry) => entry.code)).toEqual(["rsvp_phone"]);
   });
 
+  it("accepts the unified XV WhatsApp answer", () => {
+    const result = evaluateXvReadiness({
+      capabilities: ["rsvp"],
+      answers: {
+        xvDisplayName: "Sofía",
+        xvDate: "2027-05-15",
+        hasReligiousCeremony: "no",
+        receptionVenue: "Salón Jardín",
+        receptionAddress: "Calle 1",
+        receptionTime: "19:00",
+        receptionMapsUrl: "https://maps.google.com/example",
+        xvRsvp: true,
+        xvRsvpPhone: "+57 300 123 4567",
+        xvRsvpDeadline: "2027-05-01",
+      },
+      brief,
+    });
+    expect(result.capabilityBlockers.rsvp).toEqual([]);
+  });
+
   it("only treats the visible name and creative direction as design blockers", () => {
     const result = evaluateXvReadiness({ answers: {}, brief: null });
     expect(result.designBlockers.map((entry) => entry.code)).toEqual(["display_name", "creative_direction"]);

@@ -73,10 +73,10 @@ function ChoiceCard({
       data-disabled={disabled || undefined}
       data-invalid={invalid || undefined}
       className={cn(
-        "relative h-full min-h-36 cursor-pointer gap-3 py-4 transition-[background-color,box-shadow,transform] motion-safe:hover:-translate-y-0.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:bg-primary/5 data-[selected=true]:ring-2 data-[selected=true]:ring-primary data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:ring-destructive/50",
+        "relative h-full min-h-36 min-w-0 cursor-pointer gap-3 py-4 transition-[background-color,box-shadow,transform] motion-safe:hover:-translate-y-0.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:bg-primary/5 data-[selected=true]:ring-2 data-[selected=true]:ring-primary data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:ring-destructive/50",
       )}
     >
-      <CardHeader className="grid grid-cols-[1fr_auto] gap-3">
+      <CardHeader className="grid min-w-0 grid-cols-[1fr_auto] gap-3">
         <div
           aria-hidden="true"
           className={cn(
@@ -90,7 +90,7 @@ function ChoiceCard({
           {SecondaryIcon && <SecondaryIcon />}
         </div>
         <CardAction>{control}</CardAction>
-        <CardTitle className="col-span-2 text-base">{option.label}</CardTitle>
+        <CardTitle className="col-span-2 break-words text-base">{option.label}</CardTitle>
       </CardHeader>
       {option.description && (
         <CardContent>
@@ -103,7 +103,7 @@ function ChoiceCard({
 
 export function VisualChoiceCards(props: VisualChoiceCardsProps) {
   const ariaDescribedBy = describedBy(props.descriptionId, props.errorId);
-  const gridClassName = cn("grid grid-cols-1 gap-3 min-[350px]:grid-cols-2", props.className);
+  const gridClassName = cn("grid w-full min-w-0 grid-cols-1 gap-3 min-[350px]:grid-cols-2", props.className);
 
   if (props.mode === "multiple") {
     return (
@@ -120,7 +120,7 @@ export function VisualChoiceCards(props: VisualChoiceCardsProps) {
           const selected = props.value.includes(option.value);
           const isDisabled = Boolean(props.disabled || option.disabled);
           return (
-            <FieldLabel key={option.value} htmlFor={optionId} className="h-full w-full">
+            <FieldLabel key={option.value} htmlFor={optionId} className="h-full w-full min-w-0">
               <ChoiceCard
                 option={option}
                 selected={selected}
@@ -168,7 +168,7 @@ export function VisualChoiceCards(props: VisualChoiceCardsProps) {
         const selected = props.value === option.value;
         const isDisabled = Boolean(props.disabled || option.disabled);
         return (
-          <FieldLabel key={option.value} htmlFor={optionId} className="h-full w-full">
+          <FieldLabel key={option.value} htmlFor={optionId} className="h-full w-full min-w-0">
             <ChoiceCard
               option={option}
               selected={selected}

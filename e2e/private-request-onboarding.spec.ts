@@ -133,8 +133,8 @@ test.describe("private request → conversion → onboarding", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/start/${token}`);
 
-      await page.getByRole("combobox", { name: /trabajar el texto/i }).click();
-      await page.getByRole("option", { name: "Novi propone" }).click();
+      const textModeGroup = page.getByRole("radiogroup", { name: /ya tienes pensado qué quieres decir/i });
+      await textModeGroup.getByRole("radio", { name: /^No, quiero que Novi me ayude/i }).click();
 
       const giftGroup = page.getByRole("radiogroup", { name: /regalos/i });
       const firstGiftCard = await giftGroup.locator('[data-slot="card"]').nth(0).boundingBox();
@@ -159,7 +159,7 @@ test.describe("private request → conversion → onboarding", () => {
       expect(saved.data?.form_answers).toMatchObject({
         xvDressCode: "formal",
         xvGifts: "both",
-        xvCopyMode: "novi_proposes",
+        xvTextMode: "novi_proposes",
       });
     } finally {
       await service.from("projects").delete().eq("id", projectId);

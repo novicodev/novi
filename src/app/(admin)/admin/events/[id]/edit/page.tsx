@@ -5,8 +5,8 @@ import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 import { EditorClientWrapper } from "./EditorClientWrapper";
 import { ProjectEventCorrection } from "./ProjectEventCorrection";
 import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
-import { dropSupersededFields } from "@/lib/onboarding/filter";
-import { getEventFormDefinition } from "@/lib/onboarding/registry";
+import { resolveFormDefinition } from "@/lib/onboarding/filter";
+import { evaluateRoute } from "@/lib/onboarding/graph";
 import type { AnswersTree } from "@/lib/onboarding/types";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +32,7 @@ export default async function EditEventPage({
   const { data: event, error } = await supabase
     .from("events")
     .select(
-      "id, slug, name, template, status, draft_config, updated_at, project_id, type, form_answers, projects(template_id, templates(definition_ref))",
+      "id, slug, name, template, status, draft_config, updated_at, project_id, type, form_answers, projects(template_id, packages(capabilities), templates(definition_ref))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -57,6 +57,9 @@ export default async function EditEventPage({
           ?.templates?.definition_ref ?? null,
     });
     const initialAnswers = (event.form_answers ?? {}) as AnswersTree;
+    const capabilities = (
+      event.projects as { packages?: { capabilities?: string[] | null } | null } | null
+    )?.packages?.capabilities ?? [];
     // The read-only derived display re-runs the transform at read time (same
     // pure output as the stored blob; '{}' drafts degrade to default + identity).
     const {
@@ -67,10 +70,21 @@ export default async function EditEventPage({
       templateKey,
       answers: initialAnswers,
       eventIdentity: { name: event.name, slug: event.slug },
+      capabilities,
     });
-    // Editable fields = the registry definition for the event type, supersede-
-    // masked (boda shows coupleNames, never the base celebrant).
-    const fields = dropSupersededFields(getEventFormDefinition(eventType));
+    // Use the exact same registry pipeline as the client onboarding. This
+    // excludes compatibility-only sections and package-ineligible questions.
+    const resolvedDefinition = resolveFormDefinition(eventType, capabilities);
+    const correctionRoute = evaluateRoute(resolvedDefinition, canonicalInitialAnswers);
+    const routeSectionIds = new Set(
+      correctionRoute.path.map(
+        (nodeId) => resolvedDefinition.graph?.nodes.find((node) => node.id === nodeId)?.sectionId ?? nodeId,
+      ),
+    );
+    const fields = {
+      ...resolvedDefinition,
+      sections: resolvedDefinition.sections.filter((section) => routeSectionIds.has(section.id)),
+    };
     // Lucide component references cannot cross the Server -> Client boundary.
     const serializableFields = {
       ...fields,
@@ -81,6 +95,8 @@ export default async function EditEventPage({
           options: field.options?.map((option) => ({
             value: option.value,
             label: option.label,
+            description: option.description,
+            illustration: option.illustration,
           })),
         })),
       })),
