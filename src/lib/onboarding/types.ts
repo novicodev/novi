@@ -23,6 +23,10 @@ export type EventType = (typeof EVENT_TYPES)[number];
  */
 export const CAPABILITY_IDS = [
   "rsvp",
+  "whatsappRsvp",
+  "noviRsvp",
+  "guestManagement",
+  "giftRegistry",
   "hosts",
   "dress_code",
   "gifts",
@@ -57,6 +61,7 @@ export type FormFieldOption = {
   secondaryIcon?: ComponentType<SVGProps<SVGSVGElement>>;
   swatchClassName?: string;
   illustration?: boolean;
+  capability?: CapabilityId;
 };
 
 /**

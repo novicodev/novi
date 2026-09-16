@@ -37,7 +37,7 @@ export const editorialCalidaV1Compose: TemplateCompose<SectionId> = {
       <EditorialLocation location={config.location} />
     ),
     rsvp: ({ config, identityName }) => (
-      <EditorialRSVP rsvp={config.rsvp} identityName={identityName} />
+      <EditorialRSVP rsvp={config.rsvp} identityName={identityName} slug={config.event.slug} />
     ),
     photoShare: ({ config }) => (
       <EditorialPhotoShare

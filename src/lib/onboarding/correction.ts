@@ -105,6 +105,9 @@ export function migrateLegacyOnboardingAnswers(
   promote("dressCode", "xvDressCode");
   promote("gifts", "xvGifts");
   promote("rsvp", "xvRsvp");
+  promote("xvRsvpContact", "xvRsvpPhone");
+  promote("xvGiftRegistryInfo", "xvGiftDetails");
+  if (migrated.xvGifts === "gift_registry") migrated.xvGifts = "external_registry";
 
   if (migrated.xvDisplayName === undefined && migrated.xvFullName !== undefined) {
     migrated.xvDisplayName = migrated.xvFullName;
@@ -130,6 +133,9 @@ export function migrateLegacyOnboardingAnswers(
       .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
     migrated.xvWelcome = [...new Set(textParts)].join("\n\n");
     delete migrated.xvGuestInfo;
+    if (migrated.xvTextAdjustment === undefined && migrated.xvCopyMode !== undefined) {
+      migrated.xvTextAdjustment = migrated.xvCopyMode === "exact" ? "exact" : "novi_adjusts";
+    }
   }
   delete migrated.xvCopyMode;
   delete migrated.xvSourceText;
@@ -225,7 +231,7 @@ export function buildCorrectedEventState(input: {
   const cols = answersToEventColumns(effectiveAnswers);
   const resolvedType = cols.type ?? input.eventType;
   const config = hydrateEventConfig(
-    answersToInvitationConfig(effectiveAnswers, defaultConfig),
+    answersToInvitationConfig(effectiveAnswers, defaultConfig, undefined, caps),
     {
       type: resolvedType,
       celebrant: cols.celebrant ?? undefined,

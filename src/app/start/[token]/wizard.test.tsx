@@ -50,11 +50,11 @@ describe("private wizard declarativo", () => {
       "unspecified",
     ]);
     expect(gifts?.options?.map((option) => option.value)).toEqual([
-      "cash_envelopes",
-      "gift_registry",
-      "both",
       "none",
-      "undecided",
+      "cash_envelopes",
+      "transfer",
+      "external_registry",
+      "other",
     ]);
 
     expect(EventFormAnswersSchema.safeParse({

@@ -1,15 +1,18 @@
 import { Suspense } from "react";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { WhatsAppRSVP } from "@/invitations/shared/components/WhatsAppRSVP";
+import { NoviRsvp } from "@/components/invitations/sections/NoviRsvp";
 
 type Props = {
   rsvp: InvitationConfig["rsvp"];
   /** Server-resolved guest identity (`?invitacion=` carve-out) — forwarded to WhatsAppRSVP. */
   identityName?: string | null;
+  slug?: string;
 };
 
-export function RSVP({ rsvp, identityName }: Props) {
+export function RSVP({ rsvp, identityName, slug }: Props) {
   if (rsvp.enabled === false) return null;
+  if (rsvp.channel === "novi" && slug) return <NoviRsvp slug={slug} />;
 
   const text = rsvp.text?.trim() || null;
   const number = rsvp.whatsappNumber?.trim() || null;

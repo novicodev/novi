@@ -30,7 +30,7 @@ export const basicEventV1Compose: TemplateCompose<SectionId> = {
     gallery: ({ config }) => <BasicGallery gallery={config.gallery} />,
     location: ({ config }) => <BasicLocation location={config.location} />,
     rsvp: ({ config, preview }) => (
-      <BasicRSVP rsvp={config.rsvp} preview={preview} />
+      <BasicRSVP rsvp={config.rsvp} preview={preview} slug={config.event.slug} />
     ),
     footer: ({ config }) => <BasicFooter event={config.event} />,
   },

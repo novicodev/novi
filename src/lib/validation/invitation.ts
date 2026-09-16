@@ -46,6 +46,7 @@ export const rsvpSchema = z.object({
   text: z.string().max(300).nullable().optional(),
   whatsappNumber: z.string().max(40).nullable().optional(),
   deadline: z.string().nullable().optional(),
+  channel: z.enum(["whatsapp", "novi"]).nullable().optional(),
 });
 
 export const themeSchema = z.object({

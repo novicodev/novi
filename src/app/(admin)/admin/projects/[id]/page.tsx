@@ -52,6 +52,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   // Enriched: customer/package/template + derived config
   let customerName: string | null = null;
   let packageName: string | null = null;
+  let packageCapabilities: string[] = [];
+  let xvGifts: string | null = null;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
 
@@ -61,11 +63,12 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
     if (projRow) {
       const [c, p, t] = await Promise.all([
         projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
-        projRow.package_id ? sb.from("packages").select("name").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
+        projRow.package_id ? sb.from("packages").select("name, capabilities").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
         projRow.template_id ? sb.from("templates").select("name, definition_ref").eq("id", projRow.template_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       customerName = (c as { data?: { name?: string } })?.data?.name ?? null;
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
+      packageCapabilities = (p as { data?: { capabilities?: string[] } })?.data?.capabilities ?? [];
       const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
       templateName = td?.name ?? td?.definition_ref ?? null;
     }
@@ -73,6 +76,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       const { data: evRow } = await sb.from("events").select("invitation_config, form_answers, draft_config").eq("id", event.id).maybeSingle();
       const cfg = (evRow as { invitation_config?: unknown; draft_config?: unknown })?.invitation_config ?? (evRow as { invitation_config?: unknown; draft_config?: unknown })?.draft_config ?? null;
       if (cfg && typeof cfg === "object") derivedConfig = cfg as InvitationConfig;
+      xvGifts = (evRow as { form_answers?: { xvGifts?: string } })?.form_answers?.xvGifts ?? null;
     }
   } catch {
     // enrichment is best-effort
@@ -108,6 +112,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         templateName={templateName}
         derivedConfig={derivedConfig}
         organizerAccount={organizerAccount}
+        packageCapabilities={packageCapabilities}
+        xvGifts={xvGifts}
       />
     </div>
   );
