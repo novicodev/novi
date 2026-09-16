@@ -114,11 +114,11 @@ describe("getEventFormDefinition — base + delta merge", () => {
     expect(ids).toEqual([
       "xvTextMode", "xvWelcome", "xvTextAdjustment", "xvDedication", "xvGuestInfo",
       "xvDressCode", "xvDressCodeNotes", "xvHasReservedColors", "xvReservedColors",
-      "xvReservedColorsOther", "xvRsvp", "xvRsvpPhone", "xvRsvpDeadline", "xvGifts",
-      "xvGiftRegistryInfo", "xvGuestInstructions", "xvWantsMusic", "xvMusicInfo", "xvSpecialNotes",
+      "xvReservedColorsOther", "xvRsvpPhone", "xvRsvpDeadline", "xvGifts",
+      "xvGiftDetails", "xvGuestInstructions", "xvWantsMusic", "xvMusicInfo", "xvSpecialNotes",
     ]);
-    expect(fields.find((field) => field.id === "xvGiftRegistryInfo")?.visibleWhen).toEqual({
-      in: { field: "xvGifts", values: ["cash_envelopes", "gift_registry", "both"] },
+    expect(fields.find((field) => field.id === "xvGiftDetails")?.visibleWhen).toEqual({
+      in: { field: "xvGifts", values: ["cash_envelopes", "transfer", "external_registry", "novi_registry", "other"] },
     });
     expect(fields.find((field) => field.id === "xvMusicInfo")?.visibleWhen).toEqual({
       equals: { field: "xvWantsMusic", value: true },

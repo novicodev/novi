@@ -29,7 +29,7 @@ export const eleganteV1Compose: TemplateCompose<SectionId> = {
     gallery: ({ config }) => <SharedGallery gallery={config.gallery} />,
     location: ({ config }) => <SharedLocation location={config.location} />,
     rsvp: ({ config, preview }) => (
-      <SharedRSVP rsvp={config.rsvp} preview={preview} />
+      <SharedRSVP rsvp={config.rsvp} preview={preview} slug={config.event.slug} />
     ),
     footer: ({ config }) => <SharedFooter event={config.event} />,
   },

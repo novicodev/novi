@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { getProjectPaymentSummaries } from "@/lib/payments/queries";
+import type { ProjectPaymentSummary } from "@/lib/payments/types";
 import { ProjectListClient } from "./ProjectListClient";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +61,11 @@ export default async function AdminProjectsPage({
     );
   }
 
+  const projectIds = (projects ?? []).map((project) => project.id as string);
+  const paymentSummariesResult = projectIds.length
+    ? await getProjectPaymentSummaries(projectIds)
+    : { success: true as const, data: new Map<string, ProjectPaymentSummary>() };
+
   // Enrich customers/packages/templates via separate queries (robust to missing FK joins)
   const customerIds = [...new Set((projects ?? []).map((p) => p.customer_id).filter(Boolean))];
   const packageIds = [...new Set((projects ?? []).map((p) => p.package_id).filter(Boolean))];
@@ -98,6 +105,7 @@ export default async function AdminProjectsPage({
     onboardingLastUsedAt: (onboardingByProject.get(p.id as string)?.last_used_at as string | null) ?? null,
     lastActivityAt: lastActivityByProject.get(p.id as string)?.occurred_at ?? null,
     lastActivityType: lastActivityByProject.get(p.id as string)?.event_type ?? null,
+    paymentSummary: paymentSummariesResult.success ? paymentSummariesResult.data.get(p.id as string) ?? null : null,
   }));
 
   // KPI: status counts + onboarding activos
@@ -157,6 +165,7 @@ export default async function AdminProjectsPage({
           projects={enriched}
           initialStatus={initialStatus}
           initialOnboardingFilter={initialOnboardingFilter}
+          financialSummaryError={paymentSummariesResult.success ? null : paymentSummariesResult.error}
         />
       )}
     </div>

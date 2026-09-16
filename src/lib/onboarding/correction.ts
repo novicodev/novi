@@ -106,6 +106,8 @@ export function migrateLegacyOnboardingAnswers(
   promote("gifts", "xvGifts");
   promote("rsvp", "xvRsvp");
   promote("xvRsvpContact", "xvRsvpPhone");
+  promote("xvGiftRegistryInfo", "xvGiftDetails");
+  if (migrated.xvGifts === "gift_registry") migrated.xvGifts = "external_registry";
 
   if (migrated.xvDisplayName === undefined && migrated.xvFullName !== undefined) {
     migrated.xvDisplayName = migrated.xvFullName;
@@ -229,7 +231,7 @@ export function buildCorrectedEventState(input: {
   const cols = answersToEventColumns(effectiveAnswers);
   const resolvedType = cols.type ?? input.eventType;
   const config = hydrateEventConfig(
-    answersToInvitationConfig(effectiveAnswers, defaultConfig),
+    answersToInvitationConfig(effectiveAnswers, defaultConfig, undefined, caps),
     {
       type: resolvedType,
       celebrant: cols.celebrant ?? undefined,

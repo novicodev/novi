@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { execFileSync } from "node:child_process";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serviceClient, uniqueSlug } from "./helpers";
-import { createFixtureProject } from "./project-fixtures";
+import { createFixtureCommercialRefs, createFixtureProject } from "./project-fixtures";
 
 /**
  * projects.status CHECK regression (Phase 4 / task 4.1 — "no published
@@ -90,18 +90,17 @@ beforeAll(() => {
 
 describe("projects.status CHECK: 'published' is not a project state", () => {
   it("rejects INSERT of a published project — fail closed, no row written", async () => {
-    const pick = async (table: string): Promise<string> => {
-      const { data, error } = await service.from(table).select("id").limit(1).single();
-      if (error || !data) throw new Error(`no fixture row in ${table}: ${error?.message}`);
-      return data.id as string;
-    };
+    // This must own its commercial chain: integration files run concurrently,
+    // so assuming another suite already inserted a customer/order is flaky
+    // after a clean local reset.
+    const refs = await createFixtureCommercialRefs(service, "status-pub-insert");
     const slug = uniqueSlug("status-pub-insert");
 
     const { error } = await service.from("projects").insert({
-      customer_id: await pick("customers"),
-      order_id: await pick("orders"),
-      package_id: await pick("packages"),
-      template_id: await pick("templates"),
+      customer_id: refs.customerId,
+      order_id: refs.orderId,
+      package_id: refs.packageId,
+      template_id: refs.templateId,
       status: "published",
       slug,
     });
@@ -110,6 +109,8 @@ describe("projects.status CHECK: 'published' is not a project state", () => {
     expect(error?.message).toContain("projects_status_check");
     // Ground truth: the row was never written.
     expect(await projectStatus(slug)).toBeNull();
+    await service.from("orders").delete().eq("id", refs.orderId);
+    await service.from("customers").delete().eq("id", refs.customerId);
   });
 
   it("rejects UPDATE to published — fail closed for legacy rows, status untouched", async () => {

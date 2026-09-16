@@ -2,18 +2,21 @@
 
 import { useState } from "react";
 import type { InvitationConfig } from "@/lib/validation/invitation";
+import { NoviRsvp } from "./NoviRsvp";
 
 type Props = {
   rsvp: InvitationConfig["rsvp"];
   preview?: boolean;
+  slug?: string;
 };
 
-export function RSVP({ rsvp, preview }: Props) {
+export function RSVP({ rsvp, preview, slug }: Props) {
   const [name, setName] = useState("");
   const [attending, setAttending] = useState<"yes" | "no" | "">("");
   const [sent, setSent] = useState(false);
 
   if (!rsvp.enabled) return null;
+  if (rsvp.channel === "novi" && slug) return <NoviRsvp slug={slug} />;
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -11,5 +11,7 @@ export async function loginAsAdmin(page: Page): Promise<void> {
   await page.getByLabel("Correo electrónico").fill(env.TEST_ADMIN_EMAIL);
   await page.getByLabel("Contraseña").fill(env.TEST_ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
-  await expect(page).toHaveURL(/\/admin\/events$/);
+  // The post-login landing may be the legacy event workspace or the current
+  // project workspace; both are authenticated admin surfaces.
+  await expect(page).toHaveURL(/\/admin\/(?:events|projects)$/);
 }

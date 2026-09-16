@@ -1,4 +1,5 @@
 import type { AnswersTree } from "./types";
+import { resolveXvRsvpMode } from "./capabilities";
 import { ProjectBriefContentSchemaV3 } from "@/lib/project-brief/definition";
 
 export type ReadinessItem = { code: string; label: string; field?: string };
@@ -78,9 +79,8 @@ export function evaluateXvReadiness(input: {
   }
 
   const rsvp: ReadinessItem[] = [];
-  if (capabilities.has("rsvp") && answers.xvRsvp === true) {
+  if (resolveXvRsvpMode([...capabilities]) === "whatsapp") {
     if (missing(answers, "xvRsvpPhone")) rsvp.push(item("rsvp_phone", "Agregar el WhatsApp para confirmar", "xvRsvpPhone"));
-    if (missing(answers, "xvRsvpDeadline")) rsvp.push(item("rsvp_deadline", "Confirmar la fecha límite de RSVP", "xvRsvpDeadline"));
   }
 
   const publicationBlockers = [...designBlockers, ...productionPending, ...ceremony, ...maps, ...rsvp];

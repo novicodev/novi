@@ -33,7 +33,7 @@ describe("evaluateXvReadiness", () => {
     });
     expect(result.capabilityBlockers.ceremony).toHaveLength(3);
     expect(result.capabilityBlockers.maps.map((entry) => entry.code)).toEqual(["ceremony_maps", "reception_maps"]);
-    expect(result.capabilityBlockers.rsvp.map((entry) => entry.code)).toEqual(["rsvp_phone", "rsvp_deadline"]);
+    expect(result.capabilityBlockers.rsvp.map((entry) => entry.code)).toEqual(["rsvp_phone"]);
   });
 
   it("accepts the unified XV WhatsApp answer", () => {

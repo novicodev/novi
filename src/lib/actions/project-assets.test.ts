@@ -37,8 +37,9 @@ function mockTables(tables: Record<string, unknown>) {
     const select = vi.fn();
     const maybeSingle = vi.fn();
     const order = vi.fn();
+    const or = vi.fn().mockReturnValue({ order });
     const eqSelect2 = vi.fn().mockReturnValue({ maybeSingle });
-    const eqSelect = vi.fn().mockReturnValue({ eq: eqSelect2, order });
+    const eqSelect = vi.fn().mockReturnValue({ eq: eqSelect2, or, order });
     const insertSingle = vi.fn();
     const insertSelect = vi.fn().mockReturnValue({ single: insertSingle });
     const insert = vi.fn().mockReturnValue({ select: insertSelect });
@@ -50,6 +51,7 @@ function mockTables(tables: Record<string, unknown>) {
       maybeSingle,
       eqSelect,
       eqSelect2,
+      or,
       order,
       insert,
       insertSelect,
@@ -113,6 +115,7 @@ describe("listProjectAssets", () => {
     if (!result.success) return;
     expect(result.data).toEqual([]);
     expect(chains.get("project_assets")!.eqSelect).toHaveBeenCalledWith("project_id", "p1");
+    expect(chains.get("project_assets")!.or).toHaveBeenCalledWith("purpose.is.null,purpose.in.(invitation,reference)");
   });
 
   it("returns project assets with their metadata", async () => {

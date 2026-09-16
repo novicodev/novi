@@ -1,5 +1,6 @@
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { AnswersTree } from "./types";
+import { resolveXvRsvpMode } from "./capabilities";
 import { sanitizeReachableAnswers } from "./graph";
 
 /**
@@ -82,6 +83,7 @@ export function answersToInvitationConfig(
   answers: AnswersTree,
   defaultConfig: InvitationConfig,
   reachableFieldIds?: readonly string[],
+  capabilities?: readonly string[],
 ): InvitationConfig {
   const effective = reachableFieldIds ? sanitizeReachableAnswers(answers, reachableFieldIds) : answers;
   const normalized = normalizeAnswers(effective);
@@ -113,6 +115,7 @@ export function answersToInvitationConfig(
     text(normalized.celebrationInfo) ??
     text(normalized.additionalInfo);
 
+  const xvRsvpMode = normalized.type === "xv" && capabilities ? resolveXvRsvpMode(capabilities) : null;
   const projections: Array<[string, string | boolean | null]> = [
     ["event.type", text(normalized.type)],
     ["event.protagonists", protagonists],
@@ -125,7 +128,7 @@ export function answersToInvitationConfig(
     ["location.mapsUrl", text(normalized.receptionMapsUrl)],
     ["intro.story", normalized.xvCopyMode === "exact" ? text(normalized.xvSourceText) : text(normalized.xvDedication) ?? text(normalized.message)],
     ["hero.subtitle", text(normalized.xvWelcome) ?? text(normalized.welcome)],
-    ["rsvp.enabled", bool(normalized.xvRsvp) ?? bool(normalized.rsvp)],
+    ["rsvp.enabled", xvRsvpMode ? true : (bool(normalized.xvRsvp) ?? bool(normalized.rsvp))],
     ["rsvp.whatsappNumber", text(normalized.xvRsvpPhone)],
     ["rsvp.deadline", text(normalized.xvRsvpDeadline)],
   ];
@@ -133,6 +136,10 @@ export function answersToInvitationConfig(
   for (const [path, value] of projections) {
     if (value === null) continue; // absent answer keeps the template default
     set(path, value);
+  }
+  if (normalized.type === "xv" && capabilities) {
+    set("rsvp.channel", xvRsvpMode ?? "whatsapp");
+    if (xvRsvpMode === "novi") set("rsvp.whatsappNumber", "");
   }
 
   return config as unknown as InvitationConfig;
