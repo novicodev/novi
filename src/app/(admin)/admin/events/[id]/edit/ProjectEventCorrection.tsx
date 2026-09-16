@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
 import { AnswerField } from "@/app/request/wizard/AnswerField";
 import { correctProjectEventAnswers } from "@/lib/actions/events";
 import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
+import { visibleFields } from "@/lib/onboarding/graph";
 import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import { derivedConfigSummary } from "@/lib/onboarding/correction";
 import type { AnswersTree, EventFormDefinition } from "@/lib/onboarding/types";
@@ -53,8 +54,7 @@ export function ProjectEventCorrection({
   const [message, setMessage] = useState<CorrectionMessage>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const allFieldIds = visibleFieldIds(fields);
-  const editableFields = fields.sections.flatMap((s) => s.fields);
+  const editableFields = fields.sections.flatMap((section) => section.fields);
 
   const { control, handleSubmit, reset } = useForm<Record<string, unknown>>({
     defaultValues: {
@@ -63,6 +63,14 @@ export function ProjectEventCorrection({
       ),
     },
   });
+  const currentValues = useWatch({ control });
+  const activeSections = fields.sections
+    .map((section) => ({
+      ...section,
+      fields: visibleFields(section.fields, normalizeAnswers(currentValues)),
+    }))
+    .filter((section) => section.fields.length > 0);
+  const activeFieldIds = visibleFieldIds({ ...fields, sections: activeSections });
 
   async function onSubmit(values: Record<string, unknown>) {
     // The tree mirrors the wizard's final assembly: type (fixed) + the
@@ -70,7 +78,7 @@ export function ProjectEventCorrection({
     // the server-side normalizeAnswers — clearing a field removes the answer).
     const tree: AnswersTree = {
       type: eventType,
-      ...pickVisibleAnswers(normalizeAnswers(values), allFieldIds),
+      ...pickVisibleAnswers(normalizeAnswers(values), activeFieldIds),
     };
     setIsSaving(true);
     setMessage(null);
@@ -92,7 +100,24 @@ export function ProjectEventCorrection({
   }
 
   const summaryRows = derivedConfigSummary(config);
-  const hasAnswers = Object.keys(answers).length > 0;
+  const answerSections = fields.sections
+    .map((section) => ({
+      ...section,
+      fields: visibleFields(section.fields, answers).filter((field) => {
+        const value = answers[field.id];
+        return value !== undefined && value !== "";
+      }),
+    }))
+    .filter((section) => section.fields.length > 0);
+
+  function answerLabel(field: EventFormDefinition["sections"][number]["fields"][number], value: string | boolean) {
+    if (typeof value === "boolean") return value ? "Sí" : "No";
+    const options = new Map((field.options ?? []).map((option) => [option.value, option.label]));
+    if (field.control === "color-choice") return value.split("|").map((item) => options.get(item) ?? item).join(", ");
+    return options.get(value) ?? value;
+  }
+
+  const hasAnswers = answerSections.length > 0;
 
   return (
     <div data-testid="correction-panel" className="flex flex-col gap-8">
@@ -104,18 +129,25 @@ export function ProjectEventCorrection({
         </p>
       </header>
 
-      {/* 1. Read-only canonical answers (ADR-0008: form_answers = canonical). */}
+      {/* 1. Read-only client answers, presented with registry labels instead of internal keys. */}
       <section data-testid="correction-answers" className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">Respuestas guardadas (solo lectura)</h2>
+        <h2 className="text-lg font-medium">Respuestas recibidas</h2>
         {hasAnswers ? (
-          <dl className="grid grid-cols-1 gap-2 rounded-lg border p-4 text-sm sm:grid-cols-2 dark:border-zinc-800">
-            {Object.entries(answers).map(([key, value]) => (
-              <div key={key} className="flex gap-2">
-                <dt className="font-mono text-xs text-zinc-500">{key}</dt>
-                <dd className="text-zinc-900 dark:text-zinc-100">{String(value)}</dd>
-              </div>
+          <div className="grid gap-4 rounded-lg border p-4 text-sm dark:border-zinc-800">
+            {answerSections.map((section) => (
+              <section key={section.id} className="grid gap-2">
+                <h3 className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{section.label}</h3>
+                <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {section.fields.map((field) => (
+                    <div key={field.id} className="grid gap-0.5">
+                      <dt className="text-xs text-zinc-500">{field.label}</dt>
+                      <dd className="text-zinc-900 dark:text-zinc-100">{answerLabel(field, answers[field.id]!)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             ))}
-          </dl>
+          </div>
         ) : (
           <p
             data-testid="correction-empty-answers"
@@ -127,10 +159,10 @@ export function ProjectEventCorrection({
       </section>
 
       {/* 2. Editable input — structured essentials + B answers via AnswerField. */}
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-w-0 flex-col gap-6">
         <FieldGroup>
-          {fields.sections.map((section) => (
-            <fieldset key={section.id} className="flex flex-col gap-4">
+          {activeSections.map((section) => (
+            <fieldset key={section.id} className="flex min-w-0 flex-col gap-4">
               <legend className="text-lg font-medium">{section.label}</legend>
               {section.fields.map((field) => (
                 <AnswerField key={field.id} field={field} control={control} />

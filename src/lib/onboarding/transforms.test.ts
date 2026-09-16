@@ -160,6 +160,18 @@ describe("answersToInvitationConfig", () => {
     expect(config.rsvp).toMatchObject({ enabled: false });
   });
 
+  it("projects the unified XV WhatsApp identifier without projecting editorial references", () => {
+    const config = answersToInvitationConfig({
+      type: "xv",
+      xvRsvp: true,
+      xvRsvpPhone: "+57 300 123 4567",
+      xvMusicInfo: "Perfect · Ed Sheeran",
+    }, basicDefault);
+
+    expect(config.rsvp).toMatchObject({ enabled: true, whatsappNumber: "+57 300 123 4567" });
+    expect(config.musicUrl).toBeUndefined();
+  });
+
   it("does not project answers outside the resolved route", () => {
     const config = answersToInvitationConfig(
       { type: "otro", message: "stale branch" },

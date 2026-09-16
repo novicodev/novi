@@ -5,7 +5,7 @@ import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
-import { buildCorrectedEventState, replaceSectionAnswers } from "@/lib/onboarding/correction";
+import { buildCorrectedEventState, migrateLegacyOnboardingAnswers, replaceSectionAnswers } from "@/lib/onboarding/correction";
 import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
@@ -141,7 +141,10 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     if (unexpected.length > 0) {
       return { success: false, error: "La sección contiene respuestas no válidas", code: "VALIDATION_ERROR" };
     }
-    const replaced = replaceSectionAnswers({ persisted, submitted: parsed.data.answers, sectionFieldIds });
+    const replaced = migrateLegacyOnboardingAnswers(
+      eventType,
+      replaceSectionAnswers({ persisted, submitted: parsed.data.answers, sectionFieldIds }),
+    );
     const visible = new Set(visibleFields(section.fields, replaced).map((field) => field.id));
     const hiddenSubmitted = Object.keys(parsed.data.answers).filter((key) => !visible.has(key));
     if (hiddenSubmitted.length > 0) {

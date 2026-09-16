@@ -63,4 +63,14 @@ describe("private wizard declarativo", () => {
       xvGifts: "Mesa de regalos en el salón",
     }).success).toBe(true);
   });
+
+  it("muestra las referencias musicales XV solo para paquetes con esa capability", () => {
+    const withoutMusic = wizardDefinition("xv", []);
+    const withMusic = wizardDefinition("xv", ["music"]);
+    const idsWithout = withoutMusic.sections.flatMap((section) => section.fields.map((field) => field.id));
+    const idsWith = withMusic.sections.flatMap((section) => section.fields.map((field) => field.id));
+
+    expect(idsWithout).not.toEqual(expect.arrayContaining(["xvWantsMusic", "xvMusicInfo"]));
+    expect(idsWith).toEqual(expect.arrayContaining(["xvWantsMusic", "xvMusicInfo"]));
+  });
 });

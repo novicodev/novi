@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildCorrectedEventState,
   derivedConfigSummary,
+  migrateLegacyOnboardingAnswers,
   replaceSectionAnswers,
   resolveServerOnboardingAnswers,
   resolveProjectEventTemplateKey,
@@ -40,6 +41,21 @@ describe("replaceSectionAnswers", () => {
       submitted: {},
       sectionFieldIds: ["hasReligiousCeremony", "ceremonyVenue"],
     })).toEqual({ type: "xv" });
+  });
+});
+
+describe("migrateLegacyOnboardingAnswers", () => {
+  it("promotes the historic RSVP contact and preserves the text-adjustment intent", () => {
+    expect(migrateLegacyOnboardingAnswers("xv", {
+      xvRsvpContact: "+57 300 123 4567",
+      xvCopyMode: "exact",
+      xvSourceText: "Nos vemos pronto",
+    })).toMatchObject({
+      xvRsvpPhone: "+57 300 123 4567",
+      xvTextMode: "have_text",
+      xvWelcome: "Nos vemos pronto",
+      xvTextAdjustment: "exact",
+    });
   });
 });
 

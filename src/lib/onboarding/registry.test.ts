@@ -96,7 +96,7 @@ describe("getEventFormDefinition — base + delta merge", () => {
     expect(ids).toEqual(expect.arrayContaining([
       "xvDisplayName", "xvDate", "xvHosts", "hasReligiousCeremony",
       "ceremonyVenue", "receptionVenue", "xvCopyMode", "xvSourceText",
-      "xvRsvpPhone",
+      "xvRsvpPhone", "xvRsvpContact",
     ]));
     expect(def.graph?.version).toBe(2);
     expect(def.graph?.nodes.map((node) => node.sectionId)).toEqual([
@@ -104,6 +104,25 @@ describe("getEventFormDefinition — base + delta merge", () => {
     ]);
     expect(def.sections.find((section) => section.id === "xv-celebration")?.fields.find((field) => field.id === "ceremonyVenue")?.visibleWhen)
       .toEqual({ equals: { field: "hasReligiousCeremony", value: "yes" } });
+  });
+
+  it("orders XV content questions and gates optional details declaratively", () => {
+    const definition = getEventFormDefinition("xv");
+    const fields = definition.sections.find((section) => section.id === "xv-content")!.fields;
+    const ids = fields.map((field) => field.id);
+
+    expect(ids).toEqual([
+      "xvTextMode", "xvWelcome", "xvTextAdjustment", "xvDedication", "xvGuestInfo",
+      "xvDressCode", "xvDressCodeNotes", "xvHasReservedColors", "xvReservedColors",
+      "xvReservedColorsOther", "xvRsvp", "xvRsvpPhone", "xvRsvpDeadline", "xvGifts",
+      "xvGiftRegistryInfo", "xvGuestInstructions", "xvWantsMusic", "xvMusicInfo", "xvSpecialNotes",
+    ]);
+    expect(fields.find((field) => field.id === "xvGiftRegistryInfo")?.visibleWhen).toEqual({
+      in: { field: "xvGifts", values: ["cash_envelopes", "gift_registry", "both"] },
+    });
+    expect(fields.find((field) => field.id === "xvMusicInfo")?.visibleWhen).toEqual({
+      equals: { field: "xvWantsMusic", value: true },
+    });
   });
 
   it("marks boda coupleNames as REQUIRED (user decision — protagonists are a boda essential)", () => {

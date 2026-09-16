@@ -103,6 +103,15 @@ describe("filterFormDefinition", () => {
     const noCaps = filterFormDefinition(boda, []);
     expect(noCaps.sections.map((s) => s.id)).toEqual(["contact", "event-essentials", "event-logistics", "content-story", "content-details", "large-party", "intimate-party"]);
   });
+
+  it("gates XV music questions together while leaving guest instructions available", () => {
+    const withoutMusic = filterFormDefinition(getEventFormDefinition("xv"), []);
+    const withMusic = filterFormDefinition(getEventFormDefinition("xv"), ["music"]);
+
+    expect(visibleIds(withoutMusic)).not.toEqual(expect.arrayContaining(["xvWantsMusic", "xvMusicInfo"]));
+    expect(visibleIds(withoutMusic)).toContain("xvGuestInstructions");
+    expect(visibleIds(withMusic)).toEqual(expect.arrayContaining(["xvWantsMusic", "xvMusicInfo"]));
+  });
 });
 
 // ── WU-2 supersede rule (review carry: delta fields replace base fields) ─────

@@ -105,6 +105,7 @@ export function migrateLegacyOnboardingAnswers(
   promote("dressCode", "xvDressCode");
   promote("gifts", "xvGifts");
   promote("rsvp", "xvRsvp");
+  promote("xvRsvpContact", "xvRsvpPhone");
 
   if (migrated.xvDisplayName === undefined && migrated.xvFullName !== undefined) {
     migrated.xvDisplayName = migrated.xvFullName;
@@ -130,6 +131,9 @@ export function migrateLegacyOnboardingAnswers(
       .filter((value): value is string => typeof value === "string" && value.trim().length > 0);
     migrated.xvWelcome = [...new Set(textParts)].join("\n\n");
     delete migrated.xvGuestInfo;
+    if (migrated.xvTextAdjustment === undefined && migrated.xvCopyMode !== undefined) {
+      migrated.xvTextAdjustment = migrated.xvCopyMode === "exact" ? "exact" : "novi_adjusts";
+    }
   }
   delete migrated.xvCopyMode;
   delete migrated.xvSourceText;

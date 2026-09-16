@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ProjectEventCorrection } from "./ProjectEventCorrection";
-import { dropSupersededFields } from "@/lib/onboarding/filter";
+import { dropSupersededFields, resolveFormDefinition } from "@/lib/onboarding/filter";
+import { evaluateRoute } from "@/lib/onboarding/graph";
 import { getEventFormDefinition } from "@/lib/onboarding/registry";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import type { AnswersTree } from "@/lib/onboarding/types";
@@ -52,15 +53,64 @@ function renderPanel(overrides: Partial<ComponentProps<typeof ProjectEventCorrec
 }
 
 describe("ProjectEventCorrection — admin correction surface (WU-3, D8)", () => {
-  it("shows the read-only form_answers view with the original answers", () => {
+  it("shows received answers with registry labels instead of internal keys", () => {
     const html = renderPanel();
     expect(html).toContain('data-testid="correction-panel"');
-    expect(html).toContain("Respuestas guardadas");
-    // The canonical tree is displayed verbatim (key: value rows).
-    expect(html).toContain("guestCount");
+    expect(html).toContain("Respuestas recibidas");
     expect(html).toContain("120");
     expect(html).toContain("Ana y Luis");
     expect(html).toContain("Salón Central");
+    const answerSummary = html.slice(
+      html.indexOf('data-testid="correction-answers"'),
+      html.indexOf("<form"),
+    );
+    expect(answerSummary).toContain("Cantidad de invitados");
+    expect(answerSummary).not.toContain(">guestCount<");
+  });
+
+  it("renders only the active XV definition and hides compatibility-only fields", () => {
+    const xvAnswers = {
+      type: "xv",
+      xvDisplayName: "Valentina",
+      xvTextMode: "novi_proposes",
+      xvGuestInfo: "Una noche inolvidable",
+      hasReligiousCeremony: "no",
+      xvHasReservedColors: "yes",
+      xvReservedColors: "black|pink|gold",
+    } satisfies AnswersTree;
+    const xvDefinition = resolveFormDefinition("xv", ["dress_code", "gifts", "rsvp"]);
+    const xvRoute = evaluateRoute(xvDefinition, xvAnswers);
+    const xvSectionIds = new Set(
+      xvRoute.path.map((nodeId) => xvDefinition.graph?.nodes.find((node) => node.id === nodeId)?.sectionId ?? nodeId),
+    );
+    const xvFields = {
+      ...xvDefinition,
+      sections: xvDefinition.sections.filter((section) => xvSectionIds.has(section.id)),
+    };
+    const xvConfig = buildCorrectedEventState({
+      eventType: "xv",
+      templateKey: "basic-event-v1",
+      answers: xvAnswers,
+      eventIdentity: { name: "Valentina", slug: "valentina-xv" },
+      capabilities: ["dress_code", "gifts", "rsvp"],
+    }).invitation_config;
+    const html = renderToStaticMarkup(
+      <ProjectEventCorrection
+        eventId="event-xv"
+        eventType="xv"
+        fields={xvFields}
+        initialAnswers={xvAnswers}
+        initialConfig={xvConfig}
+        eventName="Valentina"
+      />,
+    );
+
+    expect(html).toContain("La quinceañera");
+    expect(html).toContain("El contenido de tu invitación");
+    expect(html).toContain("Negro, Rosa, Dorado");
+    expect(html).not.toContain("XV legacy");
+    expect(html).not.toContain("Nombre del evento o protagonistas");
+    expect(html).not.toContain("Lugar de la ceremonia");
   });
 
   it("renders the editable registry fields (structured + B answers) via AnswerField", () => {
