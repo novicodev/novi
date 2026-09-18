@@ -30,11 +30,25 @@ export const SHARED_RUNTIME_COLOR_PALETTES = [
   "midnight-lilac",
 ] as const;
 
+export type SharedRuntimeColorPalette = (typeof SHARED_RUNTIME_COLOR_PALETTES)[number];
+
 export const SHARED_RUNTIME_TYPOGRAPHY_SETS = ["serif-sans", "serif-script"] as const;
 
+export type SharedRuntimeTypographySet = (typeof SHARED_RUNTIME_TYPOGRAPHY_SETS)[number];
+
+export type SharedRuntimeThemeOverrides = {
+  background?: string;
+  surface?: string;
+  text?: string;
+  muted?: string;
+  primary?: string;
+  accent?: string;
+};
+
 export type SharedRuntimeThemeTokens = {
-  colorPalette: (typeof SHARED_RUNTIME_COLOR_PALETTES)[number];
-  typography: (typeof SHARED_RUNTIME_TYPOGRAPHY_SETS)[number];
+  colorPalette: SharedRuntimeColorPalette;
+  typography: SharedRuntimeTypographySet;
+  overrides?: SharedRuntimeThemeOverrides;
 };
 
 /**

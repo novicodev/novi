@@ -8,6 +8,7 @@ import {
   SHARED_RUNTIME_TYPOGRAPHY_SETS,
 } from "./types";
 import { isSharedRuntimeLayoutTupleAllowed } from "./layouts/catalog";
+import { resolveSharedRuntimeTheme } from "./theme";
 
 export const RuntimeReleaseSchema = z.object({
   implementationKey: z
@@ -229,6 +230,17 @@ export const SharedRuntimeDocumentSchema = z
       .object({
         colorPalette: z.enum(SHARED_RUNTIME_COLOR_PALETTES),
         typography: z.enum(SHARED_RUNTIME_TYPOGRAPHY_SETS),
+        overrides: z
+          .object({
+            background: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            surface: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            text: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            muted: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            primary: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            accent: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+          })
+          .strict()
+          .optional(),
       })
       .strict(),
     assets: z.array(SharedRuntimeAssetSchema).max(24),
@@ -246,6 +258,20 @@ export const SharedRuntimeDocumentSchema = z
         code: "custom",
         path: ["layoutKey"],
         message: "layoutKey, resolvedDesignPlan and variants must use an approved catalog tuple",
+      });
+    }
+    try {
+      resolveSharedRuntimeTheme({
+        layoutKey: value.layoutKey,
+        colorPalette: value.themeTokens.colorPalette,
+        typography: value.themeTokens.typography,
+        overrides: value.themeTokens.overrides,
+      });
+    } catch (error) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["themeTokens"],
+        message: error instanceof Error ? error.message : "Invalid Shared Runtime theme",
       });
     }
   });
