@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { RUNTIME_CAPABILITIES } from "./types";
+import {
+  RUNTIME_CAPABILITIES,
+  SHARED_RUNTIME_COLOR_PALETTES,
+  SHARED_RUNTIME_DESIGN_PLAN_KEYS,
+  SHARED_RUNTIME_LAYOUT_KEYS,
+  SHARED_RUNTIME_SCHEMA_VERSION,
+  SHARED_RUNTIME_TYPOGRAPHY_SETS,
+} from "./types";
 
 export const RuntimeReleaseSchema = z.object({
   implementationKey: z
@@ -12,7 +19,7 @@ export const RuntimeReleaseSchema = z.object({
 
 const RuntimeCapabilitySchema = z.enum(RUNTIME_CAPABILITIES);
 
-export const PublishedInvitationDataSchema = z.object({
+export const LegacyPublishedInvitationDataSchema = z.object({
   release: RuntimeReleaseSchema,
   theme: z
     .object({
@@ -102,3 +109,159 @@ export const PublishedInvitationDataSchema = z.object({
     })
     .nullable(),
 });
+
+const SharedRuntimeAssetSchema = z
+  .object({
+    assetId: z.uuid(),
+    role: z.enum(["hero", "gallery", "decoration"]),
+    alt: z.string().min(1).max(300),
+  })
+  .strict();
+
+const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
+  z
+    .object({
+      hero: z.literal("framed-portrait"),
+      details: z.literal("stacked-cards"),
+      rsvp: z.literal("inline"),
+    })
+    .strict(),
+  z
+    .object({
+      hero: z.literal("full-bleed"),
+      details: z.literal("timeline"),
+      rsvp: z.literal("cta"),
+    })
+    .strict(),
+]);
+
+/**
+ * Closed, data-only contract reserved for the future shared renderer. It is
+ * valid data today, but intentionally has no registry loader in Issue 1.
+ */
+export const SharedRuntimeDocumentSchema = z
+  .object({
+    schemaVersion: z.literal(SHARED_RUNTIME_SCHEMA_VERSION),
+    release: z
+      .object({ implementationKey: z.literal("shared-runtime"), version: z.literal(1) })
+      .strict(),
+    provenance: z
+      .object({
+        source: z.enum(["event-form-answers", "approved-runtime-brief"]),
+        sourceRevision: z.number().int().positive(),
+        capturedAt: z.iso.datetime({ offset: true }),
+      })
+      .strict(),
+    facts: z
+      .object({
+        event: z
+          .object({
+            slug: z.string().min(3).max(60),
+            name: z.string().min(1).max(120),
+            type: z.enum(["xv", "wedding", "birthday", "other"]),
+            startsAt: z.iso.datetime({ offset: true }),
+            timeZone: z.string().min(1).max(80),
+            venue: z
+              .object({
+                name: z.string().min(1).max(160),
+                address: z.string().min(1).max(300),
+                mapProvider: z.enum(["google-maps"]).nullable().optional(),
+                placeId: z.string().min(1).max(255).nullable().optional(),
+              })
+              .strict(),
+          })
+          .strict(),
+      })
+      .strict(),
+    content: z
+      .object({
+        hero: z
+          .object({
+            eyebrow: z.string().max(160).nullable().optional(),
+            title: z.string().min(1).max(120),
+            protagonist: z.string().min(1).max(160),
+            venueLabel: z.string().max(200).nullable().optional(),
+          })
+          .strict(),
+        invitation: z
+          .object({
+            heading: z.string().max(240).nullable().optional(),
+            paragraphs: z.array(z.string().min(1).max(1200)).max(8),
+            signature: z.string().max(200).nullable().optional(),
+          })
+          .strict(),
+        details: z
+          .array(
+            z
+              .object({
+                kind: z.enum(["dress-code", "gifts", "schedule", "note"]),
+                title: z.string().min(1).max(160),
+                body: z.string().min(1).max(600),
+              })
+              .strict(),
+          )
+          .max(4),
+        footer: z
+          .object({
+            hashtag: z.string().max(120).nullable().optional(),
+            message: z.string().max(300).nullable().optional(),
+          })
+          .strict()
+          .nullable()
+          .optional(),
+      })
+      .strict(),
+    capabilities: z.array(RuntimeCapabilitySchema).max(RUNTIME_CAPABILITIES.length),
+    designPreferences: z
+      .object({
+        mood: z.enum(["romantic", "editorial", "celebratory"]),
+        density: z.enum(["airy", "balanced"]),
+        motion: z.enum(["none", "subtle"]),
+      })
+      .strict(),
+    resolvedDesignPlan: z
+      .object({ key: z.enum(SHARED_RUNTIME_DESIGN_PLAN_KEYS), revision: z.literal(1) })
+      .strict(),
+    layoutKey: z.enum(SHARED_RUNTIME_LAYOUT_KEYS),
+    variants: SharedRuntimeVariantsSchema,
+    themeTokens: z
+      .object({
+        colorPalette: z.enum(SHARED_RUNTIME_COLOR_PALETTES),
+        typography: z.enum(SHARED_RUNTIME_TYPOGRAPHY_SETS),
+      })
+      .strict(),
+    assets: z.array(SharedRuntimeAssetSchema).max(24),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const expected =
+      value.layoutKey === "portrait-ceremony"
+        ? { key: "celebration-portrait", hero: "framed-portrait" }
+        : { key: "garden-ceremony", hero: "full-bleed" };
+    if (value.resolvedDesignPlan.key !== expected.key || value.variants.hero !== expected.hero) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["layoutKey"],
+        message: "layoutKey, resolvedDesignPlan and variants must use an approved compatibility tuple",
+      });
+    }
+  });
+
+/**
+ * v1 deliberately serializes the same safe shape for draft and publication.
+ * Publication is a lifecycle operation, not a document field or editor-state
+ * leak; future differences require a new reviewed schema version.
+ */
+export const SharedRuntimeDraftDocumentSchema = SharedRuntimeDocumentSchema;
+export const SharedRuntimePublishedDocumentSchema = SharedRuntimeDocumentSchema;
+
+/**
+ * Compatibility boundary for persisted runtime JSON. Legacy documents keep
+ * their original schema; shared-runtime@1 is explicitly versioned and closed.
+ */
+export const PublishedInvitationDataSchema = z.union([
+  LegacyPublishedInvitationDataSchema,
+  SharedRuntimePublishedDocumentSchema,
+]);
+
+export const RuntimeDocumentSchema = PublishedInvitationDataSchema;

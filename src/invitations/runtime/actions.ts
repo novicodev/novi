@@ -9,6 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { buildInvitationData } from "./buildInvitationData";
 import { RuntimeReleaseSchema } from "./schema";
+import { isLegacyRuntimeDocument } from "./types";
 import {
   buildCorrectedEventState,
   resolveProjectEventTemplateKey,
@@ -57,7 +58,7 @@ export async function saveRuntimeDraft(
   }
 
   const parsed = PublishedInvitationDataSchema.safeParse(value);
-  if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) {
+  if (!parsed.success || !isLegacyRuntimeDocument(parsed.data) || !hasRuntimeRelease(parsed.data.release)) {
     return { success: false, error: "Invalid runtime document or release", code: "VALIDATION_ERROR" };
   }
 
@@ -166,7 +167,7 @@ export async function publishRuntimeInvitation(
   if (!event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
 
   const parsed = PublishedInvitationDataSchema.safeParse(event.runtime_draft);
-  if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) {
+  if (!parsed.success || !isLegacyRuntimeDocument(parsed.data) || !hasRuntimeRelease(parsed.data.release)) {
     return { success: false, error: "Invalid runtime draft or release", code: "PUBLISH_VALIDATION_FAILED" };
   }
   const identity = await getRuntimeEventIdentity(supabase, eventId);

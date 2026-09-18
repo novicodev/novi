@@ -3,6 +3,7 @@ import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { PublishedInvitationDataSchema } from "@/invitations/runtime/schema";
 import { hasRuntimeRelease } from "@/invitations/runtime/registry";
+import { isLegacyRuntimeDocument } from "@/invitations/runtime/types";
 
 type Params = { id: string };
 
@@ -20,7 +21,7 @@ export default async function RuntimePreviewPage({ params }: { params: Promise<P
   if (error || !event) notFound();
 
   const parsed = PublishedInvitationDataSchema.safeParse(event.runtime_draft);
-  if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) notFound();
+  if (!parsed.success || !isLegacyRuntimeDocument(parsed.data) || !hasRuntimeRelease(parsed.data.release)) notFound();
 
   return <InvitationRuntime data={{ ...parsed.data, guest: null }} />;
 }

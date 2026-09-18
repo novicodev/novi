@@ -9,6 +9,7 @@ describe("runtime implementation registry", () => {
       version: 1,
     });
     expect(hasRuntimeRelease({ implementationKey: "isabella-jardin-luz", version: 1 })).toBe(true);
+    expect(hasRuntimeRelease({ implementationKey: "shared-runtime", version: 1 })).toBe(false);
   });
 
   it("does not fall back to another or latest version", () => {
