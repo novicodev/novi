@@ -6,7 +6,7 @@ import { getGuestByToken } from "@/lib/guest-rsvp/get-guest-by-token";
 import { isBlockedSlug, isValidSlug } from "@/lib/slug";
 import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
-import type { InvitationData } from "./types";
+import { isLegacyRuntimeDocument, type InvitationData } from "./types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 
 type RuntimePublishedRow = {
@@ -42,16 +42,20 @@ export const loadInvitationData = cache(
     const row = data as RuntimePublishedRow;
     const parsed = PublishedInvitationDataSchema.safeParse(row.published_runtime);
     if (!parsed.success) return null;
+    if (!isLegacyRuntimeDocument(parsed.data)) return null;
+    const runtime = parsed.data;
     const publicSlug = resolvePublicInvitationSlug(
-      parsed.data.event.slug,
+      runtime.event.slug,
       row.project_id ? row.slug : null,
     );
     if (publicSlug !== row.slug) return null;
-    if (!hasRuntimeRelease(parsed.data.release)) return null;
+    if (!hasRuntimeRelease(runtime.release)) return null;
+    // The registry has loaders only for legacy bespoke releases. The shared
+    // contract intentionally validates before its renderer exists.
 
     let guest: InvitationData["guest"] = null;
     if (
-      parsed.data.capabilities.includes("guest-personalization") &&
+      runtime.capabilities.includes("guest-personalization") &&
       typeof invitationToken === "string" &&
       invitationToken.length > 0
     ) {
@@ -64,6 +68,6 @@ export const loadInvitationData = cache(
       }
     }
 
-    return { ...parsed.data, guest };
+    return { ...runtime, guest };
   },
 );
