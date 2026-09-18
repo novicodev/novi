@@ -81,6 +81,33 @@ describe("published runtime document", () => {
     expect(PublishedInvitationDataSchema.safeParse(unknownTokens).success).toBe(false);
   });
 
+  it("rejects unknown fonts and inaccessible theme overrides", () => {
+    const unknownTypography = {
+      ...buildSharedRuntimeData(),
+      themeTokens: { colorPalette: "ivory-gold", typography: "comic-sans" },
+    };
+    const unknownOverride = {
+      ...buildSharedRuntimeData(),
+      themeTokens: {
+        colorPalette: "ivory-gold",
+        typography: "serif-sans",
+        overrides: { fontFamily: "Comic Sans" },
+      },
+    };
+    const inaccessibleOverride = {
+      ...buildSharedRuntimeData(),
+      themeTokens: {
+        colorPalette: "ivory-gold",
+        typography: "serif-sans",
+        overrides: { text: "#ffffff" },
+      },
+    };
+
+    expect(PublishedInvitationDataSchema.safeParse(unknownTypography).success).toBe(false);
+    expect(PublishedInvitationDataSchema.safeParse(unknownOverride).success).toBe(false);
+    expect(PublishedInvitationDataSchema.safeParse(inaccessibleOverride).success).toBe(false);
+  });
+
   it("rejects a plan and variant tuple outside the closed layout catalog", () => {
     const portraitWithGardenVariants = {
       ...buildSharedRuntimeData(),
