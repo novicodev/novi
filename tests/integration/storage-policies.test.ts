@@ -66,3 +66,30 @@ describe("storage: invitation-assets public read", () => {
     expect(remaining ?? []).toHaveLength(0);
   });
 });
+
+describe("storage: runtime-assets public read", () => {
+  const objectPath = `runtime/${crypto.randomUUID()}/${crypto.randomUUID()}.png`;
+
+  it("permits anonymous reads of a published runtime copy", async () => {
+    const service = serviceClient();
+    const { error: uploadError } = await service.storage
+      .from("runtime-assets")
+      .upload(objectPath, new Uint8Array([137, 80, 78, 71]), { contentType: "image/png" });
+    expect(uploadError).toBeNull();
+
+    try {
+      const { data, error } = await anonClient().storage.from("runtime-assets").download(objectPath);
+      expect(error).toBeNull();
+      expect(data).not.toBeNull();
+    } finally {
+      await service.storage.from("runtime-assets").remove([objectPath]);
+    }
+  });
+
+  it("does not permit anonymous writes", async () => {
+    const { error } = await anonClient().storage
+      .from("runtime-assets")
+      .upload(`runtime/${crypto.randomUUID()}/${crypto.randomUUID()}.png`, new Uint8Array([1]));
+    expect(error).not.toBeNull();
+  });
+});

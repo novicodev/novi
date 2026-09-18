@@ -67,13 +67,21 @@ export type SharedRuntimeVariants =
       rsvp: "cta";
     };
 
-export type SharedRuntimeAsset = {
+/** Private draft reference. This ID is resolved only while publishing. */
+export type SharedRuntimeDraftAsset = {
   assetId: string;
   role: "hero" | "gallery" | "decoration";
   alt: string;
 };
 
-export type SharedRuntimeDocument = {
+/** Immutable, public Storage object reference written into a published snapshot. */
+export type SharedRuntimePublishedAsset = {
+  path: string;
+  role: "hero" | "gallery" | "decoration";
+  alt: string;
+};
+
+type SharedRuntimeDocumentBase = {
   schemaVersion: typeof SHARED_RUNTIME_SCHEMA_VERSION;
   release: { implementationKey: "shared-runtime"; version: 1 };
   provenance: {
@@ -107,12 +115,18 @@ export type SharedRuntimeDocument = {
   layoutKey: SharedRuntimeLayoutKey;
   variants: SharedRuntimeVariants;
   themeTokens: SharedRuntimeThemeTokens;
-  assets: SharedRuntimeAsset[];
 };
 
-/** Draft and published shared documents have the same public-safe shape in v1. */
-export type SharedRuntimeDraftDocument = SharedRuntimeDocument;
-export type SharedRuntimePublishedDocument = SharedRuntimeDocument;
+export type SharedRuntimeDraftDocument = SharedRuntimeDocumentBase & {
+  assets: SharedRuntimeDraftAsset[];
+};
+
+export type SharedRuntimePublishedDocument = SharedRuntimeDocumentBase & {
+  assets: SharedRuntimePublishedAsset[];
+};
+
+/** Backward-compatible name for the authoring (private) Shared Runtime document. */
+export type SharedRuntimeDocument = SharedRuntimeDraftDocument;
 
 /**
  * Immutable identity of the code that renders one published invitation.
@@ -229,10 +243,17 @@ export type InvitationData = {
 export type PublishedInvitationData = Omit<InvitationData, "guest">;
 
 /** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
-export type RuntimePublishedDocument = PublishedInvitationData | SharedRuntimeDocument;
+export type RuntimePublishedDocument = PublishedInvitationData | SharedRuntimePublishedDocument;
+export type RuntimeDraftDocument = PublishedInvitationData | SharedRuntimeDraftDocument;
 
 export function isLegacyRuntimeDocument(
-  document: RuntimePublishedDocument,
+  document: RuntimePublishedDocument | RuntimeDraftDocument,
 ): document is PublishedInvitationData {
   return !("schemaVersion" in document);
+}
+
+export function isSharedRuntimeDocument(
+  document: RuntimePublishedDocument | RuntimeDraftDocument,
+): document is SharedRuntimePublishedDocument | SharedRuntimeDraftDocument {
+  return "schemaVersion" in document;
 }

@@ -112,9 +112,17 @@ export const LegacyPublishedInvitationDataSchema = z.object({
     .nullable(),
 });
 
-const SharedRuntimeAssetSchema = z
+const SharedRuntimeDraftAssetSchema = z
   .object({
     assetId: z.uuid(),
+    role: z.enum(["hero", "gallery", "decoration"]),
+    alt: z.string().min(1).max(300),
+  })
+  .strict();
+
+const SharedRuntimePublishedAssetSchema = z
+  .object({
+    path: z.string().regex(/^runtime\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.[a-z0-9]+$/),
     role: z.enum(["hero", "gallery", "decoration"]),
     alt: z.string().min(1).max(300),
   })
@@ -141,7 +149,49 @@ const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
  * Closed, data-only contract reserved for the future shared renderer. It is
  * valid data today, but intentionally has no registry loader in Issue 1.
  */
-export const SharedRuntimeDocumentSchema = z
+function validateSharedRuntimeDocument(
+  value: {
+    layoutKey: (typeof SHARED_RUNTIME_LAYOUT_KEYS)[number];
+    resolvedDesignPlan: { key: (typeof SHARED_RUNTIME_DESIGN_PLAN_KEYS)[number] };
+    variants: z.infer<typeof SharedRuntimeVariantsSchema>;
+    themeTokens: {
+      colorPalette: (typeof SHARED_RUNTIME_COLOR_PALETTES)[number];
+      typography: (typeof SHARED_RUNTIME_TYPOGRAPHY_SETS)[number];
+      overrides?: Record<string, string>;
+    };
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (
+    !isSharedRuntimeLayoutTupleAllowed({
+      layoutKey: value.layoutKey,
+      designPlanKey: value.resolvedDesignPlan.key,
+      variants: value.variants,
+    })
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["layoutKey"],
+      message: "layoutKey, resolvedDesignPlan and variants must use an approved catalog tuple",
+    });
+  }
+  try {
+    resolveSharedRuntimeTheme({
+      layoutKey: value.layoutKey,
+      colorPalette: value.themeTokens.colorPalette,
+      typography: value.themeTokens.typography,
+      overrides: value.themeTokens.overrides,
+    });
+  } catch (error) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["themeTokens"],
+      message: error instanceof Error ? error.message : "Invalid Shared Runtime theme",
+    });
+  }
+}
+
+const SharedRuntimeDocumentBaseSchema = z
   .object({
     schemaVersion: z.literal(SHARED_RUNTIME_SCHEMA_VERSION),
     release: z
@@ -243,46 +293,26 @@ export const SharedRuntimeDocumentSchema = z
           .optional(),
       })
       .strict(),
-    assets: z.array(SharedRuntimeAssetSchema).max(24),
+    assets: z.array(SharedRuntimeDraftAssetSchema).max(24),
   })
-  .strict()
-  .superRefine((value, ctx) => {
-    if (
-      !isSharedRuntimeLayoutTupleAllowed({
-        layoutKey: value.layoutKey,
-        designPlanKey: value.resolvedDesignPlan.key,
-        variants: value.variants,
-      })
-    ) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["layoutKey"],
-        message: "layoutKey, resolvedDesignPlan and variants must use an approved catalog tuple",
-      });
-    }
-    try {
-      resolveSharedRuntimeTheme({
-        layoutKey: value.layoutKey,
-        colorPalette: value.themeTokens.colorPalette,
-        typography: value.themeTokens.typography,
-        overrides: value.themeTokens.overrides,
-      });
-    } catch (error) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["themeTokens"],
-        message: error instanceof Error ? error.message : "Invalid Shared Runtime theme",
-      });
-    }
-  });
+  .strict();
 
-/**
- * v1 deliberately serializes the same safe shape for draft and publication.
- * Publication is a lifecycle operation, not a document field or editor-state
- * leak; future differences require a new reviewed schema version.
- */
-export const SharedRuntimeDraftDocumentSchema = SharedRuntimeDocumentSchema;
-export const SharedRuntimePublishedDocumentSchema = SharedRuntimeDocumentSchema;
+export const SharedRuntimeDraftDocumentSchema = SharedRuntimeDocumentBaseSchema.superRefine(
+  validateSharedRuntimeDocument,
+);
+
+export const SharedRuntimePublishedDocumentSchema = SharedRuntimeDocumentBaseSchema.extend({
+  assets: z.array(SharedRuntimePublishedAssetSchema).max(24),
+}).superRefine(validateSharedRuntimeDocument);
+
+/** @deprecated Use the explicit draft or published schema at the persistence boundary. */
+export const SharedRuntimeDocumentSchema = SharedRuntimeDraftDocumentSchema;
+
+/** Drafts resolve private asset IDs; published snapshots carry opaque public paths only. */
+export const RuntimeDraftDocumentSchema = z.union([
+  LegacyPublishedInvitationDataSchema,
+  SharedRuntimeDraftDocumentSchema,
+]);
 
 /**
  * Compatibility boundary for persisted runtime JSON. Legacy documents keep

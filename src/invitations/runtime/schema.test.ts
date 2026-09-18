@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildCatalinaRuntimeData } from "../../../tests/helpers/runtime-fixtures";
-import { PublishedInvitationDataSchema } from "./schema";
+import {
+  PublishedInvitationDataSchema,
+  SharedRuntimeDraftDocumentSchema,
+} from "./schema";
 import { isLegacyRuntimeDocument, type SharedRuntimeDocument } from "./types";
 
 function buildSharedRuntimeData(): SharedRuntimeDocument {
@@ -55,7 +58,7 @@ describe("published runtime document", () => {
     });
   });
 
-  it("accepts a complete shared-runtime@1 document", () => {
+  it("keeps source asset IDs only in the private shared draft", () => {
     const document = buildSharedRuntimeData();
     document.facts.event.venue = {
       ...document.facts.event.venue,
@@ -68,7 +71,14 @@ describe("published runtime document", () => {
     document.content.footer = { hashtag: "#AnaXV", message: "Con cariño" };
     document.assets = [{ assetId: "550e8400-e29b-41d4-a716-446655440000", role: "hero", alt: "Ana" }];
 
-    expect(PublishedInvitationDataSchema.parse(document)).toMatchObject(document);
+    expect(SharedRuntimeDraftDocumentSchema.parse(document)).toMatchObject(document);
+    expect(PublishedInvitationDataSchema.safeParse(document).success).toBe(false);
+
+    const published = {
+      ...document,
+      assets: [{ path: "runtime/550e8400-e29b-41d4-a716-446655440000/660e8400-e29b-41d4-a716-446655440000.jpg", role: "hero", alt: "Ana" }],
+    };
+    expect(PublishedInvitationDataSchema.parse(published)).toMatchObject(published);
   });
 
   it("rejects unknown layouts, variants and tokens", () => {
@@ -122,15 +132,17 @@ describe("published runtime document", () => {
     expect(PublishedInvitationDataSchema.safeParse(portraitWithGardenPlan).success).toBe(false);
   });
 
-  it("rejects arbitrary composition, URLs and editor state", () => {
+  it("rejects arbitrary composition, private references, URLs and editor state", () => {
     const withSections = { ...buildSharedRuntimeData(), sections: ["hero", "footer"] };
     const withMarkup = { ...buildSharedRuntimeData(), content: { ...buildSharedRuntimeData().content, jsx: "<Hero />" } };
     const withUrlAsset = { ...buildSharedRuntimeData(), assets: [{ assetId: "550e8400-e29b-41d4-a716-446655440000", role: "hero", alt: "Ana", src: "https://signed.example/image" }] };
+    const withPrivatePath = { ...buildSharedRuntimeData(), assets: [{ path: "projects/private-source.jpg", role: "hero", alt: "Ana" }] };
     const withEditor = { ...buildSharedRuntimeData(), editor: { selectedBlock: "hero" } };
 
     expect(PublishedInvitationDataSchema.safeParse(withSections).success).toBe(false);
     expect(PublishedInvitationDataSchema.safeParse(withMarkup).success).toBe(false);
     expect(PublishedInvitationDataSchema.safeParse(withUrlAsset).success).toBe(false);
+    expect(PublishedInvitationDataSchema.safeParse(withPrivatePath).success).toBe(false);
     expect(PublishedInvitationDataSchema.safeParse(withEditor).success).toBe(false);
   });
 

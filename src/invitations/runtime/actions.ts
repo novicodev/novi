@@ -1,15 +1,24 @@
 "use server";
 
 import { getAuthorizedClient } from "@/lib/auth/authorization";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/actions/events";
-import { PublishedInvitationDataSchema } from "./schema";
+import { PublishedInvitationDataSchema, RuntimeDraftDocumentSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { buildInvitationData } from "./buildInvitationData";
 import { RuntimeReleaseSchema } from "./schema";
-import { isLegacyRuntimeDocument } from "./types";
+import {
+  isLegacyRuntimeDocument,
+  isSharedRuntimeDocument,
+  type RuntimeDraftDocument,
+} from "./types";
+import {
+  publishSharedRuntimeAssets,
+  RUNTIME_ASSETS_BUCKET,
+} from "./publishAssets";
 import {
   buildCorrectedEventState,
   resolveProjectEventTemplateKey,
@@ -57,21 +66,28 @@ export async function saveRuntimeDraft(
     return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
   }
 
-  const parsed = PublishedInvitationDataSchema.safeParse(value);
-  if (!parsed.success || !isLegacyRuntimeDocument(parsed.data) || !hasRuntimeRelease(parsed.data.release)) {
+  const parsed = RuntimeDraftDocumentSchema.safeParse(value);
+  if (
+    !parsed.success ||
+    (isLegacyRuntimeDocument(parsed.data) && !hasRuntimeRelease(parsed.data.release))
+  ) {
     return { success: false, error: "Invalid runtime document or release", code: "VALIDATION_ERROR" };
   }
 
   const identity = await getRuntimeEventIdentity(supabase, eventId);
   if (identity.error) return { success: false, error: identity.error.message, code: "DB_ERROR" };
   if (!identity.event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
-  if (identity.event.publicSlug !== parsed.data.event.slug) {
+  if (identity.event.publicSlug !== runtimeDocumentSlug(parsed.data)) {
     return { success: false, error: "Runtime document slug mismatch", code: "VALIDATION_ERROR" };
   }
 
   const { error } = await supabase.from("events").update({ runtime_draft: parsed.data }).eq("id", eventId);
   if (error) return { success: false, error: error.message, code: "DB_ERROR" };
   return { success: true, data: null };
+}
+
+function runtimeDocumentSlug(document: RuntimeDraftDocument): string {
+  return isSharedRuntimeDocument(document) ? document.facts.event.slug : document.event.slug;
 }
 
 export async function buildAndSaveRuntimeDraft(
@@ -166,26 +182,113 @@ export async function publishRuntimeInvitation(
   if (readError) return { success: false, error: readError.message, code: "DB_ERROR" };
   if (!event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
 
-  const parsed = PublishedInvitationDataSchema.safeParse(event.runtime_draft);
-  if (!parsed.success || !isLegacyRuntimeDocument(parsed.data) || !hasRuntimeRelease(parsed.data.release)) {
+  const parsed = RuntimeDraftDocumentSchema.safeParse(event.runtime_draft);
+  if (
+    !parsed.success ||
+    (isLegacyRuntimeDocument(parsed.data) && !hasRuntimeRelease(parsed.data.release))
+  ) {
     return { success: false, error: "Invalid runtime draft or release", code: "PUBLISH_VALIDATION_FAILED" };
   }
   const identity = await getRuntimeEventIdentity(supabase, eventId);
   if (identity.error) return { success: false, error: identity.error.message, code: "DB_ERROR" };
   if (!identity.event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
-  if (parsed.data.event.slug !== identity.event.publicSlug) {
+  if (runtimeDocumentSlug(parsed.data) !== identity.event.publicSlug) {
     return { success: false, error: "Runtime draft slug mismatch", code: "PUBLISH_VALIDATION_FAILED" };
   }
   if (event.status !== "published") {
     return { success: false, error: "Event must be published first", code: "PUBLISH_VALIDATION_FAILED" };
   }
 
+  let publishedRuntime: unknown;
+  let copiedPaths: string[] = [];
+  if (isSharedRuntimeDocument(parsed.data)) {
+    if (!event.project_id && parsed.data.assets.length > 0) {
+      return {
+        success: false,
+        error: "Shared Runtime assets require a project-owned event",
+        code: "PUBLISH_VALIDATION_FAILED",
+      };
+    }
+
+    let service;
+    try {
+      service = createServiceRoleClient();
+    } catch {
+      return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
+    }
+
+    const assetIds = [...new Set(parsed.data.assets.map((asset) => asset.assetId))];
+    const { data: sourceAssets, error: sourceError } = assetIds.length
+      ? await service
+          .from("project_assets")
+          .select("id, storage_path, mime_type")
+          .eq("project_id", event.project_id!)
+          .eq("purpose", "invitation")
+          .not("usage_consent_at", "is", null)
+          .in("id", assetIds)
+      : { data: [], error: null };
+    if (sourceError || (sourceAssets?.length ?? 0) !== assetIds.length) {
+      return {
+        success: false,
+        error: "Runtime assets must be invitation assets with explicit consent",
+        code: "PUBLISH_VALIDATION_FAILED",
+      };
+    }
+
+    try {
+      const published = await publishSharedRuntimeAssets(
+        parsed.data,
+        sourceAssets ?? [],
+        {
+          download: async (bucket, path) => service.storage.from(bucket).download(path),
+          upload: async (bucket, path, data, options) => service.storage.from(bucket).upload(path, data, options),
+          remove: async (bucket, paths) => {
+            await service.storage.from(bucket).remove(paths);
+          },
+        },
+      );
+      copiedPaths = published.assets.map((asset) => asset.path);
+      publishedRuntime = published;
+    } catch {
+      return {
+        success: false,
+        error: "Could not copy authorized runtime assets",
+        code: "STORAGE_ERROR",
+      };
+    }
+  } else {
+    publishedRuntime = parsed.data;
+  }
+
+  const validatedPublished = PublishedInvitationDataSchema.safeParse(publishedRuntime);
+  if (!validatedPublished.success) {
+    if (copiedPaths.length) {
+      try {
+        const service = createServiceRoleClient();
+        await service.storage.from(RUNTIME_ASSETS_BUCKET).remove(copiedPaths);
+      } catch {
+        // The publication is still blocked; cleanup is best effort only.
+      }
+    }
+    return { success: false, error: "Invalid published runtime document", code: "PUBLISH_VALIDATION_FAILED" };
+  }
+
   const { error } = await supabase
     .from("events")
-    .update({ published_runtime: parsed.data })
+    .update({ published_runtime: validatedPublished.data })
     .eq("id", eventId)
     .eq("status", "published");
-  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+  if (error) {
+    if (copiedPaths.length) {
+      try {
+        const service = createServiceRoleClient();
+        await service.storage.from(RUNTIME_ASSETS_BUCKET).remove(copiedPaths);
+      } catch {
+        // Report the database error without masking it; orphan cleanup is best effort.
+      }
+    }
+    return { success: false, error: error.message, code: "DB_ERROR" };
+  }
 
   return {
     success: true,
