@@ -6,7 +6,9 @@ import { getGuestByToken } from "@/lib/guest-rsvp/get-guest-by-token";
 import { isBlockedSlug, isValidSlug } from "@/lib/slug";
 import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
-import { isLegacyRuntimeDocument, type InvitationData } from "./types";
+import { resolvePublishedRuntimeAssets } from "./publicAssets";
+import { resolveSharedRuntimeTheme } from "./theme";
+import { isLegacyRuntimeDocument, type RuntimeInvitationData } from "./types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 
 type RuntimePublishedRow = {
@@ -21,7 +23,7 @@ type RuntimePublishedRow = {
  * security-invoker view. Draft runtime data is never selected here.
  */
 export const loadInvitationData = cache(
-  async (slug: string, invitationToken?: string | null): Promise<InvitationData | null> => {
+  async (slug: string, invitationToken?: string | null): Promise<RuntimeInvitationData | null> => {
     if (!isValidSlug(slug) || isBlockedSlug(slug)) return null;
 
     let supabase;
@@ -42,18 +44,15 @@ export const loadInvitationData = cache(
     const row = data as RuntimePublishedRow;
     const parsed = PublishedInvitationDataSchema.safeParse(row.published_runtime);
     if (!parsed.success) return null;
-    if (!isLegacyRuntimeDocument(parsed.data)) return null;
     const runtime = parsed.data;
     const publicSlug = resolvePublicInvitationSlug(
-      runtime.event.slug,
+      isLegacyRuntimeDocument(runtime) ? runtime.event.slug : runtime.facts.event.slug,
       row.project_id ? row.slug : null,
     );
     if (publicSlug !== row.slug) return null;
     if (!hasRuntimeRelease(runtime.release)) return null;
-    // The registry has loaders only for legacy bespoke releases. The shared
-    // contract intentionally validates before its renderer exists.
 
-    let guest: InvitationData["guest"] = null;
+    let guest: RuntimeInvitationData["guest"] = null;
     if (
       runtime.capabilities.includes("guest-personalization") &&
       typeof invitationToken === "string" &&
@@ -68,6 +67,20 @@ export const loadInvitationData = cache(
       }
     }
 
-    return { ...runtime, guest };
+    if (isLegacyRuntimeDocument(runtime)) return { ...runtime, guest };
+
+    return {
+      ...runtime,
+      assets: resolvePublishedRuntimeAssets(runtime.assets),
+      guest,
+      rsvp: null,
+      music: null,
+      theme: resolveSharedRuntimeTheme({
+        layoutKey: runtime.layoutKey,
+        colorPalette: runtime.themeTokens.colorPalette,
+        typography: runtime.themeTokens.typography,
+        overrides: runtime.themeTokens.overrides,
+      }),
+    };
   },
 );

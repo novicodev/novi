@@ -242,6 +242,19 @@ export type InvitationData = {
 /** Stored in events.published_runtime; guest identity is resolved per request. */
 export type PublishedInvitationData = Omit<InvitationData, "guest">;
 
+export type SharedRuntimeResolvedAsset = SharedRuntimePublishedAsset & { src: string };
+
+/** Shared document enriched only at the server rendering boundary. */
+export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "assets"> & {
+  assets: SharedRuntimeResolvedAsset[];
+  guest: InvitationGuest | null;
+  rsvp: InvitationRsvp | null;
+  music: InvitationMusic | null;
+  theme: import("./theme").SharedRuntimeResolvedTheme;
+};
+
+export type RuntimeInvitationData = InvitationData | SharedRuntimeInvitationData;
+
 /** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
 export type RuntimePublishedDocument = PublishedInvitationData | SharedRuntimePublishedDocument;
 export type RuntimeDraftDocument = PublishedInvitationData | SharedRuntimeDraftDocument;

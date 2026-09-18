@@ -1,0 +1,60 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { InvitationRuntime } from "./InvitationRuntime";
+import type { SharedRuntimeInvitationData } from "./types";
+
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+
+const sharedData: SharedRuntimeInvitationData = {
+  schemaVersion: 1,
+  release: { implementationKey: "shared-runtime", version: 1 },
+  provenance: { source: "event-form-answers", sourceRevision: 1, capturedAt: "2026-09-18T12:00:00-05:00" },
+  facts: {
+    event: {
+      slug: "ana-xv",
+      name: "XV de Ana",
+      type: "xv",
+      startsAt: "2026-10-03T19:00:00-05:00",
+      timeZone: "America/Bogota",
+      venue: { name: "La Mansión", address: "Santa Elena", mapProvider: "google-maps", placeId: "ChIJ123" },
+    },
+  },
+  content: {
+    hero: { title: "XV", protagonist: "Ana" },
+    invitation: { paragraphs: ["Será una noche inolvidable."] },
+    details: [{ kind: "dress-code", title: "Vestuario", body: "Formal" }],
+    footer: { message: "Con cariño", hashtag: "#AnaXV" },
+  },
+  capabilities: ["countdown", "guest-personalization", "rsvp-whatsapp", "venue-map"],
+  designPreferences: { mood: "celebratory", density: "airy", motion: "subtle" },
+  resolvedDesignPlan: { key: "celebration-portrait", revision: 1 },
+  layoutKey: "portrait-ceremony",
+  variants: { hero: "framed-portrait", details: "stacked-cards", rsvp: "inline" },
+  themeTokens: { colorPalette: "ivory-gold", typography: "serif-sans" },
+  assets: [{ path: "runtime/a/b.jpg", role: "hero", alt: "Ana", src: "https://example.test/ana.jpg" }],
+  guest: { name: "María" },
+  rsvp: { channel: "whatsapp", phone: "573001112233", message: "Confirmo" },
+  music: null,
+  theme: {
+    layoutKey: "portrait-ceremony",
+    colorPalette: "ivory-gold",
+    typography: "serif-sans",
+    tokens: {
+      "--inv-bg": "#fbf8f1", "--inv-surface": "#fffdfb", "--inv-text": "#2d2730",
+      "--inv-muted": "#5f5960", "--inv-primary": "#6b3f58", "--inv-accent": "#8b5e34",
+      "--inv-font-body": "sans-serif", "--inv-font-display": "serif", "--inv-font-script": "cursive",
+    },
+  },
+};
+
+describe("InvitationRuntime", () => {
+  it("loads the literal shared-runtime@1 renderer with validated shared data", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({ data: sharedData }));
+
+    expect(markup).toContain('data-runtime-release="shared-runtime@1"');
+    expect(markup).toContain('data-runtime-layout="portrait-ceremony"');
+    expect(markup).toContain("Esta invitación es para");
+    expect(markup).toContain("https://www.google.com/maps/search/?api=1");
+    expect(markup).toContain("https://wa.me/573001112233");
+  });
+});
