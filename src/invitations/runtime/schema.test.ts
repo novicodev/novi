@@ -81,6 +81,20 @@ describe("published runtime document", () => {
     expect(PublishedInvitationDataSchema.safeParse(unknownTokens).success).toBe(false);
   });
 
+  it("rejects a plan and variant tuple outside the closed layout catalog", () => {
+    const portraitWithGardenVariants = {
+      ...buildSharedRuntimeData(),
+      variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" } as const,
+    };
+    const portraitWithGardenPlan = {
+      ...buildSharedRuntimeData(),
+      resolvedDesignPlan: { key: "garden-ceremony", revision: 1 } as const,
+    };
+
+    expect(PublishedInvitationDataSchema.safeParse(portraitWithGardenVariants).success).toBe(false);
+    expect(PublishedInvitationDataSchema.safeParse(portraitWithGardenPlan).success).toBe(false);
+  });
+
   it("rejects arbitrary composition, URLs and editor state", () => {
     const withSections = { ...buildSharedRuntimeData(), sections: ["hero", "footer"] };
     const withMarkup = { ...buildSharedRuntimeData(), content: { ...buildSharedRuntimeData().content, jsx: "<Hero />" } };

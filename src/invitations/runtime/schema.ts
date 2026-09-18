@@ -7,6 +7,7 @@ import {
   SHARED_RUNTIME_SCHEMA_VERSION,
   SHARED_RUNTIME_TYPOGRAPHY_SETS,
 } from "./types";
+import { isSharedRuntimeLayoutTupleAllowed } from "./layouts/catalog";
 
 export const RuntimeReleaseSchema = z.object({
   implementationKey: z
@@ -234,15 +235,17 @@ export const SharedRuntimeDocumentSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const expected =
-      value.layoutKey === "portrait-ceremony"
-        ? { key: "celebration-portrait", hero: "framed-portrait" }
-        : { key: "garden-ceremony", hero: "full-bleed" };
-    if (value.resolvedDesignPlan.key !== expected.key || value.variants.hero !== expected.hero) {
+    if (
+      !isSharedRuntimeLayoutTupleAllowed({
+        layoutKey: value.layoutKey,
+        designPlanKey: value.resolvedDesignPlan.key,
+        variants: value.variants,
+      })
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["layoutKey"],
-        message: "layoutKey, resolvedDesignPlan and variants must use an approved compatibility tuple",
+        message: "layoutKey, resolvedDesignPlan and variants must use an approved catalog tuple",
       });
     }
   });
