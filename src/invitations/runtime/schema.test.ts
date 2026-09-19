@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalinaRuntimeData } from "../../../tests/helpers/runtime-fixtures";
 import {
   PublishedInvitationDataSchema,
   SharedRuntimeDraftDocumentSchema,
 } from "./schema";
-import { isLegacyRuntimeDocument, type SharedRuntimeDocument } from "./types";
+import type { SharedRuntimeDocument } from "./types";
 
 function buildSharedRuntimeData(): SharedRuntimeDocument {
   return {
@@ -41,16 +40,6 @@ function buildSharedRuntimeData(): SharedRuntimeDocument {
 }
 
 describe("published runtime document", () => {
-  it("accepts Catalina without editor or layout configuration", () => {
-    const parsed = PublishedInvitationDataSchema.parse(buildCatalinaRuntimeData());
-    expect(isLegacyRuntimeDocument(parsed)).toBe(true);
-    if (!isLegacyRuntimeDocument(parsed)) throw new Error("Expected legacy runtime document");
-    expect(parsed.release).toEqual({ implementationKey: "catalina-xv", version: 1 });
-    expect(parsed).not.toHaveProperty("layout");
-    expect(parsed.theme).toBeUndefined();
-    expect(parsed).not.toHaveProperty("editor");
-  });
-
   it("accepts a minimum shared-runtime@1 document", () => {
     expect(PublishedInvitationDataSchema.parse(buildSharedRuntimeData())).toMatchObject({
       schemaVersion: 1,
@@ -144,17 +133,6 @@ describe("published runtime document", () => {
     expect(PublishedInvitationDataSchema.safeParse(withUrlAsset).success).toBe(false);
     expect(PublishedInvitationDataSchema.safeParse(withPrivatePath).success).toBe(false);
     expect(PublishedInvitationDataSchema.safeParse(withEditor).success).toBe(false);
-  });
-
-  it("keeps legacy bespoke fixtures in the legacy compatibility branch", () => {
-    const catalina = PublishedInvitationDataSchema.parse(buildCatalinaRuntimeData());
-    const isabella = PublishedInvitationDataSchema.parse({
-      ...buildCatalinaRuntimeData("isabella-xv"),
-      release: { implementationKey: "isabella-jardin-luz", version: 1 },
-    });
-
-    expect("schemaVersion" in catalina).toBe(false);
-    expect("schemaVersion" in isabella).toBe(false);
   });
 
   it("discriminates schema version and release", () => {

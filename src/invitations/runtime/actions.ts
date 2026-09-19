@@ -3,23 +3,14 @@
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/actions/events";
-import { PublishedInvitationDataSchema, RuntimeDraftDocumentSchema } from "./schema";
+import { PublishedInvitationDataSchema, SharedRuntimeDraftDocumentSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
-import {
-  buildInvitationData,
-  buildSharedRuntimeDraft,
-  resolveSharedRuntimeCapabilities,
-} from "./buildInvitationData";
+import { buildSharedRuntimeDraft, resolveSharedRuntimeCapabilities } from "./buildInvitationData";
 import { resolveDesignPlan } from "./resolveDesignPlan";
 import { RuntimeReleaseSchema } from "./schema";
-import {
-  isLegacyRuntimeDocument,
-  isSharedRuntimeDocument,
-  type RuntimeDraftDocument,
-} from "./types";
 import {
   publishSharedRuntimeAssets,
   RUNTIME_ASSETS_BUCKET,
@@ -71,11 +62,8 @@ export async function saveRuntimeDraft(
     return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
   }
 
-  const parsed = RuntimeDraftDocumentSchema.safeParse(value);
-  if (
-    !parsed.success ||
-    (isLegacyRuntimeDocument(parsed.data) && !hasRuntimeRelease(parsed.data.release))
-  ) {
+  const parsed = SharedRuntimeDraftDocumentSchema.safeParse(value);
+  if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) {
     return { success: false, error: "Invalid runtime document or release", code: "VALIDATION_ERROR" };
   }
 
@@ -91,8 +79,8 @@ export async function saveRuntimeDraft(
   return { success: true, data: null };
 }
 
-function runtimeDocumentSlug(document: RuntimeDraftDocument): string {
-  return isSharedRuntimeDocument(document) ? document.facts.event.slug : document.event.slug;
+function runtimeDocumentSlug(document: { facts: { event: { slug: string } } }): string {
+  return document.facts.event.slug;
 }
 
 export async function buildAndSaveRuntimeDraft(
@@ -159,73 +147,62 @@ export async function buildAndSaveRuntimeDraft(
       code: "VALIDATION_ERROR",
     };
   }
-  let runtime: RuntimeDraftDocument | null;
-  if (releaseParsed.data.implementationKey === "shared-runtime") {
-    const [briefResult, assetsResult] = await Promise.all([
-      supabase
-        .from("project_briefs")
-        .select("definition_id, definition_version, revision, title, summary, content")
-        .eq("project_id", projectId)
-        .maybeSingle(),
-      supabase
-        .from("project_assets")
-        .select("id, filename, purpose, usage_consent_at")
-        .eq("project_id", projectId)
-        .eq("purpose", "invitation")
-        .not("usage_consent_at", "is", null)
-        .order("created_at", { ascending: true }),
-    ]);
-    if (briefResult.error || assetsResult.error) {
-      return {
-        success: false,
-        error: briefResult.error?.message ?? assetsResult.error?.message ?? "No se pudieron leer las fuentes del runtime.",
-        code: "DB_ERROR",
-      };
-    }
-    if (!briefResult.data) {
-      return { success: false, error: "Completa y guarda el brief antes de construir el runtime compartido.", code: "VALIDATION_ERROR" };
-    }
-
-    const plan = resolveDesignPlan({
-      brief: {
-        definitionId: briefResult.data.definition_id,
-        definitionVersion: briefResult.data.definition_version,
-        revision: briefResult.data.revision,
-        title: briefResult.data.title,
-        summary: briefResult.data.summary,
-        content: (briefResult.data.content ?? {}) as Record<string, unknown>,
-      },
-      capabilities: resolveSharedRuntimeCapabilities(
-        config.data,
-        (project.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [],
-      ),
-      assets: (assetsResult.data ?? []).map((asset) => ({
-        assetId: asset.id,
-        filename: asset.filename,
-        purpose: asset.purpose,
-        usageConsentAt: asset.usage_consent_at,
-      })),
-    });
-    if (!plan.ok) return { success: false, error: plan.error, code: "VALIDATION_ERROR" };
-
-    const built = buildSharedRuntimeDraft({
-      config: config.data,
-      identity: { eventSlug: event.slug, projectSlug: project.slug },
-      designPlan: plan.data,
-      capturedAt: new Date().toISOString(),
-    });
-    if (!built.ok) return { success: false, error: built.error, code: "VALIDATION_ERROR" };
-    runtime = built.data;
-  } else {
-    runtime = buildInvitationData(
-      config.data,
-      { eventSlug: event.slug, projectSlug: project.slug },
-      releaseParsed.data,
-    );
+  const [briefResult, assetsResult] = await Promise.all([
+    supabase
+      .from("project_briefs")
+      .select("definition_id, definition_version, revision, title, summary, content")
+      .eq("project_id", projectId)
+      .maybeSingle(),
+    supabase
+      .from("project_assets")
+      .select("id, filename, purpose, usage_consent_at")
+      .eq("project_id", projectId)
+      .eq("purpose", "invitation")
+      .not("usage_consent_at", "is", null)
+      .order("created_at", { ascending: true }),
+  ]);
+  if (briefResult.error || assetsResult.error) {
+    return {
+      success: false,
+      error: briefResult.error?.message ?? assetsResult.error?.message ?? "No se pudieron leer las fuentes del runtime.",
+      code: "DB_ERROR",
+    };
   }
-  if (!runtime) return { success: false, error: "Faltan datos confirmados para construir la invitación", code: "VALIDATION_ERROR" };
+  if (!briefResult.data) {
+    return { success: false, error: "Completa y guarda el brief antes de construir el runtime compartido.", code: "VALIDATION_ERROR" };
+  }
 
-  const saved = await saveRuntimeDraft(event.id, runtime);
+  const plan = resolveDesignPlan({
+    brief: {
+      definitionId: briefResult.data.definition_id,
+      definitionVersion: briefResult.data.definition_version,
+      revision: briefResult.data.revision,
+      title: briefResult.data.title,
+      summary: briefResult.data.summary,
+      content: (briefResult.data.content ?? {}) as Record<string, unknown>,
+    },
+    capabilities: resolveSharedRuntimeCapabilities(
+      config.data,
+      (project.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [],
+    ),
+    assets: (assetsResult.data ?? []).map((asset) => ({
+      assetId: asset.id,
+      filename: asset.filename,
+      purpose: asset.purpose,
+      usageConsentAt: asset.usage_consent_at,
+    })),
+  });
+  if (!plan.ok) return { success: false, error: plan.error, code: "VALIDATION_ERROR" };
+
+  const built = buildSharedRuntimeDraft({
+    config: config.data,
+    identity: { eventSlug: event.slug, projectSlug: project.slug },
+    designPlan: plan.data,
+    capturedAt: new Date().toISOString(),
+  });
+  if (!built.ok) return { success: false, error: built.error, code: "VALIDATION_ERROR" };
+
+  const saved = await saveRuntimeDraft(event.id, built.data);
   if (!saved.success) return saved;
   return { success: true, data: { release: `${releaseParsed.data.implementationKey}@${releaseParsed.data.version}` } };
 }
@@ -246,11 +223,8 @@ export async function publishRuntimeInvitation(
   if (readError) return { success: false, error: readError.message, code: "DB_ERROR" };
   if (!event) return { success: false, error: "Event not found", code: "NOT_FOUND" };
 
-  const parsed = RuntimeDraftDocumentSchema.safeParse(event.runtime_draft);
-  if (
-    !parsed.success ||
-    (isLegacyRuntimeDocument(parsed.data) && !hasRuntimeRelease(parsed.data.release))
-  ) {
+  const parsed = SharedRuntimeDraftDocumentSchema.safeParse(event.runtime_draft);
+  if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) {
     return { success: false, error: "Invalid runtime draft or release", code: "PUBLISH_VALIDATION_FAILED" };
   }
   const identity = await getRuntimeEventIdentity(supabase, eventId);
@@ -265,63 +239,59 @@ export async function publishRuntimeInvitation(
 
   let publishedRuntime: unknown;
   let copiedPaths: string[] = [];
-  if (isSharedRuntimeDocument(parsed.data)) {
-    if (!event.project_id && parsed.data.assets.length > 0) {
-      return {
-        success: false,
-        error: "Shared Runtime assets require a project-owned event",
-        code: "PUBLISH_VALIDATION_FAILED",
-      };
-    }
+  if (!event.project_id && parsed.data.assets.length > 0) {
+    return {
+      success: false,
+      error: "Shared Runtime assets require a project-owned event",
+      code: "PUBLISH_VALIDATION_FAILED",
+    };
+  }
 
-    let service;
-    try {
-      service = createServiceRoleClient();
-    } catch {
-      return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
-    }
+  let service;
+  try {
+    service = createServiceRoleClient();
+  } catch {
+    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
+  }
 
-    const assetIds = [...new Set(parsed.data.assets.map((asset) => asset.assetId))];
-    const { data: sourceAssets, error: sourceError } = assetIds.length
-      ? await service
-          .from("project_assets")
-          .select("id, storage_path, mime_type")
-          .eq("project_id", event.project_id!)
-          .eq("purpose", "invitation")
-          .not("usage_consent_at", "is", null)
-          .in("id", assetIds)
-      : { data: [], error: null };
-    if (sourceError || (sourceAssets?.length ?? 0) !== assetIds.length) {
-      return {
-        success: false,
-        error: "Runtime assets must be invitation assets with explicit consent",
-        code: "PUBLISH_VALIDATION_FAILED",
-      };
-    }
+  const assetIds = [...new Set(parsed.data.assets.map((asset) => asset.assetId))];
+  const { data: sourceAssets, error: sourceError } = assetIds.length
+    ? await service
+        .from("project_assets")
+        .select("id, storage_path, mime_type")
+        .eq("project_id", event.project_id!)
+        .eq("purpose", "invitation")
+        .not("usage_consent_at", "is", null)
+        .in("id", assetIds)
+    : { data: [], error: null };
+  if (sourceError || (sourceAssets?.length ?? 0) !== assetIds.length) {
+    return {
+      success: false,
+      error: "Runtime assets must be invitation assets with explicit consent",
+      code: "PUBLISH_VALIDATION_FAILED",
+    };
+  }
 
-    try {
-      const published = await publishSharedRuntimeAssets(
-        parsed.data,
-        sourceAssets ?? [],
-        {
-          download: async (bucket, path) => service.storage.from(bucket).download(path),
-          upload: async (bucket, path, data, options) => service.storage.from(bucket).upload(path, data, options),
-          remove: async (bucket, paths) => {
-            await service.storage.from(bucket).remove(paths);
-          },
+  try {
+    const published = await publishSharedRuntimeAssets(
+      parsed.data,
+      sourceAssets ?? [],
+      {
+        download: async (bucket, path) => service.storage.from(bucket).download(path),
+        upload: async (bucket, path, data, options) => service.storage.from(bucket).upload(path, data, options),
+        remove: async (bucket, paths) => {
+          await service.storage.from(bucket).remove(paths);
         },
-      );
-      copiedPaths = published.assets.map((asset) => asset.path);
-      publishedRuntime = published;
-    } catch {
-      return {
-        success: false,
-        error: "Could not copy authorized runtime assets",
-        code: "STORAGE_ERROR",
-      };
-    }
-  } else {
-    publishedRuntime = parsed.data;
+      },
+    );
+    copiedPaths = published.assets.map((asset) => asset.path);
+    publishedRuntime = published;
+  } catch {
+    return {
+      success: false,
+      error: "Could not copy authorized runtime assets",
+      code: "STORAGE_ERROR",
+    };
   }
 
   const validatedPublished = PublishedInvitationDataSchema.safeParse(publishedRuntime);

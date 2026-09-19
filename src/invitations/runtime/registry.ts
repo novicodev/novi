@@ -1,8 +1,6 @@
 import type { ComponentType } from "react";
 import type { InvitationData, RuntimeRelease, SharedRuntimeInvitationData } from "./types";
 import type { InvitationTheme } from "./theme";
-import { catalinaTheme } from "@/invitations/implementations/catalina-xv/v1/theme";
-import { isabellaTheme } from "@/invitations/implementations/isabella-jardin-luz/v1/theme";
 
 export type RuntimeImplementationModule = {
   default:
@@ -27,18 +25,6 @@ function releaseId(release: RuntimeRelease): string {
  * string, filesystem discovery, or an implicit latest-version fallback.
  */
 export const runtimeRegistry = {
-  "catalina-xv@1": {
-    release: { implementationKey: "catalina-xv", version: 1 },
-    label: "Catalina · cuento de hadas",
-    theme: catalinaTheme,
-    load: () => import("@/invitations/implementations/catalina-xv/v1/Invitation"),
-  },
-  "isabella-jardin-luz@1": {
-    release: { implementationKey: "isabella-jardin-luz", version: 1 },
-    label: "Isabella · jardín de luz",
-    theme: isabellaTheme,
-    load: () => import("@/invitations/implementations/isabella-jardin-luz/v1/Invitation"),
-  },
   "shared-runtime@1": {
     release: { implementationKey: "shared-runtime", version: 1 },
     label: "Runtime compartido · v1",
