@@ -20,10 +20,10 @@ if (!manifest) throw new Error("Runtime route manifest could not be parsed");
 
 const clientModules = Object.entries(manifest.clientModules);
 const requiredClientModules = [
-  "CatalinaCountdown",
-  "CatalinaMusic",
-  "CatalinaRsvp",
-  "GuestProvider",
+  "Countdown",
+  "Gallery",
+  "Music",
+  "Rsvp",
 ];
 const forbiddenLegacyModules = [
   "templates/basic-event-v1",
@@ -70,12 +70,12 @@ const implementationFiles = serverFiles.filter((path) =>
   readFileSync(path, "utf8").includes("data-runtime-release"),
 );
 if (implementationFiles.length === 0) {
-  throw new Error("Catalina implementation was not found in a compiled server chunk");
+  throw new Error("Shared Runtime implementation was not found in a compiled server chunk");
 }
 
 const pageEntry = join(buildRoot, "server/app/i/[slug]/page.js");
 if (existsSync(pageEntry) && readFileSync(pageEntry, "utf8").includes("data-runtime-release")) {
-  throw new Error("Catalina implementation was inlined into the runtime route entry");
+  throw new Error("Shared Runtime implementation was inlined into the runtime route entry");
 }
 
 console.log(

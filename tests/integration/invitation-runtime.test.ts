@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildPublishableConfig } from "../helpers/invitation-fixtures";
-import { buildCatalinaRuntimeData } from "../helpers/runtime-fixtures";
+import { buildSharedRuntimeData } from "../helpers/runtime-fixtures";
 import { anonClient, serviceClient, uniqueSlug } from "./helpers";
 
 describe("Invitation Runtime publication boundary", () => {
   const publishedSlug = uniqueSlug("runtime-published");
   const draftSlug = uniqueSlug("runtime-draft");
-  const published = buildCatalinaRuntimeData(publishedSlug);
+  const published = buildSharedRuntimeData(publishedSlug);
   const draft = {
     ...published,
     content: {
@@ -44,7 +44,7 @@ describe("Invitation Runtime publication boundary", () => {
         template: "basic-event-v1",
         status: "draft",
         draft_config: draftConfig,
-        runtime_draft: buildCatalinaRuntimeData(draftSlug),
+        runtime_draft: buildSharedRuntimeData(draftSlug),
       },
     ]);
     if (error) throw new Error(error.message);
