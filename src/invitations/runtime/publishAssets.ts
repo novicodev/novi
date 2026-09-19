@@ -3,13 +3,13 @@ import type { SharedRuntimeDraftDocument, SharedRuntimePublishedDocument } from 
 
 export const RUNTIME_ASSETS_BUCKET = "runtime-assets" as const;
 
-type SourceAsset = {
+export type RuntimeSourceAsset = {
   id: string;
   storage_path: string;
   mime_type: string;
 };
 
-type StorageAdapter = {
+export type RuntimeStorageAdapter = {
   download: (bucket: string, path: string) => Promise<{ data: Blob | null; error: Error | null }>;
   upload: (bucket: string, path: string, data: Blob, options: { contentType: string }) => Promise<{ error: Error | null }>;
   remove: (bucket: string, paths: string[]) => Promise<void>;
@@ -26,8 +26,8 @@ function extensionForMimeType(mimeType: string): string | null {
 
 export async function publishSharedRuntimeAssets(
   draft: SharedRuntimeDraftDocument,
-  sources: SourceAsset[],
-  storage: StorageAdapter,
+  sources: RuntimeSourceAsset[],
+  storage: RuntimeStorageAdapter,
 ): Promise<SharedRuntimePublishedDocument> {
   const sourceById = new Map(sources.map((asset) => [asset.id, asset]));
   const copiedPaths: string[] = [];

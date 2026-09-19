@@ -35,7 +35,8 @@ import {
 import { resolveWorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { ActionResult } from "./events";
-import { RuntimeReleaseSchema } from "@/invitations/runtime/schema";
+import { PublishedInvitationDataSchema, RuntimeReleaseSchema } from "@/invitations/runtime/schema";
+import { hasRuntimeRelease } from "@/invitations/runtime/registry";
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
@@ -151,7 +152,10 @@ export async function getProjectWorkspace(
             name: event.name,
             status: event.status,
             hasRuntimeDraft: event.runtime_draft !== null,
-            hasPublishedRuntime: event.published_runtime !== null,
+            hasPublishedRuntime: (() => {
+              const parsed = PublishedInvitationDataSchema.safeParse(event.published_runtime);
+              return parsed.success && hasRuntimeRelease(parsed.data.release);
+            })(),
             runtimeRelease: (() => {
               const parsed = RuntimeReleaseSchema.safeParse(
                 (event.runtime_draft as { release?: unknown } | null)?.release,

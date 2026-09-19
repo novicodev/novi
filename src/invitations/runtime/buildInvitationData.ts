@@ -50,6 +50,7 @@ export function buildSharedRuntimeDraft(input: {
   identity: { eventSlug: string; projectSlug?: string | null };
   designPlan: ResolvedDesignPlan;
   capturedAt: string;
+  sourceSnapshots: SharedRuntimeDraftDocument["provenance"]["sources"];
 }): BuildSharedRuntimeDraftResult {
   const { config, designPlan } = input;
   const eventStartsAt = startsAt(config);
@@ -73,6 +74,7 @@ export function buildSharedRuntimeDraft(input: {
         source: designPlan.provenance.source,
         sourceRevision: designPlan.provenance.sourceRevision,
         capturedAt: input.capturedAt,
+        sources: input.sourceSnapshots,
       },
       facts: {
         event: {

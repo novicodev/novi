@@ -88,6 +88,11 @@ type SharedRuntimeDocumentBase = {
     source: "event-form-answers" | "approved-runtime-brief";
     sourceRevision: number;
     capturedAt: string;
+    sources: {
+      facts: { fingerprint: string };
+      brief: { revision: number; fingerprint: string };
+      assets: { count: number; fingerprint: string };
+    };
   };
   facts: {
     event: {

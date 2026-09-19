@@ -13,6 +13,7 @@ function buildSharedRuntimeData(): SharedRuntimeDocument {
       source: "event-form-answers",
       sourceRevision: 3,
       capturedAt: "2026-09-17T12:00:00-05:00",
+      sources: { facts: { fingerprint: "a".repeat(64) }, brief: { revision: 2, fingerprint: "b".repeat(64) }, assets: { count: 0, fingerprint: "c".repeat(64) } },
     },
     facts: {
       event: {

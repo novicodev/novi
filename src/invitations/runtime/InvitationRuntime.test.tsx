@@ -8,7 +8,10 @@ vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams()
 const sharedData: SharedRuntimeInvitationData = {
   schemaVersion: 1,
   release: { implementationKey: "shared-runtime", version: 1 },
-  provenance: { source: "event-form-answers", sourceRevision: 1, capturedAt: "2026-09-18T12:00:00-05:00" },
+  provenance: {
+    source: "event-form-answers", sourceRevision: 1, capturedAt: "2026-09-18T12:00:00-05:00",
+    sources: { facts: { fingerprint: "a".repeat(64) }, brief: { revision: 0, fingerprint: "b".repeat(64) }, assets: { count: 1, fingerprint: "c".repeat(64) } },
+  },
   facts: {
     event: {
       slug: "ana-xv",

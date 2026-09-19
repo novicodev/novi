@@ -16,6 +16,12 @@ const sharedPlan: ResolvedDesignPlan = {
   provenance: { source: "approved-runtime-brief", sourceRevision: 2, briefDefinitionId: "brief-v3", briefDefinitionVersion: 3 },
 };
 
+const sourceSnapshots = {
+  facts: { fingerprint: "a".repeat(64) },
+  brief: { revision: 1, fingerprint: "b".repeat(64) },
+  assets: { count: 1, fingerprint: "c".repeat(64) },
+};
+
 describe("buildSharedRuntimeDraft", () => {
 
   it("builds a deterministic shared draft from facts and a resolved plan without legacy asset URLs", () => {
@@ -33,6 +39,7 @@ describe("buildSharedRuntimeDraft", () => {
       identity: { eventSlug: "event-internal", projectSlug: "ana-xv" },
       designPlan: sharedPlan,
       capturedAt: "2026-09-18T12:00:00.000Z",
+      sourceSnapshots,
     });
 
     expect(result).toMatchObject({
@@ -56,6 +63,7 @@ describe("buildSharedRuntimeDraft", () => {
       identity: { eventSlug: "event" },
       designPlan: sharedPlan,
       capturedAt: "2026-09-18T12:00:00.000Z",
+      sourceSnapshots,
     });
     expect(missing).toMatchObject({ ok: false, error: expect.stringContaining("Faltan") });
 

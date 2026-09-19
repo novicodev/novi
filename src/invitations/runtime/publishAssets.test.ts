@@ -8,7 +8,10 @@ function draft(): SharedRuntimeDraftDocument {
   return {
     schemaVersion: 1,
     release: { implementationKey: "shared-runtime", version: 1 },
-    provenance: { source: "event-form-answers", sourceRevision: 1, capturedAt: "2026-09-17T12:00:00-05:00" },
+    provenance: {
+      source: "event-form-answers", sourceRevision: 1, capturedAt: "2026-09-17T12:00:00-05:00",
+      sources: { facts: { fingerprint: "a".repeat(64) }, brief: { revision: 0, fingerprint: "b".repeat(64) }, assets: { count: 1, fingerprint: "c".repeat(64) } },
+    },
     facts: { event: { slug: "ana-xv", name: "XV de Ana", type: "xv", startsAt: "2026-10-03T19:00:00-05:00", timeZone: "America/Bogota", venue: { name: "La Mansión", address: "Santa Elena" } } },
     content: { hero: { title: "XV", protagonist: "Ana" }, invitation: { paragraphs: [] }, details: [] },
     capabilities: [],

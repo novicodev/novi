@@ -10,6 +10,7 @@ export function buildSharedRuntimeData(
       source: "approved-runtime-brief",
       sourceRevision: 1,
       capturedAt: "2026-09-18T12:00:00-05:00",
+      sources: { facts: { fingerprint: "a".repeat(64) }, brief: { revision: 0, fingerprint: "b".repeat(64) }, assets: { count: 0, fingerprint: "c".repeat(64) } },
     },
     facts: {
       event: {
