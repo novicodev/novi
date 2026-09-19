@@ -8,7 +8,12 @@ import { hasRuntimeRelease } from "./registry";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
-import { buildInvitationData } from "./buildInvitationData";
+import {
+  buildInvitationData,
+  buildSharedRuntimeDraft,
+  resolveSharedRuntimeCapabilities,
+} from "./buildInvitationData";
+import { resolveDesignPlan } from "./resolveDesignPlan";
 import { RuntimeReleaseSchema } from "./schema";
 import {
   isLegacyRuntimeDocument,
@@ -154,11 +159,70 @@ export async function buildAndSaveRuntimeDraft(
       code: "VALIDATION_ERROR",
     };
   }
-  const runtime = buildInvitationData(
-    config.data,
-    { eventSlug: event.slug, projectSlug: project.slug },
-    releaseParsed.data,
-  );
+  let runtime: RuntimeDraftDocument | null;
+  if (releaseParsed.data.implementationKey === "shared-runtime") {
+    const [briefResult, assetsResult] = await Promise.all([
+      supabase
+        .from("project_briefs")
+        .select("definition_id, definition_version, revision, title, summary, content")
+        .eq("project_id", projectId)
+        .maybeSingle(),
+      supabase
+        .from("project_assets")
+        .select("id, filename, purpose, usage_consent_at")
+        .eq("project_id", projectId)
+        .eq("purpose", "invitation")
+        .not("usage_consent_at", "is", null)
+        .order("created_at", { ascending: true }),
+    ]);
+    if (briefResult.error || assetsResult.error) {
+      return {
+        success: false,
+        error: briefResult.error?.message ?? assetsResult.error?.message ?? "No se pudieron leer las fuentes del runtime.",
+        code: "DB_ERROR",
+      };
+    }
+    if (!briefResult.data) {
+      return { success: false, error: "Completa y guarda el brief antes de construir el runtime compartido.", code: "VALIDATION_ERROR" };
+    }
+
+    const plan = resolveDesignPlan({
+      brief: {
+        definitionId: briefResult.data.definition_id,
+        definitionVersion: briefResult.data.definition_version,
+        revision: briefResult.data.revision,
+        title: briefResult.data.title,
+        summary: briefResult.data.summary,
+        content: (briefResult.data.content ?? {}) as Record<string, unknown>,
+      },
+      capabilities: resolveSharedRuntimeCapabilities(
+        config.data,
+        (project.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [],
+      ),
+      assets: (assetsResult.data ?? []).map((asset) => ({
+        assetId: asset.id,
+        filename: asset.filename,
+        purpose: asset.purpose,
+        usageConsentAt: asset.usage_consent_at,
+      })),
+    });
+    if (!plan.ok) return { success: false, error: plan.error, code: "VALIDATION_ERROR" };
+
+    const built = buildSharedRuntimeDraft({
+      config: config.data,
+      identity: { eventSlug: event.slug, projectSlug: project.slug },
+      designPlan: plan.data,
+      capturedAt: new Date().toISOString(),
+    });
+    if (!built.ok) return { success: false, error: built.error, code: "VALIDATION_ERROR" };
+    runtime = built.data;
+  } else {
+    runtime = buildInvitationData(
+      config.data,
+      { eventSlug: event.slug, projectSlug: project.slug },
+      releaseParsed.data,
+    );
+  }
   if (!runtime) return { success: false, error: "Faltan datos confirmados para construir la invitación", code: "VALIDATION_ERROR" };
 
   const saved = await saveRuntimeDraft(event.id, runtime);

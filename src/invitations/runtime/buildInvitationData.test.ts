@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { defaultConfig } from "@/templates/basic-event-v1/config";
-import { buildInvitationData } from "./buildInvitationData";
+import { buildInvitationData, buildSharedRuntimeDraft, resolveSharedRuntimeCapabilities } from "./buildInvitationData";
+import type { ResolvedDesignPlan } from "./resolveDesignPlan";
+import { SharedRuntimeDraftDocumentSchema } from "./schema";
+
+const sharedPlan: ResolvedDesignPlan = {
+  key: "garden-ceremony",
+  revision: 1,
+  layoutKey: "garden-editorial",
+  variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
+  themeTokens: { colorPalette: "sage-rose", typography: "serif-sans" },
+  designPreferences: { mood: "romantic", density: "balanced", motion: "subtle" },
+  capabilities: ["countdown", "music", "rsvp-whatsapp", "guest-personalization"],
+  assets: [{ assetId: "550e8400-e29b-41d4-a716-446655440000", role: "hero", alt: "Ana" }],
+  provenance: { source: "approved-runtime-brief", sourceRevision: 2, briefDefinitionId: "brief-v3", briefDefinitionVersion: 3 },
+};
 
 describe("buildInvitationData", () => {
   it("uses the project slug and produces a schema-ready runtime document", () => {
@@ -69,5 +83,58 @@ describe("buildInvitationData", () => {
 
     expect(result?.release).toEqual({ implementationKey: "isabella-jardin-luz", version: 1 });
     expect(result?.theme).toMatchObject({ primary: "#123456", accent: "#fedcba" });
+  });
+
+  it("builds a deterministic shared draft from facts and a resolved plan without legacy asset URLs", () => {
+    const config = {
+      ...defaultConfig,
+      event: { ...defaultConfig.event, name: "XV de Ana", type: "xv", date: "2026-10-03", time: "19:00", protagonists: "Ana" },
+      hero: { ...defaultConfig.hero, title: "Ana", image: "https://legacy.example/ana.jpg" },
+      gallery: ["https://legacy.example/gallery.jpg"],
+      location: { ...defaultConfig.location, name: "La Mansión", address: "Santa Elena", description: "Vestuario formal" },
+      intro: { guestLabel: "Una noche especial", story: "Te esperamos" },
+    };
+
+    const result = buildSharedRuntimeDraft({
+      config,
+      identity: { eventSlug: "event-internal", projectSlug: "ana-xv" },
+      designPlan: sharedPlan,
+      capturedAt: "2026-09-18T12:00:00.000Z",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        release: { implementationKey: "shared-runtime", version: 1 },
+        facts: { event: { slug: "ana-xv", startsAt: "2026-10-03T19:00:00-05:00" } },
+        resolvedDesignPlan: { key: "garden-ceremony", revision: 1 },
+        assets: sharedPlan.assets,
+        provenance: { source: "approved-runtime-brief", sourceRevision: 2 },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain("legacy.example");
+    if (!result.ok) throw new Error("Expected a shared runtime draft");
+    expect(SharedRuntimeDraftDocumentSchema.parse(result.data)).toMatchObject(result.data);
+  });
+
+  it("requires complete facts and translates only executable product capabilities", () => {
+    const missing = buildSharedRuntimeDraft({
+      config: defaultConfig,
+      identity: { eventSlug: "event" },
+      designPlan: sharedPlan,
+      capturedAt: "2026-09-18T12:00:00.000Z",
+    });
+    expect(missing).toMatchObject({ ok: false, error: expect.stringContaining("Faltan") });
+
+    const config = {
+      ...defaultConfig,
+      countdown: { ...defaultConfig.countdown, enabled: true },
+      rsvp: { ...defaultConfig.rsvp, enabled: true, whatsappNumber: "+57 300 123 4567" },
+      musicUrl: "https://cdn.example/track.mp3",
+    };
+    expect(resolveSharedRuntimeCapabilities(config, ["music", "whatsappRsvp", "guestManagement"]))
+      .toEqual(["countdown", "guest-personalization"]);
+    expect(resolveSharedRuntimeCapabilities(config, ["noviRsvp"]))
+      .toEqual(["countdown"]);
   });
 });
