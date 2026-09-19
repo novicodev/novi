@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProjectStatusTransitionSchema } from "@/lib/project-brief/schemas";
+import { buildSharedRuntimeData } from "../../../tests/helpers/runtime-fixtures";
 
 /**
  * Slice 2 (task 2.2) action tests for the project workspace:
@@ -235,6 +236,44 @@ describe("getProjectWorkspace — workspace DTO", () => {
     expect(result.data.indicators.diverged).toBe(true);
     expect(result.data.indicators.summary).toContain("Aprobado");
     expect(result.data.indicators.summary).toContain("no publicada");
+  });
+
+  it("exposes the Shared Runtime link state only for a valid supported snapshot", async () => {
+    const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "p1", slug: "ana-xv", status: "approved" },
+      error: null,
+    });
+    chains.get("events")!.maybeSingle
+      .mockResolvedValueOnce({
+        data: {
+          id: "e1",
+          slug: "internal-event",
+          name: "XV de Ana",
+          status: "published",
+          runtime_draft: null,
+          published_runtime: { release: { implementationKey: "shared-runtime", version: 1 } },
+        },
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        data: {
+          id: "e1",
+          slug: "internal-event",
+          name: "XV de Ana",
+          status: "published",
+          runtime_draft: null,
+          published_runtime: buildSharedRuntimeData("ana-xv"),
+        },
+        error: null,
+      });
+    chains.get("project_briefs")!.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { getProjectWorkspace } = await import("./project-brief");
+    const invalid = await getProjectWorkspace("p1");
+    const valid = await getProjectWorkspace("p1");
+    expect(invalid.success && invalid.data.event?.hasPublishedRuntime).toBe(false);
+    expect(valid.success && valid.data.event?.hasPublishedRuntime).toBe(true);
   });
 });
 

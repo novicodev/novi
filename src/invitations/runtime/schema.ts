@@ -202,6 +202,13 @@ const SharedRuntimeDocumentBaseSchema = z
         source: z.enum(["event-form-answers", "approved-runtime-brief"]),
         sourceRevision: z.number().int().positive(),
         capturedAt: z.iso.datetime({ offset: true }),
+        sources: z
+          .object({
+            facts: z.object({ fingerprint: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
+            brief: z.object({ revision: z.number().int().nonnegative(), fingerprint: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
+            assets: z.object({ count: z.number().int().nonnegative().max(24), fingerprint: z.string().regex(/^[a-f0-9]{64}$/) }).strict(),
+          })
+          .strict(),
       })
       .strict(),
     facts: z
