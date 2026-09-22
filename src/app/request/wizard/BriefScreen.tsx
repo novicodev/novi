@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { Circle, Diamond, Flower2, Leaf, Sparkles, Sun, type LucideIcon } from "lucide-react";
+import { Circle, Diamond, Flower2, ImageIcon, Leaf, PenLine, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import {
   PALETTE_TOKENS,
   CREATIVE_READINESS_OPTIONS,
@@ -18,7 +18,7 @@ import {
 } from "@/lib/project-brief/definition";
 import type { EventType } from "@/lib/onboarding/types";
 import { commitAndAdvance } from "@/lib/onboarding/commit";
-import { Button } from "@/components/ui/button";
+import { OnboardingActionBar } from "@/components/onboarding/onboarding-primitives";
 import {
   Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel,
   FieldLegend, FieldSet,
@@ -160,41 +160,41 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className }: 
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate className={cn("flex flex-col gap-8", className)} data-testid="brief-screen">
-      <header className="flex max-w-2xl flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Dirección creativa</p>
-        <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-medium focus:outline-none sm:text-3xl">Danos una dirección, no decisiones de diseño</h2>
+    <form onSubmit={handleSubmit(submit)} noValidate className={cn("xv-brief-screen flex flex-col gap-8", className)} data-testid="brief-screen" data-onboarding-section="brief">
+      <header className="xv-brief-intro flex max-w-2xl flex-col gap-2">
+        <p className="xv-brief-kicker sr-only">Dirección creativa</p>
+        <h2 ref={headingRef} tabIndex={-1} className="xv-brief-title sr-only focus:outline-none">Danos una dirección, no decisiones de diseño</h2>
         <p className="text-sm leading-6 text-muted-foreground">Con estas pistas Novi puede preparar un primer boceto coherente. No necesitas elegir tipografías ni una paleta definitiva.</p>
       </header>
 
       <FieldGroup className="gap-8">
-        <FieldSet data-invalid={!!errors.creativeApproach}>
+        <FieldSet data-invalid={!!errors.creativeApproach} className="xv-brief-approach">
           <FieldLegend>¿Cómo quieres que trabajemos la idea?</FieldLegend>
           <ToggleGroup value={creativeApproach ? [creativeApproach] : []} onValueChange={(next) => setValue("creativeApproach", next.at(-1) ?? "", { shouldDirty: true })} aria-label="Cómo trabajar la idea" variant="outline" className="grid w-full gap-2 sm:grid-cols-3">
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[0]} className="h-auto min-h-20 whitespace-normal rounded-xl px-3 py-3 text-left"><span><span className="block font-medium">Ya tenemos una idea</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Cuéntanos cómo la imaginas.</span></span></ToggleGroupItem>
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[1]} className="h-auto min-h-20 whitespace-normal rounded-xl px-3 py-3 text-left"><span><span className="block font-medium">Tenemos referencias</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Muéstranos qué les gusta.</span></span></ToggleGroupItem>
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[2]} className="h-auto min-h-20 whitespace-normal rounded-xl px-3 py-3 text-left"><span><span className="block font-medium">Queremos una propuesta de Novi</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Nos encargamos de plantear la dirección.</span></span></ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[0]} className="xv-brief-approach-card group h-auto min-h-[4.5rem] whitespace-normal rounded-[14px] px-3 py-3 text-left"><PenLine aria-hidden="true" className="xv-brief-approach-icon" /><span><span className="block font-medium">Ya tenemos una idea</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Cuéntanos cómo la imaginas.</span></span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[1]} className="xv-brief-approach-card group h-auto min-h-[4.5rem] whitespace-normal rounded-[14px] px-3 py-3 text-left"><ImageIcon aria-hidden="true" className="xv-brief-approach-icon" /><span><span className="block font-medium">Tenemos referencias</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Muéstranos qué les gusta.</span></span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>
+            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[2]} className="xv-brief-approach-card group h-auto min-h-[4.5rem] whitespace-normal rounded-[14px] px-3 py-3 text-left"><Sparkles aria-hidden="true" className="xv-brief-approach-icon" /><span><span className="block font-medium">Queremos una propuesta de Novi</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Nos encargamos de plantear la dirección.</span></span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>
           </ToggleGroup>
           {errors.creativeApproach && <FieldError>{errors.creativeApproach}</FieldError>}
         </FieldSet>
 
-        <FieldSet data-invalid={!!errors.sensations}>
+        <FieldSet data-invalid={!!errors.sensations} className="xv-brief-sensations">
           <FieldLegend>¿Cómo debería sentirse?</FieldLegend>
           <FieldDescription>Elige de 1 a 3 sensaciones.</FieldDescription>
-          <ToggleGroup value={sensations} onValueChange={updateSensations} aria-label="Sensaciones" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
-            {XV_SENSATIONS.map((option) => <ToggleGroupItem key={option} value={option} className="h-12 rounded-xl">{XV_SENSATION_LABELS[option]}</ToggleGroupItem>)}
+          <ToggleGroup multiple value={sensations} onValueChange={updateSensations} aria-label="Sensaciones" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+            {XV_SENSATIONS.map((option) => <ToggleGroupItem key={option} value={option} className="group h-11 rounded-full text-[13px]"><span>{XV_SENSATION_LABELS[option]}</span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>)}
           </ToggleGroup>
           {errors.sensations && <FieldError>{errors.sensations}</FieldError>}
         </FieldSet>
 
-        <FieldSet data-invalid={!!errors.palette}>
-          <FieldLegend>Paleta que te atrae</FieldLegend>
+        <FieldSet data-invalid={!!errors.palette} className="xv-brief-palettes">
+          <FieldLegend>¿Qué mundo de color te atrae?</FieldLegend>
           <FieldDescription>Opcional. Elige hasta 2 ambientes de color que se sientan cercanos; no fija los colores finales.</FieldDescription>
-          <ToggleGroup value={palette} onValueChange={updatePalette} aria-label="Paleta que te atrae" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
+          <ToggleGroup multiple value={palette} onValueChange={updatePalette} aria-label="Paleta que te atrae" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
             {PALETTE_TOKENS.map((option) => {
               const paletteOption = PALETTE_OPTIONS[option];
               return (
-                <ToggleGroupItem key={option} value={option} className="onboarding-palette-card h-auto min-h-24 items-start justify-start rounded-xl px-3 py-3 text-left">
+                <ToggleGroupItem key={option} value={option} className="xv-brief-palette-card group h-auto min-h-[6.5rem] items-start justify-start rounded-[14px] px-2.5 py-2.5 text-left">
                   <span className="flex w-full flex-col gap-2">
                     <span className="flex items-center justify-between gap-2">
                       <span className="flex -space-x-1.5" aria-hidden="true">
@@ -239,10 +239,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className }: 
         </Field>
       </FieldGroup>
 
-      <div className="onboarding-action-bar flex items-center justify-between gap-4">
-        <Button type="button" variant="ghost" onClick={onBack}>Volver</Button>
-        <Button type="submit" disabled={isSubmitting}>Continuar</Button>
-      </div>
+      <OnboardingActionBar onBack={onBack} nextType="submit" nextDisabled={isSubmitting} />
     </form>
   );
 }
@@ -485,12 +482,7 @@ function LegacyBriefScreen({ initialAnswers, onCommit, onNext, onBack, eventType
         </FieldGroup>
       )}
 
-      <div className="onboarding-action-bar flex items-center justify-between gap-4">
-        <Button type="button" variant="ghost" onClick={() => briefPage === 0 ? onBack() : setBriefPage(0)}>
-          Volver
-        </Button>
-        <Button type="submit">{briefPage === 0 ? "Continuar con los detalles" : "Guardar y continuar"}</Button>
-      </div>
+      <OnboardingActionBar onBack={() => briefPage === 0 ? onBack() : setBriefPage(0)} nextType="submit" nextLabel={briefPage === 0 ? "Continuar con los detalles" : "Guardar y continuar"} />
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { Controller, type Control } from "react-hook-form";
 import { HistoryIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { LocalizedDateInput } from "@/components/ui/localized-date-input";
 import {
   Select,
   SelectContent,
@@ -11,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { VisualChoiceCards, type VisualChoiceOption } from "@/components/ui/visual-choice-cards";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import type { FormField } from "@/lib/onboarding/types";
@@ -33,9 +33,16 @@ type AnswerFieldProps = {
   field: FormField;
   control: Control<SectionValues>;
   error?: string;
+  /** Preserves the denser horizontal XV treatment. */
+  compactChoices?: boolean;
 };
 
-function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: unknown) => void; onBlur: () => void }, error?: string) {
+function renderControl(
+  field: FormField,
+  rhf: { value: unknown; onChange: (v: unknown) => void; onBlur: () => void },
+  error?: string,
+  compactChoices = false,
+) {
   const invalid = !!error;
   switch (field.control) {
     case "textarea":
@@ -53,13 +60,12 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
       );
     case "date":
       return (
-        <Input
+        <LocalizedDateInput
           id={field.id}
-          type="date"
           value={typeof rhf.value === "string" ? rhf.value : ""}
-          onChange={(e) => rhf.onChange(e.target.value)}
+          onChange={rhf.onChange}
           onBlur={rhf.onBlur}
-          aria-invalid={invalid}
+          invalid={invalid}
         />
       );
     case "time":
@@ -119,40 +125,57 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
           onValueChange={rhf.onChange}
           onBlur={rhf.onBlur}
           invalid={invalid}
+          variant={compactChoices ? "row" : "card"}
           descriptionId={field.help ? `${field.id}-description` : undefined}
           errorId={error ? `${field.id}-error` : undefined}
         />
       );
     }
     case "segmented":
-      return <ToggleGroup value={typeof rhf.value === "string" && rhf.value ? [rhf.value] : []} onValueChange={(values) => rhf.onChange(values.at(-1) ?? "")} aria-label={field.label} variant="outline" className="grid w-full grid-cols-2 gap-2">{(field.options ?? []).map((option) => <ToggleGroupItem key={option.value} value={option.value} className="min-h-11 rounded-xl">{option.label}</ToggleGroupItem>)}</ToggleGroup>;
+      {
+        const affirmativeValues = ["yes", "si", "sí"];
+        const isYesNo = (field.options?.length === 2)
+          && field.options.every((option) => [...affirmativeValues, "no"].includes(option.value.toLowerCase()));
+        const options = isYesNo
+          ? [...(field.options ?? [])].sort(
+              (a, b) => Number(!affirmativeValues.includes(a.value.toLowerCase())) - Number(!affirmativeValues.includes(b.value.toLowerCase())),
+            )
+          : field.options ?? [];
+      return (
+        <VisualChoiceCards
+          id={field.id}
+          label={field.label}
+          value={typeof rhf.value === "string" ? rhf.value : ""}
+          options={options}
+          onValueChange={rhf.onChange}
+          onBlur={rhf.onBlur}
+          invalid={invalid}
+          variant="row"
+          className={`${isYesNo ? "onboarding-boolean-choice " : ""}${compactChoices ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}
+          descriptionId={field.help ? `${field.id}-description` : undefined}
+          errorId={error ? `${field.id}-error` : undefined}
+        />
+      );
+      }
     case "color-choice": {
       const selected = typeof rhf.value === "string" ? rhf.value.split("|").filter(Boolean) : [];
-      return <div role="group" aria-label={field.label} className="grid grid-cols-3 gap-2 min-[390px]:grid-cols-6">{(field.options ?? []).map((option) => { const active = selected.includes(option.value); return <button key={option.value} type="button" aria-pressed={active} onClick={() => rhf.onChange(active ? selected.filter((value) => value !== option.value).join("|") : [...selected, option.value].join("|"))} className="flex min-h-16 flex-col items-center justify-center gap-2 rounded-xl border px-2 text-xs aria-pressed:border-foreground aria-pressed:bg-muted"><span aria-hidden="true" className={`size-6 rounded-full border border-border ${option.swatchClassName ?? "bg-muted"}`} />{option.label}</button>; })}</div>;
+      return <div role="group" aria-label={field.label} className={compactChoices ? "grid grid-cols-6 gap-1.5" : "grid grid-cols-3 gap-2 min-[390px]:grid-cols-6"}>{(field.options ?? []).map((option) => { const active = selected.includes(option.value); return <button key={option.value} type="button" aria-pressed={active} onClick={() => rhf.onChange(active ? selected.filter((value) => value !== option.value).join("|") : [...selected, option.value].join("|"))} className={compactChoices ? "flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[10px] border px-1 text-[8px] transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" : "flex min-h-16 flex-col items-center justify-center gap-2 rounded-xl border px-2 text-xs transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"}><span aria-hidden="true" className={compactChoices ? `size-[18px] rounded-full border border-border ${option.swatchClassName ?? "bg-muted"}` : `size-6 rounded-full border border-border ${option.swatchClassName ?? "bg-muted"}`} />{option.label}</button>; })}</div>;
     }
     case "toggle":
       return (
-        // Base UI ToggleGroup: value/onValueChange are ALWAYS arrays (single
-        // mode maps a press to [value], a release to []). The boolean answer
-        // maps: true → ["si"], false → ["no"], unanswered → [].
-        <ToggleGroup
-          value={rhf.value === true ? ["si"] : rhf.value === false ? ["no"] : []}
-          onValueChange={(groupValue) => rhf.onChange(groupValue[0] === "si")}
-          aria-label={field.label}
-        >
-          <ToggleGroupItem
-            value="si"
-            className={rhf.value === true ? "bg-muted text-foreground ring-1 ring-foreground/25" : undefined}
-          >
-            Sí
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="no"
-            className={rhf.value === false ? "bg-muted text-foreground ring-1 ring-foreground/25" : undefined}
-          >
-            No
-          </ToggleGroupItem>
-        </ToggleGroup>
+        <VisualChoiceCards
+          id={field.id}
+          label={field.label}
+          value={rhf.value === true ? "si" : rhf.value === false ? "no" : ""}
+          options={[{ value: "si", label: "Sí" }, { value: "no", label: "No" }]}
+          onValueChange={(value) => rhf.onChange(value === "si")}
+          onBlur={rhf.onBlur}
+          invalid={invalid}
+          variant="row"
+          className="onboarding-boolean-choice grid-cols-2"
+          descriptionId={field.help ? `${field.id}-description` : undefined}
+          errorId={error ? `${field.id}-error` : undefined}
+        />
       );
     case "text":
     default:
@@ -170,7 +193,7 @@ function renderControl(field: FormField, rhf: { value: unknown; onChange: (v: un
   }
 }
 
-export function AnswerField({ field, control, error }: AnswerFieldProps) {
+export function AnswerField({ field, control, error, compactChoices = false }: AnswerFieldProps) {
   return (
     <Controller
       control={control}
@@ -181,8 +204,9 @@ export function AnswerField({ field, control, error }: AnswerFieldProps) {
             {field.label}
           </FieldLabel>
           <FieldContent>
-            {renderControl(field, rhf, error)}
-            {field.help && field.control !== "date" && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
+            {field.help && field.control === "visual-choice" && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
+            {renderControl(field, rhf, error, compactChoices)}
+            {field.help && field.control !== "visual-choice" && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
             {error && <FieldError id={`${field.id}-error`}>{error}</FieldError>}
           </FieldContent>
         </Field>

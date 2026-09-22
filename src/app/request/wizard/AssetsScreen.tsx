@@ -4,6 +4,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { FileText, ImageIcon, Upload, X } from "lucide-react";
 import type { StagedAssetMeta } from "@/lib/onboarding/wizard";
 import { Button } from "@/components/ui/button";
+import { OnboardingActionBar, OnboardingStep, StepHeader } from "@/components/onboarding/onboarding-primitives";
 
 /**
  * Assets staging screen (PR2 task 2.2): in-memory / FormData staging only.
@@ -70,12 +71,8 @@ export function AssetsScreen({ stagedAssets, onAdd, onRemove, onNext, onBack }: 
   }
 
   return (
-    <section className="flex flex-col gap-8" data-testid="assets-screen">
-      <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-muted-foreground">Este paso es opcional</p>
-        <h2 className="text-2xl font-medium sm:text-3xl">Fotos y archivos</h2>
-        <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Comparte fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos que quieras usar. Si todavía no los tienes, puedes enviarnos el formulario igualmente.</p>
-      </header>
+    <OnboardingStep data-testid="assets-screen">
+      <StepHeader eyebrow="Este paso es opcional" title={<h2>Fotos y archivos</h2>} description="Comparte fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos que quieras usar. Si todavía no los tienes, puedes enviarnos el formulario igualmente." />
 
       <div className="flex flex-col gap-4">
         <div
@@ -118,10 +115,7 @@ export function AssetsScreen({ stagedAssets, onAdd, onRemove, onNext, onBack }: 
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-4 border-t pt-6">
-        <Button type="button" variant="ghost" onClick={onBack}>Volver</Button>
-        <Button type="button" onClick={onNext}>{stagedAssets.length ? "Guardar y continuar" : "Continuar sin archivos"}</Button>
-      </div>
-    </section>
+      <OnboardingActionBar onBack={onBack} onNext={onNext} nextLabel={stagedAssets.length ? "Guardar y continuar" : "Continuar sin archivos"} />
+    </OnboardingStep>
   );
 }

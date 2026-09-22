@@ -1,9 +1,12 @@
 import {
+  AlignLeftIcon,
   CircleOffIcon,
   GemIcon,
   GiftIcon,
   MailIcon,
+  PenLineIcon,
   ShirtIcon,
+  SparklesIcon,
   UsersRoundIcon,
 } from "lucide-react";
 import type { EventFormDefinition, FormField, FormFieldOption, FormSection, NavigationGraph } from "./types";
@@ -165,7 +168,7 @@ export const baseEventFormDefinition: EventFormDefinition = {
           control: "date",
           required: true,
           mapsTo: "event.date",
-          help: "Formato AAAA-MM-DD",
+          help: "Elige la fecha del evento.",
         },
         {
           id: "time",
@@ -338,7 +341,7 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
         fields: [
           { id: "xvDisplayName", label: "Nombre como debe aparecer en la invitación", control: "text", required: true, maxLength: 100, mapsTo: "event.protagonists", placeholder: "Ej.: Valentina" },
           { id: "xvDate", label: "Fecha de los XV", control: "date", mapsTo: "event.date", help: "Si aún no está confirmada, puedes dejarla pendiente." },
-          { id: "xvHosts", label: "Nombres de quienes invitan", control: "text", maxLength: 200, placeholder: "Solo si deben aparecer en la invitación" },
+          { id: "xvHosts", label: "Nombres de quienes invitan", control: "text", maxLength: 200, placeholder: "Ej.: Marta y Juan", help: "Opcional. Solo si quieres que aparezcan en la invitación." },
         ],
       },
       {
@@ -349,23 +352,23 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
           { id: "ceremonyVenue", label: "Lugar de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
           { id: "ceremonyAddress", label: "Dirección de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
           { id: "ceremonyTime", label: "Hora de la ceremonia", control: "time", visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
-          { id: "ceremonyMapsUrl", label: "Enlace de Maps de la ceremonia", control: "text", maxLength: 500, placeholder: "https://maps.google.com/...", visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
+          { id: "ceremonyMapsUrl", label: "Enlace de Maps de la ceremonia", control: "text", maxLength: 500, placeholder: "Pega aquí el enlace del lugar", visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
           { id: "receptionVenue", label: "Lugar de la recepción", control: "text", maxLength: 200, mapsTo: "event.location" },
           { id: "receptionAddress", label: "Dirección de la recepción", control: "text", maxLength: 200, mapsTo: "location.address" },
           { id: "receptionTime", label: "Hora de la recepción", control: "time", mapsTo: "event.time" },
-          { id: "receptionMapsUrl", label: "Enlace de Google Maps", control: "text", maxLength: 500, mapsTo: "location.mapsUrl", placeholder: "https://maps.google.com/..." },
+          { id: "receptionMapsUrl", label: "Enlace de Maps de la recepción", control: "text", maxLength: 500, mapsTo: "location.mapsUrl", placeholder: "Pega aquí el enlace del lugar" },
         ],
       },
       {
         id: "xv-content",
         label: "El contenido de tu invitación",
         fields: [
-          { id: "xvTextMode", label: "¿Ya tienes pensado qué quieres decir en la invitación?", control: "visual-choice", options: [{ label: "No, quiero que Novi me ayude", value: "novi_proposes", description: "Nosotros podemos proponerte un texto a partir de la información de tu evento." }, { label: "Tengo una idea", value: "refine_idea", description: "Cuéntanos lo que quieres transmitir y nosotros le damos forma." }, { label: "Ya tengo el texto", value: "have_text", description: "Compártelo tal como quieres que aparezca o indícanos si podemos ajustarlo." }] },
-          { id: "xvWelcome", label: "Comparte el texto que quieres incluir", control: "textarea", maxLength: 500, mapsTo: "hero.subtitle", visibleWhen: { equals: { field: "xvTextMode", value: "have_text" } } },
+          { id: "xvTextMode", label: "¿Cómo quieres preparar el mensaje de tu invitación?", help: "Nos referimos al texto principal que acompañará la invitación. Los datos del evento los añadiremos automáticamente.", control: "visual-choice", options: [{ label: "Quiero que Novi lo escriba por mí", value: "novi_proposes", description: "Creamos una propuesta a partir de la información de tu evento.", icon: SparklesIcon }, { label: "Ya tengo el texto listo", value: "have_text", description: "Pégalo aquí y lo usaremos en tu invitación.", icon: AlignLeftIcon }, { label: "Tengo una idea o un borrador", value: "refine_idea", description: "Cuéntanos qué quieres transmitir y te ayudamos a convertirlo en el texto final.", icon: PenLineIcon }] },
+          { id: "xvWelcome", label: "Pega aquí el texto de tu invitación", control: "textarea", maxLength: 500, mapsTo: "hero.subtitle", visibleWhen: { equals: { field: "xvTextMode", value: "have_text" } } },
           { id: "xvTextAdjustment", label: "¿Cómo quieres que tratemos el texto?", control: "segmented", options: [{ label: "Usarlo tal como está", value: "exact" }, { label: "Novi puede hacer pequeños ajustes de redacción", value: "novi_adjusts" }], visibleWhen: { equals: { field: "xvTextMode", value: "have_text" } } },
-          { id: "xvDedication", label: "¿Qué te gustaría transmitir?", control: "textarea", maxLength: 500, help: "Puede ser una idea, sentimiento, frase o mensaje. No necesitas escribirlo perfecto.", mapsTo: "intro.story", visibleWhen: { equals: { field: "xvTextMode", value: "refine_idea" } } },
-          { id: "xvGuestInfo", label: "¿Hay algo que quieras que mencionemos sí o sí?", control: "textarea", maxLength: 500, mapsTo: "event.description", visibleWhen: { equals: { field: "xvTextMode", value: "novi_proposes" } } },
-          { id: "xvDressCode", label: "¿Cómo quieres que se vistan tus invitados?", control: "visual-choice", options: DRESS_CODE_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 200, capability: "dress_code" },
+          { id: "xvDedication", label: "Cuéntanos tu idea o lo que quieres transmitir", control: "textarea", maxLength: 500, mapsTo: "intro.story", visibleWhen: { equals: { field: "xvTextMode", value: "refine_idea" } } },
+          { id: "xvGuestInfo", label: "¿Hay alguna frase, persona o mensaje que quieras incluir?", control: "textarea", maxLength: 500, mapsTo: "event.description", visibleWhen: { equals: { field: "xvTextMode", value: "novi_proposes" } } },
+          { id: "xvDressCode", label: "Código de vestimenta", help: "¿Cómo quieres que se vistan tus invitados?", control: "visual-choice", options: DRESS_CODE_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 200, capability: "dress_code" },
           { id: "xvDressCodeNotes", label: "¿Quieres agregar alguna indicación sobre la vestimenta?", control: "text", maxLength: 200, placeholder: "Ej.: Mujeres vestido largo, hombres con corbata", capability: "dress_code" },
           { id: "xvHasReservedColors", label: "¿Hay colores reservados para la quinceañera o la familia?", control: "segmented", options: [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }] },
           { id: "xvReservedColors", label: "¿Qué colores deberían evitar los invitados?", control: "color-choice", maxLength: 200, visibleWhen: { equals: { field: "xvHasReservedColors", value: "yes" } }, options: [{ label: "Blanco", value: "white", swatchClassName: "bg-white" }, { label: "Dorado", value: "gold", swatchClassName: "bg-amber-300" }, { label: "Rosa", value: "pink", swatchClassName: "bg-pink-300" }, { label: "Negro", value: "black", swatchClassName: "bg-zinc-900" }, { label: "Rojo", value: "red", swatchClassName: "bg-red-500" }, { label: "Azul", value: "blue", swatchClassName: "bg-sky-500" }] },
