@@ -50,4 +50,12 @@ describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
     expect(html).not.toContain("Estilo de letras");
     expect(html).not.toContain("1 de 2");
   });
+
+  it("allows multiple XV sensations and palette references", () => {
+    const html = renderToStaticMarkup(
+      <BriefScreen initialAnswers={{}} eventType="xv" onCommit={noop} onNext={noop} onBack={noop} />,
+    );
+
+    expect((html.match(/data-multiple=""/g) ?? [])).toHaveLength(2);
+  });
 });

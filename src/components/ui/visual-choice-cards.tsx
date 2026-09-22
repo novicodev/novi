@@ -28,6 +28,8 @@ type SharedProps = {
   errorId?: string;
   disabled?: boolean;
   invalid?: boolean;
+  /** Compact rows are used by the private mobile onboarding flow. */
+  variant?: "card" | "row";
   className?: string;
 };
 
@@ -57,15 +59,45 @@ function ChoiceCard({
   selected,
   invalid,
   disabled,
+  variant,
 }: {
   control: React.ReactNode;
   option: VisualChoiceOption;
   selected: boolean;
   invalid: boolean;
   disabled: boolean;
+  variant: "card" | "row";
 }) {
   const Icon = option.icon;
   const SecondaryIcon = option.secondaryIcon;
+
+  if (variant === "row") {
+    return (
+      <Card
+        data-selected={selected || undefined}
+        data-disabled={disabled || undefined}
+        data-invalid={invalid || undefined}
+        className="relative flex w-full min-h-11 flex-row items-center gap-2.5 rounded-[14px] border border-border bg-card p-2.5 shadow-none transition-[background-color,border-color,box-shadow] hover:border-foreground/45 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:border-primary data-[selected=true]:bg-[var(--onboarding-selected)] data-[selected=true]:ring-1 data-[selected=true]:ring-primary/25 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:border-destructive data-[invalid=true]:ring-1 data-[invalid=true]:ring-destructive/30"
+      >
+        {(Icon || SecondaryIcon) && (
+          <div
+            aria-hidden="true"
+            className="flex size-10 shrink-0 items-center justify-center gap-0.5 rounded-xl bg-muted text-foreground [&_svg]:size-5"
+          >
+            {Icon && <Icon />}
+            {SecondaryIcon && <SecondaryIcon />}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <CardTitle className="text-[13px] font-semibold leading-[1.45]">{option.label}</CardTitle>
+          {option.description && (
+            <CardDescription className="mt-0.5 text-[10px] leading-[1.45]">{option.description}</CardDescription>
+          )}
+        </div>
+        <CardAction className="m-0 shrink-0 self-center">{control}</CardAction>
+      </Card>
+    );
+  }
 
   return (
     <Card
@@ -73,7 +105,7 @@ function ChoiceCard({
       data-disabled={disabled || undefined}
       data-invalid={invalid || undefined}
       className={cn(
-        "relative h-full min-h-36 min-w-0 cursor-pointer gap-3 py-4 transition-[background-color,box-shadow,transform] motion-safe:hover:-translate-y-0.5 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:bg-primary/5 data-[selected=true]:ring-2 data-[selected=true]:ring-primary data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:ring-destructive/50",
+        "relative h-full min-h-36 min-w-0 cursor-pointer gap-3 py-4 transition-[background-color,border-color,box-shadow,transform] motion-safe:hover:-translate-y-0.5 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:border-primary data-[selected=true]:bg-primary/5 data-[selected=true]:ring-1 data-[selected=true]:ring-primary/25 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:border-destructive data-[invalid=true]:ring-1 data-[invalid=true]:ring-destructive/30",
       )}
     >
       <CardHeader className="grid min-w-0 grid-cols-[1fr_auto] gap-3">
@@ -103,7 +135,11 @@ function ChoiceCard({
 
 export function VisualChoiceCards(props: VisualChoiceCardsProps) {
   const ariaDescribedBy = describedBy(props.descriptionId, props.errorId);
-  const gridClassName = cn("grid w-full min-w-0 grid-cols-1 gap-3 min-[350px]:grid-cols-2", props.className);
+  const variant = props.variant ?? "card";
+  const gridClassName = cn(
+    variant === "row" ? "grid w-full min-w-0 grid-cols-1 gap-2" : "grid w-full min-w-0 grid-cols-1 gap-3 min-[350px]:grid-cols-2",
+    props.className,
+  );
 
   if (props.mode === "multiple") {
     return (
@@ -126,6 +162,7 @@ export function VisualChoiceCards(props: VisualChoiceCardsProps) {
                 selected={selected}
                 invalid={Boolean(props.invalid)}
                 disabled={isDisabled}
+                variant={variant}
                 control={
                   <Checkbox
                     id={optionId}
@@ -174,6 +211,7 @@ export function VisualChoiceCards(props: VisualChoiceCardsProps) {
               selected={selected}
               invalid={Boolean(props.invalid)}
               disabled={isDisabled}
+              variant={variant}
               control={
                 <RadioGroupItem
                   id={optionId}

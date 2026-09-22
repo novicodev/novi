@@ -18,7 +18,7 @@ export default function RequestPage() {
           <p className="max-w-xl text-lg text-[var(--muted-warm)]">Cuéntanos lo esencial. Nosotros nos encargamos de convertirlo en una experiencia digital memorable.</p>
         </header>
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
-          <div className="max-w-3xl">
+          <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
             <RequestForm />
           </div>
         </section>

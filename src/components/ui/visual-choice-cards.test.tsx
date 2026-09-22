@@ -50,4 +50,21 @@ describe("VisualChoiceCards", () => {
     expect(html).toContain('data-selected="true"');
     expect(html).toContain("disabled");
   });
+
+  it("renders the compact row treatment without changing radio semantics", () => {
+    const html = renderToStaticMarkup(
+      <VisualChoiceCards
+        id="dress-code"
+        label="Vestimenta"
+        value="cash"
+        options={options}
+        onValueChange={() => {}}
+        variant="row"
+      />,
+    );
+
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain("min-h-11");
+    expect(html).toContain('data-selected="true"');
+  });
 });

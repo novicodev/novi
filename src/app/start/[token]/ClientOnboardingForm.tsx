@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileImage, LoaderCircle, UploadCloud } from "lucide-react";
+import { FileImage, LoaderCircle, UploadCloud } from "lucide-react";
 import {
   completeProjectOnboarding,
   deleteProjectOnboardingAsset,
@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { SectionScreen } from "@/app/request/wizard/SectionScreen";
 import { BriefScreen } from "@/app/request/wizard/BriefScreen";
 import { Button } from "@/components/ui/button";
+import { OnboardingActionBar, StepHeader } from "@/components/onboarding/onboarding-primitives";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { migrateLegacyOnboardingAnswers } from "@/lib/onboarding/correction";
 import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
@@ -34,11 +35,11 @@ function statusTone(message: string): "neutral" | "success" | "error" {
   return "error";
 }
 
-function AutosaveStatus({ message }: { message: string }) {
+function SaveStatus({ message }: { message: string }) {
   const tone = statusTone(message);
   if (!message) return <span className="min-h-4" aria-hidden="true" />;
   if (tone === "error") return <p role="alert" className="onboarding-status rounded-lg px-3 py-2 text-xs leading-5" data-tone={tone}>{message}</p>;
-  return <p role="status" aria-live="polite" className="onboarding-status flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground" data-tone={tone}><CheckCircle2 className="size-3.5 text-foreground" aria-hidden="true" />{message === "Guardado." || message === "Brief guardado." ? "Guardado hace un momento" : message}</p>;
+  return <p role="status" aria-live="polite" className="onboarding-status flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground" data-tone={tone}>{message}</p>;
 }
 
 export function ClientOnboardingForm({
@@ -137,7 +138,7 @@ export function ClientOnboardingForm({
     }
     setAnswers(merged);
     setRevision(result.data.revision);
-    setMessage("Guardado.");
+    setMessage("");
     return true;
   }
 
@@ -156,7 +157,7 @@ export function ClientOnboardingForm({
     }
     setBriefAnswers(values);
     setRevision(result.data.revision);
-    setMessage("Brief guardado.");
+    setMessage("");
     return true;
   }
 
@@ -164,9 +165,9 @@ export function ClientOnboardingForm({
     <div className="mt-6 flex flex-col gap-6 sm:mt-8 sm:gap-8" data-testid="private-wizard">
       <nav aria-label="Progreso del formulario" data-testid="wizard-milestones" className="flex flex-col gap-2.5 px-1">
         <div className="flex items-center justify-between gap-4 text-sm">
-          <span className="font-medium text-foreground">
+          <h1 className="font-medium text-foreground">
             {currentLabel}
-          </span>
+          </h1>
           <span className="text-muted-foreground">
             {Math.min(stepIndex + 1, privateSteps.length)} de {privateSteps.length}
           </span>
@@ -179,7 +180,7 @@ export function ClientOnboardingForm({
             />
           ))}
         </div>
-        <span className="min-h-4 text-xs text-muted-foreground">Los cambios se guardan al continuar.</span>
+        <span className="min-h-4 text-xs text-muted-foreground">Tus respuestas se guardan al continuar.</span>
       </nav>
 
       {currentStep !== "brief" && currentStep !== "assets" && currentStep !== "revisar" ? (
@@ -195,6 +196,7 @@ export function ClientOnboardingForm({
           onNext={advance}
           onBack={back}
           className="novi-onboarding-stage"
+          compactChoices={eventType === "xv"}
         />
       ) : null}
 
@@ -211,11 +213,7 @@ export function ClientOnboardingForm({
 
       {currentStep === "assets" && (
         <section className="novi-onboarding-stage flex flex-col gap-6" data-testid="private-assets-screen">
-          <header className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-muted-foreground">Este paso es opcional</p>
-            <h2 className="text-2xl font-medium">Fotos y archivos</h2>
-            <p className="text-sm text-muted-foreground">Puedes compartir fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos. Hasta 5 imágenes o PDFs, máximo 10 MB cada uno.</p>
-          </header>
+          <StepHeader eyebrow="Este paso es opcional" title={<h2>Fotos y archivos</h2>} description="Puedes compartir fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos. Hasta 5 imágenes o PDFs, máximo 10 MB cada uno." />
 
           <form
             className="grid gap-4"
@@ -273,11 +271,7 @@ export function ClientOnboardingForm({
             <p className="text-sm text-muted-foreground">Aún no hay archivos.</p>
           )}
 
-          <div className="onboarding-action-bar flex items-center justify-between gap-4">
-            <Button type="button" variant="ghost" onClick={back}>Volver</Button>
-            <Button
-              type="button"
-              onClick={() =>
+          <OnboardingActionBar onBack={back} nextDisabled={pending} onNext={() =>
                 startTransition(async () => {
                   const result = await saveProjectOnboardingCheckpoint({
                     token,
@@ -291,22 +285,13 @@ export function ClientOnboardingForm({
                   setRevision(result.data.revision);
                   advance();
                 })
-              }
-              disabled={pending}
-            >
-              Continuar
-            </Button>
-          </div>
+              } />
         </section>
       )}
 
       {currentStep === "revisar" && (
         <section className="novi-onboarding-stage flex flex-col gap-6" data-testid="private-review-screen">
-          <header className="max-w-2xl">
-            <p className="mb-2 text-sm font-medium text-muted-foreground">Último paso</p>
-            <h2 className="text-3xl font-medium tracking-tight">Revisemos tu invitación</h2>
-            <p className="mt-3 text-sm leading-6 text-muted-foreground">Confirma los detalles antes de finalizar.</p>
-          </header>
+          <StepHeader eyebrow="Último paso" title={<h2>Revisemos tu invitación</h2>} description="Confirma los detalles antes de finalizar." />
 
           <div className="grid gap-4">
             <article className="rounded-xl border border-border bg-card p-4 sm:p-5">
@@ -356,12 +341,7 @@ export function ClientOnboardingForm({
             )}
           </div>
 
-          <div className="onboarding-action-bar flex items-center justify-between gap-4">
-            <Button type="button" variant="ghost" onClick={back} disabled={pending}>Volver</Button>
-            <Button
-              type="button"
-              disabled={pending}
-              onClick={() =>
+          <OnboardingActionBar onBack={back} backDisabled={pending} nextDisabled={pending} nextLabel="Enviar brief para diseño" nextTestId="complete-onboarding" onNext={() =>
                 startTransition(async () => {
                   const result = await completeProjectOnboarding({ token, expectedRevision: revision });
                   if (result.success) router.refresh();
@@ -370,19 +350,13 @@ export function ClientOnboardingForm({
                     if (result.code === "REVISION_CONFLICT") setMessage("El formulario cambió; recarga la página.");
                   }
                 })
-              }
-              className="px-5"
-              data-testid="complete-onboarding"
-            >
-              Enviar brief para diseño
-            </Button>
-          </div>
+              } />
         </section>
       )}
 
       {currentStep !== "revisar" && currentStep !== "brief" && currentStep !== "assets" && null}
 
-      <AutosaveStatus message={currentStep === "assets" && statusTone(message) === "error" ? "" : message} />
+      <SaveStatus message={currentStep === "assets" && statusTone(message) === "error" ? "" : message} />
     </div>
   );
 }

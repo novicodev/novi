@@ -8,10 +8,10 @@ import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import { visibleFields } from "@/lib/onboarding/graph";
 import type { AnswersTree, EventType } from "@/lib/onboarding/types";
 import type { WizardCustomer } from "@/stores/wizardStore";
-import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AnswerField } from "./AnswerField";
+import { OnboardingActionBar, OnboardingFormSection, StepHeader } from "@/components/onboarding/onboarding-primitives";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,6 +48,7 @@ type SectionScreenProps = {
   onNext: () => void;
   onBack: () => void;
   className?: string;
+  compactChoices?: boolean;
 };
 
 export function SectionScreen({
@@ -62,6 +63,7 @@ export function SectionScreen({
   onNext,
   onBack,
   className,
+  compactChoices = false,
 }: SectionScreenProps) {
   const section = useMemo(
     () => wizardDefinition(eventType, capabilities).sections.find((s) => s.id === sectionId) ?? null,
@@ -69,7 +71,7 @@ export function SectionScreen({
   );
 
   const [issues, setIssues] = useState<SectionValidationIssue[]>([]);
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -90,6 +92,15 @@ export function SectionScreen({
   function issueFor(fieldId: string): string | undefined {
     return issues.find((issue) => issue.path === fieldId)?.message;
   }
+
+  function renderField(field: (typeof renderedFields)[number]) {
+    return <AnswerField key={field.id} field={field} control={control} error={issueFor(field.id)} compactChoices={compactChoices} />;
+  }
+
+  const ceremonyDecision = renderedFields.filter((field) => field.id === "hasReligiousCeremony");
+  const ceremonyFields = renderedFields.filter((field) => field.id.startsWith("ceremony") && field.id !== "ceremonyInfo");
+  const receptionFields = renderedFields.filter((field) => field.id.startsWith("reception"));
+  const isXvCelebration = sectionId === "xv-celebration";
 
   async function onSubmit(values: SectionValues) {
     if (!section) return;
@@ -124,13 +135,25 @@ export function SectionScreen({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className={cn("flex flex-col gap-8", className)}>
-      <header className="flex flex-col gap-2">
-        <h2 ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="text-2xl font-medium focus:outline-none">{section?.label ?? "Tu evento"}</h2>
-        {contact && <p className="text-sm text-muted-foreground">Solo necesitamos una forma de mantenernos en contacto.</p>}
-        {sectionId === "event-essentials" && <p className="text-sm text-muted-foreground">Cuéntanos los datos que definen la fecha.</p>}
-        {sectionId === "event-logistics" && <p className="text-sm text-muted-foreground">Esto nos ayuda a preparar el tono y la logística de tu invitación.</p>}
-      </header>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className={cn("flex flex-col gap-8", className)} data-onboarding-section={sectionId}>
+      <StepHeader
+        title={undefined}
+        description={contact ? "Solo necesitamos una forma de mantenernos en contacto." : sectionId === "event-essentials" ? "Cuéntanos los datos que definen la fecha." : sectionId === "event-logistics" ? "Esto nos ayuda a preparar el tono y la logística de tu invitación." : undefined}
+      />
+      <span ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="sr-only focus:outline-none">{section?.label ?? "Tu evento"}</span>
+      {isXvCelebration ? (
+        <div className="flex flex-col gap-7">
+          <FieldGroup>{ceremonyDecision.map(renderField)}</FieldGroup>
+          {ceremonyFields.length > 0 && (
+            <OnboardingFormSection title="Ceremonia religiosa" description="Comparte el lugar, la dirección, la hora y el enlace de Maps de la ceremonia.">
+              <FieldGroup>{ceremonyFields.map(renderField)}</FieldGroup>
+            </OnboardingFormSection>
+          )}
+          <OnboardingFormSection title="Recepción" description="Comparte el lugar, la dirección, la hora y el enlace de Maps de la recepción.">
+            <FieldGroup>{receptionFields.map(renderField)}</FieldGroup>
+          </OnboardingFormSection>
+        </div>
+      ) : (
       <FieldGroup>
         {contact && (
           <>
@@ -155,16 +178,10 @@ export function SectionScreen({
             </Field>
           </>
         )}
-        {renderedFields.map((field) => (
-          <AnswerField key={field.id} field={field} control={control} error={issueFor(field.id)} />
-        ))}
+        {renderedFields.map(renderField)}
       </FieldGroup>
-      <div className="onboarding-action-bar flex items-center justify-between gap-4">
-        <Button type="button" variant="ghost" onClick={onBack}>
-          Volver
-        </Button>
-        <Button type="submit" disabled={isSubmitting}>Continuar</Button>
-      </div>
+      )}
+      <OnboardingActionBar onBack={onBack} nextType="submit" nextDisabled={isSubmitting} />
     </form>
   );
 }

@@ -3,6 +3,7 @@
 import { eventTypeForCard, TYPE_CARDS } from "@/lib/onboarding/wizard";
 import type { EventType } from "@/lib/onboarding/types";
 import { Button } from "@/components/ui/button";
+import { OnboardingStep, StepHeader } from "@/components/onboarding/onboarding-primitives";
 
 /**
  * Visual event-type selection screen (public R1, design D1).
@@ -34,11 +35,8 @@ export function TypeScreen({ onSelect }: TypeScreenProps) {
   }
 
   return (
-    <section className="flex flex-col gap-6" data-testid="type-screen">
-      <header className="flex flex-col gap-2">
-        <h2 className="text-2xl font-medium">¿Qué tipo de evento es?</h2>
-        <p className="text-sm text-muted-foreground">Elige la opción que mejor describa tu celebración.</p>
-      </header>
+    <OnboardingStep data-testid="type-screen">
+      <StepHeader title={<h2>¿Qué tipo de evento es?</h2>} description="Elige la opción que mejor describa tu celebración." />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         {TYPE_CARDS.map((card) => (
           <Button
@@ -56,6 +54,6 @@ export function TypeScreen({ onSelect }: TypeScreenProps) {
           </Button>
         ))}
       </div>
-    </section>
+    </OnboardingStep>
   );
 }
