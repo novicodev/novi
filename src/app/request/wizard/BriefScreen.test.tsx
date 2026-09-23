@@ -51,11 +51,12 @@ describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
     expect(html).not.toContain("1 de 2");
   });
 
-  it("allows color modifiers and sensations independently", () => {
+  it("keeps sensations independent from the multi-select color modifiers", () => {
     const html = renderToStaticMarkup(
       <BriefScreen initialAnswers={{}} eventType="xv" onCommit={noop} onNext={noop} onBack={noop} />,
     );
 
-    expect(html.match(/data-multiple=""/g) ?? []).toHaveLength(3);
+    expect(html.match(/data-multiple=""/g) ?? []).toHaveLength(2);
+    expect(html).toContain('data-testid="xv-sensations"');
   });
 });
