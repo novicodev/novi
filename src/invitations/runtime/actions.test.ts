@@ -5,8 +5,14 @@ const { getAuthorizedClient, createServiceRoleClient } = vi.hoisted(() => ({
   createServiceRoleClient: vi.fn(),
 }));
 
+const { fingerprintRuntimeSource } = vi.hoisted(() => ({
+  fingerprintRuntimeSource: vi.fn(() => "a".repeat(64)),
+}));
+
 vi.mock("@/lib/auth/authorization", () => ({ getAuthorizedClient }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
+vi.mock("./sourceFingerprint", () => ({ fingerprintRuntimeSource }));
+vi.mock("server-only", () => ({}));
 
 function sourceClient(options: { brief?: boolean; persistError?: Error } = {}) {
   const updatePayloads: unknown[] = [];
@@ -92,7 +98,8 @@ vi.mock("@/lib/onboarding/correction", async (importOriginal) => {
   const { defaultConfig } = await import("@/templates/basic-event-v1/config");
   return {
     ...actual,
-    buildCorrectedEventState: vi.fn(() => ({
+    buildCorrectedEventState: vi.fn((input: { answers: Record<string, string | boolean> }) => ({
+      form_answers: input.answers,
       invitation_config: {
         ...defaultConfig,
         event: { ...defaultConfig.event, name: "XV de Ana", slug: "internal-event", type: "xv", date: "2026-10-03", time: "19:00", protagonists: "Ana" },
@@ -145,5 +152,14 @@ describe("buildAndPublishSharedRuntime", () => {
       } } },
       published_runtime: { assets: [expect.objectContaining({ path: expect.stringMatching(/^runtime\//) })] },
     });
+    expect(fingerprintRuntimeSource).toHaveBeenCalledWith(expect.objectContaining({
+      runtimeFacts: expect.objectContaining({
+        event: expect.any(Object),
+        protagonists: expect.any(Object),
+        moments: expect.any(Object),
+      }),
+    }));
+    expect(updatePayloads[0]).not.toHaveProperty("runtime_draft.runtimeFacts");
+    expect(updatePayloads[0]).not.toHaveProperty("published_runtime.runtimeFacts");
   });
 });

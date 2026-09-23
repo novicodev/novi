@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ActionResult } from "@/lib/actions/events";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
+import { normalizeCapabilities } from "@/lib/onboarding/capabilities";
 import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
@@ -13,6 +14,7 @@ import type { RuntimeSourceAsset } from "./publishAssets";
 import { publishSharedRuntimeSnapshot } from "./publishOperation";
 import { hasRuntimeRelease } from "./registry";
 import { resolveDesignPlan } from "./resolveDesignPlan";
+import { resolveRuntimeFacts } from "./runtimeFacts";
 import { RuntimeReleaseSchema, SharedRuntimeDraftDocumentSchema } from "./schema";
 import { fingerprintRuntimeSource } from "./sourceFingerprint";
 import type { SharedRuntimeDraftDocument } from "./types";
@@ -53,14 +55,17 @@ async function resolveProjectRuntimeBuild(
   if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
   if (!event) return { success: false, error: "El proyecto no tiene un evento.", code: "NOT_FOUND" };
 
-  const projectCapabilities = (project.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [];
+  const projectCapabilities = normalizeCapabilities(
+    (project.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [],
+  ).sort();
   let config;
+  let corrected: ReturnType<typeof buildCorrectedEventState>;
   try {
     const templateKey = resolveProjectEventTemplateKey({
       eventTemplate: event.template,
       projectTemplateRef: (event.projects as { templates?: { definition_ref?: string | null } | null } | null)?.templates?.definition_ref ?? null,
     });
-    const corrected = buildCorrectedEventState({
+    corrected = buildCorrectedEventState({
       eventType: event.type ?? "otro",
       templateKey,
       answers: (event.form_answers ?? {}) as AnswersTree,
@@ -74,6 +79,12 @@ async function resolveProjectRuntimeBuild(
   if (!config.success) {
     return { success: false, error: "Los datos confirmados del evento están incompletos o son inválidos.", code: "VALIDATION_ERROR" };
   }
+  const runtimeFacts = resolveRuntimeFacts({
+    answers: corrected.form_answers,
+    config: config.data,
+    identity: { name: event.name, slug: event.slug },
+    capabilities: projectCapabilities,
+  });
 
   const [briefResult, assetsResult] = await Promise.all([
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", projectId).maybeSingle(),
@@ -107,7 +118,13 @@ async function resolveProjectRuntimeBuild(
     designPlan: plan.data,
     capturedAt: new Date().toISOString(),
     sourceSnapshots: {
-      facts: { fingerprint: fingerprintRuntimeSource({ config: config.data, eventSlug: event.slug, projectSlug: project.slug, capabilities: projectCapabilities }) },
+      facts: { fingerprint: fingerprintRuntimeSource({
+        config: config.data,
+        runtimeFacts,
+        eventSlug: event.slug,
+        projectSlug: project.slug,
+        capabilities: projectCapabilities,
+      }) },
       brief: { revision: briefResult.data.revision, fingerprint: fingerprintRuntimeSource(briefResult.data) },
       assets: {
         count: assets.length,
