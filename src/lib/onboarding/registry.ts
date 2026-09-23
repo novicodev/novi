@@ -1,18 +1,16 @@
 import {
   AlignLeftIcon,
+  CircleHelpIcon,
   CircleOffIcon,
-  GemIcon,
   GiftIcon,
   MailIcon,
   PenLineIcon,
-  ShirtIcon,
   SparklesIcon,
-  UsersRoundIcon,
 } from "lucide-react";
 import type { EventFormDefinition, FormField, FormFieldOption, FormSection, NavigationGraph } from "./types";
+import { FormalAttirePictogram, FreeAttirePictogram, SemiFormalAttirePictogram, SmartCasualAttirePictogram } from "./dress-code-pictograms";
 
 export const GIFT_VISUAL_OPTIONS: FormFieldOption[] = [
-  { value: "none", label: "No quiero incluir regalos", description: "No mostraremos información de regalos.", icon: CircleOffIcon },
   {
     value: "cash_envelopes",
     label: "Lluvia de sobres",
@@ -20,29 +18,22 @@ export const GIFT_VISUAL_OPTIONS: FormFieldOption[] = [
     icon: MailIcon,
   },
   {
-    value: "transfer",
-    label: "Transferencia o aporte",
-    description: "Compartiremos los datos o indicaciones para aportar.",
-    icon: GiftIcon,
-  },
-  {
-    value: "external_registry",
-    label: "Lista externa",
-    description: "Incluiremos el enlace de una lista externa.",
-    icon: GiftIcon,
-  },
-  {
-    value: "novi_registry",
-    label: "Mesa de regalos Novi",
-    description: "Solicita la mesa administrada por Novi.",
-    icon: GiftIcon,
-    capability: "giftRegistry",
-  },
-  {
     value: "other",
-    label: "Otra indicación",
-    description: "Escribe la preferencia que quieras comunicar.",
+    label: "Regalos",
+    description: "Los invitados podrán llevar un regalo para la quinceañera.",
     icon: GiftIcon,
+  },
+  {
+    value: "none",
+    label: "No mencionar regalos",
+    description: "Preferimos no mencionar regalos en la invitación.",
+    icon: CircleOffIcon,
+  },
+  {
+    value: "undecided",
+    label: "Aún no está definido",
+    description: "Podremos decidirlo más adelante con el equipo de Novi.",
+    icon: CircleHelpIcon,
   },
 ];
 
@@ -51,31 +42,28 @@ export const DRESS_CODE_VISUAL_OPTIONS: FormFieldOption[] = [
     value: "formal",
     label: "Formal",
     description: "Vestido largo · Traje",
-    icon: ShirtIcon,
-    secondaryIcon: UsersRoundIcon,
+    icon: FormalAttirePictogram,
     illustration: true,
   },
   {
     value: "semi_formal",
     label: "Semiformal",
     description: "Elegante y flexible",
-    icon: ShirtIcon,
-    secondaryIcon: UsersRoundIcon,
+    icon: SemiFormalAttirePictogram,
     illustration: true,
   },
   {
     value: "smart_casual",
     label: "Casual elegante",
     description: "Arreglado y cómodo",
-    icon: GemIcon,
-    secondaryIcon: ShirtIcon,
+    icon: SmartCasualAttirePictogram,
     illustration: true,
   },
   {
     value: "unspecified",
     label: "Libre / sin código",
     description: "A elección de cada invitado",
-    icon: CircleOffIcon,
+    icon: FreeAttirePictogram,
     illustration: true,
   },
 ];
@@ -376,7 +364,7 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
           { id: "xvRsvpPhone", label: "WhatsApp para recibir confirmaciones", control: "text", required: true, maxLength: 100, capability: "whatsappRsvp", placeholder: "Ej.: +57 300 123 4567" },
           { id: "xvRsvpDeadline", label: "Fecha límite de confirmación", control: "date", help: "Es informativa; las respuestas podrán actualizarse después." },
           { id: "xvGifts", label: "¿Qué quieres contar sobre los regalos?", control: "visual-choice", options: GIFT_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 500, capability: "gifts" },
-          { id: "xvGiftDetails", label: "Detalles sobre los regalos", control: "text", maxLength: 500, placeholder: "Lluvia de sobres, transferencia, enlace o indicación", visibleWhen: { in: { field: "xvGifts", values: ["cash_envelopes", "transfer", "external_registry", "novi_registry", "other"] } } },
+          { id: "xvGiftDetails", label: "Detalles sobre los regalos", control: "text", maxLength: 500, placeholder: "Lluvia de sobres o una indicación sobre los regalos", visibleWhen: { in: { field: "xvGifts", values: ["cash_envelopes", "other"] } } },
           { id: "xvGuestInstructions", label: "¿Hay alguna indicación importante para tus invitados?", control: "textarea", maxLength: 500, help: "Por ejemplo: restricciones, número de pases, solo adultos o recomendaciones." },
           { id: "xvWantsMusic", label: "¿Quieres música en tu invitación?", control: "toggle", capability: "music" },
           { id: "xvMusicInfo", label: "Canción, artista o enlace", control: "text", maxLength: 500, capability: "music", visibleWhen: { equals: { field: "xvWantsMusic", value: true } } },

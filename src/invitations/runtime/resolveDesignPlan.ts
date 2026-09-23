@@ -85,17 +85,18 @@ function toDraftAssets(assets: readonly AuthorizedRuntimeAsset[]): SharedRuntime
 function choices(input: {
   garden: boolean;
   palette?: readonly string[];
+  colorPalette?: SharedRuntimeThemeTokens["colorPalette"];
   typography?: string;
   mood: "romantic" | "editorial" | "celebratory";
 }): Pick<ResolvedDesignPlan, "key" | "layoutKey" | "variants" | "themeTokens" | "designPreferences"> {
   const layoutKey: SharedRuntimeLayoutKey = input.garden ? "garden-editorial" : "portrait-ceremony";
   const layout = getSharedRuntimeLayout(layoutKey);
   const palette = input.palette ?? [];
-  const colorPalette: SharedRuntimeThemeTokens["colorPalette"] = palette.includes("jewel") || palette.includes("vibrantes")
+  const colorPalette: SharedRuntimeThemeTokens["colorPalette"] = input.colorPalette ?? (palette.includes("jewel") || palette.includes("vibrantes")
     ? "midnight-lilac"
     : palette.includes("tierra")
       ? "sage-rose"
-      : "ivory-gold";
+      : "ivory-gold");
   const typography: SharedRuntimeThemeTokens["typography"] = input.typography === "script" || input.typography === "clasica" || input.typography === "elegante"
     ? "serif-script"
     : "serif-sans";
@@ -159,9 +160,18 @@ export function resolveDesignPlan(input: {
   } else {
     const parsed = ProjectBriefContentSchemaV3.safeParse(content);
     if (!parsed.success) return { ok: false, code: "INVALID_BRIEF", error: "El brief v3 es inválido." };
-    const garden = parsed.data.sensations.some((value) => ["delicada", "intima", "sofisticada"].includes(value));
-    const mood = parsed.data.sensations.includes("delicada") || parsed.data.sensations.includes("intima") ? "romantic" : parsed.data.sensations.includes("moderna") || parsed.data.sensations.includes("sofisticada") ? "editorial" : "celebratory";
-    resolved = choices({ garden, palette: parsed.data.palette, mood });
+    const garden = parsed.data.world === "jardin_encantado";
+    const mood = parsed.data.sensations.includes("delicada") || parsed.data.sensations.includes("intima")
+      ? "romantic"
+      : parsed.data.sensations.includes("moderna") || parsed.data.world === "tierra_editorial" || parsed.data.world === "noche_de_gala"
+        ? "editorial"
+        : "celebratory";
+    const colorPalette = parsed.data.world === "cielo_de_ensueno" || parsed.data.world === "noche_de_gala"
+      ? "midnight-lilac"
+      : parsed.data.world === "jardin_encantado" || parsed.data.world === "tierra_editorial"
+        ? "sage-rose"
+        : "ivory-gold";
+    resolved = choices({ garden, colorPalette, mood });
   }
 
   return {

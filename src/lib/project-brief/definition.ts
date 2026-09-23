@@ -128,24 +128,45 @@ export type CreativeReadiness = (typeof CREATIVE_READINESS_OPTIONS)[number];
 
 // ── V3: concise XV design direction ──────────────────────────────────────
 
-export const XV_CREATIVE_APPROACHES = ["follow_idea", "interpret_references", "novi_proposes"] as const;
 export const XV_SENSATIONS = [
-  "alegre", "elegante", "delicada", "magica", "moderna", "energica", "intima", "sofisticada",
+  "elegante", "delicada", "magica", "alegre", "moderna", "intima",
+] as const;
+export const XV_VISUAL_WORLDS = [
+  "rosa_ceremonial",
+  "cielo_de_ensueno",
+  "noche_de_gala",
+  "jardin_encantado",
+  "tierra_editorial",
+] as const;
+/**
+ * A bounded creative grammar for a future runtime. It deliberately carries
+ * only color ranges; composition, assets, and invitation layouts remain
+ * decisions derived from the complete brief.
+ */
+export const XV_VISUAL_WORLD_RULES = {
+  rosa_ceremonial: { primaryFamilies: ["blush", "dusty_rose", "mauve"], neutralFamilies: ["ivory", "cream", "champagne"], allowedAccents: ["soft_gold", "rose_gold"], saturation: "low_to_medium", contrast: "low_to_medium", temperature: "warm" },
+  cielo_de_ensueno: { primaryFamilies: ["mist_blue", "lavender", "lilac", "navy"], neutralFamilies: ["ivory", "icy_white"], allowedAccents: ["gold", "silver"], saturation: "soft_to_medium", contrast: "medium_to_high", temperature: "cool" },
+  noche_de_gala: { primaryFamilies: ["navy", "ink", "black"], neutralFamilies: ["cream", "ivory"], allowedAccents: ["antique_gold", "champagne", "burgundy"], saturation: "low_to_medium", contrast: "high", temperature: "neutral" },
+  jardin_encantado: { primaryFamilies: ["forest", "sage", "emerald_sage"], neutralFamilies: ["cream", "ivory", "champagne"], allowedAccents: ["gold"], saturation: "medium", contrast: "medium_to_high", temperature: "warm" },
+  tierra_editorial: { primaryFamilies: ["taupe", "stone", "ink", "paper"], neutralFamilies: ["cream"], allowedAccents: ["rust", "wine", "muted_gold"], saturation: "low", contrast: "medium_to_high", temperature: "warm" },
+} as const satisfies Record<(typeof XV_VISUAL_WORLDS)[number], Record<string, readonly string[] | string>>;
+export const XV_COLOR_FAMILIES = [
+  "pink", "lilac", "blue", "green", "burgundy", "gold", "silver", "cream", "black", "other",
 ] as const;
 export const V3_SENSATIONS_MIN = 1;
-export const V3_SENSATIONS_MAX = 3;
-export const V3_PALETTE_MAX = 2;
-export const V3_REFERENCE_NOTES_MAX = 1200;
+export const V3_SENSATIONS_MAX = 2;
+export const V3_PREFERRED_COLORS_MAX = 2;
+export const V3_COLOR_FAMILIES_MAX = 10;
 export const V3_AVOID_ELEMENTS_MAX = 1200;
 
 export const ProjectBriefDefinitionV3: ProjectBriefDefinition = {
   id: "brief-v3",
   version: 3,
-  description: "Concise XV design direction with a bounded creative approach, sensations, optional palette preference and explained references.",
+  description: "Structured XV creative direction with one visual world, sensations, color preferences, open inspiration, and consented references.",
   fields: [
     { key: "title", label: "Título", type: "string", required: true, maxLength: V2_TITLE_MAX },
-    { key: "summary", label: "Inspiración para el diseño", type: "text", required: true, maxLength: V2_SUMMARY_MAX },
-    { key: "creativeApproach", label: "Cómo trabajar la idea", type: "string", required: true, maxLength: 40 },
+    { key: "summary", label: "Inspiración", type: "text", required: false, maxLength: V2_SUMMARY_MAX },
+    { key: "world", label: "Mundo visual", type: "string", required: true, maxLength: 40 },
     {
       key: "sensations",
       label: "Sensaciones",
@@ -154,14 +175,19 @@ export const ProjectBriefDefinitionV3: ProjectBriefDefinition = {
       jsonSchema: { type: "array", minItems: V3_SENSATIONS_MIN, maxItems: V3_SENSATIONS_MAX, items: { type: "string", enum: [...XV_SENSATIONS] } },
     },
     {
-      key: "palette",
-      label: "Paleta de referencia",
+      key: "preferredColors",
+      label: "Color que quieres incluir",
       type: "json",
       required: false,
-      jsonSchema: { type: "array", maxItems: V3_PALETTE_MAX, items: { type: "string", enum: [...PALETTE_TOKENS] } },
+      jsonSchema: { type: "array", maxItems: V3_PREFERRED_COLORS_MAX, items: { type: "string", enum: [...XV_COLOR_FAMILIES] } },
     },
-    { key: "references", label: "Referencias", type: "json", required: false, jsonSchema: { type: "array", maxItems: V2_REFERENCES_MAX, items: { type: "string", maxLength: V2_REFERENCES_URL_MAX } } },
-    { key: "referenceNotes", label: "Qué gusta de las referencias", type: "text", required: false, maxLength: V3_REFERENCE_NOTES_MAX },
+    {
+      key: "excludedColors",
+      label: "Color que prefieres evitar",
+      type: "json",
+      required: false,
+      jsonSchema: { type: "array", maxItems: V3_COLOR_FAMILIES_MAX, items: { type: "string", enum: [...XV_COLOR_FAMILIES] } },
+    },
     { key: "avoidElements", label: "Elementos o estilos a evitar", type: "text", required: false, maxLength: V3_AVOID_ELEMENTS_MAX },
   ],
 };
@@ -335,10 +361,8 @@ const paletteSchema = z
   .max(V2_PALETTE_MAX)
   .optional();
 
-const v3PaletteSchema = z
-  .array(z.enum(PALETTE_TOKENS))
-  .max(V3_PALETTE_MAX, `Puedes elegir hasta ${V3_PALETTE_MAX} paletas`)
-  .optional();
+const v3PreferredColorsSchema = z.array(z.enum(XV_COLOR_FAMILIES)).max(V3_PREFERRED_COLORS_MAX, `Puedes elegir hasta ${V3_PREFERRED_COLORS_MAX} colores`).optional();
+const v3ExcludedColorsSchema = z.array(z.enum(XV_COLOR_FAMILIES)).max(V3_COLOR_FAMILIES_MAX).optional();
 
 const typographySchema = z
   .enum(TYPOGRAPHY_OPTIONS as unknown as [string, ...string[]])
@@ -383,12 +407,11 @@ export type BriefContentV2 = z.infer<typeof ProjectBriefContentSchemaV2>;
 
 export const ProjectBriefContentSchemaV3 = z.object({
   title: z.string().min(1).max(V2_TITLE_MAX),
-  summary: z.string().min(1, "Cuéntanos qué debería inspirar el diseño").max(V2_SUMMARY_MAX),
-  creativeApproach: z.enum(XV_CREATIVE_APPROACHES),
+  summary: z.string().max(V2_SUMMARY_MAX).optional(),
+  world: z.enum(XV_VISUAL_WORLDS),
   sensations: z.array(z.enum(XV_SENSATIONS)).min(V3_SENSATIONS_MIN, "Elige al menos una sensación").max(V3_SENSATIONS_MAX, `Puedes elegir hasta ${V3_SENSATIONS_MAX} sensaciones`),
-  palette: v3PaletteSchema,
-  references: referencesSchema,
-  referenceNotes: z.string().max(V3_REFERENCE_NOTES_MAX).optional(),
+  preferredColors: v3PreferredColorsSchema,
+  excludedColors: v3ExcludedColorsSchema,
   avoidElements: z.string().max(V3_AVOID_ELEMENTS_MAX).optional(),
 }).strict();
 

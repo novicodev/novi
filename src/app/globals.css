@@ -260,9 +260,30 @@
 .novi-onboarding .xv-brief-choice-indicator { display: none; flex: none; width: 1.25rem; height: 1.25rem; place-items: center; border: 1px solid var(--border); border-radius: 999px; color: transparent; font-size: .625rem; line-height: 1; }
 .novi-onboarding [data-slot="toggle-group-item"][aria-pressed="true"] .xv-brief-choice-indicator { display: grid; border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
 .novi-onboarding .xv-brief-sensations [data-slot="toggle-group-item"] { justify-content: center; gap: .5rem; border-color: var(--border); background: var(--card); }
-.novi-onboarding .xv-brief-palettes [data-slot="toggle-group"] { gap: .5rem; }
-.novi-onboarding .xv-brief-palette-card { border-color: var(--border); background: var(--card); }
+.novi-onboarding .xv-brief-sensations [data-slot="toggle-group-item"][aria-pressed="true"] { border-color: var(--primary); background: var(--onboarding-selected); box-shadow: 0 0 0 1px var(--primary); }
+.novi-onboarding .xv-brief-palettes [data-slot="toggle-group"] { min-width: 0; max-width: 100%; gap: .5rem; }
+.novi-onboarding .xv-brief-palette-card { min-width: 0; max-width: 100%; overflow: hidden; border-color: var(--border); background: var(--card); transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease; }
+.novi-onboarding .xv-brief-palette-card[aria-pressed="true"] { border-color: var(--primary); background: var(--onboarding-selected); box-shadow: 0 0 0 1px var(--primary); }
 .novi-onboarding .xv-brief-palette-card [data-slot="palette-check"] { display: grid; width: 1.125rem; height: 1.125rem; place-items: center; border: 1px solid var(--border); border-radius: 999px; color: transparent; font-size: .625rem; }
+.novi-onboarding .xv-world-preview-shape-a, .novi-onboarding .xv-world-preview-shape-b, .novi-onboarding .xv-world-preview-light { position: absolute; display: block; }
+.novi-onboarding .xv-world-preview-shape-a { right: -1rem; top: -1.25rem; width: 4.25rem; height: 4.25rem; border: 1px solid rgb(255 255 255 / .45); border-radius: 999px; background: rgb(255 255 255 / .12); }
+.novi-onboarding .xv-world-preview-shape-b { bottom: .65rem; left: .8rem; width: 4rem; height: .35rem; border-radius: 999px; background: rgb(255 255 255 / .28); }
+.novi-onboarding .xv-world-preview-light { inset: 0; background: linear-gradient(120deg, transparent 30%, rgb(255 255 255 / .2), transparent 68%); }
+.novi-onboarding .xv-world-preview[data-world-preview="rosa_ceremonial"] .xv-world-preview-shape-a { left: 38%; top: .25rem; width: 3.75rem; height: 3.75rem; border: 0; background: rgb(255 250 247 / .32); filter: blur(6px); }
+.novi-onboarding .xv-world-preview[data-world-preview="rosa_ceremonial"] .xv-world-preview-shape-b { width: 5.25rem; height: 1.5rem; border-radius: 50% 50% 42% 42%; background: rgb(255 255 255 / .3); filter: blur(3px); }
+.novi-onboarding .xv-world-preview[data-world-preview="cielo_de_ensueno"] .xv-world-preview-shape-a { right: 12%; top: .6rem; width: 2.25rem; height: 2.25rem; background: rgb(255 255 255 / .23); box-shadow: -2.5rem 1rem 1.5rem rgb(255 255 255 / .14); }
+.novi-onboarding .xv-world-preview[data-world-preview="cielo_de_ensueno"] .xv-world-preview-shape-b { bottom: -.75rem; left: 18%; width: 5.5rem; height: 2.5rem; border-radius: 999px 999px 0 0; background: rgb(26 36 78 / .25); filter: blur(2px); }
+.novi-onboarding .xv-world-preview[data-world-preview="noche_de_gala"] .xv-world-preview-shape-a { right: 1rem; top: 1rem; width: .5rem; height: .5rem; border: 0; background: rgb(244 221 176); box-shadow: -2.25rem .9rem 0 -.12rem rgb(244 221 176 / .72), 1rem -1rem 0 -.16rem rgb(244 221 176 / .55); }
+.novi-onboarding .xv-world-preview[data-world-preview="noche_de_gala"] .xv-world-preview-shape-b { bottom: 0; left: 0; width: 65%; height: .28rem; border-radius: 0; background: rgb(185 152 86); }
+.novi-onboarding .xv-world-preview[data-world-preview="jardin_encantado"] .xv-world-preview-shape-a { right: 6%; top: -.5rem; width: 5rem; height: 5rem; border-color: rgb(255 246 222 / .52); background: transparent; }
+.novi-onboarding .xv-world-preview[data-world-preview="jardin_encantado"] .xv-world-preview-shape-b { bottom: -.7rem; left: -1rem; width: 7rem; height: 2.2rem; border-radius: 55% 55% 0 0; background: rgb(38 79 52 / .33); transform: rotate(-8deg); }
+.novi-onboarding .xv-world-preview[data-world-preview="tierra_editorial"] .xv-world-preview-shape-a { right: 14%; top: -.6rem; width: 2.6rem; height: 5rem; border: 0; border-radius: 0; background: rgb(35 34 31 / .42); transform: rotate(16deg); }
+.novi-onboarding .xv-world-preview[data-world-preview="tierra_editorial"] .xv-world-preview-shape-b { bottom: .65rem; left: .8rem; width: 2.3rem; height: 1.35rem; border-radius: 0; background: rgb(255 255 255 / .36); }
+.novi-onboarding .xv-brief-colors [data-slot="toggle-group"] { align-items: center; }
+.novi-onboarding .xv-brief-color-chip { display: inline-flex; width: auto; align-items: center; justify-content: flex-start; gap: .35rem; border-color: var(--border); background: var(--card); }
+.novi-onboarding .xv-brief-color-chip .xv-brief-choice-indicator { display: none; width: .875rem; height: .875rem; font-size: .55rem; }
+.novi-onboarding .xv-brief-color-chip[aria-pressed="true"] { border-color: var(--primary); background: var(--onboarding-selected); color: var(--foreground); }
+.novi-onboarding .xv-brief-color-chip[aria-pressed="true"] .xv-brief-choice-indicator { display: grid; }
 @media (min-width: 640px) { .novi-onboarding-stage { padding: 2rem; } }
 
 /* ── Mini invitations — presentational universe compositions (R5).

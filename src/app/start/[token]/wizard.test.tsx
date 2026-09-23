@@ -32,7 +32,7 @@ describe("private wizard declarativo", () => {
     expect(privateSteps).not.toContain("tipo");
     expect(privateSteps).not.toContain("contact");
     expect(privateSteps).toContain("brief");
-    expect(privateSteps).toContain("assets");
+    expect(privateSteps).not.toContain("assets");
     expect(privateSteps).toContain("revisar");
   });
 
@@ -50,11 +50,10 @@ describe("private wizard declarativo", () => {
       "unspecified",
     ]);
     expect(gifts?.options?.map((option) => option.value)).toEqual([
-      "none",
       "cash_envelopes",
-      "transfer",
-      "external_registry",
       "other",
+      "none",
+      "undecided",
     ]);
 
     expect(EventFormAnswersSchema.safeParse({

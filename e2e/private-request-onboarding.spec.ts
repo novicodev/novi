@@ -146,19 +146,19 @@ test.describe("private request → conversion → onboarding", () => {
       await cashOption.focus();
       await expect(cashOption).toBeFocused();
       await cashOption.press("ArrowRight");
-      await expect(giftGroup.getByRole("radio", { name: /^Mesa de regalos Compartiremos/i })).toBeChecked();
-      await giftGroup.getByRole("radio", { name: /^Ambas opciones Incluiremos/i }).click();
+      await expect(giftGroup.getByRole("radio", { name: /^Regalos Los invitados podrán/i })).toBeChecked();
+      await giftGroup.getByRole("radio", { name: /^Regalos Los invitados podrán/i }).click();
 
       const dressGroup = page.getByRole("radiogroup", { name: /cómo quieres que se vistan/i });
       await dressGroup.getByRole("radio", { name: /^Formal Vestido/i }).click();
       await page.getByRole("button", { name: "Continuar" }).click();
-      await expect(page.getByRole("heading", { name: /Danos una dirección/i })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Dirección creativa/i })).toBeVisible();
 
       const saved = await service.from("events").select("form_answers").eq("project_id", projectId).single();
       expect(saved.error).toBeNull();
       expect(saved.data?.form_answers).toMatchObject({
         xvDressCode: "formal",
-        xvGifts: "both",
+        xvGifts: "other",
         xvTextMode: "novi_proposes",
       });
     } finally {
