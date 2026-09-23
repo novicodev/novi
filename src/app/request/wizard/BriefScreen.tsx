@@ -125,7 +125,9 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className, as
       avoidElements: initialAnswers.avoidElements ?? "",
     },
   });
-  const sensations = (useWatch({ control, name: "sensations" }) as string[]) ?? [];
+  const sensations = splitList(useWatch({ control, name: "sensations" })).filter(
+    (value): value is (typeof XV_SENSATIONS)[number] => XV_SENSATIONS.includes(value as (typeof XV_SENSATIONS)[number]),
+  );
   const world = String(useWatch({ control, name: "world" }) ?? "");
   const preferredColors = (useWatch({ control, name: "preferredColors" }) as string[]) ?? [];
   const excludedColors = (useWatch({ control, name: "excludedColors" }) as string[]) ?? [];
@@ -146,7 +148,17 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className, as
       const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const key = String(issue.path[0] ?? "form");
-        if (!nextErrors[key]) nextErrors[key] = key === "world" ? "Elige un mundo visual para continuar." : issue.message;
+        if (!nextErrors[key]) {
+          nextErrors[key] = key === "world"
+            ? "Elige un mundo visual para continuar."
+            : key === "sensations"
+              ? "Elige una o dos sensaciones para continuar."
+              : key === "preferredColors"
+                ? "Elige hasta 2 colores para incluir."
+                : key === "excludedColors"
+                  ? "Revisa los colores que prefieres evitar."
+                  : "Revisa esta respuesta e inténtalo de nuevo.";
+        }
       }
       setErrors(nextErrors);
       return;
