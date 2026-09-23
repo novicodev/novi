@@ -24,6 +24,7 @@ import {
   FieldLegend, FieldSet,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
@@ -163,6 +164,14 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className, as
     setValue("sensations", next, { shouldDirty: true });
   }
 
+  function toggleSensation(option: (typeof XV_SENSATIONS)[number]) {
+    updateSensations(
+      sensations.includes(option)
+        ? sensations.filter((value) => value !== option)
+        : [...sensations, option],
+    );
+  }
+
   function updatePreferredColors(next: string[]) {
     if (next.length > 2) {
       setErrors((current) => ({ ...current, preferredColors: "Puedes elegir hasta 2 colores." }));
@@ -198,9 +207,9 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className, as
         <FieldSet data-invalid={!!errors.sensations} className="xv-brief-sensations">
           <FieldLegend>¿Cómo quieres que se sienta?</FieldLegend>
           <FieldDescription>Elige hasta 2.</FieldDescription>
-          <ToggleGroup multiple value={sensations} onValueChange={updateSensations} aria-label="Sensaciones" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
-            {XV_SENSATIONS.map((option) => <ToggleGroupItem key={option} value={option} className="group h-11 rounded-full text-[13px]"><span>{XV_SENSATION_LABELS[option]}</span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>)}
-          </ToggleGroup>
+          <div aria-label="Sensaciones" data-testid="xv-sensations" role="group" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
+            {XV_SENSATIONS.map((option) => <Toggle key={option} data-slot="toggle-group-item" pressed={sensations.includes(option)} onPressedChange={() => toggleSensation(option)} variant="outline" className="group h-11 rounded-full text-[13px]"><span>{XV_SENSATION_LABELS[option]}</span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></Toggle>)}
+          </div>
           {errors.sensations && <FieldError>{errors.sensations}</FieldError>}
         </FieldSet>
 
