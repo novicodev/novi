@@ -300,7 +300,9 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
     const raw = input.answers.xvGifts ?? input.answers.gifts;
     const mode = enumValue(raw, GIFT_MODES);
     const details = text(input.answers.xvGiftDetails, 500);
-    facts.gifts = mode
+    facts.gifts = raw === "undecided"
+      ? { presence: "absent", reason: "not-provided" }
+      : mode
       ? {
           presence: "present",
           value: { mode, ...(details ? { details } : {}) },

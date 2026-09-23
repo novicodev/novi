@@ -128,6 +128,21 @@ describe("resolveRuntimeFacts", () => {
     expect(facts).not.toHaveProperty("music");
   });
 
+  it("treats the valid undecided gift option as pending information", () => {
+    const facts = resolveRuntimeFacts({
+      answers: {
+        type: "xv",
+        xvGifts: "undecided",
+        xvGiftDetails: "A stale detail must not become a gift instruction",
+      },
+      config: config(),
+      identity: { name: "XV de Ana", slug: "ana" },
+      capabilities: ["gifts"],
+    });
+
+    expect(facts.gifts).toEqual({ presence: "absent", reason: "not-provided" });
+  });
+
   it("prefers the active RSVP contact over legacy and falls back only when active is absent", () => {
     const base = {
       type: "xv",
