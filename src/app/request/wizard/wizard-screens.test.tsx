@@ -154,8 +154,8 @@ describe("WizardShell", () => {
     expect(html).toContain("Tipo de evento");
     expect(html).toContain("Tu evento");
     expect(html).toContain("Información");
-    expect(html).toContain("Estilo");
-    expect(html).toContain("Fotos y archivos");
+    expect(html).toContain("Dirección creativa");
+    expect(html).not.toContain("Fotos y archivos");
     expect(html).toContain("Revisar");
     expect(html).not.toMatch(/Paso\s*\d/);
   });

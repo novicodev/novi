@@ -64,8 +64,7 @@ describe("conceptual unnumbered navigation (ADR-0008 #5)", () => {
       "Tipo de evento",
       "Tu evento",
       "Información",
-      "Estilo",
-      "Fotos y archivos",
+      "Dirección creativa",
       "Revisar",
     ]);
   });

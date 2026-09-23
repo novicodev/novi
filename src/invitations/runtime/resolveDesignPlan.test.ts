@@ -55,7 +55,7 @@ describe("resolveDesignPlan", () => {
     const result = resolveDesignPlan({
       brief: {
         definitionId: "brief-v3", definitionVersion: 3, revision: 2, title: "XV", summary: "Jardín íntimo",
-        content: { creativeApproach: "follow_idea", sensations: ["intima", "delicada"], palette: ["pasteles"] },
+        content: { world: "jardin_encantado", sensations: ["intima", "delicada"] },
       },
       capabilities: ["rsvp-whatsapp"],
       assets: [asset],

@@ -196,7 +196,7 @@ describe("ProjectBriefContentSchemaV3", () => {
   const valid = {
     title: "Dirección creativa XV",
     summary: "Una propuesta luminosa inspirada en su vestido.",
-    creativeApproach: "novi_proposes",
+    world: "cielo_de_ensueno",
     sensations: ["alegre", "delicada"],
   };
 
@@ -205,15 +205,15 @@ describe("ProjectBriefContentSchemaV3", () => {
     expect(validateBriefSave(valid, ProjectBriefDefinitionV3).valid).toBe(true);
   });
 
-  it("requires one to three bounded sensations", () => {
+  it("requires one to two bounded sensations", () => {
     expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, sensations: [] }).success).toBe(false);
-    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, sensations: ["alegre", "elegante", "moderna", "intima"] }).success).toBe(false);
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, sensations: ["alegre", "elegante", "moderna"] }).success).toBe(false);
   });
 
-  it("accepts up to two bounded palette preferences", () => {
-    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["pasteles", "jewel"] }).success).toBe(true);
-    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["pasteles", "jewel", "tierra"] }).success).toBe(false);
-    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, palette: ["inventada"] }).success).toBe(false);
+  it("keeps one visual world and bounded color modifiers", () => {
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, preferredColors: ["pink"], excludedColors: ["blue"] }).success).toBe(true);
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, preferredColors: ["pink", "lilac", "blue"] }).success).toBe(false);
+    expect(ProjectBriefContentSchemaV3.safeParse({ ...valid, world: "inventado" }).success).toBe(false);
   });
 });
 

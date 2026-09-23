@@ -53,8 +53,7 @@ export const WIZARD_STEPS = [
   { id: "tipo", label: "Tipo de evento" },
   { id: "tu-evento", label: "Tu evento" },
   { id: "informacion", label: "Información" },
-  { id: "brief", label: "Estilo" },
-  { id: "assets", label: "Fotos y archivos" },
+  { id: "brief", label: "Dirección creativa" },
   { id: "revisar", label: "Revisar" },
 ] as const;
 
@@ -175,7 +174,7 @@ export function restoreDraft(raw: string): DraftSnapshot | null {
 /** Build the list of conceptual step ids for the current definition + route. */
 export function wizardRouteSteps(resolvedSectionIds: string[]): string[] {
   const eventSteps = resolvedSectionIds.filter((id) => id !== "tipo" && id !== "revisar");
-  return ["tipo", ...eventSteps, "brief", "assets", "revisar"];
+  return ["tipo", ...eventSteps, "brief", "revisar"];
 }
 
 /** Map fine-grained DAG nodes onto the human-facing progress milestones. */

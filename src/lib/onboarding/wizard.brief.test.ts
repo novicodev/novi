@@ -12,16 +12,15 @@ describe("WIZARD_STEPS linear-append (PR2)", () => {
       "Tipo de evento",
       "Tu evento",
       "Información",
-      "Estilo",
-      "Fotos y archivos",
+      "Dirección creativa",
       "Revisar",
     ]);
   });
 
-  it("keeps brief and assets outside the event NavigationGraph ids", () => {
+  it("keeps creative direction outside the event NavigationGraph ids", () => {
     const ids = WIZARD_STEPS.map((s) => s.id);
-    expect(ids).toEqual(["tipo", "tu-evento", "informacion", "brief", "assets", "revisar"]);
-    // NavigationGraph section ids remain event-graph derived (event/content); brief/assets are appended
+    expect(ids).toEqual(["tipo", "tu-evento", "informacion", "brief", "revisar"]);
+    // NavigationGraph section ids remain event-graph derived; brief is appended.
     expect(ids).not.toContain("event");
     expect(ids).not.toContain("content");
   });

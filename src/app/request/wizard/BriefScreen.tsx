@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Circle, Diamond, Flower2, ImageIcon, Leaf, PenLine, Sparkles, Sun, type LucideIcon } from "lucide-react";
 import {
@@ -11,10 +11,10 @@ import {
   TYPOGRAPHY_OPTIONS,
   VISUAL_PREFERENCES,
   V2_VISUAL_PREFERENCES_MAX,
-  V3_PALETTE_MAX,
   V3_SENSATIONS_MAX,
-  XV_CREATIVE_APPROACHES,
+  XV_COLOR_FAMILIES,
   XV_SENSATIONS,
+  XV_VISUAL_WORLDS,
 } from "@/lib/project-brief/definition";
 import type { EventType } from "@/lib/onboarding/types";
 import { commitAndAdvance } from "@/lib/onboarding/commit";
@@ -35,6 +35,8 @@ type BriefScreenProps = {
   onBack: () => void;
   eventType?: EventType;
   className?: string;
+  /** Optional project-asset controls, rendered as the last creative section. */
+  assetSection?: ReactNode;
 };
 
 type StyleOption = {
@@ -82,49 +84,60 @@ function splitList(value: unknown, separator: RegExp = /[,\n]/): string[] {
 }
 
 const XV_SENSATION_LABELS: Record<(typeof XV_SENSATIONS)[number], string> = {
-  alegre: "Alegre",
   elegante: "Elegante",
   delicada: "Delicada",
   magica: "Mágica",
+  alegre: "Alegre",
   moderna: "Moderna",
-  energica: "Enérgica",
   intima: "Íntima",
-  sofisticada: "Sofisticada",
 };
 
-function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className }: BriefScreenProps) {
+const XV_COLOR_LABELS: Record<(typeof XV_COLOR_FAMILIES)[number], string> = {
+  pink: "Rosa", lilac: "Lila", blue: "Azul", green: "Verde", burgundy: "Vinotinto",
+  gold: "Dorado", silver: "Plateado", cream: "Beige / crema", black: "Negro", other: "Otro",
+};
+const XV_COLOR_SWATCHES: Record<(typeof XV_COLOR_FAMILIES)[number], string> = {
+  pink: "#d99aa8", lilac: "#a99acb", blue: "#8eadd0", green: "#72977b", burgundy: "#7b3041",
+  gold: "#bd9b54", silver: "#b8bcc2", cream: "#ded2bd", black: "#242323", other: "#a5a09a",
+};
+
+const VISUAL_WORLDS: Record<(typeof XV_VISUAL_WORLDS)[number], { label: string; description: string; colors: [string, string, string, string, string]; composition: string }> = {
+  rosa_ceremonial: { label: "Romántico en rosa", description: "Rosas suaves, tonos crema y destellos cálidos.", colors: ["#EBC8CF", "#C88D9C", "#F6EFE2", "#D4B06A", "#9B6877"], composition: "from-rose-100 via-[#f6efe2] to-[#c88d9c]" },
+  cielo_de_ensueno: { label: "Cielo de ensueño", description: "Azules y lilas con un brillo sutil inspirado en el cielo y la noche.", colors: ["#B8C9E1", "#B9A6D5", "#252B4D", "#F4F6F5", "#C7A861"], composition: "from-[#c9d8eb] via-[#b9a6d5] to-[#303758]" },
+  noche_de_gala: { label: "Noche de gala", description: "Oscuro, elegante y brillante en los detalles justos.", colors: ["#10162A", "#323850", "#F3ECDC", "#B99856", "#6F2536"], composition: "from-[#10162a] via-[#323850] to-[#b99856]" },
+  jardin_encantado: { label: "Jardín encantado", description: "Verdes naturales, tonos suaves y una luz cálida y envolvente.", colors: ["#314D3B", "#8AA184", "#F4ECDD", "#C8A461", "#D5B6A0"], composition: "from-[#314d3b] via-[#8aa184] to-[#f4ecdd]" },
+  tierra_editorial: { label: "Natural y editorial", description: "Neutros cálidos y sobrios con un estilo limpio y con carácter.", colors: ["#A49383", "#DDD3C5", "#292825", "#F2EDE3", "#8B4B35"], composition: "from-[#a49383] via-[#f2ede3] to-[#292825]" },
+};
+
+function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className, assetSection }: BriefScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => { headingRef.current?.focus(); }, []);
 
   const { control, register, handleSubmit, setValue, formState: { isSubmitting } } = useForm<Record<string, unknown>>({
     defaultValues: {
-      creativeApproach: initialAnswers.creativeApproach ?? "",
       sensations: initialAnswers.sensations ?? [],
-      palette: initialAnswers.palette ?? [],
+      world: initialAnswers.world ?? "",
+      preferredColors: initialAnswers.preferredColors ?? [],
+      excludedColors: initialAnswers.excludedColors ?? [],
       summary: initialAnswers.summary ?? "",
-      references: Array.isArray(initialAnswers.references) ? initialAnswers.references.join("\n") : "",
-      referenceNotes: initialAnswers.referenceNotes ?? "",
       avoidElements: initialAnswers.avoidElements ?? "",
     },
   });
-  const creativeApproach = String(useWatch({ control, name: "creativeApproach" }) ?? "");
   const sensations = (useWatch({ control, name: "sensations" }) as string[]) ?? [];
-  const palette = (useWatch({ control, name: "palette" }) as string[]) ?? [];
+  const world = String(useWatch({ control, name: "world" }) ?? "");
+  const preferredColors = (useWatch({ control, name: "preferredColors" }) as string[]) ?? [];
+  const excludedColors = (useWatch({ control, name: "excludedColors" }) as string[]) ?? [];
   const summary = String(useWatch({ control, name: "summary" }) ?? "");
 
   async function submit(values: Record<string, unknown>) {
-    const references = splitList(values.references, /\r?\n/);
-    const includesReferences = creativeApproach !== "novi_proposes";
-    const includesReferenceNotes = creativeApproach === "interpret_references";
     const candidate = {
       title: "Dirección creativa XV",
       summary: String(values.summary ?? "").trim(),
-      creativeApproach,
+      world,
       sensations,
-      ...(palette.length ? { palette } : {}),
-      ...(includesReferences && references.length ? { references } : {}),
-      ...(includesReferenceNotes && String(values.referenceNotes ?? "").trim() ? { referenceNotes: String(values.referenceNotes).trim() } : {}),
+      ...(preferredColors.length ? { preferredColors } : {}),
+      ...(excludedColors.length ? { excludedColors } : {}),
       ...(String(values.avoidElements ?? "").trim() ? { avoidElements: String(values.avoidElements).trim() } : {}),
     };
     const parsed = ProjectBriefContentSchemaV3.safeParse(candidate);
@@ -132,7 +145,7 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className }: 
       const nextErrors: Record<string, string> = {};
       for (const issue of parsed.error.issues) {
         const key = String(issue.path[0] ?? "form");
-        if (!nextErrors[key]) nextErrors[key] = issue.message;
+        if (!nextErrors[key]) nextErrors[key] = key === "world" ? "Elige un mundo visual para continuar." : issue.message;
       }
       setErrors(nextErrors);
       return;
@@ -150,93 +163,65 @@ function XvBriefScreen({ initialAnswers, onCommit, onNext, onBack, className }: 
     setValue("sensations", next, { shouldDirty: true });
   }
 
-  function updatePalette(next: string[]) {
-    if (next.length > V3_PALETTE_MAX) {
-      setErrors((current) => ({ ...current, palette: `Puedes elegir hasta ${V3_PALETTE_MAX} paletas.` }));
+  function updatePreferredColors(next: string[]) {
+    if (next.length > 2) {
+      setErrors((current) => ({ ...current, preferredColors: "Puedes elegir hasta 2 colores." }));
       return;
     }
-    setErrors((current) => ({ ...current, palette: "" }));
-    setValue("palette", next, { shouldDirty: true });
+    setErrors((current) => ({ ...current, preferredColors: "" }));
+    setValue("preferredColors", next, { shouldDirty: true });
   }
 
   return (
-    <form onSubmit={handleSubmit(submit)} noValidate className={cn("xv-brief-screen flex flex-col gap-8", className)} data-testid="brief-screen" data-onboarding-section="brief">
+    <form onSubmit={handleSubmit(submit)} noValidate className={cn("xv-brief-screen flex flex-col gap-7 sm:gap-8", className)} data-testid="brief-screen" data-onboarding-section="brief">
       <header className="xv-brief-intro flex max-w-2xl flex-col gap-2">
         <p className="xv-brief-kicker sr-only">Dirección creativa</p>
-        <h2 ref={headingRef} tabIndex={-1} className="xv-brief-title sr-only focus:outline-none">Danos una dirección, no decisiones de diseño</h2>
-        <p className="text-sm leading-6 text-muted-foreground">Con estas pistas Novi puede preparar un primer boceto coherente. No necesitas elegir tipografías ni una paleta definitiva.</p>
+        <h2 ref={headingRef} tabIndex={-1} className="xv-brief-title sr-only focus:outline-none">Dirección creativa</h2>
+        <p className="text-sm leading-6 text-muted-foreground">Partimos de una dirección y la adaptamos a lo que haga única esta celebración.</p>
       </header>
 
       <FieldGroup className="gap-8">
-        <FieldSet data-invalid={!!errors.creativeApproach} className="xv-brief-approach">
-          <FieldLegend>¿Cómo quieres que trabajemos la idea?</FieldLegend>
-          <ToggleGroup value={creativeApproach ? [creativeApproach] : []} onValueChange={(next) => setValue("creativeApproach", next.at(-1) ?? "", { shouldDirty: true })} aria-label="Cómo trabajar la idea" variant="outline" className="grid w-full gap-2 sm:grid-cols-3">
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[0]} className="xv-brief-approach-card group h-auto min-h-[4.5rem] whitespace-normal rounded-[14px] px-3 py-3 text-left"><PenLine aria-hidden="true" className="xv-brief-approach-icon" /><span><span className="block font-medium">Ya tenemos una idea</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Cuéntanos cómo la imaginas.</span></span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[1]} className="xv-brief-approach-card group h-auto min-h-[4.5rem] whitespace-normal rounded-[14px] px-3 py-3 text-left"><ImageIcon aria-hidden="true" className="xv-brief-approach-icon" /><span><span className="block font-medium">Tenemos referencias</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Muéstranos qué les gusta.</span></span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>
-            <ToggleGroupItem value={XV_CREATIVE_APPROACHES[2]} className="xv-brief-approach-card group h-auto min-h-[4.5rem] whitespace-normal rounded-[14px] px-3 py-3 text-left"><Sparkles aria-hidden="true" className="xv-brief-approach-icon" /><span><span className="block font-medium">Queremos una propuesta de Novi</span><span className="mt-1 block text-xs font-normal text-muted-foreground">Nos encargamos de plantear la dirección.</span></span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>
+        <FieldSet data-invalid={!!errors.world} className="xv-brief-palettes">
+          <FieldLegend>¿Qué mundo visual se acerca más a lo que imaginas?</FieldLegend>
+          <FieldDescription>Elige uno como punto de partida. Después podremos adaptarlo a tus colores y referencias.</FieldDescription>
+          <ToggleGroup value={world ? [world] : []} onValueChange={(next) => { setValue("world", next.at(-1) ?? "", { shouldDirty: true }); setErrors((current) => ({ ...current, world: "" })); }} aria-label="Mundo visual" variant="outline" className="grid min-w-0 w-full max-w-full gap-3 sm:grid-cols-2">
+            {XV_VISUAL_WORLDS.map((id) => {
+              const option = VISUAL_WORLDS[id];
+              return <ToggleGroupItem key={id} value={id} className="xv-brief-palette-card group h-auto min-h-40 min-w-0 w-full max-w-full items-start justify-start whitespace-normal rounded-[14px] p-3 text-left">
+                <span className="flex w-full flex-col gap-3"><span data-world-preview={id} className={cn("xv-world-preview relative h-14 overflow-hidden rounded-lg bg-gradient-to-br", option.composition)} aria-hidden="true"><span className="xv-world-preview-shape-a" /><span className="xv-world-preview-shape-b" /><span className="xv-world-preview-light" /></span><span className="flex items-start justify-between gap-3"><span><span className="block font-medium">{option.label}</span><span className="mt-1 block whitespace-normal text-xs font-normal leading-5 text-muted-foreground">{option.description}</span></span><span data-slot="palette-check" aria-hidden="true">✓</span></span><span className="flex gap-1.5" aria-hidden="true">{option.colors.map((color) => <span key={color} className="size-4 rounded-full border border-background shadow-sm" style={{ backgroundColor: color }} />)}</span></span>
+              </ToggleGroupItem>;
+            })}
           </ToggleGroup>
-          {errors.creativeApproach && <FieldError>{errors.creativeApproach}</FieldError>}
+          {errors.world && <FieldError>{errors.world}</FieldError>}
         </FieldSet>
 
         <FieldSet data-invalid={!!errors.sensations} className="xv-brief-sensations">
-          <FieldLegend>¿Cómo debería sentirse?</FieldLegend>
-          <FieldDescription>Elige de 1 a 3 sensaciones.</FieldDescription>
+          <FieldLegend>¿Cómo quieres que se sienta?</FieldLegend>
+          <FieldDescription>Elige hasta 2.</FieldDescription>
           <ToggleGroup multiple value={sensations} onValueChange={updateSensations} aria-label="Sensaciones" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4">
             {XV_SENSATIONS.map((option) => <ToggleGroupItem key={option} value={option} className="group h-11 rounded-full text-[13px]"><span>{XV_SENSATION_LABELS[option]}</span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>)}
           </ToggleGroup>
           {errors.sensations && <FieldError>{errors.sensations}</FieldError>}
         </FieldSet>
 
-        <FieldSet data-invalid={!!errors.palette} className="xv-brief-palettes">
-          <FieldLegend>¿Qué mundo de color te atrae?</FieldLegend>
-          <FieldDescription>Opcional. Elige hasta 2 ambientes de color que se sientan cercanos; no fija los colores finales.</FieldDescription>
-          <ToggleGroup multiple value={palette} onValueChange={updatePalette} aria-label="Paleta que te atrae" variant="outline" className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3">
-            {PALETTE_TOKENS.map((option) => {
-              const paletteOption = PALETTE_OPTIONS[option];
-              return (
-                <ToggleGroupItem key={option} value={option} className="xv-brief-palette-card group h-auto min-h-[6.5rem] items-start justify-start rounded-[14px] px-2.5 py-2.5 text-left">
-                  <span className="flex w-full flex-col gap-2">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="flex -space-x-1.5" aria-hidden="true">
-                        {paletteOption.colors.map((color) => <span key={color} className="size-5 rounded-full border border-background shadow-sm" style={{ backgroundColor: color }} />)}
-                      </span>
-                      <span data-slot="palette-check" aria-hidden="true">✓</span>
-                    </span>
-                    <span className="flex flex-col gap-0.5 whitespace-normal"><span className="font-medium">{paletteOption.label}</span><span className="text-xs font-normal text-muted-foreground">{paletteOption.description}</span></span>
-                  </span>
-                </ToggleGroupItem>
-              );
-            })}
-          </ToggleGroup>
-          {errors.palette && <FieldError>{errors.palette}</FieldError>}
-        </FieldSet>
+        {(["preferredColors", "excludedColors"] as const).map((field) => {
+          const values = field === "preferredColors" ? preferredColors : excludedColors;
+          const title = field === "preferredColors" ? "¿Hay algún color que te gustaría incluir?" : "¿Hay algún color que prefieras evitar?";
+          const description = field === "preferredColors" ? "Elige hasta 2 si hay colores importantes para ti, tu vestido o la decoración." : "Selecciona los colores que definitivamente no quieres usar.";
+          const onValueChange = field === "preferredColors" ? updatePreferredColors : (next: string[]) => setValue(field, next, { shouldDirty: true });
+          return <FieldSet key={field} className="xv-brief-colors"><FieldLegend>{title}</FieldLegend><FieldDescription>{description}</FieldDescription><ToggleGroup multiple value={values} onValueChange={onValueChange} aria-label={title} variant="outline" className="flex flex-wrap gap-1.5">{XV_COLOR_FAMILIES.map((option) => <ToggleGroupItem key={option} value={option} className="xv-brief-color-chip group h-8 rounded-full px-2.5 text-xs"><span className="size-2.5 rounded-full ring-1 ring-black/10" style={{ backgroundColor: XV_COLOR_SWATCHES[option] }} aria-hidden="true" /><span>{XV_COLOR_LABELS[option]}</span><span aria-hidden="true" className="xv-brief-choice-indicator">✓</span></ToggleGroupItem>)}</ToggleGroup>{field === "preferredColors" && errors.preferredColors && <FieldError>{errors.preferredColors}</FieldError>}</FieldSet>;
+        })}
 
         <Field data-invalid={!!errors.summary}>
-          <FieldLabel htmlFor="brief-summary">{creativeApproach === "follow_idea" ? "Cuéntanos cómo la imaginas" : creativeApproach === "interpret_references" ? "¿Qué les gusta de esas referencias?" : "¿Qué debería inspirar el diseño?"}</FieldLabel>
-          <FieldContent>
-            <Textarea id="brief-summary" rows={5} maxLength={2000} placeholder="Cuéntanos sobre su personalidad, vestido, decoración, colores o elementos importantes." {...register("summary")} aria-invalid={!!errors.summary} />
-            <FieldDescription>{summary.length}/2000</FieldDescription>
-            {errors.summary && <FieldError>{errors.summary}</FieldError>}
-          </FieldContent>
+          <FieldLabel htmlFor="brief-summary">¿Hay algo que quieras que inspire el diseño?</FieldLabel>
+          <FieldContent><Textarea id="brief-summary" rows={4} maxLength={2000} placeholder="Por ejemplo: un detalle del vestido, el lugar, la decoración o una referencia que quieras que tengamos presente." {...register("summary")} aria-invalid={!!errors.summary} /><FieldDescription>{summary.length}/2000 · Opcional</FieldDescription>{errors.summary && <FieldError>{errors.summary}</FieldError>}</FieldContent>
         </Field>
-
-        {creativeApproach !== "novi_proposes" && <Field data-invalid={!!errors.references}>
-          <FieldLabel htmlFor="brief-references">Referencias visuales</FieldLabel>
-          <FieldContent>
-            <Textarea id="brief-references" rows={3} placeholder={"Un enlace https por línea (opcional)"} {...register("references")} aria-invalid={!!errors.references} />
-            {errors.references && <FieldError>Revisa que cada referencia sea un enlace https.</FieldError>}
-          </FieldContent>
-        </Field>}
-
-        {creativeApproach === "interpret_references" && <Field data-invalid={!!errors.referenceNotes}>
-          <FieldLabel htmlFor="brief-reference-notes">¿Qué les gusta de esas referencias?</FieldLabel>
-          <Textarea id="brief-reference-notes" rows={3} maxLength={1200} placeholder="Por ejemplo: la composición, los colores o el ambiente; no necesariamente todo." {...register("referenceNotes")} />
-        </Field>}
 
         <Field data-invalid={!!errors.avoidElements}>
           <FieldLabel htmlFor="brief-avoid">¿Qué deberíamos evitar?</FieldLabel>
-          <Textarea id="brief-avoid" rows={3} maxLength={1200} placeholder="Colores, estilos, símbolos o recursos que no representan a la quinceañera." {...register("avoidElements")} />
+          <FieldDescription>Cuéntanos si hay algún estilo, elemento o idea que definitivamente no quieras en tu invitación.</FieldDescription><Textarea id="brief-avoid" rows={3} maxLength={1200} placeholder="Opcional" {...register("avoidElements")} />
         </Field>
+        {assetSection}
       </FieldGroup>
 
       <OnboardingActionBar onBack={onBack} nextType="submit" nextDisabled={isSubmitting} />

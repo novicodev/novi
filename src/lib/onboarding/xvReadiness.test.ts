@@ -4,7 +4,7 @@ import { evaluateXvReadiness } from "./xvReadiness";
 const brief = {
   title: "Dirección creativa XV",
   summary: "Inspirada en su vestido azul y una celebración luminosa.",
-  creativeApproach: "novi_proposes",
+  world: "cielo_de_ensueno",
   sensations: ["alegre", "elegante"],
 };
 

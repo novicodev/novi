@@ -42,6 +42,35 @@ function SaveStatus({ message }: { message: string }) {
   return <p role="status" aria-live="polite" className="onboarding-status flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground" data-tone={tone}>{message}</p>;
 }
 
+const CREATIVE_DIRECTION_LABELS: Record<string, string> = {
+  rosa_ceremonial: "Romántico en rosa",
+  cielo_de_ensueno: "Cielo de ensueño",
+  noche_de_gala: "Noche de gala",
+  jardin_encantado: "Jardín encantado",
+  tierra_editorial: "Natural y editorial",
+  elegante: "Elegante",
+  delicada: "Delicada",
+  magica: "Mágica",
+  alegre: "Alegre",
+  moderna: "Moderna",
+  intima: "Íntima",
+  pink: "Rosa",
+  lilac: "Lila",
+  blue: "Azul",
+  green: "Verde",
+  burgundy: "Vinotinto",
+  gold: "Dorado",
+  silver: "Plateado",
+  cream: "Beige / crema",
+  black: "Negro",
+  other: "Otro",
+};
+
+function formatCreativeDirectionValue(value: unknown): string {
+  if (Array.isArray(value)) return value.map((item) => CREATIVE_DIRECTION_LABELS[String(item)] ?? String(item)).join(", ");
+  return CREATIVE_DIRECTION_LABELS[String(value)] ?? String(value);
+}
+
 export function ClientOnboardingForm({
   token,
   initial,
@@ -65,6 +94,9 @@ export function ClientOnboardingForm({
     (initial.brief?.content as Record<string, unknown>) ?? {},
   );
   const [assets, setAssets] = useState(initial.assets ?? []);
+  const [assetFile, setAssetFile] = useState<File | null>(null);
+  const [assetPurpose, setAssetPurpose] = useState<"reference" | "invitation" | "">("");
+  const [assetConsent, setAssetConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -90,7 +122,9 @@ export function ClientOnboardingForm({
   }, [routeSteps, definition]);
 
   const initialIndex = useMemo(() => {
-    const step = initial.access.current_step;
+    // Assets are now the final section of creative direction. Resume old
+    // checkpoints at that section instead of dropping the client at step one.
+    const step = initial.access.current_step === "assets" ? "brief" : initial.access.current_step;
     if (step && privateSteps.includes(step)) return privateSteps.indexOf(step);
     return 0;
   }, [initial.access.current_step, privateSteps]);
@@ -98,7 +132,7 @@ export function ClientOnboardingForm({
   const [stepIndex, setStepIndex] = useState(initialIndex);
   const currentStep = privateSteps[Math.min(stepIndex, privateSteps.length - 1)] ?? privateSteps[0] ?? "revisar";
   const currentLabel = definition.sections.find((section) => section.id === currentStep)?.label
-    ?? ({ brief: "Dirección creativa", assets: "Fotos y referencias", revisar: "Revisión" }[currentStep] ?? currentStep);
+    ?? ({ brief: "Dirección creativa", revisar: "Revisión" }[currentStep] ?? currentStep);
 
   function advance() {
     setStepIndex((i) => Math.min(i + 1, privateSteps.length - 1));
@@ -147,7 +181,7 @@ export function ClientOnboardingForm({
     const result = await saveProjectOnboardingCheckpoint({
       token,
       expectedRevision: revision,
-      currentStep: "assets",
+      currentStep: "revisar",
       brief: values,
     });
     if (!result.success) {
@@ -159,6 +193,29 @@ export function ClientOnboardingForm({
     setRevision(result.data.revision);
     setMessage("");
     return true;
+  }
+
+  function uploadSelectedAsset() {
+    if (!assetFile || !assetPurpose) {
+      setMessage("Selecciona un archivo e indica cómo debemos usarlo.");
+      return;
+    }
+    startTransition(async () => {
+      const formData = new FormData();
+      formData.set("token", token);
+      formData.set("file", assetFile);
+      formData.set("purpose", assetPurpose);
+      if (assetConsent) formData.set("usageConsent", "true");
+      const result = await uploadProjectOnboardingAsset(formData);
+      setMessage(result.success ? "Archivo guardado." : result.error);
+      if (result.success) {
+        setAssets((previous) => [...previous, { id: result.data.id, filename: result.data.filename, purpose: assetPurpose, usage_consent_at: assetConsent ? new Date().toISOString() : null }]);
+        setAssetFile(null);
+        setAssetPurpose("");
+        setAssetConsent(false);
+        router.refresh();
+      }
+    });
   }
 
   return (
@@ -183,7 +240,7 @@ export function ClientOnboardingForm({
         <span className="min-h-4 text-xs text-muted-foreground">Tus respuestas se guardan al continuar.</span>
       </nav>
 
-      {currentStep !== "brief" && currentStep !== "assets" && currentStep !== "revisar" ? (
+      {currentStep !== "brief" && currentStep !== "revisar" ? (
         <SectionScreen
           sectionId={currentStep}
           contact={false}
@@ -207,88 +264,18 @@ export function ClientOnboardingForm({
           onCommit={handleCommitBrief}
           onNext={advance}
           onBack={back}
+          assetSection={
+            <section className="flex flex-col gap-4 border-t border-border pt-7" aria-labelledby="creative-assets-title" data-testid="creative-assets-section">
+              <div><h3 id="creative-assets-title" className="text-base font-medium">Fotos y referencias</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">Comparte fotos del vestido, decoración, referencias visuales, invitaciones u otros elementos que nos ayuden a entender mejor tu idea. Opcional.</p></div>
+              <label className="onboarding-upload-dropzone flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl px-5 py-4 text-center transition-colors"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" className="sr-only" onChange={(event) => { setAssetFile(event.target.files?.[0] ?? null); setAssetPurpose(""); setAssetConsent(false); }} /><span className="flex size-10 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm" aria-hidden="true"><UploadCloud className="size-5" /></span><span className="text-sm font-medium">{assetFile?.name ?? "Selecciona un archivo"}</span><span className="text-xs leading-5 text-muted-foreground">Imagen o PDF · máximo 10 MB</span></label>
+              {assetFile && <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><label className="grid gap-1.5 text-sm font-medium">¿Cómo quieres que usemos esta referencia?<select value={assetPurpose} onChange={(event) => setAssetPurpose(event.target.value as "reference" | "invitation" | "")} aria-label="Uso del archivo" className="onboarding-native-select min-h-11 w-full rounded-lg border px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"><option value="">Selecciona una opción</option><option value="reference">Solo como referencia</option><option value="invitation">Quiero que aparezca en la invitación</option></select></label><Button disabled={pending || !assetPurpose} type="button" onClick={uploadSelectedAsset} variant="outline" className="w-full sm:w-auto">{pending ? <><LoaderCircle className="size-4 animate-spin" /> Subiendo…</> : "Subir archivo"}</Button></div>}
+              {assetFile && assetPurpose === "invitation" && <label className="flex items-start gap-2 text-sm leading-5 text-muted-foreground"><input type="checkbox" checked={assetConsent} onChange={(event) => setAssetConsent(event.target.checked)} className="mt-0.5 size-4 accent-foreground" />Autorizo su uso directo en la invitación.</label>}
+              {assets.length > 0 && <ul className="flex flex-col gap-2" data-testid="private-assets-list">{assets.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm"><span className="flex min-w-0 items-center gap-2"><FileImage className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 truncate">{asset.filename} · {asset.purpose === "invitation" ? "Autorizado para invitación" : "Solo como referencia"}</span></span><Button type="button" variant="ghost" size="sm" aria-label={`Eliminar ${asset.filename}`} disabled={pending} onClick={() => startTransition(async () => { const result = await deleteProjectOnboardingAsset({ token, assetId: asset.id }); setMessage(result.success ? "Archivo eliminado." : result.error); if (result.success) { setAssets((previous) => previous.filter((candidate) => candidate.id !== asset.id)); router.refresh(); } })}>Eliminar</Button></li>)}</ul>}
+            </section>
+          }
           className="novi-onboarding-stage"
         />
       )}
-
-      {currentStep === "assets" && (
-        <section className="novi-onboarding-stage flex flex-col gap-6" data-testid="private-assets-screen">
-          <StepHeader eyebrow="Este paso es opcional" title={<h2>Fotos y archivos</h2>} description="Puedes compartir fotos, referencias visuales —por ejemplo del vestido o la decoración—, inspiración u otros archivos. Hasta 5 imágenes o PDFs, máximo 10 MB cada uno." />
-
-          <form
-            className="grid gap-4"
-            aria-busy={pending}
-            action={(fd) =>
-              startTransition(async () => {
-                fd.set("token", token);
-                const result = await uploadProjectOnboardingAsset(fd);
-                setMessage(result.success ? "Archivo guardado." : result.error);
-                if (result.success) {
-                  setAssets((prev) => [...prev, { id: result.data.id, filename: result.data.filename }]);
-                  router.refresh();
-                }
-              })
-            }
-          >
-            <label className="onboarding-upload-dropzone flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl px-5 py-6 text-center transition-colors">
-              <input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" required className="sr-only" />
-              <span className="flex size-11 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm" aria-hidden="true"><UploadCloud className="size-5" /></span>
-              <span className="text-sm font-medium">Selecciona un archivo</span><span className="text-xs leading-5 text-muted-foreground">Imagen o PDF · máximo 10 MB</span>
-            </label>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end"><label className="grid gap-1.5 text-sm font-medium">¿Cómo debemos usarlo?<select name="purpose" required aria-label="Uso del archivo" className="onboarding-native-select min-h-11 w-full rounded-lg border px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"><option value="">Selecciona una opción</option><option value="invitation">Usar en la invitación</option><option value="reference">Solo referencia</option></select></label><Button disabled={pending} type="submit" variant="outline" className="w-full sm:w-auto">{pending ? <><LoaderCircle className="size-4 animate-spin" /> Subiendo…</> : statusTone(message) === "error" ? "Reintentar subida" : "Subir archivo"}</Button></div>
-            <label className="flex items-start gap-2 text-sm leading-5 text-muted-foreground"><input type="checkbox" name="usageConsent" value="true" className="mt-0.5 size-4 accent-foreground" />Autorizo su uso si lo marqué para la invitación.</label>
-            {statusTone(message) === "error" && <p className="onboarding-status rounded-lg px-3 py-2 text-xs leading-5" data-tone="error">No pudimos subirlo. Revisa el archivo e inténtalo de nuevo.</p>}
-          </form>
-
-          {assets.length ? (
-            <ul className="flex flex-col gap-2" data-testid="private-assets-list">
-              {assets.map((asset) => (
-                <li key={asset.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-3 text-sm">
-                  <span className="flex min-w-0 items-center gap-2"><FileImage className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span className="min-w-0 truncate">{asset.filename} · {asset.purpose === "invitation" ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</span></span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Eliminar ${asset.filename}`}
-                    disabled={pending}
-                    onClick={() =>
-                      startTransition(async () => {
-                        const result = await deleteProjectOnboardingAsset({ token, assetId: asset.id });
-                        setMessage(result.success ? "Archivo eliminado." : result.error);
-                        if (result.success) {
-                          setAssets((prev) => prev.filter((a) => a.id !== asset.id));
-                          router.refresh();
-                        }
-                      })
-                    }
-                  >
-                    Eliminar
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">Aún no hay archivos.</p>
-          )}
-
-          <OnboardingActionBar onBack={back} nextDisabled={pending} onNext={() =>
-                startTransition(async () => {
-                  const result = await saveProjectOnboardingCheckpoint({
-                    token,
-                    expectedRevision: revision,
-                    currentStep: "revisar",
-                  });
-                  if (!result.success) {
-                    setMessage(result.error);
-                    return;
-                  }
-                  setRevision(result.data.revision);
-                  advance();
-                })
-              } />
-        </section>
-      )}
-
       {currentStep === "revisar" && (
         <section className="novi-onboarding-stage flex flex-col gap-6" data-testid="private-review-screen">
           <StepHeader eyebrow="Último paso" title={<h2>Revisemos tu invitación</h2>} description="Confirma los detalles antes de finalizar." />
@@ -317,7 +304,7 @@ export function ClientOnboardingForm({
               <h3 className="font-medium">Dirección creativa</h3>
               <dl className="mt-3 grid text-sm">
                 {Object.entries(briefAnswers).filter(([key]) => key !== "title").map(([k, v]) => (
-                  <div key={k} className="onboarding-review-row grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4 py-2.5 first:pt-0 last:pb-0"><dt className="text-muted-foreground">{ProjectBriefDefinitionV3.fields.find((field) => field.key === k)?.label ?? k}</dt><dd className="text-right font-medium leading-5">{Array.isArray(v) ? (v as unknown[]).join(", ") : String(v)}</dd></div>
+                  <div key={k} className="onboarding-review-row grid grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-4 py-2.5 first:pt-0 last:pb-0"><dt className="text-muted-foreground">{ProjectBriefDefinitionV3.fields.find((field) => field.key === k)?.label ?? k}</dt><dd className="text-right font-medium leading-5">{formatCreativeDirectionValue(v)}</dd></div>
                 ))}
                 {Object.keys(briefAnswers).length === 0 && <p className="text-muted-foreground">Sin brief aún.</p>}
               </dl>
@@ -332,7 +319,7 @@ export function ClientOnboardingForm({
 
             {readiness && readiness.productionPending.length > 0 && (
               <article className="rounded-xl border border-amber-300/70 bg-amber-50/70 p-4 sm:p-5" data-testid="review-pending">
-                <h3 className="font-medium">Pendientes de producción</h3>
+                <h3 className="font-medium">Detalles por confirmar</h3>
                 <p className="mt-1 text-sm text-muted-foreground">No impiden que Novi prepare el primer diseño.</p>
                 <ul className="mt-3 list-disc space-y-1 pl-5 text-sm">
                   {readiness.productionPending.map((pendingItem) => <li key={pendingItem.code}>{pendingItem.label}</li>)}
@@ -341,7 +328,7 @@ export function ClientOnboardingForm({
             )}
           </div>
 
-          <OnboardingActionBar onBack={back} backDisabled={pending} nextDisabled={pending} nextLabel="Enviar brief para diseño" nextTestId="complete-onboarding" onNext={() =>
+          <OnboardingActionBar onBack={back} backDisabled={pending} nextDisabled={pending} nextLabel="Enviar mi idea" nextTestId="complete-onboarding" onNext={() =>
                 startTransition(async () => {
                   const result = await completeProjectOnboarding({ token, expectedRevision: revision });
                   if (result.success) router.refresh();

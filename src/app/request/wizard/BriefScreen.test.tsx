@@ -43,19 +43,19 @@ describe("BriefScreen — V2 fields (PR2 task 2.1)", () => {
     const html = renderToStaticMarkup(
       <BriefScreen initialAnswers={{}} eventType="xv" onCommit={noop} onNext={noop} onBack={noop} />,
     );
-    expect(html).toContain("Danos una dirección, no decisiones de diseño");
-    expect(html).toContain("¿Cómo debería sentirse?");
-    expect(html).toContain("¿Qué debería inspirar el diseño?");
-    expect(html).toContain("Paleta que te atrae");
+    expect(html).toContain("¿Qué mundo visual se acerca más a lo que imaginas?");
+    expect(html).toContain("¿Cómo quieres que se sienta?");
+    expect(html).toContain("¿Hay algún color que te gustaría incluir?");
+    expect(html).toContain("Cielo de ensueño");
     expect(html).not.toContain("Estilo de letras");
     expect(html).not.toContain("1 de 2");
   });
 
-  it("allows multiple XV sensations and palette references", () => {
+  it("allows color modifiers and sensations independently", () => {
     const html = renderToStaticMarkup(
       <BriefScreen initialAnswers={{}} eventType="xv" onCommit={noop} onNext={noop} onBack={noop} />,
     );
 
-    expect((html.match(/data-multiple=""/g) ?? [])).toHaveLength(2);
+    expect(html.match(/data-multiple=""/g) ?? []).toHaveLength(3);
   });
 });
