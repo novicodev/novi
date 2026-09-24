@@ -107,7 +107,7 @@ async function resolveProjectRuntimeBuild(
       summary: briefResult.data.summary,
       content: (briefResult.data.content ?? {}) as Record<string, unknown>,
     },
-    capabilities: resolveSharedRuntimeCapabilities(config.data, projectCapabilities),
+    capabilities: resolveSharedRuntimeCapabilities(config.data, projectCapabilities, runtimeFacts),
     assets: assets.map((asset) => ({ assetId: asset.id, filename: asset.filename, purpose: asset.purpose, usageConsentAt: asset.usage_consent_at })),
   });
   if (!plan.ok) return { success: false, error: plan.error, code: "VALIDATION_ERROR" };

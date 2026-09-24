@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RUNTIME_CAPABILITIES, SHARED_RUNTIME_LAYOUT_KEYS } from "../types";
 import {
   getSharedRuntimeLayout,
+  isSharedRuntimeCapabilitySupportedByLayout,
   isSharedRuntimeLayoutTupleAllowed,
   SHARED_RUNTIME_LAYOUT_CATALOG,
   SHARED_RUNTIME_PRIMITIVE_KEYS,
@@ -106,5 +107,13 @@ describe("shared runtime layout catalog", () => {
         variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
       }),
     ).toBe(false);
+  });
+
+  it("requires every capability primitive to appear in the fixed layout choreography", () => {
+    for (const layout of SHARED_RUNTIME_LAYOUT_CATALOG) {
+      for (const capability of RUNTIME_CAPABILITIES) {
+        expect(isSharedRuntimeCapabilitySupportedByLayout({ layoutKey: layout.layoutKey, capability })).toBe(true);
+      }
+    }
   });
 });

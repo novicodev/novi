@@ -122,6 +122,15 @@ describe("published runtime document", () => {
     expect(PublishedInvitationDataSchema.safeParse(portraitWithGardenPlan).success).toBe(false);
   });
 
+  it("rejects persisted capabilities whose v1 payload contract is unavailable", () => {
+    for (const capability of ["music", "rsvp-whatsapp", "venue-map"] as const) {
+      expect(SharedRuntimeDraftDocumentSchema.safeParse({
+        ...buildSharedRuntimeData(),
+        capabilities: [capability],
+      }).success).toBe(false);
+    }
+  });
+
   it("rejects arbitrary composition, private references, URLs and editor state", () => {
     const withSections = { ...buildSharedRuntimeData(), sections: ["hero", "footer"] };
     const withMarkup = { ...buildSharedRuntimeData(), content: { ...buildSharedRuntimeData().content, jsx: "<Hero />" } };

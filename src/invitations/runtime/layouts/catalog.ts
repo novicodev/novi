@@ -109,3 +109,18 @@ export function isSharedRuntimeLayoutTupleAllowed(input: {
     layout.variants.rsvp === input.variants.rsvp
   );
 }
+
+/**
+ * A layout may advertise a capability only when every primitive it requires is
+ * part of that layout's fixed choreography. Request-scoped capabilities have
+ * no primitive because the loader, not the layout, owns their data source.
+ */
+export function isSharedRuntimeCapabilitySupportedByLayout(input: {
+  layoutKey: SharedRuntimeLayoutKey;
+  capability: RuntimeCapability;
+}): boolean {
+  const layout = getSharedRuntimeLayout(input.layoutKey);
+  return layout.capabilityMatrix[input.capability].every((primitive) =>
+    layout.primitiveOrder.includes(primitive),
+  );
+}
