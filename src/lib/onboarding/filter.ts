@@ -1,20 +1,15 @@
-import { CAPABILITY_IDS } from "./types";
 import type { AnswersTree, EventFormDefinition, FormSection } from "./types";
 import { getEventFormDefinition } from "./registry";
+import { normalizeCapabilities } from "./capabilities";
 
 /**
  * Capability filter (R2 / package-catalog delta, design D4).
  *
- * Pure: gated fields whose capability is present in `packages.capabilities`
- * stay visible; gated fields whose capability is absent disappear; ungated
- * fields always stay. The capability contract is validated against the
- * CAPABILITY_IDS vocabulary — IDs outside it are ignored deterministically
- * (they can never gate anything and never crash the form). `features` is copy
- * display and is NEVER consulted here. All packages share the same definition;
- * only the filtered views differ.
+ * Pure: package IDs are first classified by the central commercial resolver.
+ * The resulting onboarding gates keep the matching fields visible; absent or
+ * rejected values disappear. `features` is display copy and is never consulted
+ * here. All packages share the same definition; only filtered views differ.
  */
-
-const KNOWN_CAPABILITIES = new Set<string>(CAPABILITY_IDS);
 
 /**
  * Deterministically narrow a definition to the fields a package's
@@ -24,9 +19,8 @@ export function filterFormDefinition(
   def: EventFormDefinition,
   capabilities: readonly string[],
 ): EventFormDefinition {
-  // Unknown IDs are ignored deterministically: they can never gate a field
-  // (fields only carry known authored capabilities), so drop them up front.
-  const effective = new Set(capabilities.filter((c) => KNOWN_CAPABILITIES.has(c)));
+  // Unknown, incompatible and non-onboarding values fail closed upstream.
+  const effective = new Set(normalizeCapabilities(capabilities));
 
   const sections: FormSection[] = def.sections.map((section) => ({
     ...section,

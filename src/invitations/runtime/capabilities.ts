@@ -1,6 +1,11 @@
 import type { RuntimeFacts } from "./runtimeFacts";
 import { isSharedRuntimeCapabilitySupportedByLayout } from "./layouts/catalog";
 import type { RuntimeCapability, SharedRuntimeLayoutKey } from "./types";
+import {
+  resolveCommercialAccess,
+  type CommercialEntitlementIssue,
+  type ProjectEntitlementGrant,
+} from "@/lib/commercial/entitlements";
 
 export type RuntimeCapabilityFallback = "omit";
 
@@ -32,6 +37,7 @@ export type RuntimeCapabilityOmission = {
 export type SharedRuntimeCapabilityResolution = {
   capabilities: RuntimeCapability[];
   omitted: RuntimeCapabilityOmission[];
+  entitlementIssues: CommercialEntitlementIssue[];
 };
 
 function present(fact: { presence: string } | undefined): boolean {
@@ -46,13 +52,18 @@ function present(fact: { presence: string } | undefined): boolean {
  */
 export function resolveSharedRuntimeCapabilityResolution(input: {
   release: { implementationKey: string; version: number };
-  productCapabilities: readonly string[];
+  packageCapabilities: readonly string[];
+  projectGrants?: readonly ProjectEntitlementGrant[];
   runtimeFacts: RuntimeFacts;
   countdownEnabled: boolean;
 }): SharedRuntimeCapabilityResolution {
   const omitted: RuntimeCapabilityOmission[] = [];
   const capabilities: RuntimeCapability[] = [];
-  const product = new Set(input.productCapabilities);
+  const commercial = resolveCommercialAccess({
+    packageCapabilities: input.packageCapabilities,
+    projectGrants: input.projectGrants,
+  });
+  const entitlement = new Set(commercial.entitlements);
   const isV1 = input.release.implementationKey === "shared-runtime" && input.release.version === 1;
 
   const consider = (
@@ -73,13 +84,13 @@ export function resolveSharedRuntimeCapabilityResolution(input: {
   };
 
   consider("countdown", input.countdownEnabled, true);
-  consider("guest-personalization", product.has("guestManagement"), true);
+  consider("guest-personalization", entitlement.has("guestManagement"), true);
   const musicEligible = input.runtimeFacts.music?.presence === "present" && input.runtimeFacts.music.value.eligible;
-  consider("music", product.has("music") && musicEligible, false);
-  consider("rsvp-whatsapp", product.has("whatsappRsvp") && present(input.runtimeFacts.rsvpCandidate), false);
+  consider("music", entitlement.has("music") && musicEligible, false);
+  consider("rsvp-whatsapp", entitlement.has("whatsappRsvp") && present(input.runtimeFacts.rsvpCandidate), false);
   consider("venue-map", present(input.runtimeFacts.mapsCandidates), false);
 
-  return { capabilities, omitted };
+  return { capabilities, omitted, entitlementIssues: commercial.issues };
 }
 
 /** Validates the part of the invariant visible in a persisted v1 document. */

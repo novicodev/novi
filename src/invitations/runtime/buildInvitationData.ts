@@ -35,7 +35,7 @@ export function resolveSharedRuntimeCapabilities(
 ) {
   return resolveSharedRuntimeCapabilityResolution({
     release: { implementationKey: "shared-runtime", version: 1 },
-    productCapabilities: projectCapabilities,
+    packageCapabilities: projectCapabilities,
     runtimeFacts,
     countdownEnabled: config.countdown.enabled,
   }).capabilities;
