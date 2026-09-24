@@ -9,7 +9,8 @@ describe("admin requests UI contract", () => {
     expect(html).toContain("Nota interna");
     expect(html).toContain("Crear proyecto");
     expect(html).toContain("Nombre del evento");
-    expect(html).toContain("Paso 1 de 3");
+    expect(html).toContain("Paso 1 de 2");
+    expect(html).not.toContain("Elige un estilo");
     expect(html).not.toContain("Asociar evento existente");
     expect(html).not.toContain("draft_config");
   });
