@@ -32,6 +32,7 @@ import {
   CREATIVE_PROJECT_ASSET_PURPOSE_FILTER,
   projectAssetPath,
   classifyProjectAsset,
+  normalizeProjectAssetIntent,
   validateProjectAssetUpload,
 } from "@/lib/storage/project-assets";
 import type { ActionResult } from "./events";
@@ -46,6 +47,14 @@ export interface ProjectAssetRow {
   created_at: string;
   purpose: "invitation" | "reference" | null;
   usage_consent_at: string | null;
+  asset_intent: "hero" | "gallery" | "audio" | "logo" | null;
+  display_order: number | null;
+  approved_alt: string | null;
+  approved_caption: string | null;
+  focal_point: "top-left" | "top" | "top-right" | "left" | "center" | "right" | "bottom-left" | "bottom" | "bottom-right" | null;
+  crop_mode: "cover" | "contain" | null;
+  audio_title: string | null;
+  audio_artist: string | null;
 }
 
 // ── listProjectAssets ──────────────────────────────────────────────────────
@@ -187,6 +196,68 @@ export async function uploadProjectAsset(
   }
 
   return { success: true, data: { asset_id: data.id, storage_path: objectPath } };
+}
+
+/**
+ * Review one already-uploaded project asset before it can be resolved by a
+ * runtime. The row is first read under the claimed project to make cross-
+ * project intent assignment fail closed, then updated with the same scope.
+ */
+export async function updateProjectAssetIntent(
+  projectId: string,
+  assetId: string,
+  formData: FormData,
+): Promise<ActionResult<{ asset_id: string }>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
+  }
+
+  const { data: asset, error: fetchError } = await supabase
+    .from("project_assets")
+    .select("id, purpose, usage_consent_at, mime_type")
+    .eq("id", assetId)
+    .eq("project_id", projectId)
+    .maybeSingle();
+  if (fetchError) return { success: false, error: fetchError.message, code: "DB_ERROR" };
+  if (!asset) return { success: false, error: "Asset not found", code: "NOT_FOUND" };
+
+  const intent = normalizeProjectAssetIntent({
+    purpose: asset.purpose as "invitation" | "reference" | null,
+    usageConsentAt: asset.usage_consent_at,
+    mimeType: asset.mime_type,
+    assetIntent: formData.get("assetIntent"),
+    displayOrder: formData.get("displayOrder"),
+    approvedAlt: formData.get("approvedAlt"),
+    approvedCaption: formData.get("approvedCaption"),
+    focalPoint: formData.get("focalPoint"),
+    cropMode: formData.get("cropMode"),
+    audioTitle: formData.get("audioTitle"),
+    audioArtist: formData.get("audioArtist"),
+  });
+  if (!intent.valid) return { success: false, error: "La intención o sus metadatos no son válidos para este archivo.", code: "INVALID_INTENT" };
+
+  const { error: updateError } = await supabase
+    .from("project_assets")
+    .update({
+      asset_intent: intent.data.assetIntent,
+      display_order: intent.data.displayOrder,
+      approved_alt: intent.data.approvedAlt,
+      approved_caption: intent.data.approvedCaption,
+      focal_point: intent.data.focalPoint,
+      crop_mode: intent.data.cropMode,
+      audio_title: intent.data.audioTitle,
+      audio_artist: intent.data.audioArtist,
+    })
+    .eq("id", assetId)
+    .eq("project_id", projectId);
+  if (updateError) return { success: false, error: updateError.message, code: "DB_ERROR" };
+  return { success: true, data: { asset_id: assetId } };
 }
 
 // ── deleteProjectAsset ─────────────────────────────────────────────────────

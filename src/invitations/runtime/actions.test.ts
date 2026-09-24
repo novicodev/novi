@@ -56,17 +56,26 @@ function sourceClient(options: { brief?: boolean; persistError?: Error } = {}) {
       eq: vi.fn().mockReturnValue({
         eq: vi.fn().mockReturnValue({
           not: vi.fn().mockReturnValue({
-            order: vi.fn().mockResolvedValue({
-              data: [{
-                id: "550e8400-e29b-41d4-a716-446655440000",
-                filename: "ana.png",
-                storage_path: "projects/ana.png",
-                mime_type: "image/png",
-                purpose: "invitation",
-                usage_consent_at: "2026-09-18T12:00:00.000Z",
-                created_at: "2026-09-18T12:00:00.000Z",
-              }],
-              error: null,
+            in: vi.fn().mockReturnValue({
+              order: vi.fn().mockReturnValue({
+                order: vi.fn().mockResolvedValue({
+                  data: [{
+                    id: "550e8400-e29b-41d4-a716-446655440000",
+                    storage_path: "projects/ana.png",
+                    mime_type: "image/png",
+                    purpose: "invitation",
+                    usage_consent_at: "2026-09-18T12:00:00.000Z",
+                    asset_intent: "hero",
+                    display_order: null,
+                    approved_alt: "Retrato de Ana",
+                    approved_caption: null,
+                    focal_point: "center",
+                    crop_mode: "cover",
+                    created_at: "2026-09-18T12:00:00.000Z",
+                  }],
+                  error: null,
+                }),
+              }),
             }),
           }),
         }),

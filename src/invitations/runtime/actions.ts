@@ -88,7 +88,7 @@ async function resolveProjectRuntimeBuild(
 
   const [briefResult, assetsResult] = await Promise.all([
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", projectId).maybeSingle(),
-    supabase.from("project_assets").select("id, filename, storage_path, mime_type, purpose, usage_consent_at, created_at").eq("project_id", projectId).eq("purpose", "invitation").not("usage_consent_at", "is", null).order("created_at", { ascending: true }),
+    supabase.from("project_assets").select("id, storage_path, mime_type, purpose, usage_consent_at, asset_intent, display_order, approved_alt, approved_caption, focal_point, crop_mode, created_at").eq("project_id", projectId).eq("purpose", "invitation").not("usage_consent_at", "is", null).in("asset_intent", ["hero", "gallery"]).order("asset_intent").order("display_order", { ascending: true }),
   ]);
   if (briefResult.error || assetsResult.error) {
     return { success: false, error: briefResult.error?.message ?? assetsResult.error?.message ?? "No se pudieron leer las fuentes de la invitación.", code: "DB_ERROR" };
@@ -108,7 +108,7 @@ async function resolveProjectRuntimeBuild(
       content: (briefResult.data.content ?? {}) as Record<string, unknown>,
     },
     capabilities: resolveSharedRuntimeCapabilities(config.data, projectCapabilities, runtimeFacts),
-    assets: assets.map((asset) => ({ assetId: asset.id, filename: asset.filename, purpose: asset.purpose, usageConsentAt: asset.usage_consent_at })),
+    assets: assets.map((asset) => ({ assetId: asset.id, assetIntent: asset.asset_intent, displayOrder: asset.display_order, approvedAlt: asset.approved_alt, purpose: asset.purpose, usageConsentAt: asset.usage_consent_at })),
   });
   if (!plan.ok) return { success: false, error: plan.error, code: "VALIDATION_ERROR" };
 
@@ -128,7 +128,7 @@ async function resolveProjectRuntimeBuild(
       brief: { revision: briefResult.data.revision, fingerprint: fingerprintRuntimeSource(briefResult.data) },
       assets: {
         count: assets.length,
-        fingerprint: fingerprintRuntimeSource(assets.map((asset) => ({ id: asset.id, filename: asset.filename, storagePath: asset.storage_path, mimeType: asset.mime_type, purpose: asset.purpose, usageConsentAt: asset.usage_consent_at, createdAt: asset.created_at }))),
+        fingerprint: fingerprintRuntimeSource(assets.map((asset) => ({ id: asset.id, storagePath: asset.storage_path, mimeType: asset.mime_type, purpose: asset.purpose, usageConsentAt: asset.usage_consent_at, intent: asset.asset_intent, displayOrder: asset.display_order, approvedAlt: asset.approved_alt, approvedCaption: asset.approved_caption, focalPoint: asset.focal_point, cropMode: asset.crop_mode, createdAt: asset.created_at }))),
       },
     },
   });

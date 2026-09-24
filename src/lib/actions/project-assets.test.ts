@@ -43,6 +43,9 @@ function mockTables(tables: Record<string, unknown>) {
     const insertSingle = vi.fn();
     const insertSelect = vi.fn().mockReturnValue({ single: insertSingle });
     const insert = vi.fn().mockReturnValue({ select: insertSelect });
+    const updateEq2 = vi.fn();
+    const updateEq1 = vi.fn().mockReturnValue({ eq: updateEq2 });
+    const update = vi.fn().mockReturnValue({ eq: updateEq1 });
     const deleteEq2 = vi.fn();
     const deleteEq1 = vi.fn().mockReturnValue({ eq: deleteEq2 });
     const deleteChain = vi.fn().mockReturnValue({ eq: deleteEq1 });
@@ -56,6 +59,9 @@ function mockTables(tables: Record<string, unknown>) {
       insert,
       insertSelect,
       insertSingle,
+      update,
+      updateEq1,
+      updateEq2,
       delete: deleteChain,
       deleteEq1,
       deleteEq2,
@@ -322,5 +328,53 @@ describe("deleteProjectAsset", () => {
     expect(result.success).toBe(true);
     expect(chains.get("project_assets")!.deleteEq1).toHaveBeenCalledWith("id", "a1");
     expect(remove).toHaveBeenCalledWith(["p1/assets/123.jpg"]);
+  });
+});
+
+describe("updateProjectAssetIntent", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    mockAdminAuth();
+  });
+
+  function intentForm() {
+    const form = new FormData();
+    form.set("assetIntent", "hero");
+    form.set("approvedAlt", "Retrato de Ana");
+    form.set("focalPoint", "center");
+    form.set("cropMode", "cover");
+    return form;
+  }
+
+  it("updates only an asset proved to belong to the requested project", async () => {
+    const chains = mockTables({ project_assets: {} });
+    chains.get("project_assets")!.maybeSingle.mockResolvedValue({
+      data: { id: "a1", purpose: "invitation", usage_consent_at: "2026-09-24T12:00:00.000Z", mime_type: "image/jpeg" },
+      error: null,
+    });
+    chains.get("project_assets")!.updateEq2.mockResolvedValue({ error: null });
+
+    const { updateProjectAssetIntent } = await import("./project-assets");
+    const result = await updateProjectAssetIntent("p1", "a1", intentForm());
+
+    expect(result).toEqual({ success: true, data: { asset_id: "a1" } });
+    expect(chains.get("project_assets")!.eqSelect).toHaveBeenCalledWith("id", "a1");
+    expect(chains.get("project_assets")!.eqSelect2).toHaveBeenCalledWith("project_id", "p1");
+    expect(chains.get("project_assets")!.update).toHaveBeenCalledWith(expect.objectContaining({
+      asset_intent: "hero", approved_alt: "Retrato de Ana", focal_point: "center", crop_mode: "cover",
+    }));
+    expect(chains.get("project_assets")!.updateEq1).toHaveBeenCalledWith("id", "a1");
+    expect(chains.get("project_assets")!.updateEq2).toHaveBeenCalledWith("project_id", "p1");
+  });
+
+  it("rejects a project mismatch before attempting an update", async () => {
+    const chains = mockTables({ project_assets: {} });
+    chains.get("project_assets")!.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { updateProjectAssetIntent } = await import("./project-assets");
+    const result = await updateProjectAssetIntent("other-project", "a1", intentForm());
+
+    expect(result).toMatchObject({ success: false, code: "NOT_FOUND" });
+    expect(chains.get("project_assets")!.update).not.toHaveBeenCalled();
   });
 });

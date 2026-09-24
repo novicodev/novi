@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { deleteProjectAsset, uploadProjectAsset } from "@/lib/actions/project-assets";
+import { deleteProjectAsset, updateProjectAssetIntent, uploadProjectAsset } from "@/lib/actions/project-assets";
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
 import { formatRelative, formatDateEsCO } from "@/lib/human-time";
 
@@ -23,10 +23,12 @@ function groupAssets(assets: ProjectAssetRow[]) {
 function AssetCard({
   asset,
   onDelete,
+  onSaveIntent,
   pending,
 }: {
   asset: ProjectAssetRow;
   onDelete: (a: ProjectAssetRow) => void;
+  onSaveIntent: (a: ProjectAssetRow, formData: FormData) => void;
   pending: boolean;
 }) {
   const [confirm, setConfirm] = useState(false);
@@ -60,6 +62,64 @@ function AssetCard({
           {formatBytes(asset.byte_size)} · {formatRelative(asset.created_at)}
         </p>
         <p className="text-xs font-medium">{asset.purpose === "invitation" ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</p>
+        <form
+          className="mt-2 grid gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSaveIntent(asset, new FormData(event.currentTarget));
+          }}
+        >
+          <label className="grid gap-1 text-[11px] font-medium text-zinc-500">
+            Intención semántica
+            <select name="assetIntent" defaultValue={asset.asset_intent ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
+              <option value="">Sin asignar</option>
+              <option value="hero">Hero</option>
+              <option value="gallery">Galería</option>
+              <option value="audio">Audio (aún no publicable)</option>
+              <option value="logo">Logo</option>
+            </select>
+          </label>
+          <label className="grid gap-1 text-[11px] text-zinc-500">
+            Orden de galería (0–23)
+            <input name="displayOrder" type="number" min="0" max="23" defaultValue={asset.display_order ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+          </label>
+          <label className="grid gap-1 text-[11px] text-zinc-500">
+            Texto alternativo aprobado
+            <input name="approvedAlt" defaultValue={asset.approved_alt ?? ""} maxLength={300} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+          </label>
+          <label className="grid gap-1 text-[11px] text-zinc-500">
+            Caption aprobado (opcional)
+            <input name="approvedCaption" defaultValue={asset.approved_caption ?? ""} maxLength={300} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="grid gap-1 text-[11px] text-zinc-500">
+              Foco
+              <select name="focalPoint" defaultValue={asset.focal_point ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
+                <option value="">Sin definir</option>
+                <option value="top-left">Arriba izq.</option><option value="top">Arriba</option><option value="top-right">Arriba der.</option>
+                <option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option>
+                <option value="bottom-left">Abajo izq.</option><option value="bottom">Abajo</option><option value="bottom-right">Abajo der.</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-[11px] text-zinc-500">
+              Recorte
+              <select name="cropMode" defaultValue={asset.crop_mode ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
+                <option value="">Sin definir</option><option value="cover">Cubrir</option><option value="contain">Contener</option>
+              </select>
+            </label>
+          </div>
+          <label className="grid gap-1 text-[11px] text-zinc-500">
+            Título de audio
+            <input name="audioTitle" defaultValue={asset.audio_title ?? ""} maxLength={160} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+          </label>
+          <label className="grid gap-1 text-[11px] text-zinc-500">
+            Artista de audio (opcional)
+            <input name="audioArtist" defaultValue={asset.audio_artist ?? ""} maxLength={160} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+          </label>
+          <button type="submit" disabled={pending} className="rounded border px-2 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-50 dark:hover:bg-zinc-800">
+            Guardar intención
+          </button>
+        </form>
         <p className="truncate font-mono text-[11px] text-zinc-400" title={asset.storage_path}>
           {asset.storage_path}
         </p>
@@ -67,6 +127,7 @@ function AssetCard({
         <div className="mt-2">
           {!confirm ? (
             <button
+              type="button"
               onClick={() => setConfirm(true)}
               disabled={pending}
               className="w-full rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:hover:bg-red-950/30"
@@ -76,6 +137,7 @@ function AssetCard({
           ) : (
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={() => {
                   setConfirm(false);
                   onDelete(asset);
@@ -86,6 +148,7 @@ function AssetCard({
                 Confirmar
               </button>
               <button
+                type="button"
                 onClick={() => setConfirm(false)}
                 disabled={pending}
                 className="flex-1 rounded-lg border px-3 py-1.5 text-xs dark:border-zinc-700"
@@ -155,17 +218,32 @@ export function AssetSection({
     });
   }
 
+  function handleSaveIntent(asset: ProjectAssetRow, formData: FormData) {
+    setError(null);
+    setStatus("Guardando intención…");
+    startTransition(async () => {
+      const result = await updateProjectAssetIntent(projectId, asset.id, formData);
+      if (!result.success) {
+        setError(result.error);
+        setStatus(null);
+        return;
+      }
+      setStatus("Intención revisada y guardada");
+      router.refresh();
+    });
+  }
+
   return (
     <div>
       <form onSubmit={handleUpload} className="flex flex-wrap items-end gap-3 rounded-xl border bg-zinc-50 p-4 dark:bg-zinc-900 dark:border-zinc-800">
         <div className="min-w-[200px] flex-1">
           <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Archivo (imagen o PDF, máx 10 MB)
+            Archivo (imagen, audio o PDF, máx 10 MB)
           </label>
           <input
             type="file"
             name="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
+            accept="image/jpeg,image/png,image/webp,image/gif,audio/mpeg,audio/mp4,audio/ogg,application/pdf"
             aria-label="Subir archivo"
             className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 file:px-3 file:py-2 file:text-xs file:font-medium file:text-white dark:file:bg-white dark:file:text-zinc-900"
           />
@@ -205,7 +283,7 @@ export function AssetSection({
               </h3>
               <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {images.map((a) => (
-                  <AssetCard key={a.id} asset={a} onDelete={handleDelete} pending={isPending} />
+                  <AssetCard key={a.id} asset={a} onDelete={handleDelete} onSaveIntent={handleSaveIntent} pending={isPending} />
                 ))}
               </ul>
             </div>
@@ -217,7 +295,7 @@ export function AssetSection({
               </h3>
               <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {pdfs.map((a) => (
-                  <AssetCard key={a.id} asset={a} onDelete={handleDelete} pending={isPending} />
+                  <AssetCard key={a.id} asset={a} onDelete={handleDelete} onSaveIntent={handleSaveIntent} pending={isPending} />
                 ))}
               </ul>
             </div>
@@ -229,7 +307,7 @@ export function AssetSection({
               </h3>
               <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {others.map((a) => (
-                  <AssetCard key={a.id} asset={a} onDelete={handleDelete} pending={isPending} />
+                  <AssetCard key={a.id} asset={a} onDelete={handleDelete} onSaveIntent={handleSaveIntent} pending={isPending} />
                 ))}
               </ul>
             </div>

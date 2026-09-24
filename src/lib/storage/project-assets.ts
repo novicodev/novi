@@ -27,6 +27,9 @@ export const ALLOWED_PROJECT_ASSET_MIME = [
   "image/png",
   "image/webp",
   "image/gif",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/ogg",
   "application/pdf",
 ] as const;
 
@@ -34,6 +37,128 @@ export type ProjectAssetMime = (typeof ALLOWED_PROJECT_ASSET_MIME)[number];
 
 export const PROJECT_ASSET_PURPOSES = ["invitation", "reference"] as const;
 export type ProjectAssetPurpose = (typeof PROJECT_ASSET_PURPOSES)[number];
+
+/**
+ * A project asset has at most one explicit media intent. These are source
+ * metadata only: a runtime capability still decides whether an intent is
+ * executable and publishable.
+ */
+export const PROJECT_ASSET_INTENTS = ["hero", "gallery", "audio", "logo"] as const;
+export type ProjectAssetIntent = (typeof PROJECT_ASSET_INTENTS)[number];
+
+export const PROJECT_ASSET_FOCAL_POINTS = [
+  "top-left", "top", "top-right", "left", "center", "right", "bottom-left", "bottom", "bottom-right",
+] as const;
+export type ProjectAssetFocalPoint = (typeof PROJECT_ASSET_FOCAL_POINTS)[number];
+
+export const PROJECT_ASSET_CROP_MODES = ["cover", "contain"] as const;
+export type ProjectAssetCropMode = (typeof PROJECT_ASSET_CROP_MODES)[number];
+
+export type ProjectAssetIntentFields = {
+  assetIntent: ProjectAssetIntent | null;
+  displayOrder: number | null;
+  approvedAlt: string | null;
+  approvedCaption: string | null;
+  focalPoint: ProjectAssetFocalPoint | null;
+  cropMode: ProjectAssetCropMode | null;
+  audioTitle: string | null;
+  audioArtist: string | null;
+};
+
+const IMAGE_PROJECT_ASSET_MIME: readonly ProjectAssetMime[] = [
+  "image/jpeg", "image/png", "image/webp", "image/gif",
+];
+const AUDIO_PROJECT_ASSET_MIME: readonly ProjectAssetMime[] = ["audio/mpeg", "audio/mp4", "audio/ogg"];
+
+function optionalText(value: FormDataEntryValue | null, maximum: number): string | null | undefined {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string") return undefined;
+  const normalized = value.trim();
+  return normalized.length > 0 && normalized.length <= maximum ? normalized : undefined;
+}
+
+function isFilenameLike(value: string): boolean {
+  return /\.(?:jpe?g|png|webp|gif|mp3|m4a|ogg|pdf)$/i.test(value);
+}
+
+function optionalChoice<T extends string>(value: FormDataEntryValue | null, values: readonly T[]): T | null | undefined {
+  if (value === null || value === "") return null;
+  return typeof value === "string" && values.includes(value as T) ? value as T : undefined;
+}
+
+/**
+ * Normalizes the deliberately small semantic-intent vocabulary. Filenames,
+ * upload order and MIME types never infer an intent; MIME only validates an
+ * intent that an authorized reviewer explicitly selected.
+ */
+export function normalizeProjectAssetIntent(input: {
+  purpose: ProjectAssetPurpose | null;
+  usageConsentAt: string | null;
+  mimeType: string;
+  assetIntent: FormDataEntryValue | null;
+  displayOrder: FormDataEntryValue | null;
+  approvedAlt: FormDataEntryValue | null;
+  approvedCaption: FormDataEntryValue | null;
+  focalPoint: FormDataEntryValue | null;
+  cropMode: FormDataEntryValue | null;
+  audioTitle: FormDataEntryValue | null;
+  audioArtist: FormDataEntryValue | null;
+}): { valid: true; data: ProjectAssetIntentFields } | { valid: false } {
+  const intent = optionalChoice(input.assetIntent, PROJECT_ASSET_INTENTS);
+  if (intent === undefined) return { valid: false };
+  if (intent === null) {
+    return {
+      valid: true,
+      data: { assetIntent: null, displayOrder: null, approvedAlt: null, approvedCaption: null, focalPoint: null, cropMode: null, audioTitle: null, audioArtist: null },
+    };
+  }
+  if (input.purpose !== "invitation" || !input.usageConsentAt || Number.isNaN(Date.parse(input.usageConsentAt))) return { valid: false };
+
+  const isImage = IMAGE_PROJECT_ASSET_MIME.includes(input.mimeType as ProjectAssetMime);
+  const isAudio = AUDIO_PROJECT_ASSET_MIME.includes(input.mimeType as ProjectAssetMime);
+  if ((intent === "audio" && !isAudio) || (intent !== "audio" && !isImage)) return { valid: false };
+
+  const approvedAlt = optionalText(input.approvedAlt, 300);
+  const approvedCaption = optionalText(input.approvedCaption, 300);
+  const focalPoint = optionalChoice(input.focalPoint, PROJECT_ASSET_FOCAL_POINTS);
+  const cropMode = optionalChoice(input.cropMode, PROJECT_ASSET_CROP_MODES);
+  const audioTitle = optionalText(input.audioTitle, 160);
+  const audioArtist = optionalText(input.audioArtist, 160);
+  if ([approvedAlt, approvedCaption, focalPoint, cropMode, audioTitle, audioArtist].some((value) => value === undefined)) return { valid: false };
+
+  if (intent === "audio") {
+    if (!audioTitle || approvedAlt || approvedCaption || focalPoint || cropMode) return { valid: false };
+    return {
+      valid: true,
+      data: { assetIntent: intent, displayOrder: null, approvedAlt: null, approvedCaption: null, focalPoint: null, cropMode: null, audioTitle, audioArtist: audioArtist ?? null },
+    };
+  }
+  if (!approvedAlt || isFilenameLike(approvedAlt) || audioTitle || audioArtist) return { valid: false };
+  if (intent === "logo" && cropMode === "cover") return { valid: false };
+
+  let displayOrder: number | null = null;
+  if (intent === "gallery") {
+    if (typeof input.displayOrder !== "string" || !/^\d+$/.test(input.displayOrder)) return { valid: false };
+    displayOrder = Number(input.displayOrder);
+    if (!Number.isInteger(displayOrder) || displayOrder > 23) return { valid: false };
+  } else if (input.displayOrder !== null && input.displayOrder !== "") {
+    return { valid: false };
+  }
+
+  return {
+    valid: true,
+    data: {
+      assetIntent: intent,
+      displayOrder,
+      approvedAlt,
+      approvedCaption: approvedCaption ?? null,
+      focalPoint: focalPoint ?? null,
+      cropMode: cropMode ?? null,
+      audioTitle: null,
+      audioArtist: null,
+    },
+  };
+}
 
 /**
  * Filter for creative assets. Payment receipts deliberately remain private to
