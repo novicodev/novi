@@ -1,0 +1,274 @@
+import { z } from "zod";
+import {
+  RUNTIME_CAPABILITIES,
+  SHARED_RUNTIME_COLOR_PALETTES,
+  SHARED_RUNTIME_DESIGN_PLAN_KEYS,
+  SHARED_RUNTIME_LAYOUT_KEYS,
+  SHARED_RUNTIME_SCHEMA_VERSION,
+  SHARED_RUNTIME_TYPOGRAPHY_SETS,
+} from "./types";
+import {
+  isSharedRuntimeCapabilitySupportedByLayout,
+  isSharedRuntimeLayoutTupleAllowed,
+} from "./layouts/catalog";
+import { resolveSharedRuntimeTheme } from "./theme";
+
+const FingerprintSchema = z.string().regex(/^[a-f0-9]{64}$/);
+
+const RuntimeReleaseV1Schema = z
+  .object({ implementationKey: z.literal("shared-runtime"), version: z.literal(1) })
+  .strict();
+
+export const InvitationConfigV1ProvenanceSchema = z
+  .object({
+    source: z.enum(["event-form-answers", "approved-runtime-brief"]),
+    sourceRevision: z.number().int().positive(),
+    capturedAt: z.iso.datetime({ offset: true }),
+    sources: z
+      .object({
+        facts: z.object({ fingerprint: FingerprintSchema }).strict(),
+        brief: z.object({ revision: z.number().int().nonnegative(), fingerprint: FingerprintSchema }).strict(),
+        assets: z.object({ count: z.number().int().nonnegative().max(24), fingerprint: FingerprintSchema }).strict(),
+      })
+      .strict(),
+  })
+  .strict();
+
+/** The minimal factual projection that may be serialized with a runtime document. */
+export const PublicFactsConfigSchema = z
+  .object({
+    event: z
+      .object({
+        slug: z.string().min(3).max(60),
+        name: z.string().min(1).max(120),
+        type: z.enum(["xv", "wedding", "birthday", "other"]),
+        startsAt: z.iso.datetime({ offset: true }),
+        timeZone: z.string().min(1).max(80),
+        venue: z
+          .object({
+            name: z.string().min(1).max(160),
+            address: z.string().min(1).max(300),
+            mapProvider: z.enum(["google-maps"]).nullable().optional(),
+            placeId: z.string().min(1).max(255).nullable().optional(),
+          })
+          .strict(),
+      })
+      .strict(),
+  })
+  .strict();
+
+const EditorialDetailSlotSchema = z
+  .object({
+    title: z.string().min(1).max(160),
+    body: z.string().min(1).max(600),
+  })
+  .strict();
+
+/**
+ * Fixed editorial slots. The renderer owns their placement; this contract
+ * deliberately has no ordered section list or component references.
+ */
+export const ContentConfigSchema = z
+  .object({
+    hero: z
+      .object({
+        eyebrow: z.string().max(160).nullable().optional(),
+        title: z.string().min(1).max(120),
+        protagonist: z.string().min(1).max(160),
+        venueLabel: z.string().max(200).nullable().optional(),
+      })
+      .strict(),
+    invitation: z
+      .object({
+        heading: z.string().max(240).nullable().optional(),
+        paragraphs: z.array(z.string().min(1).max(1200)).max(8),
+        signature: z.string().max(200).nullable().optional(),
+      })
+      .strict(),
+    details: z
+      .object({
+        dressCode: EditorialDetailSlotSchema.optional(),
+        gifts: EditorialDetailSlotSchema.optional(),
+        schedule: EditorialDetailSlotSchema.optional(),
+        note: EditorialDetailSlotSchema.optional(),
+      })
+      .strict(),
+    footer: z
+      .object({
+        hashtag: z.string().max(120).nullable().optional(),
+        message: z.string().max(300).nullable().optional(),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
+  z
+    .object({
+      hero: z.literal("framed-portrait"),
+      details: z.literal("stacked-cards"),
+      rsvp: z.literal("inline"),
+    })
+    .strict(),
+  z
+    .object({
+      hero: z.literal("full-bleed"),
+      details: z.literal("timeline"),
+      rsvp: z.literal("cta"),
+    })
+    .strict(),
+]);
+
+export const DesignConfigSchema = z
+  .object({
+    plan: z
+      .object({ key: z.enum(SHARED_RUNTIME_DESIGN_PLAN_KEYS), revision: z.literal(1) })
+      .strict(),
+    composition: z
+      .object({
+        layoutKey: z.enum(SHARED_RUNTIME_LAYOUT_KEYS),
+        variants: SharedRuntimeVariantsSchema,
+      })
+      .strict(),
+    theme: z
+      .object({
+        colorPalette: z.enum(SHARED_RUNTIME_COLOR_PALETTES),
+        typography: z.enum(SHARED_RUNTIME_TYPOGRAPHY_SETS),
+        overrides: z
+          .object({
+            background: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            surface: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            text: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            muted: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            primary: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+            accent: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict(),
+  })
+  .strict();
+
+const CapabilityFallbackSchema = z.literal("omit");
+
+/**
+ * Only executable v1 behaviors appear here. Omitted-capability diagnostics
+ * remain compiler-private, so a missing payload cannot be advertised publicly.
+ */
+export const CapabilityConfigSchema = z
+  .object({
+    countdown: z
+      .object({
+        payload: z.object({ target: z.literal("event-start") }).strict(),
+        fallback: CapabilityFallbackSchema,
+      })
+      .strict()
+      .optional(),
+    guestPersonalization: z
+      .object({
+        payload: z.object({ source: z.literal("invitation-token") }).strict(),
+        fallback: CapabilityFallbackSchema,
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+const DraftAssetReferenceSchema = z
+  .object({
+    assetId: z.uuid(),
+    role: z.enum(["hero", "gallery", "decoration"]),
+    alt: z.string().min(1).max(300),
+  })
+  .strict();
+
+const PublishedAssetReferenceSchema = z
+  .object({
+    path: z.string().regex(/^runtime\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.[a-z0-9]+$/),
+    role: z.enum(["hero", "gallery", "decoration"]),
+    alt: z.string().min(1).max(300),
+  })
+  .strict();
+
+const InvitationConfigV1BaseSchema = z
+  .object({
+    schemaVersion: z.literal(SHARED_RUNTIME_SCHEMA_VERSION),
+    release: RuntimeReleaseV1Schema,
+    provenance: InvitationConfigV1ProvenanceSchema,
+    publicFacts: PublicFactsConfigSchema,
+    content: ContentConfigSchema,
+    design: DesignConfigSchema,
+    capabilities: CapabilityConfigSchema,
+  })
+  .strict();
+
+function validateInvitationConfigV1(
+  value: z.infer<typeof InvitationConfigV1BaseSchema>,
+  ctx: z.RefinementCtx,
+) {
+  const { composition, plan, theme } = value.design;
+  if (!isSharedRuntimeLayoutTupleAllowed({
+    layoutKey: composition.layoutKey,
+    designPlanKey: plan.key,
+    variants: composition.variants,
+  })) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["design", "composition", "layoutKey"],
+      message: "design plan, composition and variants must use an approved catalog tuple",
+    });
+  }
+  try {
+    resolveSharedRuntimeTheme({
+      layoutKey: composition.layoutKey,
+      colorPalette: theme.colorPalette,
+      typography: theme.typography,
+      overrides: theme.overrides,
+    });
+  } catch (error) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["design", "theme"],
+      message: error instanceof Error ? error.message : "Invalid Shared Runtime theme",
+    });
+  }
+
+  const enabledCapabilities = [
+    value.capabilities.countdown ? "countdown" : null,
+    value.capabilities.guestPersonalization ? "guest-personalization" : null,
+  ].filter((capability): capability is (typeof RUNTIME_CAPABILITIES)[number] => capability !== null);
+  for (const capability of enabledCapabilities) {
+    if (!isSharedRuntimeCapabilitySupportedByLayout({ layoutKey: composition.layoutKey, capability })) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["capabilities"],
+        message: `${capability} is not supported by the selected layout`,
+      });
+    }
+  }
+}
+
+/** A private candidate may resolve only authorized project-asset IDs. */
+export const InvitationConfigV1DraftSchema = InvitationConfigV1BaseSchema.extend({
+  assets: z.array(DraftAssetReferenceSchema).max(24),
+}).superRefine(validateInvitationConfigV1);
+
+/** A public snapshot contains only newly allocated opaque runtime paths. */
+export const InvitationConfigV1PublishedSchema = InvitationConfigV1BaseSchema.extend({
+  assets: z.array(PublishedAssetReferenceSchema).max(24),
+}).superRefine(validateInvitationConfigV1);
+
+export type PublicFactsConfig = z.infer<typeof PublicFactsConfigSchema>;
+export type ContentConfig = z.infer<typeof ContentConfigSchema>;
+export type DesignConfig = z.infer<typeof DesignConfigSchema>;
+export type CapabilityConfig = z.infer<typeof CapabilityConfigSchema>;
+export type InvitationConfigV1Draft = z.infer<typeof InvitationConfigV1DraftSchema>;
+export type InvitationConfigV1Published = z.infer<typeof InvitationConfigV1PublishedSchema>;
+export type InvitationConfigV1 = InvitationConfigV1Draft | InvitationConfigV1Published;
+
+// The existing SharedRuntime* document remains the explicitly transitional
+// physical v1 representation. It is not accepted here; a later reviewed
+// compiler/persistence cutover must connect these schemas atomically.
