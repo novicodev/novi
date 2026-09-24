@@ -1,0 +1,276 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
+import {
+  compileInvitationConfigV1,
+  resolveCapabilityConfigV1,
+  resolveSemanticRuntimeAssets,
+  type CompileInvitationConfigV1Input,
+} from "./compileInvitationConfigV1";
+
+vi.mock("server-only", () => ({}));
+
+const projectId = "11111111-1111-4111-8111-111111111111";
+const assetId = "22222222-2222-4222-8222-222222222222";
+
+function input(): CompileInvitationConfigV1Input {
+  return {
+    projectId,
+    factsRevision: 4,
+    correctedAnswers: {
+      type: "xv",
+      xvDisplayName: "Valentina",
+      xvDate: "2027-05-15",
+      hasReligiousCeremony: "no",
+      receptionVenue: "Casa Loma",
+      receptionAddress: "Calle 1 # 2-3",
+      receptionTime: "19:00",
+      xvTextMode: "have_text",
+      xvTextAdjustment: "exact",
+      xvWelcome: "Acompáñanos a celebrar.",
+    },
+    event: {
+      name: "Los quince de Valentina",
+      slug: "valentina-xv",
+      type: "xv",
+      timeZone: "America/Bogota",
+    },
+    brief: {
+      definitionId: "brief-v3",
+      definitionVersion: 3,
+      revision: 2,
+      title: "XV de Valentina",
+      summary: "Jardín íntimo",
+      content: { world: "jardin_encantado", sensations: ["intima", "delicada"] },
+    },
+    commercialAccess: resolveCommercialAccess({
+      packageCapabilities: ["noviRsvp", "guestManagement"],
+    }),
+    capabilityPayloads: {
+      countdown: { target: "event-start" },
+      guestPersonalization: { source: "invitation-token" },
+    },
+    assets: [
+      {
+        assetId,
+        projectId,
+        purpose: "invitation",
+        usageConsentAt: "2026-09-24T12:00:00.000Z",
+        intent: "hero",
+        alt: "Retrato de Valentina",
+        order: 0,
+      },
+    ],
+    capturedAt: "2026-09-24T14:00:00-05:00",
+  };
+}
+
+describe("InvitationConfigV1 canonical compiler", () => {
+  it("compiles canonical facts, a registered brief, executable capabilities, and semantic assets", () => {
+    const result = compileInvitationConfigV1(input());
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        schemaVersion: 1,
+        publicFacts: {
+          event: {
+            slug: "valentina-xv",
+            name: "Los quince de Valentina",
+            type: "xv",
+            startsAt: "2027-05-15T19:00:00-05:00",
+            timeZone: "America/Bogota",
+            venue: { name: "Casa Loma", address: "Calle 1 # 2-3" },
+          },
+        },
+        content: {
+          hero: {
+            title: "Los quince de Valentina",
+            protagonist: "Valentina",
+            venueLabel: "Casa Loma",
+          },
+          invitation: { paragraphs: ["Acompáñanos a celebrar."], signature: "Valentina" },
+        },
+        design: {
+          plan: { key: "garden-ceremony", revision: 1 },
+          composition: { layoutKey: "garden-editorial" },
+        },
+        capabilities: {
+          countdown: { payload: { target: "event-start" }, fallback: "omit" },
+          guestPersonalization: {
+            payload: { source: "invitation-token" },
+            fallback: "omit",
+          },
+        },
+        assets: [{ assetId, role: "hero", alt: "Retrato de Valentina" }],
+      },
+    });
+    if (!result.ok) throw new Error("expected compilation to succeed");
+    expect(Object.values(result.data.provenance.sources).every((source) =>
+      typeof source.fingerprint === "string" && source.fingerprint.length === 64
+    )).toBe(true);
+    expect(JSON.stringify(result.data)).not.toContain("RuntimeFacts");
+    expect(JSON.stringify(result.data)).not.toContain("Jardín íntimo");
+  });
+
+  it("is deterministic and fingerprints facts, brief, entitlements, and assets independently", () => {
+    const base = compileInvitationConfigV1(input());
+    const repeated = compileInvitationConfigV1(input());
+    expect(repeated).toEqual(base);
+    if (!base.ok) throw new Error("expected compilation to succeed");
+
+    const variants = [
+      { key: "facts", value: { ...input(), correctedAnswers: { ...input().correctedAnswers, xvHosts: "Familia Ruiz" } } },
+      { key: "brief", value: { ...input(), brief: { ...input().brief, summary: "Otra inspiración" } } },
+      {
+        key: "entitlements",
+        value: {
+          ...input(),
+          commercialAccess: resolveCommercialAccess({ packageCapabilities: [] }),
+        },
+      },
+      {
+        key: "assets",
+        value: {
+          ...input(),
+          assets: [{ ...input().assets[0], alt: "Retrato editorial de Valentina" }],
+        },
+      },
+    ] as const;
+
+    for (const variant of variants) {
+      const compiled = compileInvitationConfigV1(variant.value);
+      if (!compiled.ok) throw new Error(`expected ${variant.key} variant to compile`);
+      const before = base.data.provenance.sources;
+      const after = compiled.data.provenance.sources;
+      expect(after[variant.key].fingerprint).not.toBe(before[variant.key].fingerprint);
+      for (const stable of ["facts", "brief", "entitlements", "assets"] as const) {
+        if (stable !== variant.key) expect(after[stable]).toEqual(before[stable]);
+      }
+    }
+  });
+
+  it("never revives unreachable branch answers", () => {
+    const candidate = input();
+    candidate.correctedAnswers = {
+      ...candidate.correctedAnswers,
+      hasReligiousCeremony: "no",
+      ceremonyVenue: "Capilla obsoleta",
+      ceremonyAddress: "Dirección obsoleta",
+      ceremonyTime: "16:00",
+    };
+
+    const result = compileInvitationConfigV1(candidate);
+    expect(result.ok).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("obsoleta");
+  });
+
+  it("supports explicitly absent optional assets and capability payloads", () => {
+    const result = compileInvitationConfigV1({
+      ...input(),
+      commercialAccess: resolveCommercialAccess({ packageCapabilities: [] }),
+      capabilityPayloads: {},
+      assets: [],
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { capabilities: {}, assets: [] },
+    });
+  });
+
+  it("identifies missing required facts and invalid canonical identity", () => {
+    const missingMoment = compileInvitationConfigV1({
+      ...input(),
+      correctedAnswers: { type: "xv", xvDisplayName: "Valentina" },
+    });
+    expect(missingMoment).toMatchObject({
+      ok: false,
+      errors: [{ source: "facts", code: "MISSING_REQUIRED_FACT" }],
+    });
+
+    const invalidSlug = compileInvitationConfigV1({
+      ...input(),
+      event: { ...input().event, slug: "../otro-proyecto" },
+    });
+    expect(invalidSlug).toMatchObject({
+      ok: false,
+      errors: [{ source: "facts", code: "INVALID_SOURCE" }],
+    });
+  });
+
+  it("fails with a source-specific error for invalid briefs and invalid semantic assets", () => {
+    const invalidBrief = compileInvitationConfigV1({
+      ...input(),
+      brief: { ...input().brief, definitionVersion: 99 },
+    });
+    expect(invalidBrief).toMatchObject({ ok: false, errors: [{ source: "brief" }] });
+
+    const crossProject = compileInvitationConfigV1({
+      ...input(),
+      assets: [{ ...input().assets[0], projectId: "33333333-3333-4333-8333-333333333333" }],
+    });
+    expect(crossProject).toMatchObject({ ok: false, errors: [{ source: "assets", code: "CROSS_PROJECT_ASSET" }] });
+
+    const noConsent = resolveSemanticRuntimeAssets({
+      projectId,
+      assets: [{ ...input().assets[0], usageConsentAt: null }],
+    });
+    expect(noConsent).toMatchObject({ ok: false, errors: [{ source: "assets" }] });
+
+    const inferredMetadata = resolveSemanticRuntimeAssets({
+      projectId,
+      assets: [{ ...input().assets[0], filename: "hero.jpg" } as never],
+    });
+    expect(inferredMetadata).toMatchObject({ ok: false, errors: [{ source: "assets" }] });
+  });
+
+  it("orders semantic assets by explicit intent order, never by input position", () => {
+    const secondAssetId = "44444444-4444-4444-8444-444444444444";
+    const assets = [
+      { ...input().assets[0], assetId: secondAssetId, intent: "gallery" as const, order: 1 },
+      { ...input().assets[0], order: 0 },
+    ];
+    const forward = resolveSemanticRuntimeAssets({ projectId, assets });
+    const reversed = resolveSemanticRuntimeAssets({ projectId, assets: [...assets].reverse() });
+
+    expect(forward).toEqual(reversed);
+    expect(forward).toMatchObject({
+      ok: true,
+      data: {
+        references: [
+          { assetId, role: "hero" },
+          { assetId: secondAssetId, role: "gallery" },
+        ],
+      },
+    });
+  });
+
+  it("fails closed for unknown entitlement vocabulary and omits entitled behavior without payload", () => {
+    const unknown = compileInvitationConfigV1({
+      ...input(),
+      commercialAccess: resolveCommercialAccess({ packageCapabilities: ["arbitrary-capability"] }),
+    });
+    expect(unknown).toMatchObject({ ok: false, errors: [{ source: "entitlements" }] });
+
+    const missingPayload = resolveCapabilityConfigV1({
+      commercialAccess: input().commercialAccess,
+      payloads: {},
+      layoutKey: "garden-editorial",
+    });
+    expect(missingPayload).toEqual({ ok: true, data: {} });
+  });
+
+  it("has no dependency on legacy template schemas, defaults, or asset heuristics", () => {
+    const compilerSource = readFileSync(new URL("./compileInvitationConfigV1.ts", import.meta.url), "utf8");
+    const factsSource = readFileSync(new URL("./runtimeFacts.ts", import.meta.url), "utf8");
+
+    for (const source of [compilerSource, factsSource]) {
+      expect(source).not.toContain("@/templates/");
+      expect(source).not.toContain("InvitationConfigSchema");
+      expect(source).not.toContain("@/lib/validation/invitation");
+      expect(source).not.toContain("invitation_config.");
+    }
+    expect(compilerSource).not.toMatch(/filename|index\s*===\s*0/);
+  });
+});

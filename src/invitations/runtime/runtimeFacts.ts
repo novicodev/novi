@@ -2,13 +2,12 @@ import "server-only";
 
 import { normalizeCapabilities, resolveXvRsvpMode } from "@/lib/onboarding/capabilities";
 import type { AnswersTree } from "@/lib/onboarding/types";
-import type { InvitationConfig } from "@/lib/validation/invitation";
 
 export type RuntimeFactSource =
   | `form_answers.${string}`
-  | `invitation_config.${string}`
   | "event.name"
-  | "event.slug";
+  | "event.slug"
+  | "event.type";
 
 export type RuntimeFact<T> =
   | { presence: "present"; value: T; sources: RuntimeFactSource[] }
@@ -45,10 +44,9 @@ export type RuntimeFacts = {
   music?: RuntimeFact<{ requested: boolean; eligible: boolean }>;
 };
 
-type RuntimeFactsInput = {
+export type RuntimeFactsInput = {
   answers: AnswersTree;
-  config: InvitationConfig;
-  identity: { name: string; slug: string };
+  identity: { name: string; slug: string; type: string };
   capabilities: readonly string[];
 };
 
@@ -103,45 +101,14 @@ function eventType(value: unknown): "xv" | "wedding" | "birthday" | "other" {
   return "other";
 }
 
-function projectedFact(input: {
-  answer: unknown;
-  answerSource: RuntimeFactSource;
-  projection: unknown;
-  projectionSource: RuntimeFactSource;
-  maxLength: number;
-}): RuntimeFact<string> {
-  const answer = text(input.answer, input.maxLength);
-  if (!answer) return stringFact(input.answer, input.answerSource, input.maxLength);
-  const projection = text(input.projection, input.maxLength);
-  return {
-    presence: "present",
-    value: projection ?? answer,
-    sources: projection
-      ? [input.answerSource, input.projectionSource]
-      : [input.answerSource],
-  };
-}
-
-function resolveApprovedMessage(answers: AnswersTree, config: InvitationConfig): RuntimeFact<string> {
+function resolveApprovedMessage(answers: AnswersTree): RuntimeFact<string> {
   if (answers.type === "xv") {
     if (answers.xvTextMode !== "have_text" || answers.xvTextAdjustment !== "exact") {
       return { presence: "absent", reason: "not-approved" };
     }
-    return projectedFact({
-      answer: answers.xvWelcome,
-      answerSource: "form_answers.xvWelcome",
-      projection: config.hero.subtitle,
-      projectionSource: "invitation_config.hero.subtitle",
-      maxLength: 500,
-    });
+    return stringFact(answers.xvWelcome, "form_answers.xvWelcome", 500);
   }
-  return projectedFact({
-    answer: answers.message,
-    answerSource: "form_answers.message",
-    projection: config.intro?.story,
-    projectionSource: "invitation_config.intro.story",
-    maxLength: 1200,
-  });
+  return stringFact(answers.message, "form_answers.message", 1200);
 }
 
 function resolveMoments(answers: AnswersTree): RuntimeFact<RuntimeMoment[]> {
@@ -251,7 +218,7 @@ function resolveMapsCandidates(answers: AnswersTree): RuntimeFacts["mapsCandidat
 export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
   const capabilities = new Set(normalizeCapabilities(input.capabilities));
   const typeAnswer = input.answers.type;
-  const normalizedType = eventType(typeAnswer ?? input.config.event.type);
+  const normalizedType = eventType(typeAnswer ?? input.identity.type);
   const protagonistKey = normalizedType === "xv"
     ? "xvDisplayName"
     : normalizedType === "wedding"
@@ -263,18 +230,16 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
       slug: { value: input.identity.slug, source: "event.slug" },
       type: {
         value: normalizedType,
-        source: typeAnswer === undefined ? "invitation_config.event.type" : "form_answers.type",
+        source: typeAnswer === undefined ? "event.type" : "form_answers.type",
       },
     },
-    protagonists: projectedFact({
-      answer: input.answers[protagonistKey],
-      answerSource: `form_answers.${protagonistKey}`,
-      projection: input.config.event.protagonists,
-      projectionSource: "invitation_config.event.protagonists",
-      maxLength: 100,
-    }),
+    protagonists: stringFact(
+      input.answers[protagonistKey],
+      `form_answers.${protagonistKey}`,
+      100,
+    ),
     hosts: stringFact(input.answers.xvHosts ?? input.answers.hosts, input.answers.xvHosts !== undefined ? "form_answers.xvHosts" : "form_answers.hosts", 200),
-    approvedMessage: resolveApprovedMessage(input.answers, input.config),
+    approvedMessage: resolveApprovedMessage(input.answers),
     moments: resolveMoments(input.answers),
     reservedColors: resolveReservedColors(input.answers),
     mapsCandidates: resolveMapsCandidates(input.answers),

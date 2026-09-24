@@ -81,8 +81,7 @@ async function resolveProjectRuntimeBuild(
   }
   const runtimeFacts = resolveRuntimeFacts({
     answers: corrected.form_answers,
-    config: config.data,
-    identity: { name: event.name, slug: event.slug },
+    identity: { name: event.name, slug: event.slug, type: event.type ?? "other" },
     capabilities: projectCapabilities,
   });
 

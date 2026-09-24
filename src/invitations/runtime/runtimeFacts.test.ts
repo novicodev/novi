@@ -1,31 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { defaultConfig } from "@/templates/basic-event-v1/config";
 import { resolveRuntimeFacts } from "./runtimeFacts";
 import { fingerprintRuntimeSource } from "./sourceFingerprint";
 
 vi.mock("server-only", () => ({}));
 
-function config() {
-  return structuredClone(defaultConfig);
-}
-
 describe("resolveRuntimeFacts", () => {
   it("projects reachable XV facts with explicit presence and provenance", () => {
-    const invitationConfig = config();
-    invitationConfig.event = {
-      ...invitationConfig.event,
-      type: "xv",
-      protagonists: "Valentina",
-      date: "2027-05-15",
-      time: "19:00",
-      location: "Salón Jardín",
-    };
-    invitationConfig.location = {
-      ...invitationConfig.location,
-      name: "Salón Jardín",
-      address: "Calle 1",
-    };
-
     const facts = resolveRuntimeFacts({
       answers: {
         type: "xv",
@@ -56,8 +36,7 @@ describe("resolveRuntimeFacts", () => {
         xvWantsMusic: true,
         xvMusicInfo: "https://example.com/private-song",
       },
-      config: invitationConfig,
-      identity: { name: "XV de Valentina", slug: "internal-event" },
+      identity: { name: "XV de Valentina", slug: "internal-event", type: "xv" },
       capabilities: ["dress_code", "gifts", "whatsappRsvp", "music"],
     });
 
@@ -69,7 +48,7 @@ describe("resolveRuntimeFacts", () => {
     expect(facts.protagonists).toEqual({
       presence: "present",
       value: "Valentina",
-      sources: ["form_answers.xvDisplayName", "invitation_config.event.protagonists"],
+      sources: ["form_answers.xvDisplayName"],
     });
     expect(facts.hosts).toMatchObject({ presence: "present", value: "Familias Ruiz y Londoño" });
     expect(facts.approvedMessage).toMatchObject({ presence: "present", value: "Acompáñame a celebrar" });
@@ -115,8 +94,7 @@ describe("resolveRuntimeFacts", () => {
         xvWantsMusic: true,
         xvMusicInfo: "A song",
       },
-      config: config(),
-      identity: { name: "XV de Ana", slug: "ana" },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
       capabilities: [],
     });
 
@@ -135,8 +113,7 @@ describe("resolveRuntimeFacts", () => {
         xvGifts: "undecided",
         xvGiftDetails: "A stale detail must not become a gift instruction",
       },
-      config: config(),
-      identity: { name: "XV de Ana", slug: "ana" },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
       capabilities: ["gifts"],
     });
 
@@ -151,8 +128,7 @@ describe("resolveRuntimeFacts", () => {
       xvRsvpContact: "+57 300 222 2222",
     };
     const input = {
-      config: config(),
-      identity: { name: "XV de Ana", slug: "ana" },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
       capabilities: ["whatsappRsvp"],
     };
 
@@ -189,8 +165,7 @@ describe("resolveRuntimeFacts", () => {
         xvTextAdjustment: "novi_adjusts",
         xvRsvpPhone: "<b>300</b>",
       },
-      config: config(),
-      identity: { name: "XV de Ana", slug: "ana" },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
       capabilities: ["whatsappRsvp"],
     });
 
@@ -205,8 +180,7 @@ describe("resolveRuntimeFacts", () => {
   it("is deterministic for the same normalized input", () => {
     const input = {
       answers: { type: "xv", xvDisplayName: "  Ana  ", xvHosts: " Familia " },
-      config: config(),
-      identity: { name: "XV de Ana", slug: "ana" },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
       capabilities: ["gifts", "gifts", "unknown"],
     };
 

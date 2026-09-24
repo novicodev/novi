@@ -1,11 +1,4 @@
 import {
-  ProjectBriefContentSchemaV1Strict,
-  ProjectBriefContentSchemaV2,
-  ProjectBriefContentSchemaV3,
-  resolveDefinition,
-  validateBriefSave,
-} from "@/lib/project-brief/definition";
-import {
   RUNTIME_CAPABILITIES,
   type RuntimeCapability,
   type SharedRuntimeDraftAsset,
@@ -14,16 +7,12 @@ import {
   type SharedRuntimeDesignPlanKey,
   type SharedRuntimeLayoutKey,
 } from "./types";
-import { getSharedRuntimeLayout } from "./layouts/catalog";
+import {
+  resolveDesignConfig,
+  type DesignConfigBrief,
+} from "./resolveDesignConfig";
 
-export type DesignPlanBrief = {
-  definitionId: string;
-  definitionVersion: number;
-  revision: number;
-  title: string | null;
-  summary: string | null;
-  content: Record<string, unknown>;
-};
+export type DesignPlanBrief = DesignConfigBrief;
 
 export type AuthorizedRuntimeAsset = {
   assetId: string;
@@ -82,38 +71,6 @@ function toDraftAssets(assets: readonly AuthorizedRuntimeAsset[]): SharedRuntime
   }));
 }
 
-function choices(input: {
-  garden: boolean;
-  palette?: readonly string[];
-  colorPalette?: SharedRuntimeThemeTokens["colorPalette"];
-  typography?: string;
-  mood: "romantic" | "editorial" | "celebratory";
-}): Pick<ResolvedDesignPlan, "key" | "layoutKey" | "variants" | "themeTokens" | "designPreferences"> {
-  const layoutKey: SharedRuntimeLayoutKey = input.garden ? "garden-editorial" : "portrait-ceremony";
-  const layout = getSharedRuntimeLayout(layoutKey);
-  const palette = input.palette ?? [];
-  const colorPalette: SharedRuntimeThemeTokens["colorPalette"] = input.colorPalette ?? (palette.includes("jewel") || palette.includes("vibrantes")
-    ? "midnight-lilac"
-    : palette.includes("tierra")
-      ? "sage-rose"
-      : "ivory-gold");
-  const typography: SharedRuntimeThemeTokens["typography"] = input.typography === "script" || input.typography === "clasica" || input.typography === "elegante"
-    ? "serif-script"
-    : "serif-sans";
-
-  return {
-    key: layout.designPlanKey,
-    layoutKey,
-    variants: layout.variants,
-    themeTokens: { colorPalette, typography },
-    designPreferences: {
-      mood: input.mood,
-      density: input.garden ? "balanced" as const : "airy" as const,
-      motion: "subtle" as const,
-    },
-  };
-}
-
 /**
  * Converts a validated, versioned project brief into a closed Shared Runtime
  * decision. It deliberately never forwards free text, URLs, CSS, JSX, or
@@ -124,18 +81,8 @@ export function resolveDesignPlan(input: {
   capabilities: readonly string[];
   assets: readonly AuthorizedRuntimeAsset[];
 }): ResolveDesignPlanResult {
-  const definition = resolveDefinition(input.brief.definitionId, input.brief.definitionVersion);
-  if (!definition) {
-    return { ok: false, code: "UNSUPPORTED_BRIEF", error: "La definición del brief no está disponible." };
-  }
-  if (!Number.isInteger(input.brief.revision) || input.brief.revision < 0) {
-    return { ok: false, code: "INVALID_BRIEF", error: "La revisión del brief es inválida." };
-  }
-
-  const content = { title: input.brief.title ?? "", summary: input.brief.summary ?? "", ...input.brief.content };
-  if (!validateBriefSave(content, definition).valid) {
-    return { ok: false, code: "INVALID_BRIEF", error: "El brief no cumple su definición registrada." };
-  }
+  const resolvedDesign = resolveDesignConfig({ brief: input.brief });
+  if (!resolvedDesign.ok) return resolvedDesign;
 
   if (!input.capabilities.every(isRuntimeCapability)) {
     return { ok: false, code: "INVALID_CAPABILITIES", error: "El proyecto contiene capacidades no compatibles con Shared Runtime." };
@@ -145,39 +92,19 @@ export function resolveDesignPlan(input: {
   }
 
   const capabilities = RUNTIME_CAPABILITIES.filter((capability) => input.capabilities.includes(capability));
-  let resolved: ReturnType<typeof choices>;
-  if (definition.id === "brief-v1") {
-    const parsed = ProjectBriefContentSchemaV1Strict.safeParse(content);
-    if (!parsed.success) return { ok: false, code: "INVALID_BRIEF", error: "El brief v1 es inválido." };
-    resolved = choices({ garden: false, mood: "celebratory" });
-  } else if (definition.id === "brief-v2") {
-    const parsed = ProjectBriefContentSchemaV2.safeParse(content);
-    if (!parsed.success) return { ok: false, code: "INVALID_BRIEF", error: "El brief v2 es inválido." };
-    const preferences = parsed.data.visualPreferences ?? [];
-    const garden = preferences.some((value) => ["floral", "rustico", "bohemio"].includes(value));
-    const mood = preferences.includes("romantico") ? "romantic" : preferences.some((value) => ["minimalista", "moderno", "vintage"].includes(value)) ? "editorial" : "celebratory";
-    resolved = choices({ garden, palette: parsed.data.palette, typography: parsed.data.typography, mood });
-  } else {
-    const parsed = ProjectBriefContentSchemaV3.safeParse(content);
-    if (!parsed.success) return { ok: false, code: "INVALID_BRIEF", error: "El brief v3 es inválido." };
-    const garden = parsed.data.world === "jardin_encantado";
-    const mood = parsed.data.sensations.includes("delicada") || parsed.data.sensations.includes("intima")
-      ? "romantic"
-      : parsed.data.sensations.includes("moderna") || parsed.data.world === "tierra_editorial" || parsed.data.world === "noche_de_gala"
-        ? "editorial"
-        : "celebratory";
-    const colorPalette = parsed.data.world === "cielo_de_ensueno" || parsed.data.world === "noche_de_gala"
-      ? "midnight-lilac"
-      : parsed.data.world === "jardin_encantado" || parsed.data.world === "tierra_editorial"
-        ? "sage-rose"
-        : "ivory-gold";
-    resolved = choices({ garden, colorPalette, mood });
-  }
+  const { config, designPreferences } = resolvedDesign.data;
 
   return {
     ok: true,
     data: {
-      ...resolved,
+      key: config.plan.key,
+      layoutKey: config.composition.layoutKey,
+      variants: config.composition.variants,
+      themeTokens: {
+        colorPalette: config.theme.colorPalette,
+        typography: config.theme.typography,
+      },
+      designPreferences,
       revision: 1,
       capabilities,
       assets: toDraftAssets(input.assets),
@@ -186,8 +113,8 @@ export function resolveDesignPlan(input: {
         // `project_briefs.revision` starts at zero, while the published
         // runtime contract requires a positive source revision.
         sourceRevision: input.brief.revision + 1,
-        briefDefinitionId: definition.id,
-        briefDefinitionVersion: definition.version,
+        briefDefinitionId: resolvedDesign.data.briefDefinitionId,
+        briefDefinitionVersion: resolvedDesign.data.briefDefinitionVersion,
       },
     },
   };

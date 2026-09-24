@@ -28,6 +28,7 @@ export const InvitationConfigV1ProvenanceSchema = z
       .object({
         facts: z.object({ fingerprint: FingerprintSchema }).strict(),
         brief: z.object({ revision: z.number().int().nonnegative(), fingerprint: FingerprintSchema }).strict(),
+        entitlements: z.object({ fingerprint: FingerprintSchema }).strict(),
         assets: z.object({ count: z.number().int().nonnegative().max(24), fingerprint: FingerprintSchema }).strict(),
       })
       .strict(),

@@ -15,7 +15,8 @@ function buildConfig() {
       sources: {
         facts: { fingerprint: "a".repeat(64) },
         brief: { revision: 3, fingerprint: "b".repeat(64) },
-        assets: { count: 1, fingerprint: "c".repeat(64) },
+        entitlements: { fingerprint: "c".repeat(64) },
+        assets: { count: 1, fingerprint: "d".repeat(64) },
       },
     },
     publicFacts: {
