@@ -20,6 +20,7 @@
  */
 
 import { z } from "zod";
+import { ProjectModeSchema } from "@/lib/project-mode";
 import {
   VISUAL_PREFERENCES,
   PALETTE_TOKENS,
@@ -63,7 +64,8 @@ export const CreateProjectWithBriefSchema = z
     customerId: z.string().min(1, "Customer ID is required"),
     orderId: z.string().min(1, "Order ID is required"),
     packageId: z.string().min(1, "Package ID is required"),
-    templateId: z.string().min(1, "Template ID is required"),
+    projectMode: ProjectModeSchema.default("shared-runtime"),
+    templateId: z.string().uuid("Template ID is invalid").optional(),
     slug: z.string().min(1, "Slug is required").max(200),
     formAnswers: z.record(z.string(), z.unknown()).default({}),
     briefTitle: z.string().min(1, "Brief title is required").max(200),
@@ -71,7 +73,15 @@ export const CreateProjectWithBriefSchema = z
     briefContent: z.record(z.string(), z.unknown()).default({}),
     operationalReason: z.string().trim().min(10, "Operational reason must be at least 10 characters").max(500),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.projectMode === "legacy-template" && !value.templateId) {
+      ctx.addIssue({ code: "custom", path: ["templateId"], message: "Template ID is required for legacy projects" });
+    }
+    if (value.projectMode === "shared-runtime" && value.templateId) {
+      ctx.addIssue({ code: "custom", path: ["templateId"], message: "Shared Runtime projects cannot select a template" });
+    }
+  });
 
 // ── V2 strict content boundary (server+client, 072-client-onboarding) ──────
 

@@ -26,11 +26,10 @@ import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/fie
 
 /**
  * Final wizard screen (design D3/D6, public R5): summary of the answers +
- * package/template confirmation + "Enviar solicitud".
+ * package confirmation + "Enviar solicitud".
  *
- * - Package (default = cheapest at mount, confirmed/changed HERE) and template
- *   (junction-limited by `package_templates`) — the SAME catalog pattern the
- *   old ProjectForm used.
+ * - Package (default = cheapest at mount, confirmed/changed HERE). Shared
+ *   Runtime resolves visual design; a client never selects a legacy template.
  * - Changing the package re-filters the summary (capabilities re-derive the
  *   visible set); re-enabled fields stay OPTIONAL — never block (D6).
  * - Final validation RE-RUNS before create: per-section required over the
@@ -42,8 +41,6 @@ import { Field, FieldContent, FieldGroup, FieldLabel } from "@/components/ui/fie
  *
  * Presentational: the shell owns the store (reads + writes flow through props).
  */
-
-type TemplateRow = { id: string; name: string; definition_ref: string };
 
 const BRIEF_FIELD_LABELS: Record<string, string> = {
   title: "Nombre de la invitación",
@@ -63,11 +60,8 @@ type ReviewScreenProps = {
   customer: WizardCustomer;
   answers: AnswersTree;
   packageId: string | null;
-  templateId: string | null;
   onPackageChange: (packageId: string) => void;
-  onTemplateChange: (templateId: string) => void;
   packages: WizardPackage[];
-  templates: TemplateRow[];
   reachableFieldIds?: readonly string[];
   idempotencyKey: string;
   onBack: () => void;
@@ -92,11 +86,8 @@ export function ReviewScreen({
   customer,
   answers,
   packageId,
-  templateId,
   onPackageChange,
-  onTemplateChange,
   packages,
-  templates,
   reachableFieldIds,
   idempotencyKey,
   onBack,
@@ -121,8 +112,8 @@ export function ReviewScreen({
   const [website, setWebsite] = useState(""); // honeypot
 
   async function handleCreate() {
-    if (!packageId || !templateId) {
-      setSubmitError("Selecciona un paquete y una plantilla para continuar.");
+    if (!packageId) {
+      setSubmitError("Selecciona un paquete para continuar.");
       setValidationIssues([]);
       return;
     }
@@ -157,7 +148,6 @@ export function ReviewScreen({
     const fd = new FormData();
     fd.set("customer", JSON.stringify({ name: customer.name, email: customer.email, phone: customer.phone }));
     fd.set("packageId", packageId);
-    fd.set("templateId", templateId);
     fd.set("answers", JSON.stringify(committed));
     fd.set("brief", JSON.stringify({
       definitionId: eventType === "xv" ? "brief-v3" : "brief-v2",
@@ -284,17 +274,6 @@ export function ReviewScreen({
                     <SelectContent>
                       {packages.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}{p.price ? ` — $${p.price.toLocaleString("es-CO")}` : ""}</SelectItem>)}
                     </SelectContent>
-                  </Select>
-                </FieldContent>
-              </Field>
-              <Field>
-                <FieldLabel>Estilo de invitación</FieldLabel>
-                <FieldContent>
-                  <Select value={templateId ?? undefined} onValueChange={(v) => { if (v !== null) onTemplateChange(v); }} disabled={!packageId || templates.length === 0}>
-                    <SelectTrigger data-testid="template-select" aria-label="Estilo de invitación">
-                      <SelectValue placeholder={packageId ? "Selecciona un estilo" : "Elige primero un paquete"}>{templates.find((t) => t.id === templateId)?.name}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>{templates.map((t) => <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>)}</SelectContent>
                   </Select>
                 </FieldContent>
               </Field>

@@ -4,13 +4,22 @@ import { z } from "zod";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
+import { ProjectModeSchema } from "@/lib/project-mode";
 
 const ConversionSchema = z.object({
   requestId: z.uuid(),
   packageId: z.uuid(),
-  templateId: z.uuid(),
+  projectMode: ProjectModeSchema.default("shared-runtime"),
+  templateId: z.uuid().optional(),
   eventName: z.string().trim().min(2).max(100),
-}).strict();
+}).strict().superRefine((value, ctx) => {
+  if (value.projectMode === "shared-runtime" && value.templateId) {
+    ctx.addIssue({ code: "custom", path: ["templateId"], message: "Shared Runtime projects cannot select a template" });
+  }
+  if (value.projectMode === "legacy-template" && !value.templateId) {
+    ctx.addIssue({ code: "custom", path: ["templateId"], message: "Template ID is required for legacy projects" });
+  }
+});
 
 type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
 
@@ -43,7 +52,8 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   const { data, error } = await supabase.rpc("convert_service_request_to_project", {
     p_request_id: parsed.data.requestId,
     p_package_id: parsed.data.packageId,
-    p_template_id: parsed.data.templateId,
+    p_template_id: parsed.data.templateId ?? null,
+    p_project_mode: parsed.data.projectMode,
     p_event_name: parsed.data.eventName,
     p_token_hash: hashOnboardingToken(token),
     p_actor_user_id: gate.data.user_id,

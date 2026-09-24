@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addInternalNote, updateServiceRequestStatus } from "@/lib/actions/service-request-admin";
@@ -14,19 +14,12 @@ type Package = {
   description?: string | null;
 };
 
-type Mapping = {
-  packageId: string;
-  templateId: string;
-  templateName: string;
-};
-
 type Props = {
   id: string;
   status: string;
   projectId?: string | null;
   contactName?: string;
   packages?: Package[];
-  mappings?: Mapping[];
   contactChannel?: string | null;
   contactValue?: string | null;
   eventType?: string | null;
@@ -61,7 +54,6 @@ export function RequestActions({
   projectId,
   contactName = "Evento",
   packages = [],
-  mappings = [],
   contactChannel,
   contactValue,
   eventType,
@@ -70,9 +62,8 @@ export function RequestActions({
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [selectedPackage, setSelectedPackage] = useState("");
-  const [selectedTemplate, setSelectedTemplate] = useState("");
   const [eventName, setEventName] = useState(contactName);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   let router: ReturnType<typeof useRouter>;
   try {
     // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -84,20 +75,13 @@ export function RequestActions({
   const effectiveProjectId = createdProjectId ?? projectId;
   const run = (action: () => Promise<{ success: boolean }>, success: string) =>
     startTransition(async () => setMessage((await action()).success ? success : "No se pudo guardar."));
-  const filteredTemplates = useMemo(() => {
-    if (!selectedPackage) return mappings;
-    return mappings.filter((m) => m.packageId === selectedPackage);
-  }, [selectedPackage, mappings]);
-
   const handleSelectPackage = (pkgId: string) => {
     setSelectedPackage(pkgId);
-    setSelectedTemplate("");
   };
 
   const canContinueStep1 = eventName.trim().length >= 2;
   const canContinueStep2 = selectedPackage.length > 0;
-  const hasTemplates = filteredTemplates.length > 0;
-  const canCreate = selectedPackage && selectedTemplate && hasTemplates && canContinueStep1 && !pending;
+  const canCreate = selectedPackage && canContinueStep1 && !pending;
 
   const handleConvert = () => {
     if (!canCreate) return;
@@ -105,7 +89,7 @@ export function RequestActions({
       const result = await convertServiceRequest({
         requestId: id,
         packageId: selectedPackage,
-        templateId: selectedTemplate,
+        projectMode: "shared-runtime",
         eventName: eventName.trim(),
       });
       if (result.success) {
@@ -185,7 +169,7 @@ export function RequestActions({
 
           {/* Step indicator */}
           <div className="flex items-center gap-2 text-xs">
-            {[1, 2, 3].map((n) => (
+            {[1, 2].map((n) => (
               <div key={n} className="flex items-center gap-2">
                 <span
                   className={
@@ -199,11 +183,11 @@ export function RequestActions({
                 >
                   {n}
                 </span>
-                {n < 3 && <span className="h-px w-6 bg-zinc-200" aria-hidden />}
+                {n < 2 && <span className="h-px w-6 bg-zinc-200" aria-hidden />}
               </div>
             ))}
             <span className="ml-2 text-zinc-500">
-              Paso {step} de 3: {step === 1 ? "Cliente" : step === 2 ? "Paquete" : "Estilo"}
+              Paso {step} de 2: {step === 1 ? "Cliente" : "Paquete"}
             </span>
           </div>
 
@@ -344,90 +328,6 @@ export function RequestActions({
                 <button
                   type="button"
                   disabled={!canContinueStep2}
-                  onClick={() => setStep(3)}
-                  className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
-                >
-                  Continuar
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Paso 3 */}
-          {step === 3 && (
-            <div className="space-y-4">
-              <p className="text-sm font-medium">Elige un estilo</p>
-              {!hasTemplates ? (
-                <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
-                  Este paquete no tiene plantillas asociadas.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {filteredTemplates.map((m) => {
-                    const selected = selectedTemplate === m.templateId;
-                    return (
-                      <button
-                        key={`${m.packageId}-${m.templateId}`}
-                        type="button"
-                        onClick={() => setSelectedTemplate(m.templateId)}
-                        className={
-                          "relative rounded-lg border p-3 text-left transition hover:border-zinc-400 " +
-                          (selected
-                            ? "border-2 border-zinc-900 bg-zinc-900 text-white"
-                            : "border-zinc-200 bg-white")
-                        }
-                      >
-                        {selected && (
-                          <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-white text-zinc-900">
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M16.704 4.153a.75.75 0 01.143 1.052l-7 9.5a.75.75 0 01-1.127.075l-3.5-3.5a.75.75 0 011.06-1.06l2.5 2.5 6.5-8.75a.75.75 0 011.06-.143z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                          </span>
-                        )}
-                        <div
-                          className={
-                            "flex aspect-[16/9] items-center justify-center rounded-md border text-xs font-medium " +
-                            (selected
-                              ? "border-zinc-700 bg-zinc-800 text-zinc-100"
-                              : "border-zinc-200 bg-zinc-100 text-zinc-600")
-                          }
-                        >
-                          {m.templateName}
-                        </div>
-                        <span
-                          className={
-                            "mt-2 block text-sm font-medium " + (selected ? "text-white" : "text-zinc-900")
-                          }
-                        >
-                          {m.templateName}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="flex justify-between">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="rounded-md border px-4 py-2 text-sm"
-                >
-                  Atrás
-                </button>
-                <button
-                  type="button"
-                  disabled={!canCreate}
                   onClick={handleConvert}
                   className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
                 >
@@ -436,6 +336,7 @@ export function RequestActions({
               </div>
             </div>
           )}
+
         </div>
       ) : status !== "qualified" ? (
         <p className="border-t pt-4 text-sm text-zinc-500">Califica la solicitud para crear el proyecto.</p>

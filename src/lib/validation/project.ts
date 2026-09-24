@@ -240,7 +240,7 @@ export const CreateClientProjectSchema = z
   .object({
     customer: customerSchema,
     packageId: z.uuid("Paquete inválido"),
-    templateId: z.uuid("Plantilla inválida"),
+    projectMode: z.literal("shared-runtime").default("shared-runtime"),
     answers: EventFormAnswersSchema,
     brief: z
       .object({

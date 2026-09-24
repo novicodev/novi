@@ -11,7 +11,6 @@ describe("CreateClientProjectSchema", () => {
   const base = {
     customer: { name: "Ana" },
     packageId: "11111111-1111-4111-8111-111111111111",
-    templateId: "22222222-2222-4222-8222-222222222222",
     answers: { type: "boda" },
     brief: {
       definitionId: "brief-v2" as const,
@@ -22,6 +21,9 @@ describe("CreateClientProjectSchema", () => {
   };
   it("accepts valid payload", () => {
     expect(CreateClientProjectSchema.safeParse(base).success).toBe(true);
+  });
+  it("rejects a legacy template in the Shared Runtime creation path", () => {
+    expect(CreateClientProjectSchema.safeParse({ ...base, templateId: "22222222-2222-4222-8222-222222222222" }).success).toBe(false);
   });
   it("rejects stale definition version", () => {
     const r = CreateClientProjectSchema.safeParse({

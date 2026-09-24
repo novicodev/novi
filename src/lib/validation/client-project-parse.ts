@@ -1,7 +1,6 @@
 export type ParsedClientProjectFormData = {
   customer?: unknown;
   packageId?: string;
-  templateId?: string;
   answers?: unknown;
   brief?: unknown;
   idempotencyKey?: string;
@@ -23,7 +22,6 @@ function safeJsonParse(value: string | null, label: string): { data?: unknown; e
 export function parseCreateClientProjectFormData(formData: FormData): ParsedClientProjectFormData {
   const customerRaw = formData.get("customer");
   const packageId = formData.get("packageId") as string | null;
-  const templateId = formData.get("templateId") as string | null;
   const answersRaw = formData.get("answers");
   const briefRaw = formData.get("brief");
   const idempotencyKey = formData.get("idempotencyKey") as string | null;
@@ -51,7 +49,6 @@ export function parseCreateClientProjectFormData(formData: FormData): ParsedClie
     return {
       customer: p.data,
       packageId: packageId ?? undefined,
-      templateId: templateId ?? undefined,
       answers: aParsed.data,
       brief: bParsed.data,
       idempotencyKey: idempotencyKey ?? undefined,

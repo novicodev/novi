@@ -19,23 +19,20 @@ export default async function AdminNewProjectPage() {
     );
   }
 
-  const [{ data: customers }, { data: orders }, { data: packages }, { data: templates }] =
+  const [{ data: customers }, { data: orders }, { data: packages }] =
     await Promise.all([
       supabase.from("customers").select("id, name").order("name"),
       supabase.from("orders").select("id, customer_id, package_id, status").order("created_at"),
-      // packages/templates tienen RLS "public read" (using true) — visibles para anon/authed sin necesidad de service_role
+      // El catálogo de paquetes tiene RLS de lectura pública para esta pantalla.
       supabase.from("packages").select("id, name").order("name"),
-      supabase.from("templates").select("id, name").order("name"),
     ]);
 
   const safeCustomers = customers ?? [];
   const safeOrders = orders ?? [];
   const safePackages = packages ?? [];
-  const safeTemplates = templates ?? [];
   const hasNoCustomers = safeCustomers.length === 0;
   const hasNoOrders = safeOrders.length === 0;
   const hasNoPackages = safePackages.length === 0;
-  const hasNoTemplates = safeTemplates.length === 0;
 
   return (
     <div className="space-y-6">
@@ -53,7 +50,7 @@ export default async function AdminNewProjectPage() {
         </p>
       </div>
 
-      {(hasNoCustomers || hasNoOrders || hasNoPackages || hasNoTemplates) && (
+      {(hasNoCustomers || hasNoOrders || hasNoPackages) && (
         <div
           role="alert"
           className="rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30"
@@ -65,7 +62,6 @@ export default async function AdminNewProjectPage() {
             {hasNoCustomers && <li>Sin clientes registrados.</li>}
             {hasNoOrders && <li>Sin órdenes registradas.</li>}
             {hasNoPackages && <li>Sin paquetes (revisa seed_catalog).</li>}
-            {hasNoTemplates && <li>Sin plantillas (revisa seed_catalog).</li>}
           </ul>
           <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
             {(hasNoCustomers || hasNoOrders) && (
@@ -80,7 +76,7 @@ export default async function AdminNewProjectPage() {
             )}
             {hasNoCustomers && "O añade un cliente primero antes de usar este formulario. "}
             {hasNoOrders && hasNoCustomers === false && "Crea una orden para el cliente antes de usar este formulario. "}
-            {(hasNoPackages || hasNoTemplates) && "Si paquetes/plantillas no cargan, verifica RLS (packages/templates tienen policy public read)."}
+            {hasNoPackages && "Si los paquetes no cargan, verifica RLS del catálogo."}
           </p>
         </div>
       )}
@@ -90,7 +86,6 @@ export default async function AdminNewProjectPage() {
           customers={safeCustomers}
           orders={safeOrders}
           packages={safePackages}
-          templates={safeTemplates}
         />
       </div>
     </div>

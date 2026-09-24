@@ -67,7 +67,6 @@ describe("direct admin project reason", () => {
     customerId: "customer",
     orderId: "order",
     packageId: "package",
-    templateId: "template",
     slug: "proyecto-interno",
     formAnswers: {},
     briefTitle: "Proyecto interno",
@@ -79,6 +78,14 @@ describe("direct admin project reason", () => {
     expect(CreateProjectWithBriefSchema.safeParse(input).success).toBe(false);
     expect(CreateProjectWithBriefSchema.safeParse({ ...input, operationalReason: "Caso interno aprobado por operaciones" }).success).toBe(true);
     expect(CreateProjectWithBriefSchema.safeParse({ ...input, operationalReason: "corto" }).success).toBe(false);
+  });
+  it("defaults direct creation to Shared Runtime without a template", () => {
+    const result = CreateProjectWithBriefSchema.safeParse({ ...input, operationalReason: "Caso interno aprobado por operaciones" });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.projectMode).toBe("shared-runtime");
+  });
+  it("requires a template only for an explicit legacy project", () => {
+    expect(CreateProjectWithBriefSchema.safeParse({ ...input, projectMode: "legacy-template", operationalReason: "Caso interno aprobado por operaciones" }).success).toBe(false);
   });
 });
 
