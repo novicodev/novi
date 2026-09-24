@@ -17,7 +17,7 @@ later implementation issue must follow.
 | Onboarding | `events.form_answers` plus structured `events` columns; `buildCorrectedEventState` revalidates reachability | Canonical factual input under ADR-0008 |
 | Legacy render projection | `InvitationConfigSchema`, `events.invitation_config`, `draft_config`, `published_config`, `/<slug>` | `LegacyTemplateConfig`; compatibility only, not a Shared Runtime source |
 | Creative direction | Versioned current `project_briefs` row | Canonical preferences/direction, never factual authority |
-| Entitlements | `projects.package_id -> packages.capabilities` | Implemented commercial input; future add-ons/grants require an explicit contract |
+| Entitlements | `projects.package_id -> packages.capabilities`, classified by `resolveCommercialAccess` | Implemented commercial input; additive project grants have a typed boundary, while persistence waits for the first approved addon |
 | Client assets | Project-scoped `project_assets`, with `purpose='invitation'` and `usage_consent_at` | Authorized media source; source paths stay private |
 | Facts adapter | `resolveRuntimeFacts`, server-only | Private derived `RuntimeFacts`; do not persist its object |
 | Design adapter | `resolveDesignPlan` with closed registries | Produces target `DesignConfig` |

@@ -1,7 +1,7 @@
 # package-catalog Specification
 
 ## Purpose
-Catálogo comercial de Novi: `packages` (tier comercial) y `templates` (identidad visual) como entidades INDEPENDIENTES unidas por el junction `package_templates` (disponibilidad por paquete). `templates.definition_ref` mapea al registry `TemplateId` (validación app-side, no FK). Superficie pública: lectura anónima del catálogo para el formulario de selección; escritura solo admin. Creado vía `sprint1-sales-machine` (2026-08-28). Actualizado vía `event-onboarding` (2026-08-28): `packages.capabilities jsonb` (IDs estructurados) como fuente de gate del wizard (`filterFormDefinition`), con contrato validado app-side contra un vocabulario conocido; `features` sigue siendo copy display y jamás gatea.
+Catálogo comercial de Novi: `packages` (tier comercial) y `templates` (identidad visual) como entidades INDEPENDIENTES unidas por el junction `package_templates` (disponibilidad por paquete). `templates.definition_ref` mapea al registry `TemplateId` (validación app-side, no FK). Superficie pública: lectura anónima del catálogo para el formulario de selección; escritura solo admin. Creado vía `sprint1-sales-machine` (2026-08-28). `packages.capabilities jsonb` conserva IDs históricos de input y comportamiento; `resolveCommercialAccess` los clasifica antes de que onboarding o runtime los consuman. `features` sigue siendo copy display y jamás gatea o concede comportamiento.
 
 ## Requirements
 
@@ -63,24 +63,30 @@ The seed migration `20260828000010_seed_catalog.sql` MUST create the Básico and
 - WHEN anon queries the catalog
 - THEN 2 packages + 2 templates + junction rows exist exactly once; `package_templates` links resolve
 
-### Requirement: Capability Matrix Contract
+### Requirement: Classified Package Capability Contract
 
-The catalog MUST define a capability matrix: `packages.capabilities jsonb` (structured capability IDs) is the gate source for the public wizard — `filterFormDefinition(def, capabilities)` (event-onboarding) MUST determine visible fields, and the capability contract MUST be validated app-side against a known capability vocabulary (unknown IDs MUST be rejected or ignored consistently — never crash the form). `features` remains copy display and MUST NOT act as a gate. Básico/Pro/Premium MUST share the SAME form definition — packages differ only in enabled capabilities, never in the questions asked.
+The catalog MUST store only values from the closed package vocabulary in `packages.capabilities jsonb`. Before use, `resolveCommercialAccess` MUST classify content/input IDs, commercial entitlements and the legacy RSVP compatibility gate. `filterFormDefinition` MUST consume only the resolved onboarding gates; Shared Runtime MUST consume only resolved entitlements. Unknown or incompatible values MUST fail closed. `features` remains copy display and MUST NOT act as a gate. All packages MUST share the same form definition; packages differ only in the resolved access set, never in authored questions.
 
 #### Scenario: Capability IDs validated against vocabulary
 
 - GIVEN a package row with a capability ID outside the known vocabulary
-- WHEN the wizard resolves visible fields
-- THEN the unknown ID is handled deterministically (rejected at validation or ignored) and the form still renders
+- WHEN commercial access and the wizard resolve
+- THEN the unknown ID is reported, grants no gate or behavior, and the form still renders
 
 #### Scenario: Matrix contract consistent across packages
 
 - GIVEN Básico, Pro and Premium with `packages.capabilities` populated
-- WHEN the capability matrix is queried for the wizard
-- THEN each package resolves a deterministic capability set that filters the shared form without altering the questions
+- WHEN the package matrix is resolved
+- THEN each package produces deterministic content gates and commercial entitlements without altering the shared questions
 
 #### Scenario: features never gates
 
 - GIVEN a `features` array containing a display string like "Hasta 50 invitados"
 - WHEN field visibility is computed
 - THEN `features` has zero effect; only `capabilities` IDs gate visibility
+
+#### Scenario: Content ID is not an entitlement
+
+- GIVEN a package contains `hosts`, `dress_code`, `gifts`, `photos` or `logo`
+- WHEN commercial access is resolved
+- THEN the input may gate onboarding but MUST NOT appear in the commercial entitlement set

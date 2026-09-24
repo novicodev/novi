@@ -35,7 +35,7 @@ describe("Shared Runtime capability resolution", () => {
   it("activates only v1 capabilities with a snapshot or explicit request-scoped source", () => {
     const result = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      productCapabilities: ["guestManagement", "music", "whatsappRsvp"],
+      packageCapabilities: ["noviRsvp", "guestManagement", "music"],
       runtimeFacts: facts(),
       countdownEnabled: true,
     });
@@ -43,7 +43,7 @@ describe("Shared Runtime capability resolution", () => {
     expect(result.capabilities).toEqual(["countdown", "guest-personalization"]);
     expect(result.omitted).toEqual(expect.arrayContaining([
       { capability: "music", reason: "missing-payload", fallback: "omit" },
-      { capability: "rsvp-whatsapp", reason: "missing-payload", fallback: "omit" },
+      { capability: "rsvp-whatsapp", reason: "ineligible", fallback: "omit" },
       { capability: "venue-map", reason: "missing-payload", fallback: "omit" },
     ]));
   });
@@ -51,7 +51,7 @@ describe("Shared Runtime capability resolution", () => {
   it("omits ineligible behavior and fails closed for an unknown release", () => {
     const ineligible = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      productCapabilities: [],
+      packageCapabilities: [],
       runtimeFacts: facts({ mapsCandidates: { presence: "absent", reason: "not-provided" } }),
       countdownEnabled: false,
     });
@@ -60,12 +60,28 @@ describe("Shared Runtime capability resolution", () => {
 
     const unknownRelease = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 2 },
-      productCapabilities: ["guestManagement"],
+      packageCapabilities: ["noviRsvp", "guestManagement"],
       runtimeFacts: facts(),
       countdownEnabled: true,
     });
     expect(unknownRelease.capabilities).toEqual([]);
     expect(unknownRelease.omitted.every((item) => item.reason === "unsupported-release")).toBe(true);
+  });
+
+  it("fails closed when package and project grants select incompatible RSVP channels", () => {
+    const result = resolveSharedRuntimeCapabilityResolution({
+      release: { implementationKey: "shared-runtime", version: 1 },
+      packageCapabilities: ["whatsappRsvp"],
+      projectGrants: [{ entitlement: "noviRsvp", source: "addon" }],
+      runtimeFacts: facts(),
+      countdownEnabled: false,
+    });
+
+    expect(result.capabilities).not.toContain("rsvp-whatsapp");
+    expect(result.entitlementIssues).toContainEqual({
+      reason: "incompatible-entitlements",
+      entitlements: ["whatsappRsvp", "noviRsvp"],
+    });
   });
 
   it("rejects persisted v1 behavior without a payload contract and accepts the two v1 contracts", () => {

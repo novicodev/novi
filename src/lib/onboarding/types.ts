@@ -10,6 +10,7 @@
  */
 
 import type { ComponentType, SVGProps } from "react";
+import { PACKAGE_CAPABILITY_IDS } from "@/lib/commercial/entitlements";
 
 /** Valid event types — the same vocabulary the draft schema enum reuses (D1). */
 export const EVENT_TYPES = ["boda", "xv", "cumpleanos", "otro"] as const;
@@ -17,23 +18,11 @@ export const EVENT_TYPES = ["boda", "xv", "cumpleanos", "otro"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 /**
- * Capability ID vocabulary (D4 / package-catalog delta). Gate source for
- * `filterFormDefinition` — IDs outside this vocabulary are ignored
- * deterministically (never crash the form). `features` stays copy display.
+ * Package/onboarding vocabulary. The commercial resolver classifies these IDs
+ * as content input, entitlement or legacy compatibility before this layer
+ * receives them. IDs outside the catalog fail closed. `features` stays copy.
  */
-export const CAPABILITY_IDS = [
-  "rsvp",
-  "whatsappRsvp",
-  "noviRsvp",
-  "guestManagement",
-  "giftRegistry",
-  "hosts",
-  "dress_code",
-  "gifts",
-  "photos",
-  "music",
-  "logo",
-] as const;
+export const CAPABILITY_IDS = PACKAGE_CAPABILITY_IDS;
 
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 

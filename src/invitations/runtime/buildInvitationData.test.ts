@@ -90,7 +90,7 @@ describe("buildSharedRuntimeDraft", () => {
       rsvp: { ...defaultConfig.rsvp, enabled: true, whatsappNumber: "+57 300 123 4567" },
       musicUrl: "https://cdn.example/track.mp3",
     };
-    expect(resolveSharedRuntimeCapabilities(config, ["music", "whatsappRsvp", "guestManagement"], runtimeFacts))
+    expect(resolveSharedRuntimeCapabilities(config, ["music", "noviRsvp", "guestManagement"], runtimeFacts))
       .toEqual(["countdown", "guest-personalization"]);
     expect(resolveSharedRuntimeCapabilities(config, ["noviRsvp"], runtimeFacts))
       .toEqual(["countdown"]);
