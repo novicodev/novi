@@ -29,14 +29,9 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     created_at: string;
   };
   const supabase = await createClient();
-  const [{ data: packages }, { data: mappings }] = await Promise.all([
+  const [{ data: packages }] = await Promise.all([
     supabase.from("packages").select("id, name, price, capabilities").order("name"),
-    supabase.from("package_templates").select("package_id, template_id, templates(name)"),
   ]);
-  const templateMappings = (mappings ?? []).map((m) => {
-    const template = Array.isArray(m.templates) ? m.templates[0] : m.templates;
-    return { packageId: m.package_id, templateId: m.template_id, templateName: template?.name ?? "Plantilla" };
-  });
   return (
     <div className="max-w-2xl space-y-6">
       <Link href="/admin/requests" className="text-sm underline">
@@ -72,7 +67,6 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         projectId={request.project_id}
         contactName={request.contact_name}
         packages={packages ?? []}
-        mappings={templateMappings}
         contactChannel={request.contact_channel}
         contactValue={request.contact_value}
         eventType={request.event_type}

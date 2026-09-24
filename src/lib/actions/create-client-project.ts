@@ -33,7 +33,7 @@ export async function createClientProject(formData: FormData): Promise<CreateCli
   const payload = {
     customer: parsedFD.customer,
     packageId: parsedFD.packageId,
-    templateId: parsedFD.templateId,
+    projectMode: "shared-runtime" as const,
     answers: parsedFD.answers,
     brief: parsedFD.brief,
     idempotencyKey: parsedFD.idempotencyKey,
@@ -153,7 +153,8 @@ export async function createClientProject(formData: FormData): Promise<CreateCli
     p_customer_email: customerEmail?.trim() ? customerEmail.trim() : null,
     p_customer_phone: customerPhone?.trim() ? customerPhone.trim() : null,
     p_package_id: data.packageId,
-    p_template_id: data.templateId,
+    p_template_id: null,
+    p_project_mode: data.projectMode,
     p_form_answers: answersTree,
     p_brief_definition_id: briefInput.definitionId,
     p_brief_definition_version: briefInput.definitionVersion,

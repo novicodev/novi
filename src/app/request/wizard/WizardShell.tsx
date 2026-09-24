@@ -29,8 +29,8 @@ import { SuccessView } from "./SuccessView";
  *   out) so they stay SSR-testable and thin.
  * - Mounts the packages catalog (anon read: id/name/price/capabilities) and
  *   sets the DEFAULT package = cheapest (D3) — the section screens render with
- *   its capabilities from the start. Templates load per package via the
- *   `package_templates` junction (ProjectForm pattern).
+ *   its capabilities from the start. Shared Runtime resolves visual design
+ *   server-side, so this public flow never fetches templates.
  * - Conceptual UNNUMBERED navigation state machine (ADR-0008 #5): the step
  *   list reads Tipo de evento → Tu evento → Información → Revisar — never
  *   "Paso N". Draft data lives in the zustand store, so back-nav never loses
@@ -41,11 +41,8 @@ import { SuccessView } from "./SuccessView";
  *   transforms server-side and persists via RPC v2 → form_answers (R5).
  */
 
-type TemplateRow = { id: string; name: string; definition_ref: string };
-
 export function WizardShell() {
   const [packages, setPackages] = useState<WizardPackage[]>([]);
-  const [templates, setTemplates] = useState<TemplateRow[]>([]);
   const [stepIndex, setStepIndex] = useState(0);
   const [result, setResult] = useState<CreateProjectDraftResult | null>(null);
   const [idempotencyKey] = useState(() => globalThis.crypto.randomUUID());
@@ -54,12 +51,10 @@ export function WizardShell() {
   const customer = useWizardStore((s) => s.customer);
   const answers = useWizardStore((s) => s.answers);
   const packageId = useWizardStore((s) => s.packageId);
-  const templateId = useWizardStore((s) => s.templateId);
   const briefAnswers = useWizardStore((s) => s.briefAnswers);
   const stagedAssets = useWizardStore((s) => s.stagedAssets);
   const setEventType = useWizardStore((s) => s.setEventType);
   const setPackage = useWizardStore((s) => s.setPackage);
-  const setTemplate = useWizardStore((s) => s.setTemplate);
   const setCustomer = useWizardStore((s) => s.setCustomer);
   const setSectionAnswers = useWizardStore((s) => s.setSectionAnswers);
   const setBriefAnswers = useWizardStore((s) => s.setBriefAnswers);
@@ -111,36 +106,6 @@ export function WizardShell() {
     };
   }, [setPackage]);
 
-  // Templates limited by the package_templates junction (D3). No package → no
-  // junction → render-time empty list (never a synchronous setState in effect).
-  useEffect(() => {
-    if (!packageId) return;
-    let cancelled = false;
-    createClient()
-      .from("package_templates")
-      .select("template_id, templates(id, name, definition_ref)")
-      .eq("package_id", packageId)
-      .then(({ data }) => {
-        if (cancelled) return;
-        const rows = (data ?? []) as Array<{ templates?: TemplateRow | TemplateRow[] | null }>;
-        const list = rows.flatMap((row) => {
-          if (Array.isArray(row.templates)) return row.templates;
-          return row.templates ? [row.templates] : [];
-        });
-        setTemplates(list);
-        // Keep the selected template when it still belongs to the junction;
-        // otherwise default to the junction's first template.
-        const current = useWizardStore.getState().templateId;
-        if (!current || !list.some((t) => t.id === current)) {
-          const first = list[0];
-          if (first) setTemplate(first.id);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [packageId, setTemplate]);
-
   const selectedPackage = packages.find((p) => p.id === packageId);
   const capabilities = useMemo(() => selectedPackage?.capabilities ?? [], [selectedPackage]);
   const definition = useMemo(() => eventType ? wizardDefinition(eventType, capabilities) : null, [eventType, capabilities]);
@@ -152,7 +117,7 @@ export function WizardShell() {
 
   useEffect(() => {
     checkpoint("event-form", 1);
-  }, [checkpoint, eventType, customer, answers, packageId, templateId, discardedFieldIds, briefAnswers, stagedAssets]);
+  }, [checkpoint, eventType, customer, answers, packageId, discardedFieldIds, briefAnswers, stagedAssets]);
 
   if (result?.success) {
     return <SuccessView result={result} />;
@@ -258,11 +223,8 @@ export function WizardShell() {
           customer={customer}
           answers={answers}
           packageId={packageId}
-          templateId={templateId}
           onPackageChange={(id) => setPackage(id)}
-          onTemplateChange={(id) => setTemplate(id)}
           packages={packages}
-          templates={packageId ? templates : []}
           reachableFieldIds={resolvedRoute?.reachableFieldIds}
           idempotencyKey={idempotencyKey}
           onBack={back}
