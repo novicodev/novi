@@ -60,4 +60,18 @@ describe("InvitationRuntime", () => {
     expect(markup).toContain("https://www.google.com/maps/search/?api=1");
     expect(markup).toContain("https://wa.me/573001112233");
   });
+
+  it("omits incomplete capability UI rather than rendering a partial RSVP or music control", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({
+      data: {
+        ...sharedData,
+        capabilities: ["rsvp-whatsapp", "music"],
+        rsvp: null,
+        music: null,
+      },
+    }));
+
+    expect(markup).not.toContain("Confirmar por WhatsApp");
+    expect(markup).not.toContain("shared-runtime__music");
+  });
 });

@@ -2,6 +2,10 @@ import type { InvitationConfig } from "@/lib/validation/invitation";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import type { SharedRuntimeDraftDocument } from "./types";
 import type { ResolvedDesignPlan } from "./resolveDesignPlan";
+import {
+  resolveSharedRuntimeCapabilityResolution,
+  validatePersistedSharedRuntimeCapabilities,
+} from "./capabilities";
 
 export const RUNTIME_TIME_ZONE = "America/Bogota";
 
@@ -27,12 +31,14 @@ function sharedEventType(value: string): "xv" | "wedding" | "birthday" | "other"
 export function resolveSharedRuntimeCapabilities(
   config: InvitationConfig,
   projectCapabilities: readonly string[],
+  runtimeFacts: Parameters<typeof resolveSharedRuntimeCapabilityResolution>[0]["runtimeFacts"],
 ) {
-  const product = new Set(projectCapabilities);
-  return [
-    ...(config.countdown.enabled ? ["countdown" as const] : []),
-    ...(product.has("guestManagement") ? ["guest-personalization" as const] : []),
-  ];
+  return resolveSharedRuntimeCapabilityResolution({
+    release: { implementationKey: "shared-runtime", version: 1 },
+    productCapabilities: projectCapabilities,
+    runtimeFacts,
+    countdownEnabled: config.countdown.enabled,
+  }).capabilities;
 }
 
 export type BuildSharedRuntimeDraftResult =
@@ -63,6 +69,17 @@ export function buildSharedRuntimeDraft(input: {
   }
   if (Number.isNaN(Date.parse(input.capturedAt))) {
     return { ok: false, error: "La procedencia del runtime debe incluir una fecha de captura válida." };
+  }
+  const capabilityIssues = validatePersistedSharedRuntimeCapabilities({
+    release: { implementationKey: "shared-runtime", version: 1 },
+    layoutKey: designPlan.layoutKey,
+    capabilities: designPlan.capabilities,
+  });
+  if (capabilityIssues.length) {
+    return {
+      ok: false,
+      error: `La capability ${capabilityIssues[0].capability} no tiene un contrato ejecutable para Shared Runtime v1.`,
+    };
   }
 
   return {

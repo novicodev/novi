@@ -1,0 +1,103 @@
+import type { RuntimeFacts } from "./runtimeFacts";
+import { isSharedRuntimeCapabilitySupportedByLayout } from "./layouts/catalog";
+import type { RuntimeCapability, SharedRuntimeLayoutKey } from "./types";
+
+export type RuntimeCapabilityFallback = "omit";
+
+type RuntimeCapabilityContract = {
+  payload: "snapshot" | "request-scoped" | "unavailable";
+  fallback: RuntimeCapabilityFallback;
+};
+
+/**
+ * Closed contract for shared-runtime@1. Adding a capability requires an
+ * explicit payload source and fallback here, in addition to layout support.
+ */
+export const SHARED_RUNTIME_V1_CAPABILITY_CONTRACTS: Readonly<
+  Record<RuntimeCapability, RuntimeCapabilityContract>
+> = {
+  countdown: { payload: "snapshot", fallback: "omit" },
+  "guest-personalization": { payload: "request-scoped", fallback: "omit" },
+  music: { payload: "unavailable", fallback: "omit" },
+  "rsvp-whatsapp": { payload: "unavailable", fallback: "omit" },
+  "venue-map": { payload: "unavailable", fallback: "omit" },
+};
+
+export type RuntimeCapabilityOmission = {
+  capability: RuntimeCapability;
+  reason: "ineligible" | "missing-payload" | "unsupported-release" | "unsupported-layout";
+  fallback: RuntimeCapabilityFallback;
+};
+
+export type SharedRuntimeCapabilityResolution = {
+  capabilities: RuntimeCapability[];
+  omitted: RuntimeCapabilityOmission[];
+};
+
+function present(fact: { presence: string } | undefined): boolean {
+  return fact?.presence === "present";
+}
+
+/**
+ * Server-owned capability resolution. Product entitlements and private facts
+ * may nominate behavior, but v1 persists only behavior whose payload is safe
+ * in its fixed public document. Guest personalization is intentionally the
+ * sole request-scoped exception; its token is validated by the public loader.
+ */
+export function resolveSharedRuntimeCapabilityResolution(input: {
+  release: { implementationKey: string; version: number };
+  productCapabilities: readonly string[];
+  runtimeFacts: RuntimeFacts;
+  countdownEnabled: boolean;
+}): SharedRuntimeCapabilityResolution {
+  const omitted: RuntimeCapabilityOmission[] = [];
+  const capabilities: RuntimeCapability[] = [];
+  const product = new Set(input.productCapabilities);
+  const isV1 = input.release.implementationKey === "shared-runtime" && input.release.version === 1;
+
+  const consider = (
+    capability: RuntimeCapability,
+    eligible: boolean,
+    payloadReady: boolean,
+  ) => {
+    const contract = SHARED_RUNTIME_V1_CAPABILITY_CONTRACTS[capability];
+    if (!isV1) {
+      omitted.push({ capability, reason: "unsupported-release", fallback: contract.fallback });
+    } else if (!eligible) {
+      omitted.push({ capability, reason: "ineligible", fallback: contract.fallback });
+    } else if (contract.payload === "unavailable" || !payloadReady) {
+      omitted.push({ capability, reason: "missing-payload", fallback: contract.fallback });
+    } else {
+      capabilities.push(capability);
+    }
+  };
+
+  consider("countdown", input.countdownEnabled, true);
+  consider("guest-personalization", product.has("guestManagement"), true);
+  const musicEligible = input.runtimeFacts.music?.presence === "present" && input.runtimeFacts.music.value.eligible;
+  consider("music", product.has("music") && musicEligible, false);
+  consider("rsvp-whatsapp", product.has("whatsappRsvp") && present(input.runtimeFacts.rsvpCandidate), false);
+  consider("venue-map", present(input.runtimeFacts.mapsCandidates), false);
+
+  return { capabilities, omitted };
+}
+
+/** Validates the part of the invariant visible in a persisted v1 document. */
+export function validatePersistedSharedRuntimeCapabilities(input: {
+  release: { implementationKey: string; version: number };
+  layoutKey: SharedRuntimeLayoutKey;
+  capabilities: readonly RuntimeCapability[];
+}): RuntimeCapabilityOmission[] {
+  const issues: RuntimeCapabilityOmission[] = [];
+  for (const capability of input.capabilities) {
+    const contract = SHARED_RUNTIME_V1_CAPABILITY_CONTRACTS[capability];
+    if (input.release.implementationKey !== "shared-runtime" || input.release.version !== 1) {
+      issues.push({ capability, reason: "unsupported-release", fallback: contract.fallback });
+    } else if (contract.payload === "unavailable") {
+      issues.push({ capability, reason: "missing-payload", fallback: contract.fallback });
+    } else if (!isSharedRuntimeCapabilitySupportedByLayout({ layoutKey: input.layoutKey, capability })) {
+      issues.push({ capability, reason: "unsupported-layout", fallback: contract.fallback });
+    }
+  }
+  return issues;
+}

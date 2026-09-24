@@ -10,7 +10,10 @@ import {
   TextBlock,
   Venue,
 } from "@/invitations/kit/primitives";
-import { getSharedRuntimeLayout } from "@/invitations/runtime/layouts/catalog";
+import {
+  getSharedRuntimeLayout,
+  isSharedRuntimeCapabilitySupportedByLayout,
+} from "@/invitations/runtime/layouts/catalog";
 import type { SharedRuntimeInvitationData } from "@/invitations/runtime/types";
 import "./shared-runtime.css";
 
@@ -29,7 +32,10 @@ export default function SharedRuntimeInvitation({
   const hero = data.assets.find((asset) => asset.role === "hero") ?? null;
   const gallery = data.assets.filter((asset) => asset.role === "gallery");
   const can = (capability: (typeof data.capabilities)[number]) =>
-    data.capabilities.includes(capability);
+    data.capabilities.includes(capability) && isSharedRuntimeCapabilitySupportedByLayout({
+      layoutKey: data.layoutKey,
+      capability,
+    });
   const style = data.theme.tokens as CSSProperties;
   const isGarden = layout.layoutKey === "garden-editorial";
   const venue = data.facts.event.venue;
@@ -100,7 +106,7 @@ export default function SharedRuntimeInvitation({
 
       {gallery.length ? <Gallery images={gallery} className="shared-runtime__gallery" /> : null}
 
-      {can("rsvp-whatsapp") ? (
+      {can("rsvp-whatsapp") && data.rsvp ? (
         <section className="shared-runtime__section shared-runtime__rsvp" aria-label="Confirmación">
           <p className="shared-runtime__eyebrow">Tu presencia</p>
           <h2>¿Nos acompañas?</h2>
@@ -119,7 +125,7 @@ export default function SharedRuntimeInvitation({
         hashtag={data.content.footer?.hashtag}
         eventName={data.facts.event.name}
       />
-      {can("music") ? <Music src={data.music?.src} title={data.music?.title} className="shared-runtime__music" /> : null}
+      {can("music") && data.music ? <Music src={data.music.src} title={data.music.title} className="shared-runtime__music" /> : null}
     </main>
   );
 }

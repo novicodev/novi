@@ -9,6 +9,7 @@ import {
 } from "./types";
 import { isSharedRuntimeLayoutTupleAllowed } from "./layouts/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
+import { validatePersistedSharedRuntimeCapabilities } from "./capabilities";
 
 export const RuntimeReleaseSchema = z.object({
   implementationKey: z
@@ -152,6 +153,7 @@ const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
 function validateSharedRuntimeDocument(
   value: {
     layoutKey: (typeof SHARED_RUNTIME_LAYOUT_KEYS)[number];
+    capabilities: (typeof RUNTIME_CAPABILITIES)[number][];
     resolvedDesignPlan: { key: (typeof SHARED_RUNTIME_DESIGN_PLAN_KEYS)[number] };
     variants: z.infer<typeof SharedRuntimeVariantsSchema>;
     themeTokens: {
@@ -187,6 +189,17 @@ function validateSharedRuntimeDocument(
       code: "custom",
       path: ["themeTokens"],
       message: error instanceof Error ? error.message : "Invalid Shared Runtime theme",
+    });
+  }
+  for (const issue of validatePersistedSharedRuntimeCapabilities({
+    release: { implementationKey: "shared-runtime", version: 1 },
+    layoutKey: value.layoutKey,
+    capabilities: value.capabilities,
+  })) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["capabilities"],
+      message: `Capability ${issue.capability} must be omitted: ${issue.reason}.`,
     });
   }
 }
