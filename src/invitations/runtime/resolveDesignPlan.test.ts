@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { resolveDesignPlan } from "./resolveDesignPlan";
+import { resolveDesignPlan, type AuthorizedRuntimeAsset } from "./resolveDesignPlan";
 
 const asset = {
   assetId: "550e8400-e29b-41d4-a716-446655440000",
-  filename: "Ana retrato.png",
+  assetIntent: "hero" as const,
+  displayOrder: null,
+  approvedAlt: "Retrato de Ana",
   purpose: "invitation" as const,
   usageConsentAt: "2026-09-18T12:00:00.000Z",
 };
 
-function resolve(overrides: Record<string, unknown> = {}) {
+function resolve(overrides: Record<string, unknown> & { assets?: AuthorizedRuntimeAsset[] } = {}) {
+  const { assets = [asset], ...briefOverrides } = overrides;
   return resolveDesignPlan({
     brief: {
       definitionId: "brief-v2",
@@ -17,10 +20,10 @@ function resolve(overrides: Record<string, unknown> = {}) {
       title: "XV de Ana",
       summary: "Una noche especial",
       content: { visualPreferences: ["floral"], palette: ["tierra"], typography: "serif" },
-      ...overrides,
+      ...briefOverrides,
     },
     capabilities: ["music", "countdown", "music"],
-    assets: [asset],
+    assets,
   });
 }
 
@@ -35,7 +38,7 @@ describe("resolveDesignPlan", () => {
         variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
         themeTokens: { colorPalette: "sage-rose", typography: "serif-sans" },
         capabilities: ["countdown", "music"],
-        assets: [{ assetId: asset.assetId, role: "hero", alt: asset.filename }],
+        assets: [{ assetId: asset.assetId, role: "hero", alt: asset.approvedAlt }],
         provenance: { source: "approved-runtime-brief", sourceRevision: 5, briefDefinitionId: "brief-v2", briefDefinitionVersion: 2 },
       },
     });
@@ -73,5 +76,29 @@ describe("resolveDesignPlan", () => {
       brief: { definitionId: "brief-v1", definitionVersion: 1, revision: 0, title: "Boda", summary: "Celebración", content: {} },
       capabilities: [], assets: [{ ...asset, purpose: "reference" }],
     })).toMatchObject({ ok: false, code: "INVALID_ASSETS" });
+    expect(resolveDesignPlan({
+      brief: { definitionId: "brief-v1", definitionVersion: 1, revision: 0, title: "Boda", summary: "Celebración", content: {} },
+      capabilities: [], assets: [{ ...asset, assetIntent: null }],
+    })).toMatchObject({ ok: false, code: "INVALID_ASSETS" });
+  });
+
+  it("uses semantic roles and explicit gallery order, not upload order or filenames", () => {
+    const gallery = {
+      ...asset,
+      assetId: "660e8400-e29b-41d4-a716-446655440000",
+      assetIntent: "gallery" as const,
+      displayOrder: 0,
+      approvedAlt: "Flores del jardín",
+    };
+    const result = resolve({ assets: [gallery, asset] });
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        assets: [
+          { assetId: asset.assetId, role: "hero", alt: "Retrato de Ana" },
+          { assetId: gallery.assetId, role: "gallery", alt: "Flores del jardín" },
+        ],
+      },
+    });
   });
 });

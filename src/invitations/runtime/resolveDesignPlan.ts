@@ -16,7 +16,9 @@ export type DesignPlanBrief = DesignConfigBrief;
 
 export type AuthorizedRuntimeAsset = {
   assetId: string;
-  filename: string;
+  assetIntent: "hero" | "gallery" | "audio" | "logo" | null;
+  displayOrder: number | null;
+  approvedAlt: string | null;
   purpose: "invitation" | "reference" | null;
   usageConsentAt: string | null;
 };
@@ -55,8 +57,11 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 function isAuthorizedRuntimeAsset(asset: AuthorizedRuntimeAsset): boolean {
   return (
     UUID_PATTERN.test(asset.assetId) &&
-    asset.filename.trim().length > 0 &&
-    asset.filename.length <= 300 &&
+    (asset.assetIntent === "hero" || asset.assetIntent === "gallery") &&
+    (asset.assetIntent !== "gallery" || (asset.displayOrder !== null && Number.isInteger(asset.displayOrder) && asset.displayOrder >= 0 && asset.displayOrder < 24)) &&
+    asset.approvedAlt !== null &&
+    asset.approvedAlt.trim().length > 0 &&
+    asset.approvedAlt.length <= 300 &&
     asset.purpose === "invitation" &&
     typeof asset.usageConsentAt === "string" &&
     !Number.isNaN(Date.parse(asset.usageConsentAt))
@@ -64,10 +69,16 @@ function isAuthorizedRuntimeAsset(asset: AuthorizedRuntimeAsset): boolean {
 }
 
 function toDraftAssets(assets: readonly AuthorizedRuntimeAsset[]): SharedRuntimeDraftAsset[] {
-  return assets.map((asset, index) => ({
+  return [...assets]
+    .sort((left, right) => {
+      if (left.assetIntent === "hero" && right.assetIntent !== "hero") return -1;
+      if (right.assetIntent === "hero" && left.assetIntent !== "hero") return 1;
+      return (left.displayOrder ?? 0) - (right.displayOrder ?? 0);
+    })
+    .map((asset) => ({
     assetId: asset.assetId,
-    role: index === 0 ? "hero" : "gallery",
-    alt: asset.filename,
+    role: asset.assetIntent as "hero" | "gallery",
+    alt: asset.approvedAlt as string,
   }));
 }
 
