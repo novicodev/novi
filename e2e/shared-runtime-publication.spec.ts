@@ -55,7 +55,9 @@ test.describe("InvitationConfigV1 publication", () => {
         slug: `${slug}-event`,
         name: "XV de Ana",
         type: "xv",
-        template: null,
+        // `events.template` remains a legacy NOT NULL column. Project mode,
+        // not this compatibility value, owns the Shared Runtime pipeline.
+        template: "basic-event-v1",
         status: "draft",
         form_answers: {
           type: "xv",
@@ -65,6 +67,9 @@ test.describe("InvitationConfigV1 publication", () => {
           receptionVenue: "La Mansión",
           receptionAddress: "Santa Elena",
           receptionTime: "19:00",
+          receptionMapsUrl: "https://maps.google.com/?q=La+Mansion",
+          xvRsvpPhone: "+57 300 123 4567",
+          xvRsvpDeadline: "2027-09-20",
           xvTextMode: "novi_proposes",
         },
       })).error).toBeNull();
@@ -96,7 +101,7 @@ test.describe("InvitationConfigV1 publication", () => {
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${projectId}`);
       await page.getByRole("button", { name: "Generar configuración" }).click();
-      await expect(page.getByRole("status")).toHaveText("Configuración generada. Revísala antes de aprobar.");
+      await expect(page.getByText("Configuración generada. Revísala antes de aprobar.", { exact: true })).toBeVisible();
       await expect(page.getByText("Generada", { exact: true })).toBeVisible();
 
       const previewHref = await page.getByRole("link", { name: "Previsualizar configuración" }).getAttribute("href");
@@ -106,11 +111,11 @@ test.describe("InvitationConfigV1 publication", () => {
       await preview.close();
 
       await page.getByRole("button", { name: "Aprobar esta configuración" }).click();
-      await expect(page.getByRole("status")).toHaveText("Configuración aprobada. Ya puede publicarse.");
+      await expect(page.getByText("Configuración aprobada. Ya puede publicarse.", { exact: true })).toBeVisible();
       await expect(page.getByText("Aprobada", { exact: true })).toBeVisible();
 
       await page.getByRole("button", { name: "Publicar configuración aprobada" }).click();
-      await expect(page.getByRole("status")).toHaveText("La configuración aprobada quedó publicada.");
+      await expect(page.getByText("La configuración aprobada quedó publicada.", { exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: `Abrir /${slug}` })).toBeVisible();
 
       const event = await service
@@ -127,7 +132,17 @@ test.describe("InvitationConfigV1 publication", () => {
       expect(event.data?.published_runtime).toMatchObject({
         provenance: { sources: { facts: {}, brief: { revision: 1 }, entitlements: {}, assets: { count: 1 } } },
         assets: [{ path: expect.stringMatching(/^runtime\//) }],
-        capabilities: expect.any(Object),
+        capabilities: {
+          countdown: { payload: { target: "event-start" }, fallback: "omit" },
+          whatsappRsvp: {
+            payload: {
+              phone: "573001234567",
+              message: "Quiero confirmar mi asistencia a XV de Ana.",
+              deadline: "2027-09-20",
+            },
+            fallback: "omit",
+          },
+        },
       });
       expect(event.data?.runtime_draft_fingerprint).toMatch(/^[a-f0-9]{64}$/);
       expect(event.data?.runtime_approved_fingerprint).toBe(event.data?.runtime_draft_fingerprint);
@@ -139,9 +154,41 @@ test.describe("InvitationConfigV1 publication", () => {
 
       await page.goto(`/${slug}`);
       await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("link", { name: "Cómo llegar" })).toHaveAttribute(
+        "href",
+        "https://maps.google.com/?q=La+Mansion",
+      );
+      const rsvp = page.getByRole("link", { name: "Confirmar por WhatsApp" });
+      await expect(rsvp).toHaveAttribute("href", "https://wa.me/573001234567?text=Hola%2C%20soy%20%5BTu%20nombre%5D.%20Quiero%20confirmar%20mi%20asistencia%20a%20XV%20de%20Ana.");
+      await rsvp.focus();
+      await expect(rsvp).toBeFocused();
+
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      for (const viewport of [
+        { width: 390, height: 844 },
+        { width: 768, height: 1024 },
+        { width: 1440, height: 900 },
+      ]) {
+        await page.setViewportSize(viewport);
+        await page.goto(`/${slug}`);
+        await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      }
 
       await page.goto(`/i/${slug}?invitacion=qa-token`);
       await expect(page).toHaveURL(new RegExp(`/${slug}\\?invitacion=qa-token$`));
+      await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+
+      expect((await service.from("project_briefs").update({
+        revision: 2,
+        summary: "La dirección creativa cambió",
+      }).eq("project_id", projectId)).error).toBeNull();
+      await page.goto(`/admin/projects/${projectId}`);
+      await expect(page.getByText("Desactualizada", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Regenerar configuración" })).toBeVisible();
+      // Staleness revokes the approval for the next publish, never the
+      // already-published public snapshot.
+      await page.goto(`/${slug}`);
       await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
 
       // A Shared Runtime row with a bad snapshot must 404 even if a valid
@@ -152,15 +199,6 @@ test.describe("InvitationConfigV1 publication", () => {
       }).eq("project_id", projectId)).error).toBeNull();
       const invalidSnapshotResponse = await page.goto(`/${slug}`);
       expect(invalidSnapshotResponse?.status()).toBe(404);
-
-      expect((await service.from("project_briefs").update({
-        revision: 2,
-        summary: "La dirección creativa cambió",
-      }).eq("project_id", projectId)).error).toBeNull();
-      await page.goto(`/admin/projects/${projectId}`);
-      await expect(page.getByText("Desactualizada", { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Regenerar configuración" })).toBeVisible();
-      await expect(page.getByRole("link", { name: `Abrir /${slug}` })).toBeVisible();
     } finally {
       if (runtimePaths.length) await service.storage.from("runtime-assets").remove(runtimePaths);
       await service.storage.from("project-assets").remove([sourcePath]);

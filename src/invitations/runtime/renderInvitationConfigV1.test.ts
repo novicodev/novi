@@ -50,7 +50,13 @@ describe("InvitationConfigV1 renderer boundary", () => {
         theme: { colorPalette: "sage-rose", typography: "serif-script" },
         decorations: [],
       },
-      capabilities: { countdown: { payload: { target: "event-start" }, fallback: "omit" } },
+      capabilities: {
+        countdown: { payload: { target: "event-start" }, fallback: "omit" },
+        whatsappRsvp: {
+          payload: { phone: "573001234567", message: "Confirmo mi asistencia." },
+          fallback: "omit",
+        },
+      },
       assets: [{ path: "runtime/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.png", role: "hero", alt: "Retrato de Ana" }],
     });
 
@@ -63,7 +69,8 @@ describe("InvitationConfigV1 renderer boundary", () => {
       facts: config.publicFacts,
       moments: config.content.moments,
       heroFocalPoint: "right",
-      capabilities: ["countdown"],
+      capabilities: ["countdown", "rsvp-whatsapp"],
+      rsvp: { channel: "whatsapp", phone: "573001234567", message: "Confirmo mi asistencia." },
       assets: [{ src: "https://public.example/runtime/ana.png" }],
       content: {
         details: [

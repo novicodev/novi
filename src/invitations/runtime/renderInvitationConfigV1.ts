@@ -78,7 +78,8 @@ export function renderInvitationConfigV1(input: {
   const capabilities = [
     config.capabilities.countdown ? "countdown" as const : null,
     config.capabilities.guestPersonalization ? "guest-personalization" as const : null,
-  ].filter((value): value is "countdown" | "guest-personalization" => value !== null);
+    config.capabilities.whatsappRsvp ? "rsvp-whatsapp" as const : null,
+  ].filter((value): value is "countdown" | "guest-personalization" | "rsvp-whatsapp" => value !== null);
 
   return {
     schemaVersion: 1,
@@ -102,7 +103,9 @@ export function renderInvitationConfigV1(input: {
     heroFocalPoint: config.design.composition.heroFocalPoint,
     moments: config.content.moments,
     guest: input.guest ?? null,
-    rsvp: null,
+    rsvp: config.capabilities.whatsappRsvp
+      ? { channel: "whatsapp", ...config.capabilities.whatsappRsvp.payload }
+      : null,
     music: null,
     theme: resolveSharedRuntimeTheme({
       layoutKey: config.design.composition.layoutKey,

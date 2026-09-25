@@ -218,6 +218,47 @@ describe("InvitationConfigV1 canonical compiler", () => {
     expect(JSON.stringify(result)).not.toContain("example.com/not-a-map");
   });
 
+  it("serializes WhatsApp RSVP only from an entitled, normalized reachable fact", () => {
+    const candidate = input();
+    candidate.correctedAnswers = {
+      ...candidate.correctedAnswers,
+      xvRsvpPhone: "+57 300 123 4567",
+      xvRsvpDeadline: "2027-05-01",
+    };
+    candidate.commercialAccess = resolveCommercialAccess({ packageCapabilities: ["whatsappRsvp"] });
+
+    const result = compileInvitationConfigV1(candidate);
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        capabilities: {
+          whatsappRsvp: {
+            payload: {
+              phone: "573001234567",
+              message: "Quiero confirmar mi asistencia a Los quince de Valentina.",
+              deadline: "2027-05-01",
+            },
+            fallback: "omit",
+          },
+        },
+      },
+    });
+  });
+
+  it("omits WhatsApp RSVP when its reachable contact cannot be normalized", () => {
+    const candidate = input();
+    candidate.correctedAnswers = {
+      ...candidate.correctedAnswers,
+      xvRsvpPhone: "teléfono pendiente",
+    };
+    candidate.commercialAccess = resolveCommercialAccess({ packageCapabilities: ["whatsappRsvp"] });
+
+    const result = compileInvitationConfigV1(candidate);
+
+    expect(result).toMatchObject({ ok: true, data: { capabilities: {} } });
+  });
+
   it("omits absent optional content instead of reviving stale hidden values", () => {
     const candidate = input();
     candidate.correctedAnswers = {
