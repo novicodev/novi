@@ -8,6 +8,7 @@ import {
   SHARED_RUNTIME_TYPOGRAPHY_SETS,
 } from "./types";
 import {
+  isSharedRuntimeHeroFocalPointAllowed,
   isSharedRuntimeCapabilitySupportedByLayout,
   isSharedRuntimeLayoutTupleAllowed,
 } from "./layouts/catalog";
@@ -125,6 +126,20 @@ const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
       rsvp: z.literal("cta"),
     })
     .strict(),
+  z
+    .object({
+      hero: z.literal("editorial-overlay"),
+      details: z.literal("statement"),
+      rsvp: z.literal("cta"),
+    })
+    .strict(),
+  z
+    .object({
+      hero: z.literal("artwork-cover"),
+      details: z.literal("split"),
+      rsvp: z.literal("inline"),
+    })
+    .strict(),
 ]);
 
 export const NoviDecorationReferenceSchema = z
@@ -169,6 +184,7 @@ export const DesignConfigSchema = z
       .object({
         layoutKey: z.enum(SHARED_RUNTIME_LAYOUT_KEYS),
         variants: SharedRuntimeVariantsSchema,
+        heroFocalPoint: z.enum(["center", "top", "right", "bottom", "left"]),
       })
       .strict(),
     theme: z
@@ -262,6 +278,16 @@ function validateInvitationConfigV1(
       message: "design plan, composition and variants must use an approved catalog tuple",
     });
   }
+  if (!isSharedRuntimeHeroFocalPointAllowed({
+    layoutKey: composition.layoutKey,
+    heroFocalPoint: composition.heroFocalPoint,
+  })) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["design", "composition", "heroFocalPoint"],
+      message: "hero focal point is not compatible with the selected choreography",
+    });
+  }
   try {
     resolveSharedRuntimeTheme({
       layoutKey: composition.layoutKey,
@@ -306,6 +332,7 @@ export type PublicFactsConfig = z.infer<typeof PublicFactsConfigSchema>;
 export type ContentConfig = z.infer<typeof ContentConfigSchema>;
 export type DesignConfig = z.infer<typeof DesignConfigSchema>;
 export type CapabilityConfig = z.infer<typeof CapabilityConfigSchema>;
+export type NoviDecorationReference = z.infer<typeof NoviDecorationReferenceSchema>;
 export type InvitationConfigV1Draft = z.infer<typeof InvitationConfigV1DraftSchema>;
 export type InvitationConfigV1Published = z.infer<typeof InvitationConfigV1PublishedSchema>;
 export type InvitationConfigV1 = InvitationConfigV1Draft | InvitationConfigV1Published;

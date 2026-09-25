@@ -13,6 +13,8 @@ export const SHARED_RUNTIME_SCHEMA_VERSION = 1 as const;
 export const SHARED_RUNTIME_LAYOUT_KEYS = [
   "portrait-ceremony",
   "garden-editorial",
+  "night-editorial",
+  "artwork-celebration",
 ] as const;
 
 export type SharedRuntimeLayoutKey = (typeof SHARED_RUNTIME_LAYOUT_KEYS)[number];
@@ -20,6 +22,8 @@ export type SharedRuntimeLayoutKey = (typeof SHARED_RUNTIME_LAYOUT_KEYS)[number]
 export const SHARED_RUNTIME_DESIGN_PLAN_KEYS = [
   "celebration-portrait",
   "garden-ceremony",
+  "night-ceremony",
+  "artwork-ceremony",
 ] as const;
 
 export type SharedRuntimeDesignPlanKey = (typeof SHARED_RUNTIME_DESIGN_PLAN_KEYS)[number];
@@ -65,6 +69,16 @@ export type SharedRuntimeVariants =
       hero: "full-bleed";
       details: "timeline";
       rsvp: "cta";
+    }
+  | {
+      hero: "editorial-overlay";
+      details: "statement";
+      rsvp: "cta";
+    }
+  | {
+      hero: "artwork-cover";
+      details: "split";
+      rsvp: "inline";
     };
 
 /** Private draft reference. This ID is resolved only while publishing. */
@@ -252,6 +266,11 @@ export type SharedRuntimeResolvedAsset = SharedRuntimePublishedAsset & { src: st
 /** Shared document enriched only at the server rendering boundary. */
 export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "assets"> & {
   assets: SharedRuntimeResolvedAsset[];
+  /** Resolved only by the authoritative visual renderer; never an arbitrary URL or CSS input. */
+  decorations?: Array<{
+    assetKey: import("./noviAssets/catalog").NoviAssetKey;
+    placement: import("./noviAssets/catalog").NoviDecorationPlacement;
+  }>;
   guest: InvitationGuest | null;
   rsvp: InvitationRsvp | null;
   music: InvitationMusic | null;

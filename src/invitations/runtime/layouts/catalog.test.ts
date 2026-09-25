@@ -20,7 +20,9 @@ describe("shared runtime layout catalog", () => {
             "countdown": [
               "countdown",
             ],
-            "guest-personalization": [],
+            "guest-personalization": [
+              "guest-greeting",
+            ],
             "music": [
               "music",
             ],
@@ -35,9 +37,11 @@ describe("shared runtime layout catalog", () => {
           "layoutKey": "portrait-ceremony",
           "primitiveOrder": [
             "hero-media",
+            "guest-greeting",
             "text-block",
             "event-date-time",
             "venue",
+            "details",
             "countdown",
             "rsvp",
             "gallery",
@@ -49,13 +53,25 @@ describe("shared runtime layout catalog", () => {
             "hero": "framed-portrait",
             "rsvp": "inline",
           },
+          "visualPreset": {
+            "allowedHeroFocalPoints": [
+              "center",
+              "top",
+            ],
+            "heroFocalPoint": "center",
+            "id": "portrait",
+            "surface": "base",
+            "typeScale": "display",
+          },
         },
         {
           "capabilityMatrix": {
             "countdown": [
               "countdown",
             ],
-            "guest-personalization": [],
+            "guest-personalization": [
+              "guest-greeting",
+            ],
             "music": [
               "music",
             ],
@@ -70,10 +86,12 @@ describe("shared runtime layout catalog", () => {
           "layoutKey": "garden-editorial",
           "primitiveOrder": [
             "hero-media",
+            "guest-greeting",
             "text-block",
             "event-date-time",
             "countdown",
             "venue",
+            "details",
             "gallery",
             "rsvp",
             "music",
@@ -83,6 +101,114 @@ describe("shared runtime layout catalog", () => {
             "details": "timeline",
             "hero": "full-bleed",
             "rsvp": "cta",
+          },
+          "visualPreset": {
+            "allowedHeroFocalPoints": [
+              "right",
+              "center",
+            ],
+            "heroFocalPoint": "right",
+            "id": "garden",
+            "surface": "soft",
+            "typeScale": "editorial",
+          },
+        },
+        {
+          "capabilityMatrix": {
+            "countdown": [
+              "countdown",
+            ],
+            "guest-personalization": [
+              "guest-greeting",
+            ],
+            "music": [
+              "music",
+            ],
+            "rsvp-whatsapp": [
+              "rsvp",
+            ],
+            "venue-map": [
+              "venue",
+            ],
+          },
+          "designPlanKey": "night-ceremony",
+          "layoutKey": "night-editorial",
+          "primitiveOrder": [
+            "hero-media",
+            "guest-greeting",
+            "text-block",
+            "event-date-time",
+            "countdown",
+            "details",
+            "venue",
+            "rsvp",
+            "gallery",
+            "music",
+            "footer",
+          ],
+          "variants": {
+            "details": "statement",
+            "hero": "editorial-overlay",
+            "rsvp": "cta",
+          },
+          "visualPreset": {
+            "allowedHeroFocalPoints": [
+              "left",
+              "center",
+            ],
+            "heroFocalPoint": "left",
+            "id": "night",
+            "surface": "contrast",
+            "typeScale": "editorial",
+          },
+        },
+        {
+          "capabilityMatrix": {
+            "countdown": [
+              "countdown",
+            ],
+            "guest-personalization": [
+              "guest-greeting",
+            ],
+            "music": [
+              "music",
+            ],
+            "rsvp-whatsapp": [
+              "rsvp",
+            ],
+            "venue-map": [
+              "venue",
+            ],
+          },
+          "designPlanKey": "artwork-ceremony",
+          "layoutKey": "artwork-celebration",
+          "primitiveOrder": [
+            "hero-media",
+            "guest-greeting",
+            "event-date-time",
+            "text-block",
+            "venue",
+            "details",
+            "countdown",
+            "rsvp",
+            "gallery",
+            "music",
+            "footer",
+          ],
+          "variants": {
+            "details": "split",
+            "hero": "artwork-cover",
+            "rsvp": "inline",
+          },
+          "visualPreset": {
+            "allowedHeroFocalPoints": [
+              "top",
+              "center",
+            ],
+            "heroFocalPoint": "top",
+            "id": "artwork",
+            "surface": "media",
+            "typeScale": "compact",
           },
         },
       ]

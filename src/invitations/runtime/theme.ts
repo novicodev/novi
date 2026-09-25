@@ -105,6 +105,8 @@ export const SHARED_RUNTIME_LAYOUT_THEME_DEFAULTS: Record<
 > = {
   "portrait-ceremony": { colorPalette: "ivory-gold", typography: "serif-script" },
   "garden-editorial": { colorPalette: "sage-rose", typography: "serif-sans" },
+  "night-editorial": { colorPalette: "midnight-lilac", typography: "serif-script" },
+  "artwork-celebration": { colorPalette: "ivory-gold", typography: "serif-sans" },
 };
 
 const COLOR_KEYS = ["background", "surface", "text", "muted", "primary", "accent"] as const;
