@@ -1,55 +1,115 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { InvitationConfigV1DraftSchema } from "./invitationConfigV1";
+import { fingerprintInvitationConfigDraft } from "./lifecycle";
 
-const { getAuthorizedClient, createServiceRoleClient } = vi.hoisted(() => ({
+const { getAuthorizedClient, createServiceRoleClient, compileInvitationConfigV1 } = vi.hoisted(() => ({
   getAuthorizedClient: vi.fn(),
   createServiceRoleClient: vi.fn(),
-}));
-
-const { fingerprintRuntimeSource } = vi.hoisted(() => ({
-  fingerprintRuntimeSource: vi.fn(() => "a".repeat(64)),
+  compileInvitationConfigV1: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/authorization", () => ({ getAuthorizedClient }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
-vi.mock("./sourceFingerprint", () => ({ fingerprintRuntimeSource }));
+vi.mock("./compileInvitationConfigV1", () => ({ compileInvitationConfigV1 }));
 vi.mock("server-only", () => ({}));
 
-function sourceClient(options: { brief?: boolean; persistError?: Error } = {}) {
-  const updatePayloads: unknown[] = [];
-  const project = {
-    id: "11111111-1111-4111-8111-111111111111",
-    slug: "ana-xv",
-    packages: { capabilities: ["guestManagement"] },
-  };
+const projectId = "11111111-1111-4111-8111-111111111111";
+const eventId = "22222222-2222-4222-8222-222222222222";
+const assetId = "33333333-3333-4333-8333-333333333333";
+
+function candidate(capturedAt = "2026-09-25T04:00:00.000Z", name = "XV de Ana") {
+  const sha = "a".repeat(64);
+  return InvitationConfigV1DraftSchema.parse({
+    schemaVersion: 1,
+    release: { implementationKey: "shared-runtime", version: 1 },
+    provenance: {
+      source: "event-form-answers",
+      sourceRevision: 1,
+      capturedAt,
+      sources: {
+        facts: { fingerprint: sha },
+        brief: { revision: 2, fingerprint: sha },
+        entitlements: { fingerprint: sha },
+        assets: { count: 1, fingerprint: sha },
+      },
+    },
+    publicFacts: {
+      event: {
+        slug: "ana-xv",
+        name,
+        type: "xv",
+        startsAt: "2027-02-20T19:00:00-05:00",
+        timeZone: "America/Bogota",
+        venue: { name: "Casa Loma", address: "Calle 1" },
+      },
+    },
+    content: {
+      hero: { title: name, protagonist: "Ana", venueLabel: "Casa Loma" },
+      invitation: { paragraphs: [], signature: "Ana" },
+      moments: [{ kind: "event", date: "2027-02-20", time: "19:00", venue: { name: "Casa Loma", address: "Calle 1" } }],
+      details: {},
+      footer: null,
+    },
+    design: {
+      plan: { key: "garden-ceremony", revision: 1 },
+      composition: {
+        layoutKey: "garden-editorial",
+        variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
+        heroFocalPoint: "right",
+      },
+      theme: { colorPalette: "sage-rose", typography: "serif-script" },
+      decorations: [],
+    },
+    capabilities: { countdown: { payload: { target: "event-start" }, fallback: "omit" } },
+    assets: [{ assetId, role: "hero", alt: "Retrato de Ana" }],
+  });
+}
+
+function sourceClient(options: {
+  storedDraft?: ReturnType<typeof candidate> | null;
+  stale?: boolean;
+  approved?: boolean;
+  persistError?: Error;
+} = {}) {
+  const draft = options.storedDraft === undefined ? candidate() : options.storedDraft;
+  const fingerprint = draft ? fingerprintInvitationConfigDraft(draft) : null;
+  const updatePayloads: Record<string, unknown>[] = [];
   const event = {
-    id: "22222222-2222-4222-8222-222222222222",
+    id: eventId,
     slug: "internal-event",
     name: "XV de Ana",
     type: "xv",
-    template: "basic-event-v1",
     form_answers: {},
-    projects: { templates: { definition_ref: "basic-event-v1" } },
+    runtime_draft: draft,
+    runtime_draft_fingerprint: fingerprint,
+    runtime_draft_stale: options.stale ?? false,
+    runtime_approved_fingerprint: options.approved ? fingerprint : null,
+    runtime_approval_policy: options.approved ? "manual" : null,
   };
-  const selectRow = (data: unknown) => ({
-    select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data, error: null }) }) }),
-  });
-  const events = {
-    select: vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: event, error: null }) }) }),
-    update: vi.fn((payload) => {
-      updatePayloads.push(payload);
-      return {
-        eq: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            select: vi.fn().mockReturnValue({
-              maybeSingle: vi.fn().mockResolvedValue({
-                data: options.persistError ? null : { id: event.id },
-                error: options.persistError ?? null,
-              }),
-            }),
-          }),
-        }),
-      };
+  const selectOne = (data: unknown) => ({
+    select: vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data, error: null }) }),
     }),
+  });
+  const updateChain = (payload: Record<string, unknown>) => {
+    updatePayloads.push(payload);
+    const terminal = {
+      maybeSingle: vi.fn().mockResolvedValue(
+        payload.published_runtime && options.persistError
+          ? { data: null, error: options.persistError }
+          : { data: { id: eventId }, error: null },
+      ),
+    };
+    const chain: Record<string, unknown> = {};
+    chain.eq = vi.fn(() => chain);
+    chain.select = vi.fn(() => terminal);
+    return chain;
+  };
+  const events = {
+    select: vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({ maybeSingle: vi.fn().mockResolvedValue({ data: event, error: null }) }),
+    }),
+    update: vi.fn(updateChain),
   };
   const assets = {
     select: vi.fn().mockReturnValue({
@@ -60,18 +120,15 @@ function sourceClient(options: { brief?: boolean; persistError?: Error } = {}) {
               order: vi.fn().mockReturnValue({
                 order: vi.fn().mockResolvedValue({
                   data: [{
-                    id: "550e8400-e29b-41d4-a716-446655440000",
+                    id: assetId,
+                    project_id: projectId,
                     storage_path: "projects/ana.png",
                     mime_type: "image/png",
                     purpose: "invitation",
-                    usage_consent_at: "2026-09-18T12:00:00.000Z",
+                    usage_consent_at: "2026-09-25T03:00:00.000Z",
                     asset_intent: "hero",
                     display_order: null,
                     approved_alt: "Retrato de Ana",
-                    approved_caption: null,
-                    focal_point: "center",
-                    crop_mode: "cover",
-                    created_at: "2026-09-18T12:00:00.000Z",
                   }],
                   error: null,
                 }),
@@ -82,59 +139,55 @@ function sourceClient(options: { brief?: boolean; persistError?: Error } = {}) {
       }),
     }),
   };
-  const brief = options.brief === false ? null : {
-    definition_id: "brief-v2",
-    definition_version: 2,
-    revision: 4,
-    title: "XV de Ana",
-    summary: "Una noche especial",
-    content: { visualPreferences: ["floral"], palette: ["tierra"], typography: "serif" },
-  };
   const client = {
+    auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "44444444-4444-4444-8444-444444444444" } }, error: null }) },
     from: vi.fn((table: string) => {
-      if (table === "projects") return selectRow(project);
+      if (table === "projects") return selectOne({ id: projectId, slug: "ana-xv", project_mode: "shared-runtime", packages: { capabilities: [] } });
       if (table === "events") return events;
-      if (table === "project_briefs") return selectRow(brief);
+      if (table === "project_briefs") return selectOne({ definition_id: "brief-v3", definition_version: 3, revision: 2, title: "Ana", summary: null, content: { world: "jardin_encantado", sensations: ["intima"] } });
       if (table === "project_assets") return assets;
       throw new Error(`Unexpected table ${table}`);
     }),
   };
-  return { client, updatePayloads };
+  return { client, updatePayloads, fingerprint };
 }
 
-vi.mock("@/lib/onboarding/correction", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/onboarding/correction")>();
-  const { defaultConfig } = await import("@/templates/basic-event-v1/config");
-  return {
-    ...actual,
-    buildCorrectedEventState: vi.fn((input: { answers: Record<string, string | boolean> }) => ({
-      form_answers: input.answers,
-      invitation_config: {
-        ...defaultConfig,
-        event: { ...defaultConfig.event, name: "XV de Ana", slug: "internal-event", type: "xv", date: "2026-10-03", time: "19:00", protagonists: "Ana" },
-        hero: { ...defaultConfig.hero, title: "Ana" },
-        location: { ...defaultConfig.location, name: "La Mansión", address: "Santa Elena" },
-      },
-    })),
-  };
-});
-
-describe("buildAndPublishSharedRuntime", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("fails with an actionable error before Storage when the brief is missing", async () => {
-    const { client } = sourceClient({ brief: false });
-    getAuthorizedClient.mockResolvedValue(client);
-    const { buildAndPublishSharedRuntime } = await import("./actions");
-
-    const result = await buildAndPublishSharedRuntime("11111111-1111-4111-8111-111111111111");
-
-    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR", error: expect.stringContaining("brief") });
-    expect(createServiceRoleClient).not.toHaveBeenCalled();
+describe("InvitationConfigV1 actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    compileInvitationConfigV1.mockReturnValue({ ok: true, data: candidate("2026-09-25T04:05:00.000Z") });
   });
 
-  it("pins source fingerprints and compensates copied media when persistence fails", async () => {
-    const { client, updatePayloads } = sourceClient({ persistError: new Error("database unavailable") });
+  it("generates a private draft and clears prior approval without publishing", async () => {
+    const { client, updatePayloads } = sourceClient({ approved: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { generateInvitationConfigV1 } = await import("./actions");
+
+    const result = await generateInvitationConfigV1(projectId);
+
+    expect(result).toMatchObject({ success: true, data: { release: "shared-runtime@1" } });
+    expect(updatePayloads.at(-1)).toMatchObject({
+      runtime_draft: { publicFacts: { event: { name: "XV de Ana" } } },
+      runtime_draft_stale: false,
+      runtime_approved_fingerprint: null,
+    });
+    expect(updatePayloads.at(-1)).not.toHaveProperty("published_runtime");
+  });
+
+  it("refuses approval when the current canonical compilation differs", async () => {
+    const { client, updatePayloads } = sourceClient();
+    getAuthorizedClient.mockResolvedValue(client);
+    compileInvitationConfigV1.mockReturnValue({ ok: true, data: candidate("2026-09-25T04:05:00.000Z", "XV de Elena") });
+    const { approveInvitationConfigV1 } = await import("./actions");
+
+    const result = await approveInvitationConfigV1(projectId);
+
+    expect(result).toMatchObject({ success: false, code: "CONFLICT" });
+    expect(updatePayloads.at(-1)).toMatchObject({ runtime_draft_stale: true, runtime_approved_fingerprint: null });
+  });
+
+  it("publishes the exact approved draft and compensates copied media when persistence fails", async () => {
+    const { client, updatePayloads } = sourceClient({ approved: true, persistError: new Error("database unavailable") });
     getAuthorizedClient.mockResolvedValue(client);
     const remove = vi.fn().mockResolvedValue({ error: null });
     createServiceRoleClient.mockReturnValue({
@@ -146,29 +199,17 @@ describe("buildAndPublishSharedRuntime", () => {
         }),
       },
     });
-    const { buildAndPublishSharedRuntime } = await import("./actions");
+    const { publishApprovedInvitationConfigV1 } = await import("./actions");
 
-    const result = await buildAndPublishSharedRuntime("11111111-1111-4111-8111-111111111111");
+    const result = await publishApprovedInvitationConfigV1(projectId);
 
-    expect(result).toMatchObject({ success: false, code: "DB_ERROR", error: "database unavailable" });
+    expect(result).toMatchObject({ success: false, code: "CONFLICT", error: "database unavailable" });
     expect(remove).toHaveBeenCalledWith([expect.stringMatching(/^runtime\//)]);
-    expect(updatePayloads[0]).toMatchObject({
-      status: "published",
-      runtime_draft: { provenance: { sources: {
-        facts: { fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/) },
-        brief: { revision: 4, fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/) },
-        assets: { count: 1, fingerprint: expect.stringMatching(/^[a-f0-9]{64}$/) },
-      } } },
-      published_runtime: { assets: [expect.objectContaining({ path: expect.stringMatching(/^runtime\//) })] },
+    const persisted = updatePayloads.find((payload) => payload.published_runtime) as { published_runtime: Record<string, unknown> };
+    expect(persisted.published_runtime).toMatchObject({
+      publicFacts: { event: { name: "XV de Ana" } },
+      assets: [expect.objectContaining({ path: expect.stringMatching(/^runtime\//) })],
     });
-    expect(fingerprintRuntimeSource).toHaveBeenCalledWith(expect.objectContaining({
-      runtimeFacts: expect.objectContaining({
-        event: expect.any(Object),
-        protagonists: expect.any(Object),
-        moments: expect.any(Object),
-      }),
-    }));
-    expect(updatePayloads[0]).not.toHaveProperty("runtime_draft.runtimeFacts");
-    expect(updatePayloads[0]).not.toHaveProperty("published_runtime.runtimeFacts");
+    expect(JSON.stringify(persisted.published_runtime)).not.toContain("projects/ana.png");
   });
 });

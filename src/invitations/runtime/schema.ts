@@ -10,6 +10,10 @@ import {
 import { isSharedRuntimeLayoutTupleAllowed } from "./layouts/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
 import { validatePersistedSharedRuntimeCapabilities } from "./capabilities";
+import {
+  InvitationConfigV1DraftSchema,
+  InvitationConfigV1PublishedSchema,
+} from "./invitationConfigV1";
 
 export const RuntimeReleaseSchema = z.object({
   implementationKey: z
@@ -365,6 +369,7 @@ export const SharedRuntimeDocumentSchema = SharedRuntimeDraftDocumentSchema;
 export const RuntimeDraftDocumentSchema = z.union([
   LegacyPublishedInvitationDataSchema,
   SharedRuntimeDraftDocumentSchema,
+  InvitationConfigV1DraftSchema,
 ]);
 
 /**
@@ -374,6 +379,7 @@ export const RuntimeDraftDocumentSchema = z.union([
 export const PublishedInvitationDataSchema = z.union([
   LegacyPublishedInvitationDataSchema,
   SharedRuntimePublishedDocumentSchema,
+  InvitationConfigV1PublishedSchema,
 ]);
 
 export const RuntimeDocumentSchema = PublishedInvitationDataSchema;

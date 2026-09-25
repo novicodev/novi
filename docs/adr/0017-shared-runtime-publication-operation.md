@@ -1,6 +1,6 @@
 # ADR 0017: Shared Runtime publication is one product operation
 
-- Status: accepted
+- Status: superseded by ADR-0021
 - Date: 2026-09-19
 
 ## Context

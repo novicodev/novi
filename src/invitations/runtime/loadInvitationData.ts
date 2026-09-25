@@ -8,8 +8,13 @@ import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
 import { resolvePublishedRuntimeAssets } from "./publicAssets";
 import { resolveSharedRuntimeTheme } from "./theme";
-import { isLegacyRuntimeDocument, type RuntimeInvitationData } from "./types";
+import {
+  isInvitationConfigV1,
+  isLegacyRuntimeDocument,
+  type RuntimeInvitationData,
+} from "./types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
+import { renderInvitationConfigV1 } from "./renderInvitationConfigV1";
 
 type RuntimePublishedRow = {
   slug: string;
@@ -46,7 +51,11 @@ export const loadInvitationData = cache(
     if (!parsed.success) return null;
     const runtime = parsed.data;
     const publicSlug = resolvePublicInvitationSlug(
-      isLegacyRuntimeDocument(runtime) ? runtime.event.slug : runtime.facts.event.slug,
+      isLegacyRuntimeDocument(runtime)
+        ? runtime.event.slug
+        : isInvitationConfigV1(runtime)
+          ? runtime.publicFacts.event.slug
+          : runtime.facts.event.slug,
       row.project_id ? row.slug : null,
     );
     if (publicSlug !== row.slug) return null;
@@ -54,7 +63,9 @@ export const loadInvitationData = cache(
 
     let guest: RuntimeInvitationData["guest"] = null;
     if (
-      runtime.capabilities.includes("guest-personalization") &&
+      (isInvitationConfigV1(runtime)
+        ? Boolean(runtime.capabilities.guestPersonalization)
+        : runtime.capabilities.includes("guest-personalization")) &&
       typeof invitationToken === "string" &&
       invitationToken.length > 0
     ) {
@@ -68,6 +79,14 @@ export const loadInvitationData = cache(
     }
 
     if (isLegacyRuntimeDocument(runtime)) return { ...runtime, guest };
+
+    if (isInvitationConfigV1(runtime)) {
+      return renderInvitationConfigV1({
+        config: runtime,
+        assets: resolvePublishedRuntimeAssets(runtime.assets),
+        guest,
+      });
+    }
 
     return {
       ...runtime,
