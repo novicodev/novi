@@ -93,7 +93,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
         },
         design: {
           plan: { key: "garden-ceremony", revision: 1 },
-          composition: { layoutKey: "garden-editorial" },
+          composition: { layoutKey: "garden-editorial", heroFocalPoint: "right" },
         },
         capabilities: {
           countdown: { payload: { target: "event-start" }, fallback: "omit" },

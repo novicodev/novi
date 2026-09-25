@@ -72,7 +72,11 @@ function choices(input: {
   return {
     config: {
       plan: { key: layout.designPlanKey, revision: 1 },
-      composition: { layoutKey, variants: layout.variants },
+      composition: {
+        layoutKey,
+        variants: layout.variants,
+        heroFocalPoint: layout.visualPreset.heroFocalPoint,
+      },
       theme: { colorPalette, typography },
       decorations,
     },

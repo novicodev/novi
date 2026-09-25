@@ -40,6 +40,7 @@ function buildConfig() {
       composition: {
         layoutKey: "portrait-ceremony",
         variants: { hero: "framed-portrait", details: "stacked-cards", rsvp: "inline" },
+        heroFocalPoint: "center",
       },
       theme: { colorPalette: "ivory-gold", typography: "serif-sans" },
       decorations: [
@@ -147,12 +148,36 @@ describe("InvitationConfigV1 schemas", () => {
         composition: {
           layoutKey: "garden-editorial",
           variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
+          heroFocalPoint: "center",
         },
       },
       assets: [],
     };
 
     expect(InvitationConfigV1DraftSchema.safeParse(config).success).toBe(false);
+  });
+
+  it("allows only cataloged semantic focal points for a choreography", () => {
+    const compatible = {
+      ...buildConfig(),
+      design: {
+        ...buildConfig().design,
+        composition: {
+          layoutKey: "night-editorial",
+          variants: { hero: "editorial-overlay", details: "statement", rsvp: "cta" },
+          heroFocalPoint: "left",
+        },
+        plan: { key: "night-ceremony", revision: 1 },
+      },
+      assets: [],
+    };
+    const incompatible = {
+      ...compatible,
+      design: { ...compatible.design, composition: { ...compatible.design.composition, heroFocalPoint: "right" } },
+    };
+
+    expect(InvitationConfigV1DraftSchema.safeParse(compatible).success).toBe(true);
+    expect(InvitationConfigV1DraftSchema.safeParse(incompatible).success).toBe(false);
   });
 
   it("accepts only catalog keys at compatible semantic placements", () => {

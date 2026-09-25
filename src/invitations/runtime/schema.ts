@@ -144,6 +144,20 @@ const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
       rsvp: z.literal("cta"),
     })
     .strict(),
+  z
+    .object({
+      hero: z.literal("editorial-overlay"),
+      details: z.literal("statement"),
+      rsvp: z.literal("cta"),
+    })
+    .strict(),
+  z
+    .object({
+      hero: z.literal("artwork-cover"),
+      details: z.literal("split"),
+      rsvp: z.literal("inline"),
+    })
+    .strict(),
 ]);
 
 /**

@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { InvitationRuntime } from "./InvitationRuntime";
+import { SHARED_RUNTIME_LAYOUT_CATALOG } from "./layouts/catalog";
+import { resolveSharedRuntimeTheme } from "./theme";
 import type { SharedRuntimeInvitationData } from "./types";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
@@ -73,5 +75,47 @@ describe("InvitationRuntime", () => {
 
     expect(markup).not.toContain("Confirmar por WhatsApp");
     expect(markup).not.toContain("shared-runtime__music");
+  });
+
+  it("renders every cataloged choreography through the same renderer and semantic preset contract", async () => {
+    for (const layout of SHARED_RUNTIME_LAYOUT_CATALOG) {
+      const theme = resolveSharedRuntimeTheme({
+        layoutKey: layout.layoutKey,
+        colorPalette: layout.visualPreset.id === "night" ? "midnight-lilac" : "ivory-gold",
+        typography: "serif-sans",
+      });
+      const markup = renderToStaticMarkup(await InvitationRuntime({
+        data: {
+          ...sharedData,
+          resolvedDesignPlan: { key: layout.designPlanKey, revision: 1 },
+          layoutKey: layout.layoutKey,
+          variants: layout.variants,
+          themeTokens: { colorPalette: theme.colorPalette, typography: theme.typography },
+          theme,
+        },
+      }));
+
+      expect(markup).toContain(`data-runtime-layout="${layout.layoutKey}"`);
+      expect(markup).toContain(`data-visual-preset="${layout.visualPreset.id}"`);
+      expect(markup).toContain(`data-hero-variant="${layout.variants.hero}"`);
+      expect(markup).toContain(`data-hero-focal-point="${layout.visualPreset.heroFocalPoint}"`);
+    }
+  });
+
+  it("renders only cataloged Novi decorations at their semantic placements", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({
+      data: {
+        ...sharedData,
+        decorations: [
+          { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+          { assetKey: "champagne-arc-divider-v1", placement: "section-divider" },
+        ],
+      },
+    }));
+
+    expect(markup).toContain('data-decoration-placement="hero-corners"');
+    expect(markup).toContain('/novi-assets/v1/gardenia-corners.png');
+    expect(markup).toContain('data-decoration-placement="section-divider"');
+    expect(markup).toContain('/novi-assets/v1/champagne-arc-divider.svg');
   });
 });

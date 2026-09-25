@@ -11,9 +11,11 @@ import type {
  */
 export const SHARED_RUNTIME_PRIMITIVE_KEYS = [
   "hero-media",
+  "guest-greeting",
   "text-block",
   "event-date-time",
   "venue",
+  "details",
   "countdown",
   "rsvp",
   "gallery",
@@ -23,10 +25,23 @@ export const SHARED_RUNTIME_PRIMITIVE_KEYS = [
 
 export type SharedRuntimePrimitiveKey = (typeof SHARED_RUNTIME_PRIMITIVE_KEYS)[number];
 
+export const SHARED_RUNTIME_SURFACE_PRESETS = ["base", "contrast", "soft", "media"] as const;
+export const SHARED_RUNTIME_TYPE_SCALES = ["compact", "editorial", "display"] as const;
+export const SHARED_RUNTIME_HERO_FOCAL_POINTS = ["center", "top", "right", "bottom", "left"] as const;
+
+export type SharedRuntimeVisualPreset = {
+  id: "portrait" | "garden" | "night" | "artwork";
+  surface: (typeof SHARED_RUNTIME_SURFACE_PRESETS)[number];
+  typeScale: (typeof SHARED_RUNTIME_TYPE_SCALES)[number];
+  heroFocalPoint: (typeof SHARED_RUNTIME_HERO_FOCAL_POINTS)[number];
+  allowedHeroFocalPoints: readonly (typeof SHARED_RUNTIME_HERO_FOCAL_POINTS)[number][];
+};
+
 type SharedRuntimeLayoutDefinition = {
   layoutKey: SharedRuntimeLayoutKey;
   designPlanKey: SharedRuntimeDesignPlanKey;
   variants: SharedRuntimeVariants;
+  visualPreset: SharedRuntimeVisualPreset;
   primitiveOrder: readonly SharedRuntimePrimitiveKey[];
   capabilityMatrix: Readonly<Record<RuntimeCapability, readonly SharedRuntimePrimitiveKey[]>>;
 };
@@ -42,11 +57,14 @@ export const SHARED_RUNTIME_LAYOUT_CATALOG = [
     layoutKey: "portrait-ceremony",
     designPlanKey: "celebration-portrait",
     variants: { hero: "framed-portrait", details: "stacked-cards", rsvp: "inline" },
+    visualPreset: { id: "portrait", surface: "base", typeScale: "display", heroFocalPoint: "center", allowedHeroFocalPoints: ["center", "top"] },
     primitiveOrder: [
       "hero-media",
+      "guest-greeting",
       "text-block",
       "event-date-time",
       "venue",
+      "details",
       "countdown",
       "rsvp",
       "gallery",
@@ -55,7 +73,7 @@ export const SHARED_RUNTIME_LAYOUT_CATALOG = [
     ],
     capabilityMatrix: {
       countdown: ["countdown"],
-      "guest-personalization": [],
+      "guest-personalization": ["guest-greeting"],
       music: ["music"],
       "rsvp-whatsapp": ["rsvp"],
       "venue-map": ["venue"],
@@ -65,12 +83,15 @@ export const SHARED_RUNTIME_LAYOUT_CATALOG = [
     layoutKey: "garden-editorial",
     designPlanKey: "garden-ceremony",
     variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
+    visualPreset: { id: "garden", surface: "soft", typeScale: "editorial", heroFocalPoint: "right", allowedHeroFocalPoints: ["right", "center"] },
     primitiveOrder: [
       "hero-media",
+      "guest-greeting",
       "text-block",
       "event-date-time",
       "countdown",
       "venue",
+      "details",
       "gallery",
       "rsvp",
       "music",
@@ -78,7 +99,59 @@ export const SHARED_RUNTIME_LAYOUT_CATALOG = [
     ],
     capabilityMatrix: {
       countdown: ["countdown"],
-      "guest-personalization": [],
+      "guest-personalization": ["guest-greeting"],
+      music: ["music"],
+      "rsvp-whatsapp": ["rsvp"],
+      "venue-map": ["venue"],
+    },
+  },
+  {
+    layoutKey: "night-editorial",
+    designPlanKey: "night-ceremony",
+    variants: { hero: "editorial-overlay", details: "statement", rsvp: "cta" },
+    visualPreset: { id: "night", surface: "contrast", typeScale: "editorial", heroFocalPoint: "left", allowedHeroFocalPoints: ["left", "center"] },
+    primitiveOrder: [
+      "hero-media",
+      "guest-greeting",
+      "text-block",
+      "event-date-time",
+      "countdown",
+      "details",
+      "venue",
+      "rsvp",
+      "gallery",
+      "music",
+      "footer",
+    ],
+    capabilityMatrix: {
+      countdown: ["countdown"],
+      "guest-personalization": ["guest-greeting"],
+      music: ["music"],
+      "rsvp-whatsapp": ["rsvp"],
+      "venue-map": ["venue"],
+    },
+  },
+  {
+    layoutKey: "artwork-celebration",
+    designPlanKey: "artwork-ceremony",
+    variants: { hero: "artwork-cover", details: "split", rsvp: "inline" },
+    visualPreset: { id: "artwork", surface: "media", typeScale: "compact", heroFocalPoint: "top", allowedHeroFocalPoints: ["top", "center"] },
+    primitiveOrder: [
+      "hero-media",
+      "guest-greeting",
+      "event-date-time",
+      "text-block",
+      "venue",
+      "details",
+      "countdown",
+      "rsvp",
+      "gallery",
+      "music",
+      "footer",
+    ],
+    capabilityMatrix: {
+      countdown: ["countdown"],
+      "guest-personalization": ["guest-greeting"],
       music: ["music"],
       "rsvp-whatsapp": ["rsvp"],
       "venue-map": ["venue"],
@@ -108,6 +181,16 @@ export function isSharedRuntimeLayoutTupleAllowed(input: {
     layout.variants.details === input.variants.details &&
     layout.variants.rsvp === input.variants.rsvp
   );
+}
+
+/** Semantic focal points are cataloged presentation decisions, never coordinates. */
+export function isSharedRuntimeHeroFocalPointAllowed(input: {
+  layoutKey: SharedRuntimeLayoutKey;
+  heroFocalPoint: (typeof SHARED_RUNTIME_HERO_FOCAL_POINTS)[number];
+}): boolean {
+  const allowed: readonly (typeof SHARED_RUNTIME_HERO_FOCAL_POINTS)[number][] =
+    getSharedRuntimeLayout(input.layoutKey).visualPreset.allowedHeroFocalPoints;
+  return allowed.includes(input.heroFocalPoint);
 }
 
 /**
