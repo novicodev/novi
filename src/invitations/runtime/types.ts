@@ -273,6 +273,8 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
     assetKey: import("./noviAssets/catalog").NoviAssetKey;
     placement: import("./noviAssets/catalog").NoviDecorationPlacement;
   }>;
+  heroFocalPoint?: "center" | "top" | "right" | "bottom" | "left";
+  moments?: import("./invitationConfigV1").ContentConfig["moments"];
   guest: InvitationGuest | null;
   rsvp: InvitationRsvp | null;
   music: InvitationMusic | null;
@@ -282,8 +284,14 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
 export type RuntimeInvitationData = InvitationData | SharedRuntimeInvitationData;
 
 /** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
-export type RuntimePublishedDocument = PublishedInvitationData | SharedRuntimePublishedDocument;
-export type RuntimeDraftDocument = PublishedInvitationData | SharedRuntimeDraftDocument;
+export type RuntimePublishedDocument =
+  | PublishedInvitationData
+  | SharedRuntimePublishedDocument
+  | import("./invitationConfigV1").InvitationConfigV1Published;
+export type RuntimeDraftDocument =
+  | PublishedInvitationData
+  | SharedRuntimeDraftDocument
+  | import("./invitationConfigV1").InvitationConfigV1Draft;
 
 export function isLegacyRuntimeDocument(
   document: RuntimePublishedDocument | RuntimeDraftDocument,
@@ -294,5 +302,13 @@ export function isLegacyRuntimeDocument(
 export function isSharedRuntimeDocument(
   document: RuntimePublishedDocument | RuntimeDraftDocument,
 ): document is SharedRuntimePublishedDocument | SharedRuntimeDraftDocument {
-  return "schemaVersion" in document;
+  return "schemaVersion" in document && "facts" in document;
+}
+
+export function isInvitationConfigV1(
+  document: RuntimePublishedDocument | RuntimeDraftDocument,
+): document is
+  | import("./invitationConfigV1").InvitationConfigV1Draft
+  | import("./invitationConfigV1").InvitationConfigV1Published {
+  return "schemaVersion" in document && "publicFacts" in document;
 }

@@ -37,6 +37,10 @@ import type { WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { ActionResult } from "./events";
 import { PublishedInvitationDataSchema, RuntimeReleaseSchema } from "@/invitations/runtime/schema";
 import { hasRuntimeRelease } from "@/invitations/runtime/registry";
+import {
+  resolveRuntimeLifecycleState,
+  type RuntimeLifecycleState,
+} from "@/invitations/runtime/lifecycle";
 
 // ── Schemas ────────────────────────────────────────────────────────────────
 
@@ -58,6 +62,7 @@ export interface ProjectWorkspaceEvent {
   hasPublishedRuntime: boolean;
   hasRuntimeDraft: boolean;
   runtimeRelease: z.infer<typeof RuntimeReleaseSchema> | null;
+  runtimeLifecycle: RuntimeLifecycleState;
 }
 
 export interface ProjectWorkspaceBrief {
@@ -119,7 +124,7 @@ export async function getProjectWorkspace(
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, slug, name, status, runtime_draft, published_runtime")
+    .select("id, slug, name, status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_published_fingerprint")
     .eq("project_id", projectId)
     .maybeSingle();
 
@@ -162,6 +167,15 @@ export async function getProjectWorkspace(
               );
               return parsed.success ? parsed.data : null;
             })(),
+            runtimeLifecycle: resolveRuntimeLifecycleState({
+              draft: event.runtime_draft,
+              draftFingerprint: event.runtime_draft_fingerprint,
+              draftStale: event.runtime_draft_stale ?? true,
+              approvedFingerprint: event.runtime_approved_fingerprint,
+              publishedFingerprint: event.runtime_published_fingerprint,
+              publishedRuntime: event.published_runtime,
+              eventStatus: event.status,
+            }),
           }
         : null,
       brief: brief

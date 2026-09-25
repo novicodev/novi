@@ -69,6 +69,7 @@ export default function SharedRuntimeInvitation({
     });
   const style = data.theme.tokens as CSSProperties;
   const venue = data.facts.event.venue;
+  const moments = data.moments ?? [];
   const decorations = data.decorations ?? [];
 
   /**
@@ -81,7 +82,7 @@ export default function SharedRuntimeInvitation({
         className="shared-runtime__hero"
         aria-labelledby="shared-runtime-title"
         data-hero-variant={layout.variants.hero}
-        data-hero-focal-point={layout.visualPreset.heroFocalPoint}
+        data-hero-focal-point={data.heroFocalPoint ?? layout.visualPreset.heroFocalPoint}
       >
         <HeroMedia
           asset={hero}
@@ -116,11 +117,27 @@ export default function SharedRuntimeInvitation({
       <section className="shared-runtime__section shared-runtime__moment" aria-labelledby="shared-runtime-moment">
         <p className="shared-runtime__eyebrow">El momento</p>
         <h2 id="shared-runtime-moment">Nos encantará celebrar contigo</h2>
-        <EventDateTime startsAt={data.facts.event.startsAt} timeZone={data.facts.event.timeZone} />
+        {moments.length ? moments.map((moment) => (
+          <article key={`${moment.kind}-${moment.date}-${moment.time}`}>
+            <p className="shared-runtime__eyebrow">{moment.kind === "ceremony" ? "Ceremonia" : moment.kind === "reception" ? "Recepción" : "Evento"}</p>
+            <EventDateTime startsAt={`${moment.date}T${moment.time}:00-05:00`} timeZone={data.facts.event.timeZone} />
+          </article>
+        )) : <EventDateTime startsAt={data.facts.event.startsAt} timeZone={data.facts.event.timeZone} />}
         <NoviDecorations decorations={decorations} placement="section-ornament" />
       </section>
     ),
-    venue: (
+    venue: moments.length ? (
+      <section className="shared-runtime__section shared-runtime__venue" aria-label="Lugares">
+        {moments.map((moment) => (
+          <Venue
+            key={`${moment.kind}-${moment.venue.name}`}
+            name={moment.venue.name}
+            address={moment.venue.address}
+            directionsUrl={moment.venue.map?.href ?? null}
+          />
+        ))}
+      </section>
+    ) : (
       <Venue
         className="shared-runtime__section shared-runtime__venue"
         name={venue.name}

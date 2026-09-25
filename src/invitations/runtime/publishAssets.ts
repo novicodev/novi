@@ -1,5 +1,9 @@
 import { randomUUID } from "crypto";
 import type { SharedRuntimeDraftDocument, SharedRuntimePublishedDocument } from "./types";
+import type {
+  InvitationConfigV1Draft,
+  InvitationConfigV1Published,
+} from "./invitationConfigV1";
 
 export const RUNTIME_ASSETS_BUCKET = "runtime-assets" as const;
 
@@ -29,6 +33,39 @@ export async function publishSharedRuntimeAssets(
   sources: RuntimeSourceAsset[],
   storage: RuntimeStorageAdapter,
 ): Promise<SharedRuntimePublishedDocument> {
+  const sourceById = new Map(sources.map((asset) => [asset.id, asset]));
+  const copiedPaths: string[] = [];
+
+  try {
+    const assets = [];
+    for (const reference of draft.assets) {
+      const source = sourceById.get(reference.assetId);
+      const extension = source ? extensionForMimeType(source.mime_type) : null;
+      if (!source || !extension) throw new Error("Invalid authorized runtime asset");
+
+      const { data, error: downloadError } = await storage.download("project-assets", source.storage_path);
+      if (downloadError || !data) throw downloadError ?? new Error("Runtime asset source is missing");
+
+      const path = `runtime/${randomUUID()}/${randomUUID()}.${extension}`;
+      const { error: uploadError } = await storage.upload(RUNTIME_ASSETS_BUCKET, path, data, {
+        contentType: source.mime_type,
+      });
+      if (uploadError) throw uploadError;
+      copiedPaths.push(path);
+      assets.push({ path, role: reference.role, alt: reference.alt });
+    }
+    return { ...draft, assets };
+  } catch (error) {
+    if (copiedPaths.length) await storage.remove(RUNTIME_ASSETS_BUCKET, copiedPaths);
+    throw error;
+  }
+}
+
+export async function publishInvitationConfigV1Assets(
+  draft: InvitationConfigV1Draft,
+  sources: RuntimeSourceAsset[],
+  storage: RuntimeStorageAdapter,
+): Promise<InvitationConfigV1Published> {
   const sourceById = new Map(sources.map((asset) => [asset.id, asset]));
   const copiedPaths: string[] = [];
 

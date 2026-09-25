@@ -216,9 +216,9 @@ and release decision.
   resolved output inside `DesignConfig` and forbids the brief from becoming
   factual authority.
 - ADR-0016 remains the single-release registry decision.
-- ADR-0017 remains the publication and compensation contract. This ADR names
-  the freshly compiled candidate as the approved draft and the committed copy
-  as the public snapshot.
+- ADR-0017 remains historical evidence for compensation and atomic snapshot
+  persistence. Its one-step product lifecycle is superseded by ADR-0021, which
+  binds explicit approval to the exact persisted draft.
 
 ## Consequences
 

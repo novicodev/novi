@@ -4,8 +4,8 @@ import { loginAsAdmin } from "./helpers/auth";
 import { makeRunId } from "./helpers/naming";
 import { loadTestEnv } from "../tests/helpers/test-env";
 
-test.describe("Shared Runtime publication", () => {
-  test("builds from project sources and exposes only the valid /i snapshot", async ({ page }) => {
+test.describe("InvitationConfigV1 publication", () => {
+  test("generates, previews, approves, and publishes the exact configuration", async ({ page }) => {
     const env = loadTestEnv();
     const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
@@ -18,25 +18,8 @@ test.describe("Shared Runtime publication", () => {
     let orderId: string | null = null;
     let runtimePaths: string[] = [];
 
-    const packageResult = await service
-      .from("packages")
-      .select("id")
-      .eq("slug", "basico")
-      .single();
+    const packageResult = await service.from("packages").select("id").eq("slug", "basico").single();
     expect(packageResult.error).toBeNull();
-    const assignment = await service
-      .from("package_templates")
-      .select("package_id, template_id")
-      .eq("package_id", packageResult.data!.id)
-      .limit(1)
-      .single();
-    expect(assignment.error).toBeNull();
-    const template = await service
-      .from("templates")
-      .select("definition_ref")
-      .eq("id", assignment.data!.template_id)
-      .single();
-    expect(template.error).toBeNull();
 
     try {
       const customer = await service
@@ -49,7 +32,7 @@ test.describe("Shared Runtime publication", () => {
 
       const order = await service
         .from("orders")
-        .insert({ customer_id: customerId, package_id: assignment.data!.package_id, total: 0 })
+        .insert({ customer_id: customerId, package_id: packageResult.data!.id, total: 0 })
         .select("id")
         .single();
       expect(order.error).toBeNull();
@@ -59,8 +42,9 @@ test.describe("Shared Runtime publication", () => {
         id: projectId,
         customer_id: customerId,
         order_id: orderId,
-        package_id: assignment.data!.package_id,
-        template_id: assignment.data!.template_id,
+        package_id: packageResult.data!.id,
+        template_id: null,
+        project_mode: "shared-runtime",
         slug,
         status: "approved",
       })).error).toBeNull();
@@ -70,30 +54,28 @@ test.describe("Shared Runtime publication", () => {
         slug: `${slug}-event`,
         name: "XV de Ana",
         type: "xv",
-        template: template.data!.definition_ref,
+        template: null,
         status: "draft",
         form_answers: {
           type: "xv",
           xvDisplayName: "Ana",
-          xvDate: "2026-10-03",
+          xvDate: "2027-10-03",
           hasReligiousCeremony: "no",
           receptionVenue: "La Mansión",
           receptionAddress: "Santa Elena",
           receptionTime: "19:00",
-          xvRsvpPhone: "+57 300 123 4567",
-          xvRsvpDeadline: "2026-10-01",
           xvTextMode: "novi_proposes",
         },
       })).error).toBeNull();
 
       expect((await service.from("project_briefs").insert({
         project_id: projectId,
-        definition_id: "brief-v2",
-        definition_version: 2,
+        definition_id: "brief-v3",
+        definition_version: 3,
         revision: 1,
         title: "XV de Ana",
         summary: "Una noche especial",
-        content: { visualPreferences: ["floral"], palette: ["tierra"], typography: "serif" },
+        content: { world: "jardin_encantado", sensations: ["intima", "delicada"] },
       })).error).toBeNull();
 
       const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
@@ -106,45 +88,65 @@ test.describe("Shared Runtime publication", () => {
         byte_size: png.byteLength,
         purpose: "invitation",
         usage_consent_at: new Date().toISOString(),
+        asset_intent: "hero",
+        approved_alt: "Retrato de Ana",
       })).error).toBeNull();
 
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${projectId}`);
-      await page.getByRole("button", { name: "Construir y publicar invitación" }).click();
-      await expect(page.getByRole("status")).toHaveText("Invitación Shared Runtime publicada.");
+      await page.getByRole("button", { name: "Generar configuración" }).click();
+      await expect(page.getByRole("status")).toHaveText("Configuración generada. Revísala antes de aprobar.");
+      await expect(page.getByText("Generada", { exact: true })).toBeVisible();
+
+      const previewHref = await page.getByRole("link", { name: "Previsualizar configuración" }).getAttribute("href");
+      const preview = await page.context().newPage();
+      await preview.goto(previewHref!);
+      await expect(preview.getByText("Ana", { exact: true }).first()).toBeVisible();
+      await preview.close();
+
+      await page.getByRole("button", { name: "Aprobar esta configuración" }).click();
+      await expect(page.getByRole("status")).toHaveText("Configuración aprobada. Ya puede publicarse.");
+      await expect(page.getByText("Aprobada", { exact: true })).toBeVisible();
+
+      await page.getByRole("button", { name: "Publicar configuración aprobada" }).click();
+      await expect(page.getByRole("status")).toHaveText("La configuración aprobada quedó publicada.");
       await expect(page.getByRole("link", { name: `Abrir /i/${slug}` })).toBeVisible();
 
       const event = await service
         .from("events")
-        .select("status, runtime_draft, published_runtime")
+        .select("status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_approved_fingerprint, runtime_published_fingerprint, runtime_approval_policy")
         .eq("project_id", projectId)
         .single();
       expect(event.error).toBeNull();
       expect(event.data?.status).toBe("published");
       expect(event.data?.runtime_draft).toMatchObject({
-        provenance: { sources: { facts: {}, brief: { revision: 1 }, assets: { count: 1 } } },
+        provenance: { sources: { facts: {}, brief: { revision: 1 }, entitlements: {}, assets: { count: 1 } } },
         assets: [{ assetId: expect.any(String) }],
       });
       expect(event.data?.published_runtime).toMatchObject({
-        provenance: { sources: { facts: {}, brief: { revision: 1 }, assets: { count: 1 } } },
+        provenance: { sources: { facts: {}, brief: { revision: 1 }, entitlements: {}, assets: { count: 1 } } },
         assets: [{ path: expect.stringMatching(/^runtime\//) }],
-        capabilities: expect.arrayContaining(["rsvp-whatsapp"]),
-        rsvp: {
-          channel: "whatsapp",
-          phone: "573001234567",
-          message: "Quiero confirmar mi asistencia a XV de Ana.",
-          deadline: "2026-10-01",
-        },
+        capabilities: expect.any(Object),
       });
+      expect(event.data?.runtime_draft_fingerprint).toMatch(/^[a-f0-9]{64}$/);
+      expect(event.data?.runtime_approved_fingerprint).toBe(event.data?.runtime_draft_fingerprint);
+      expect(event.data?.runtime_published_fingerprint).toBe(event.data?.runtime_draft_fingerprint);
+      expect(event.data?.runtime_approval_policy).toBe("manual");
       expect(JSON.stringify(event.data?.published_runtime)).not.toContain(sourcePath);
-      runtimePaths = ((event.data?.published_runtime as { assets?: Array<{ path: string }> })?.assets ?? []).map((asset) => asset.path);
+      runtimePaths = ((event.data?.published_runtime as { assets?: Array<{ path: string }> })?.assets ?? [])
+        .map((asset) => asset.path);
 
       await page.goto(`/i/${slug}`);
       await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
-      const rsvp = page.getByRole("link", { name: "Confirmar por WhatsApp" });
-      await expect(rsvp).toBeVisible();
-      await expect(rsvp).toHaveAttribute("href", expect.stringContaining("https://wa.me/573001234567?text="));
-      await expect(rsvp).not.toHaveAttribute("href", expect.stringContaining("invitacion"));
+
+      expect((await service.from("project_briefs").update({
+        revision: 2,
+        summary: "La dirección creativa cambió",
+      }).eq("project_id", projectId)).error).toBeNull();
+      await page.goto(`/admin/projects/${projectId}`);
+      await expect(page.getByText("Desactualizada", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Regenerar configuración" })).toBeVisible();
+      await expect(page.getByRole("link", { name: `Abrir /i/${slug}` })).toBeVisible();
     } finally {
       if (runtimePaths.length) await service.storage.from("runtime-assets").remove(runtimePaths);
       await service.storage.from("project-assets").remove([sourcePath]);

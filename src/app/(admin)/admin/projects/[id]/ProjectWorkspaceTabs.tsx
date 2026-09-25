@@ -243,6 +243,7 @@ export function ProjectWorkspaceTabs({
     hasPublishedRuntime: boolean;
     hasRuntimeDraft: boolean;
     runtimeRelease: { implementationKey: string; version: number } | null;
+    runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState;
   } | null;
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
@@ -369,13 +370,14 @@ export function ProjectWorkspaceTabs({
             {event ? (
               <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Shared Runtime</p>
-                <p className="mt-1 text-xs text-zinc-500">Valida facts, brief y assets autorizados; construye el snapshot y publica la media en una sola operación.</p>
+                <p className="mt-1 text-xs text-zinc-500">Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión.</p>
                 <RuntimeActions
                   projectId={project.id}
                   publicSlug={project.slug}
                   hasRuntimeDraft={event.hasRuntimeDraft}
                   hasPublishedRuntime={event.hasPublishedRuntime}
                   isEventPublished={event.status === "published"}
+                  lifecycle={event.runtimeLifecycle}
                 />
               </div>
             ) : null}
