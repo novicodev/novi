@@ -6,8 +6,12 @@ import { isBlockedSlug } from "@/lib/slug";
 import { getRenderer } from "@/invitations/renderer/InvitationRenderer";
 import { getTemplate } from "@/templates/registry";
 import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
+import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
+import { loadInvitationData } from "@/invitations/runtime/loadInvitationData";
+import { isLegacyRuntimeDocument } from "@/invitations/runtime/types";
 import {
   parsePublishedInvitationConfig,
+  resolvePublicInvitationPipeline,
   type PublishedInvitationRow,
 } from "@/lib/public-invitation";
 
@@ -16,8 +20,8 @@ type Params = { slug: string };
 // Next 16 yields `string | string[]` for repeated params (e.g. `?invitacion=a&invitacion=b`).
 type SearchParams = { invitacion?: string | string[] };
 
-/** The published_invitations view columns this page reads (WU-6 dual resolve). */
-const VIEW_SELECT = "slug, published_config, template_key, project_id, event_id";
+/** The public view is the only route dispatcher and publication boundary. */
+const VIEW_SELECT = "slug, published_config, published_runtime, template_key, project_id, event_id, project_mode";
 
 export async function generateMetadata({
   params,
@@ -40,6 +44,21 @@ export async function generateMetadata({
 
     const row = data as PublishedInvitationRow | null;
     if (!row) {
+      return { title: "No encontrado — Novi" };
+    }
+
+    const pipeline = resolvePublicInvitationPipeline(row);
+    if (pipeline === "shared-runtime") {
+      const runtime = await loadInvitationData(slug);
+      if (!runtime) return { title: "No encontrado — Novi" };
+      const title = runtime.content.hero.title.trim() || slug;
+      const description = isLegacyRuntimeDocument(runtime)
+        ? `${runtime.event.name} — ${runtime.event.venue.name}`
+        : `${runtime.facts.event.name} — ${runtime.facts.event.venue.name}`;
+      return { title: `${title} — Novi`, description };
+    }
+
+    if (pipeline !== "legacy-template") {
       return { title: "No encontrado — Novi" };
     }
 
@@ -96,8 +115,23 @@ export default async function PublicInvitationPage({
     notFound();
   }
   const row = data as PublishedInvitationRow;
+  const pipeline = resolvePublicInvitationPipeline(row);
 
-  // Migrator at the published READ boundary (spec: config-migration), then a
+  // The mode is a public, database-owned discriminator. A Shared Runtime
+  // project must resolve only its validated runtime snapshot; it can never
+  // fall through to a legacy config if that snapshot is missing or invalid.
+  if (pipeline === "shared-runtime") {
+    const token = typeof invitacion === "string" ? invitacion : null;
+    const runtime = await loadInvitationData(slug, token);
+    if (!runtime) notFound();
+    return <InvitationRuntime data={runtime} />;
+  }
+
+  if (pipeline !== "legacy-template") {
+    notFound();
+  }
+
+  // Legacy-template only: migrator at the published READ boundary, then a
   // PERMISSIVE parse: a stray/unknown key is stripped by Zod and the page
   // renders — notFound() only on a hard-invalid blob.
   const config = parsePublishedInvitationConfig(row.published_config);

@@ -1,7 +1,4 @@
-/** Public route selection stays independent from the event's internal slug. */
-export function buildProjectPublicInvitationPath(
-  projectSlug: string,
-  hasPublishedRuntime: boolean,
-): string {
-  return hasPublishedRuntime ? `/i/${projectSlug}` : `/${projectSlug}`;
+/** Project invitations always use the canonical public route. */
+export function buildProjectPublicInvitationPath(projectSlug: string): string {
+  return `/${projectSlug}`;
 }

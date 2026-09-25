@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { loginAsAdmin } from "./helpers/auth";
 import { makeRunId } from "./helpers/naming";
 import { loadTestEnv } from "../tests/helpers/test-env";
+import { buildPublishableConfig } from "../tests/helpers/invitation-fixtures";
 
 test.describe("InvitationConfigV1 publication", () => {
   test("generates, previews, approves, and publishes the exact configuration", async ({ page }) => {
@@ -110,7 +111,7 @@ test.describe("InvitationConfigV1 publication", () => {
 
       await page.getByRole("button", { name: "Publicar configuración aprobada" }).click();
       await expect(page.getByRole("status")).toHaveText("La configuración aprobada quedó publicada.");
-      await expect(page.getByRole("link", { name: `Abrir /i/${slug}` })).toBeVisible();
+      await expect(page.getByRole("link", { name: `Abrir /${slug}` })).toBeVisible();
 
       const event = await service
         .from("events")
@@ -136,8 +137,21 @@ test.describe("InvitationConfigV1 publication", () => {
       runtimePaths = ((event.data?.published_runtime as { assets?: Array<{ path: string }> })?.assets ?? [])
         .map((asset) => asset.path);
 
-      await page.goto(`/i/${slug}`);
+      await page.goto(`/${slug}`);
       await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+
+      await page.goto(`/i/${slug}?invitacion=qa-token`);
+      await expect(page).toHaveURL(new RegExp(`/${slug}\\?invitacion=qa-token$`));
+      await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+
+      // A Shared Runtime row with a bad snapshot must 404 even if a valid
+      // legacy config is present: project_mode owns dispatch.
+      expect((await service.from("events").update({
+        published_runtime: { invalid: true },
+        published_config: buildPublishableConfig("No usar fallback", { event: { slug } }),
+      }).eq("project_id", projectId)).error).toBeNull();
+      const invalidSnapshotResponse = await page.goto(`/${slug}`);
+      expect(invalidSnapshotResponse?.status()).toBe(404);
 
       expect((await service.from("project_briefs").update({
         revision: 2,
@@ -146,7 +160,7 @@ test.describe("InvitationConfigV1 publication", () => {
       await page.goto(`/admin/projects/${projectId}`);
       await expect(page.getByText("Desactualizada", { exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: "Regenerar configuración" })).toBeVisible();
-      await expect(page.getByRole("link", { name: `Abrir /i/${slug}` })).toBeVisible();
+      await expect(page.getByRole("link", { name: `Abrir /${slug}` })).toBeVisible();
     } finally {
       if (runtimePaths.length) await service.storage.from("runtime-assets").remove(runtimePaths);
       await service.storage.from("project-assets").remove([sourcePath]);

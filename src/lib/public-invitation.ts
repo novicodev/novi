@@ -13,9 +13,22 @@ import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 export interface PublishedInvitationRow {
   slug: string;
   published_config: unknown;
+  published_runtime?: unknown;
   template_key: string | null;
   project_id: string | null;
   event_id: string | null;
+  project_mode: string | null;
+}
+
+export type PublicInvitationPipeline = "legacy-template" | "shared-runtime";
+
+/** Select from database-owned project mode, never from snapshot shape. */
+export function resolvePublicInvitationPipeline(
+  row: Pick<PublishedInvitationRow, "project_mode">,
+): PublicInvitationPipeline | null {
+  return row.project_mode === "legacy-template" || row.project_mode === "shared-runtime"
+    ? row.project_mode
+    : null;
 }
 
 /**

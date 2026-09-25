@@ -302,7 +302,6 @@ export function ProjectWorkspaceTabs({
   const editorUrl = `${siteOrigin}/admin/events/${event?.id ?? ""}/edit`;
   const publicPath = buildProjectPublicInvitationPath(
     project.slug,
-    event?.hasPublishedRuntime ?? false,
   );
   const publicUrl = `${siteOrigin}${publicPath}`;
 
