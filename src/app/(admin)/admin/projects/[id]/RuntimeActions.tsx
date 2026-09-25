@@ -95,8 +95,8 @@ export function RuntimeActions({
           </button>
         ) : null}
         {isPublic ? (
-          <a href={`/i/${publicSlug}`} target="_blank" rel="noreferrer" className="rounded-md border border-emerald-600 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-            Abrir /i/{publicSlug}
+          <a href={`/${publicSlug}`} target="_blank" rel="noreferrer" className="rounded-md border border-emerald-600 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            Abrir /{publicSlug}
           </a>
         ) : null}
       </div>

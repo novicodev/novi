@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { parsePublishedInvitationConfig } from "@/lib/public-invitation";
+import {
+  parsePublishedInvitationConfig,
+  resolvePublicInvitationPipeline,
+} from "@/lib/public-invitation";
 import { defaultConfig as basicDefault } from "@/templates/basic-event-v1/config";
 
 /**
@@ -84,5 +87,17 @@ describe("parsePublishedInvitationConfig (public read boundary)", () => {
 
     expect(parsed).not.toBeNull();
     expect(parsed!.hero.title).toBe("Salomé & Port");
+  });
+});
+
+describe("resolvePublicInvitationPipeline", () => {
+  it("dispatches from project mode rather than snapshot presence", () => {
+    expect(resolvePublicInvitationPipeline({ project_mode: "shared-runtime" })).toBe("shared-runtime");
+    expect(resolvePublicInvitationPipeline({ project_mode: "legacy-template" })).toBe("legacy-template");
+  });
+
+  it("fails closed for an unknown or absent mode", () => {
+    expect(resolvePublicInvitationPipeline({ project_mode: "bespoke-v2" })).toBeNull();
+    expect(resolvePublicInvitationPipeline({ project_mode: null })).toBeNull();
   });
 });

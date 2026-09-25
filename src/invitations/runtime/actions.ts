@@ -377,7 +377,7 @@ export async function publishApprovedInvitationConfigV1(
     success: true,
     data: {
       release: "shared-runtime@1",
-      publicPath: `/i/${built.data.publicSlug}`,
+      publicPath: `/${built.data.publicSlug}`,
       publishedAt,
     },
   };

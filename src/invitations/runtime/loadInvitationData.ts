@@ -21,6 +21,7 @@ type RuntimePublishedRow = {
   published_runtime: unknown;
   project_id: string | null;
   event_id: string | null;
+  project_mode: string | null;
 };
 
 /**
@@ -40,13 +41,14 @@ export const loadInvitationData = cache(
 
     const { data, error } = await supabase
       .from("published_invitations")
-      .select("slug, published_runtime, project_id, event_id")
+      .select("slug, published_runtime, project_id, event_id, project_mode")
       .eq("slug", slug)
       .maybeSingle();
 
     if (error || !data) return null;
 
     const row = data as RuntimePublishedRow;
+    if (row.project_mode !== "shared-runtime") return null;
     const parsed = PublishedInvitationDataSchema.safeParse(row.published_runtime);
     if (!parsed.success) return null;
     const runtime = parsed.data;
