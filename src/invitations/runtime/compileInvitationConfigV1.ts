@@ -22,6 +22,7 @@ import {
 } from "./resolveDesignConfig";
 import { resolveRuntimeFacts, type RuntimeFacts } from "./runtimeFacts";
 import { fingerprintRuntimeSource } from "./sourceFingerprint";
+import { resolveWhatsAppRsvpPayload } from "./whatsappRsvp";
 import type { SharedRuntimeDraftAsset, SharedRuntimeLayoutKey } from "./types";
 
 export type CompilerSource = "facts" | "brief" | "entitlements" | "assets" | "output";
@@ -213,6 +214,7 @@ export function resolveContentConfigV1(input: {
 export function resolveCapabilityConfigV1(input: {
   commercialAccess: ResolvedCommercialAccess;
   payloads: CapabilityPayloadCandidates;
+  whatsappRsvp?: ReturnType<typeof resolveWhatsAppRsvpPayload>;
   layoutKey: SharedRuntimeLayoutKey;
 }): CompilerResult<CapabilityConfig> {
   if (
@@ -269,6 +271,28 @@ export function resolveCapabilityConfigV1(input: {
     }
     config.guestPersonalization = {
       payload: payloads.data.guestPersonalization,
+      fallback: "omit",
+    };
+  }
+
+  const whatsappEntitled = input.commercialAccess.behaviorCapabilities.includes("rsvp-whatsapp");
+  if (whatsappEntitled && input.whatsappRsvp) {
+    if (!isSharedRuntimeCapabilitySupportedByLayout({
+      layoutKey: input.layoutKey,
+      capability: "rsvp-whatsapp",
+    })) {
+      return error(
+        "entitlements",
+        "UNSUPPORTED_LAYOUT_CAPABILITY",
+        "El layout no soporta confirmación por WhatsApp.",
+      );
+    }
+    config.whatsappRsvp = {
+      payload: {
+        phone: input.whatsappRsvp.phone,
+        message: input.whatsappRsvp.message,
+        ...(input.whatsappRsvp.deadline ? { deadline: input.whatsappRsvp.deadline } : {}),
+      },
       fallback: "omit",
     };
   }
@@ -390,6 +414,10 @@ export function compileInvitationConfigV1(
   const capabilities = resolveCapabilityConfigV1({
     commercialAccess: input.commercialAccess,
     payloads: input.capabilityPayloads,
+    whatsappRsvp: resolveWhatsAppRsvpPayload({
+      candidate: facts.rsvpCandidate,
+      eventName: facts.event.name.value,
+    }),
     layoutKey: design.data.config.composition.layoutKey,
   });
   if (!capabilities.ok) return capabilities;

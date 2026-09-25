@@ -258,6 +258,14 @@ export const DesignConfigSchema = z
 
 const CapabilityFallbackSchema = z.literal("omit");
 
+const WhatsAppRsvpPayloadSchema = z
+  .object({
+    phone: z.string().regex(/^\d{7,15}$/),
+    message: z.string().min(1).max(300).refine((value) => !/[<>]/.test(value)),
+    deadline: z.string().date().optional(),
+  })
+  .strict();
+
 /**
  * Only executable v1 behaviors appear here. Omitted-capability diagnostics
  * remain compiler-private, so a missing payload cannot be advertised publicly.
@@ -274,6 +282,13 @@ export const CapabilityConfigSchema = z
     guestPersonalization: z
       .object({
         payload: z.object({ source: z.literal("invitation-token") }).strict(),
+        fallback: CapabilityFallbackSchema,
+      })
+      .strict()
+      .optional(),
+    whatsappRsvp: z
+      .object({
+        payload: WhatsAppRsvpPayloadSchema,
         fallback: CapabilityFallbackSchema,
       })
       .strict()
@@ -353,6 +368,7 @@ function validateInvitationConfigV1(
   const enabledCapabilities = [
     value.capabilities.countdown ? "countdown" : null,
     value.capabilities.guestPersonalization ? "guest-personalization" : null,
+    value.capabilities.whatsappRsvp ? "rsvp-whatsapp" : null,
   ].filter((capability): capability is (typeof RUNTIME_CAPABILITIES)[number] => capability !== null);
   for (const capability of enabledCapabilities) {
     if (!isSharedRuntimeCapabilitySupportedByLayout({ layoutKey: composition.layoutKey, capability })) {
