@@ -57,12 +57,24 @@ function choices(input: {
     || input.typography === "elegante"
     ? "serif-script"
     : "serif-sans";
+  const decorations: DesignConfig["decorations"] = input.garden
+    ? [
+        { assetKey: "watercolor-wash-v1", placement: "background-texture" },
+        { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+        { assetKey: "champagne-arc-divider-v1", placement: "section-divider" },
+        { assetKey: "champagne-star-ornament-v1", placement: "section-ornament" },
+      ]
+    : [
+        { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+        { assetKey: "champagne-arc-divider-v1", placement: "section-divider" },
+      ];
 
   return {
     config: {
       plan: { key: layout.designPlanKey, revision: 1 },
       composition: { layoutKey, variants: layout.variants },
       theme: { colorPalette, typography },
+      decorations,
     },
     designPreferences: {
       mood: input.mood,

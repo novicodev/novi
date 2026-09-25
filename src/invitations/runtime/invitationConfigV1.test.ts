@@ -42,6 +42,10 @@ function buildConfig() {
         variants: { hero: "framed-portrait", details: "stacked-cards", rsvp: "inline" },
       },
       theme: { colorPalette: "ivory-gold", typography: "serif-sans" },
+      decorations: [
+        { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+        { assetKey: "champagne-arc-divider-v1", placement: "section-divider" },
+      ],
     },
     capabilities: {
       countdown: { payload: { target: "event-start" }, fallback: "omit" },
@@ -149,5 +153,39 @@ describe("InvitationConfigV1 schemas", () => {
     };
 
     expect(InvitationConfigV1DraftSchema.safeParse(config).success).toBe(false);
+  });
+
+  it("accepts only catalog keys at compatible semantic placements", () => {
+    const incompatiblePlacement = {
+      ...buildConfig(),
+      design: {
+        ...buildConfig().design,
+        decorations: [{ assetKey: "gardenia-corners-v1", placement: "background-texture" }],
+      },
+      assets: [],
+    };
+    const duplicatePlacement = {
+      ...buildConfig(),
+      design: {
+        ...buildConfig().design,
+        decorations: [
+          { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+          { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+        ],
+      },
+      assets: [],
+    };
+    const unknownAsset = {
+      ...buildConfig(),
+      design: {
+        ...buildConfig().design,
+        decorations: [{ assetKey: "client-upload", placement: "hero-corners" }],
+      },
+      assets: [],
+    };
+
+    expect(InvitationConfigV1DraftSchema.safeParse(incompatiblePlacement).success).toBe(false);
+    expect(InvitationConfigV1DraftSchema.safeParse(duplicatePlacement).success).toBe(false);
+    expect(InvitationConfigV1DraftSchema.safeParse(unknownAsset).success).toBe(false);
   });
 });

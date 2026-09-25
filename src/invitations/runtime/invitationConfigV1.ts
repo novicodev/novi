@@ -11,6 +11,11 @@ import {
   isSharedRuntimeCapabilitySupportedByLayout,
   isSharedRuntimeLayoutTupleAllowed,
 } from "./layouts/catalog";
+import {
+  isNoviAssetPlacementAllowed,
+  NOVI_DECORATION_PLACEMENTS,
+  NoviAssetKeySchema,
+} from "./noviAssets/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
 
 const FingerprintSchema = z.string().regex(/^[a-f0-9]{64}$/);
@@ -122,6 +127,39 @@ const SharedRuntimeVariantsSchema = z.discriminatedUnion("hero", [
     .strict(),
 ]);
 
+export const NoviDecorationReferenceSchema = z
+  .object({
+    assetKey: NoviAssetKeySchema,
+    placement: z.enum(NOVI_DECORATION_PLACEMENTS),
+  })
+  .strict();
+
+const NoviDecorationsSchema = z.array(NoviDecorationReferenceSchema).max(4);
+
+function validateNoviDecorations(
+  decorations: z.infer<typeof NoviDecorationsSchema>,
+  ctx: z.RefinementCtx,
+) {
+  const placements = new Set<string>();
+  for (const [index, decoration] of decorations.entries()) {
+    if (placements.has(decoration.placement)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["decorations", index, "placement"],
+        message: "Only one Novi decoration may occupy a semantic placement.",
+      });
+    }
+    placements.add(decoration.placement);
+    if (!isNoviAssetPlacementAllowed(decoration.assetKey, decoration.placement)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["decorations", index],
+        message: "The Novi asset is not compatible with this semantic placement.",
+      });
+    }
+  }
+}
+
 export const DesignConfigSchema = z
   .object({
     plan: z
@@ -150,8 +188,10 @@ export const DesignConfigSchema = z
           .optional(),
       })
       .strict(),
+    decorations: NoviDecorationsSchema,
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => validateNoviDecorations(value.decorations, ctx));
 
 const CapabilityFallbackSchema = z.literal("omit");
 
