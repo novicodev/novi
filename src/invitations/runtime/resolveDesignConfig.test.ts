@@ -27,6 +27,12 @@ describe("resolveDesignConfig", () => {
             variants: { hero: "full-bleed", details: "timeline", rsvp: "cta" },
           },
           theme: { colorPalette: "sage-rose", typography: "serif-sans" },
+          decorations: [
+            { assetKey: "watercolor-wash-v1", placement: "background-texture" },
+            { assetKey: "gardenia-corners-v1", placement: "hero-corners" },
+            { assetKey: "champagne-arc-divider-v1", placement: "section-divider" },
+            { assetKey: "champagne-star-ornament-v1", placement: "section-ornament" },
+          ],
         },
       },
     });
