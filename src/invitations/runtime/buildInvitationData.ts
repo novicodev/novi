@@ -24,9 +24,9 @@ function sharedEventType(value: string): "xv" | "wedding" | "birthday" | "other"
 
 /**
  * Translate product capabilities into runtime behavior only when the current
- * Shared Runtime contract can carry every fact needed to execute it. RSVP,
- * music and maps stay absent until their public runtime data contracts exist;
- * advertising them now would create a capability with no executable payload.
+ * Shared Runtime contract can carry every fact needed to execute it. Music and
+ * maps stay absent until their public runtime data contracts exist; advertising
+ * them now would create a capability with no executable payload.
  */
 export function resolveSharedRuntimeCapabilities(
   config: InvitationConfig,
@@ -55,6 +55,7 @@ export function buildSharedRuntimeDraft(input: {
   config: InvitationConfig;
   identity: { eventSlug: string; projectSlug?: string | null };
   designPlan: ResolvedDesignPlan;
+  rsvp?: SharedRuntimeDraftDocument["rsvp"];
   capturedAt: string;
   sourceSnapshots: SharedRuntimeDraftDocument["provenance"]["sources"];
 }): BuildSharedRuntimeDraftResult {
@@ -80,6 +81,13 @@ export function buildSharedRuntimeDraft(input: {
       ok: false,
       error: `La capability ${capabilityIssues[0].capability} no tiene un contrato ejecutable para Shared Runtime v1.`,
     };
+  }
+  const hasWhatsAppRsvp = designPlan.capabilities.includes("rsvp-whatsapp");
+  if (hasWhatsAppRsvp && !input.rsvp) {
+    return { ok: false, error: "WhatsApp RSVP requiere un contacto y payload normalizados antes de publicar." };
+  }
+  if (!hasWhatsAppRsvp && input.rsvp) {
+    return { ok: false, error: "WhatsApp RSVP no puede persistir un payload sin capability activa." };
   }
 
   return {
@@ -121,6 +129,7 @@ export function buildSharedRuntimeDraft(input: {
         footer: null,
       },
       capabilities: designPlan.capabilities,
+      ...(hasWhatsAppRsvp ? { rsvp: input.rsvp } : {}),
       designPreferences: designPlan.designPreferences,
       resolvedDesignPlan: { key: designPlan.key, revision: designPlan.revision },
       layoutKey: designPlan.layoutKey,

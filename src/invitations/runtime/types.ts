@@ -111,6 +111,8 @@ type SharedRuntimeDocumentBase = {
     footer?: { hashtag?: string | null; message?: string | null } | null;
   };
   capabilities: RuntimeCapability[];
+  /** Server-normalized WhatsApp payload; never carries a guest token or arbitrary URL. */
+  rsvp?: InvitationRsvp | null;
   designPreferences: {
     mood: "romantic" | "editorial" | "celebratory";
     density: "airy" | "balanced";

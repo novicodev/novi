@@ -22,6 +22,15 @@ export const RuntimeReleaseSchema = z.object({
 
 const RuntimeCapabilitySchema = z.enum(RUNTIME_CAPABILITIES);
 
+const SharedRuntimeRsvpSchema = z
+  .object({
+    channel: z.literal("whatsapp"),
+    phone: z.string().regex(/^\d{7,15}$/),
+    message: z.string().trim().min(1).max(300).refine((value) => !/[<>]/.test(value)),
+    deadline: z.iso.date().optional(),
+  })
+  .strict();
+
 export const LegacyPublishedInvitationDataSchema = z.object({
   release: RuntimeReleaseSchema,
   theme: z
@@ -161,6 +170,7 @@ function validateSharedRuntimeDocument(
       typography: (typeof SHARED_RUNTIME_TYPOGRAPHY_SETS)[number];
       overrides?: Record<string, string>;
     };
+    rsvp?: { channel: "whatsapp"; phone: string; message: string; deadline?: string } | null;
   },
   ctx: z.RefinementCtx,
 ) {
@@ -200,6 +210,14 @@ function validateSharedRuntimeDocument(
       code: "custom",
       path: ["capabilities"],
       message: `Capability ${issue.capability} must be omitted: ${issue.reason}.`,
+    });
+  }
+  const hasWhatsAppRsvp = value.capabilities.includes("rsvp-whatsapp");
+  if (hasWhatsAppRsvp !== Boolean(value.rsvp)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["rsvp"],
+      message: "WhatsApp RSVP requires both its capability and a normalized payload.",
     });
   }
 }
@@ -284,6 +302,7 @@ const SharedRuntimeDocumentBaseSchema = z
       })
       .strict(),
     capabilities: z.array(RuntimeCapabilitySchema).max(RUNTIME_CAPABILITIES.length),
+    rsvp: SharedRuntimeRsvpSchema.nullable().optional(),
     designPreferences: z
       .object({
         mood: z.enum(["romantic", "editorial", "celebratory"]),

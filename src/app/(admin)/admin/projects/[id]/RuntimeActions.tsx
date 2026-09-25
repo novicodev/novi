@@ -20,7 +20,9 @@ export function RuntimeActions({ projectId, publicSlug, hasRuntimeDraft, hasPubl
     startTransition(async () => {
       setMessage(null);
       const result = await buildAndPublishSharedRuntime(projectId);
-      setMessage(result.success ? "Invitación Shared Runtime publicada." : result.error ?? "No fue posible publicar la invitación.");
+      setMessage(result.success
+        ? ["Invitación Shared Runtime publicada.", ...result.data.warnings].join(" ")
+        : result.error ?? "No fue posible publicar la invitación.");
       if (result.success) router.refresh();
     });
   }

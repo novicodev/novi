@@ -9,7 +9,8 @@ import type { AnswersTree } from "@/lib/onboarding/types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
-import { buildSharedRuntimeDraft, resolveSharedRuntimeCapabilities } from "./buildInvitationData";
+import { buildSharedRuntimeDraft } from "./buildInvitationData";
+import { resolveSharedRuntimeCapabilityResolution } from "./capabilities";
 import type { RuntimeSourceAsset } from "./publishAssets";
 import { publishSharedRuntimeSnapshot } from "./publishOperation";
 import { hasRuntimeRelease } from "./registry";
@@ -24,6 +25,7 @@ type RuntimeBuildContext = {
   publicSlug: string;
   draft: SharedRuntimeDraftDocument;
   sourceAssets: RuntimeSourceAsset[];
+  warnings: string[];
 };
 
 async function getRuntimeEventIdentity(supabase: SupabaseClient, eventId: string) {
@@ -97,6 +99,18 @@ async function resolveProjectRuntimeBuild(
   }
 
   const assets = assetsResult.data ?? [];
+  const capabilityResolution = resolveSharedRuntimeCapabilityResolution({
+    release: { implementationKey: "shared-runtime", version: 1 },
+    packageCapabilities: projectCapabilities,
+    runtimeFacts,
+    countdownEnabled: config.data.countdown.enabled,
+  });
+  const rsvpOmission = capabilityResolution.omitted.find((item) => item.capability === "rsvp-whatsapp");
+  const warnings = projectCapabilities.includes("whatsappRsvp") && rsvpOmission
+    ? [rsvpOmission.reason === "missing-payload"
+      ? "WhatsApp RSVP se omitió: el teléfono confirmado no es válido."
+      : "WhatsApp RSVP se omitió: falta un teléfono de confirmación alcanzable."]
+    : [];
   const plan = resolveDesignPlan({
     brief: {
       definitionId: briefResult.data.definition_id,
@@ -106,7 +120,7 @@ async function resolveProjectRuntimeBuild(
       summary: briefResult.data.summary,
       content: (briefResult.data.content ?? {}) as Record<string, unknown>,
     },
-    capabilities: resolveSharedRuntimeCapabilities(config.data, projectCapabilities, runtimeFacts),
+    capabilities: capabilityResolution.capabilities,
     assets: assets.map((asset) => ({ assetId: asset.id, assetIntent: asset.asset_intent, displayOrder: asset.display_order, approvedAlt: asset.approved_alt, purpose: asset.purpose, usageConsentAt: asset.usage_consent_at })),
   });
   if (!plan.ok) return { success: false, error: plan.error, code: "VALIDATION_ERROR" };
@@ -115,6 +129,7 @@ async function resolveProjectRuntimeBuild(
     config: config.data,
     identity: { eventSlug: event.slug, projectSlug: project.slug },
     designPlan: plan.data,
+    rsvp: capabilityResolution.rsvp,
     capturedAt: new Date().toISOString(),
     sourceSnapshots: {
       facts: { fingerprint: fingerprintRuntimeSource({
@@ -143,6 +158,7 @@ async function resolveProjectRuntimeBuild(
       publicSlug: project.slug,
       draft: parsed.data,
       sourceAssets: assets.map((asset) => ({ id: asset.id, storage_path: asset.storage_path, mime_type: asset.mime_type })),
+      warnings,
     },
   };
 }
@@ -184,7 +200,7 @@ export async function buildAndSaveRuntimeDraft(
 
 export async function buildAndPublishSharedRuntime(
   projectId: string,
-): Promise<ActionResult<{ release: string; publicPath: string; publishedAt: string }>> {
+): Promise<ActionResult<{ release: string; publicPath: string; publishedAt: string; warnings: string[] }>> {
   const supabase = await getAuthorizedClient();
   if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
   const built = await resolveProjectRuntimeBuild(supabase, projectId);
@@ -228,5 +244,13 @@ export async function buildAndPublishSharedRuntime(
       ? { success: false, error: databaseError, code: "DB_ERROR" }
       : { success: false, error: "No se pudo preparar la media autorizada. Verifica los archivos e inténtalo de nuevo.", code: "STORAGE_ERROR" };
   }
-  return { success: true, data: { release: "shared-runtime@1", publicPath: `/i/${built.data.publicSlug}`, publishedAt } };
+  return {
+    success: true,
+    data: {
+      release: "shared-runtime@1",
+      publicPath: `/i/${built.data.publicSlug}`,
+      publishedAt,
+      warnings: built.data.warnings,
+    },
+  };
 }

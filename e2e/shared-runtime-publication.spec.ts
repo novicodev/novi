@@ -18,9 +18,16 @@ test.describe("Shared Runtime publication", () => {
     let orderId: string | null = null;
     let runtimePaths: string[] = [];
 
+    const packageResult = await service
+      .from("packages")
+      .select("id")
+      .eq("slug", "basico")
+      .single();
+    expect(packageResult.error).toBeNull();
     const assignment = await service
       .from("package_templates")
       .select("package_id, template_id")
+      .eq("package_id", packageResult.data!.id)
       .limit(1)
       .single();
     expect(assignment.error).toBeNull();
@@ -73,6 +80,8 @@ test.describe("Shared Runtime publication", () => {
           receptionVenue: "La Mansión",
           receptionAddress: "Santa Elena",
           receptionTime: "19:00",
+          xvRsvpPhone: "+57 300 123 4567",
+          xvRsvpDeadline: "2026-10-01",
           xvTextMode: "novi_proposes",
         },
       })).error).toBeNull();
@@ -119,12 +128,23 @@ test.describe("Shared Runtime publication", () => {
       expect(event.data?.published_runtime).toMatchObject({
         provenance: { sources: { facts: {}, brief: { revision: 1 }, assets: { count: 1 } } },
         assets: [{ path: expect.stringMatching(/^runtime\//) }],
+        capabilities: expect.arrayContaining(["rsvp-whatsapp"]),
+        rsvp: {
+          channel: "whatsapp",
+          phone: "573001234567",
+          message: "Quiero confirmar mi asistencia a XV de Ana.",
+          deadline: "2026-10-01",
+        },
       });
       expect(JSON.stringify(event.data?.published_runtime)).not.toContain(sourcePath);
       runtimePaths = ((event.data?.published_runtime as { assets?: Array<{ path: string }> })?.assets ?? []).map((asset) => asset.path);
 
       await page.goto(`/i/${slug}`);
       await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+      const rsvp = page.getByRole("link", { name: "Confirmar por WhatsApp" });
+      await expect(rsvp).toBeVisible();
+      await expect(rsvp).toHaveAttribute("href", expect.stringContaining("https://wa.me/573001234567?text="));
+      await expect(rsvp).not.toHaveAttribute("href", expect.stringContaining("invitacion"));
     } finally {
       if (runtimePaths.length) await service.storage.from("runtime-assets").remove(runtimePaths);
       await service.storage.from("project-assets").remove([sourcePath]);
