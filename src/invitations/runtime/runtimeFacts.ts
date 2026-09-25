@@ -29,6 +29,7 @@ export type RuntimeFacts = {
   protagonists: RuntimeFact<string>;
   hosts: RuntimeFact<string>;
   approvedMessage: RuntimeFact<string>;
+  guestInstructions?: RuntimeFact<string>;
   moments: RuntimeFact<RuntimeMoment[]>;
   reservedColors: RuntimeFact<{
     tokens: Array<"white" | "gold" | "pink" | "black" | "red" | "blue">;
@@ -109,6 +110,16 @@ function resolveApprovedMessage(answers: AnswersTree): RuntimeFact<string> {
     return stringFact(answers.xvWelcome, "form_answers.xvWelcome", 500);
   }
   return stringFact(answers.message, "form_answers.message", 1200);
+}
+
+function resolveGuestInstructions(answers: AnswersTree): RuntimeFact<string> {
+  if (answers.type === "xv") {
+    return stringFact(answers.xvGuestInstructions, "form_answers.xvGuestInstructions", 500);
+  }
+  const source = answers.additionalInfo !== undefined
+    ? "form_answers.additionalInfo" as const
+    : "form_answers.celebrationInfo" as const;
+  return stringFact(answers.additionalInfo ?? answers.celebrationInfo, source, 500);
 }
 
 function resolveMoments(answers: AnswersTree): RuntimeFact<RuntimeMoment[]> {
@@ -238,8 +249,11 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
       `form_answers.${protagonistKey}`,
       100,
     ),
-    hosts: stringFact(input.answers.xvHosts ?? input.answers.hosts, input.answers.xvHosts !== undefined ? "form_answers.xvHosts" : "form_answers.hosts", 200),
+    hosts: normalizedType === "xv" || capabilities.has("hosts")
+      ? stringFact(input.answers.xvHosts ?? input.answers.hosts, input.answers.xvHosts !== undefined ? "form_answers.xvHosts" : "form_answers.hosts", 200)
+      : { presence: "absent", reason: "not-applicable" },
     approvedMessage: resolveApprovedMessage(input.answers),
+    guestInstructions: resolveGuestInstructions(input.answers),
     moments: resolveMoments(input.answers),
     reservedColors: resolveReservedColors(input.answers),
     mapsCandidates: resolveMapsCandidates(input.answers),

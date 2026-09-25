@@ -32,7 +32,17 @@ function buildConfig() {
     content: {
       hero: { title: "Valentina", protagonist: "Valentina", venueLabel: "Casa Loma" },
       invitation: { paragraphs: ["Acompáñanos a celebrar."] },
-      details: { dressCode: { title: "Vestuario", body: "Formal" } },
+      moments: [{
+        kind: "event",
+        date: "2026-12-05",
+        time: "19:00",
+        venue: { name: "Casa Loma", address: "Calle 1 # 2-3" },
+      }],
+      details: {
+        dressCode: { code: "formal" },
+        reservedColors: { tokens: ["white"], other: "lila" },
+        gifts: { mode: "cash_envelopes", details: "Lluvia de sobres" },
+      },
       footer: { message: "Te esperamos", hashtag: "#ValentinaXV" },
     },
     design: {
@@ -87,6 +97,39 @@ describe("InvitationConfigV1 schemas", () => {
 
     expect(InvitationConfigV1PublishedSchema.safeParse(published).success).toBe(false);
     expect(InvitationConfigV1PublishedSchema.safeParse(withUrl).success).toBe(false);
+  });
+
+  it("allows only direct Google Maps links in named venue slots", () => {
+    const accepted = {
+      ...buildConfig(),
+      content: {
+        ...buildConfig().content,
+        moments: [{
+          ...buildConfig().content.moments[0],
+          venue: {
+            ...buildConfig().content.moments[0].venue,
+            map: { provider: "google-maps", href: "https://maps.google.com/?q=Casa+Loma" },
+          },
+        }],
+      },
+      assets: [],
+    };
+    const arbitrary = {
+      ...accepted,
+      content: {
+        ...accepted.content,
+        moments: [{
+          ...accepted.content.moments[0],
+          venue: {
+            ...accepted.content.moments[0].venue,
+            map: { provider: "google-maps", href: "https://example.com/venue" },
+          },
+        }],
+      },
+    };
+
+    expect(InvitationConfigV1DraftSchema.safeParse(accepted).success).toBe(true);
+    expect(InvitationConfigV1DraftSchema.safeParse(arbitrary).success).toBe(false);
   });
 
   it("rejects hybrid documents and fields that cross content, design, and capability domains", () => {

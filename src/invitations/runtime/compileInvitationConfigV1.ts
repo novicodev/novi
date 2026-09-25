@@ -122,6 +122,19 @@ function serializablePath(path: PropertyKey[]): Array<string | number> {
   return path.map((segment) => typeof segment === "symbol" ? segment.toString() : segment);
 }
 
+function resolveGoogleMapsLink(value: string): { provider: "google-maps"; href: string } | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    const supported = url.hostname === "maps.google.com"
+      || ((url.hostname === "google.com" || url.hostname === "www.google.com")
+        && (url.pathname === "/maps" || url.pathname.startsWith("/maps/")));
+    return supported ? { provider: "google-maps", href: url.toString() } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function resolveContentConfigV1(input: {
   facts: RuntimeFacts;
   timeZone: "America/Bogota";
@@ -142,6 +155,19 @@ export function resolveContentConfigV1(input: {
   const paragraphs = facts.approvedMessage.presence === "present"
     ? [facts.approvedMessage.value]
     : [];
+  const mapsByMoment = new Map<string, { provider: "google-maps"; href: string }>();
+  if (facts.mapsCandidates.presence === "present") {
+    for (const candidate of facts.mapsCandidates.value) {
+      const map = resolveGoogleMapsLink(candidate.url);
+      if (map) mapsByMoment.set(candidate.moment, map);
+    }
+  }
+  const details = {
+    ...(facts.dressCode?.presence === "present" ? { dressCode: facts.dressCode.value } : {}),
+    ...(facts.reservedColors.presence === "present" ? { reservedColors: facts.reservedColors.value } : {}),
+    ...(facts.gifts?.presence === "present" ? { gifts: facts.gifts.value } : {}),
+    ...(facts.guestInstructions?.presence === "present" ? { note: facts.guestInstructions.value } : {}),
+  };
 
   return {
     ok: true,
@@ -163,13 +189,21 @@ export function resolveContentConfigV1(input: {
         hero: {
           title: facts.event.name.value.trim(),
           protagonist: facts.protagonists.value,
+          ...(facts.hosts.presence === "present" ? { hosts: facts.hosts.value } : {}),
           venueLabel: primaryMoment.venue.name,
         },
         invitation: {
           paragraphs,
           signature: facts.protagonists.value,
         },
-        details: {},
+        moments: facts.moments.value.map((moment) => ({
+          ...moment,
+          venue: {
+            ...moment.venue,
+            ...(mapsByMoment.has(moment.kind) ? { map: mapsByMoment.get(moment.kind)! } : {}),
+          },
+        })),
+        details,
         footer: null,
       },
     },

@@ -64,10 +64,37 @@ export const PublicFactsConfigSchema = z
   })
   .strict();
 
-const EditorialDetailSlotSchema = z
+function isGoogleMapsHref(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return false;
+    if (url.hostname === "maps.google.com") return true;
+    return (url.hostname === "google.com" || url.hostname === "www.google.com")
+      && (url.pathname === "/maps" || url.pathname.startsWith("/maps/"));
+  } catch {
+    return false;
+  }
+}
+
+const GoogleMapsLinkSchema = z
   .object({
-    title: z.string().min(1).max(160),
-    body: z.string().min(1).max(600),
+    provider: z.literal("google-maps"),
+    href: z.string().url().max(2_048).refine(isGoogleMapsHref),
+  })
+  .strict();
+
+const ContentMomentSchema = z
+  .object({
+    kind: z.enum(["ceremony", "reception", "event"]),
+    date: z.string().date(),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+    venue: z
+      .object({
+        name: z.string().min(1).max(200),
+        address: z.string().min(1).max(200),
+        map: GoogleMapsLinkSchema.optional(),
+      })
+      .strict(),
   })
   .strict();
 
@@ -79,9 +106,9 @@ export const ContentConfigSchema = z
   .object({
     hero: z
       .object({
-        eyebrow: z.string().max(160).nullable().optional(),
         title: z.string().min(1).max(120),
         protagonist: z.string().min(1).max(160),
+        hosts: z.string().min(1).max(200).optional(),
         venueLabel: z.string().max(200).nullable().optional(),
       })
       .strict(),
@@ -92,12 +119,32 @@ export const ContentConfigSchema = z
         signature: z.string().max(200).nullable().optional(),
       })
       .strict(),
+    moments: z.array(ContentMomentSchema).min(1).max(3),
     details: z
       .object({
-        dressCode: EditorialDetailSlotSchema.optional(),
-        gifts: EditorialDetailSlotSchema.optional(),
-        schedule: EditorialDetailSlotSchema.optional(),
-        note: EditorialDetailSlotSchema.optional(),
+        dressCode: z
+          .object({
+            code: z.enum(["formal", "semi_formal", "smart_casual", "unspecified"]),
+            notes: z.string().min(1).max(200).optional(),
+          })
+          .strict()
+          .optional(),
+        reservedColors: z
+          .object({
+            tokens: z.array(z.enum(["white", "gold", "pink", "black", "red", "blue"])).max(6),
+            other: z.string().min(1).max(120).optional(),
+          })
+          .strict()
+          .refine((value) => value.tokens.length > 0 || value.other !== undefined)
+          .optional(),
+        gifts: z
+          .object({
+            mode: z.enum(["none", "cash_envelopes", "transfer", "external_registry", "novi_registry", "other"]),
+            details: z.string().min(1).max(500).optional(),
+          })
+          .strict()
+          .optional(),
+        note: z.string().min(1).max(500).optional(),
       })
       .strict(),
     footer: z
