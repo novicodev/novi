@@ -165,6 +165,83 @@ describe("InvitationConfigV1 canonical compiler", () => {
     expect(JSON.stringify(result)).not.toContain("obsoleta");
   });
 
+  it("compiles complete named content from present facts and degrades non-Google maps to the address", () => {
+    const candidate = input();
+    candidate.correctedAnswers = {
+      ...candidate.correctedAnswers,
+      xvHosts: "Familias Ruiz y Londoño",
+      hasReligiousCeremony: "yes",
+      ceremonyVenue: "Parroquia San José",
+      ceremonyAddress: "Carrera 2",
+      ceremonyTime: "17:00",
+      ceremonyMapsUrl: "https://maps.google.com/?q=Parroquia+San+Jose",
+      receptionMapsUrl: "https://example.com/not-a-map",
+      xvDressCode: "formal",
+      xvDressCodeNotes: "Vestido largo",
+      xvHasReservedColors: "yes",
+      xvReservedColors: "white",
+      xvReservedColorsOther: "lila",
+      xvGifts: "cash_envelopes",
+      xvGiftDetails: "Lluvia de sobres",
+      xvGuestInstructions: "Solo adultos.",
+    };
+    candidate.commercialAccess = resolveCommercialAccess({
+      packageCapabilities: ["dress_code", "gifts"],
+    });
+
+    const result = compileInvitationConfigV1(candidate);
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        content: {
+          hero: { hosts: "Familias Ruiz y Londoño" },
+          moments: [
+            {
+              kind: "ceremony",
+              venue: {
+                name: "Parroquia San José",
+                map: { provider: "google-maps", href: "https://maps.google.com/?q=Parroquia+San+Jose" },
+              },
+            },
+            { kind: "reception", venue: { name: "Casa Loma", address: "Calle 1 # 2-3" } },
+          ],
+          details: {
+            dressCode: { code: "formal", notes: "Vestido largo" },
+            reservedColors: { tokens: ["white"], other: "lila" },
+            gifts: { mode: "cash_envelopes", details: "Lluvia de sobres" },
+            note: "Solo adultos.",
+          },
+        },
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain("example.com/not-a-map");
+  });
+
+  it("omits absent optional content instead of reviving stale hidden values", () => {
+    const candidate = input();
+    candidate.correctedAnswers = {
+      ...candidate.correctedAnswers,
+      hasReligiousCeremony: "no",
+      ceremonyVenue: "Capilla antigua",
+      ceremonyAddress: "Dirección antigua",
+      ceremonyTime: "17:00",
+      ceremonyMapsUrl: "https://maps.google.com/?q=Capilla+antigua",
+      xvGifts: "undecided",
+      xvGiftDetails: "Dato residual",
+    };
+    candidate.commercialAccess = resolveCommercialAccess({ packageCapabilities: ["gifts"] });
+
+    const result = compileInvitationConfigV1(candidate);
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { content: { details: {}, footer: null } },
+    });
+    expect(JSON.stringify(result)).not.toContain("antigua");
+    expect(JSON.stringify(result)).not.toContain("Dato residual");
+  });
+
   it("supports explicitly absent optional assets and capability payloads", () => {
     const result = compileInvitationConfigV1({
       ...input(),
