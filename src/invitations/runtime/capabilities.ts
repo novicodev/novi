@@ -1,6 +1,7 @@
 import type { RuntimeFacts } from "./runtimeFacts";
 import { isSharedRuntimeCapabilitySupportedByLayout } from "./layouts/catalog";
-import type { RuntimeCapability, SharedRuntimeLayoutKey } from "./types";
+import type { InvitationRsvp, RuntimeCapability, SharedRuntimeLayoutKey } from "./types";
+import { resolveWhatsAppRsvpPayload } from "./whatsappRsvp";
 import {
   resolveCommercialAccess,
   type CommercialEntitlementIssue,
@@ -24,7 +25,7 @@ export const SHARED_RUNTIME_V1_CAPABILITY_CONTRACTS: Readonly<
   countdown: { payload: "snapshot", fallback: "omit" },
   "guest-personalization": { payload: "request-scoped", fallback: "omit" },
   music: { payload: "unavailable", fallback: "omit" },
-  "rsvp-whatsapp": { payload: "unavailable", fallback: "omit" },
+  "rsvp-whatsapp": { payload: "snapshot", fallback: "omit" },
   "venue-map": { payload: "unavailable", fallback: "omit" },
 };
 
@@ -38,6 +39,7 @@ export type SharedRuntimeCapabilityResolution = {
   capabilities: RuntimeCapability[];
   omitted: RuntimeCapabilityOmission[];
   entitlementIssues: CommercialEntitlementIssue[];
+  rsvp: InvitationRsvp | null;
 };
 
 function present(fact: { presence: string } | undefined): boolean {
@@ -65,6 +67,10 @@ export function resolveSharedRuntimeCapabilityResolution(input: {
   });
   const entitlement = new Set(commercial.entitlements);
   const isV1 = input.release.implementationKey === "shared-runtime" && input.release.version === 1;
+  const rsvp = resolveWhatsAppRsvpPayload({
+    candidate: input.runtimeFacts.rsvpCandidate,
+    eventName: input.runtimeFacts.event.name.value,
+  });
 
   const consider = (
     capability: RuntimeCapability,
@@ -87,10 +93,15 @@ export function resolveSharedRuntimeCapabilityResolution(input: {
   consider("guest-personalization", entitlement.has("guestManagement"), true);
   const musicEligible = input.runtimeFacts.music?.presence === "present" && input.runtimeFacts.music.value.eligible;
   consider("music", entitlement.has("music") && musicEligible, false);
-  consider("rsvp-whatsapp", entitlement.has("whatsappRsvp") && present(input.runtimeFacts.rsvpCandidate), false);
+  consider("rsvp-whatsapp", entitlement.has("whatsappRsvp") && present(input.runtimeFacts.rsvpCandidate), rsvp !== null);
   consider("venue-map", present(input.runtimeFacts.mapsCandidates), false);
 
-  return { capabilities, omitted, entitlementIssues: commercial.issues };
+  return {
+    capabilities,
+    omitted,
+    entitlementIssues: commercial.issues,
+    rsvp: capabilities.includes("rsvp-whatsapp") ? rsvp : null,
+  };
 }
 
 /** Validates the part of the invariant visible in a persisted v1 document. */

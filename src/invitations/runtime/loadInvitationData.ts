@@ -73,7 +73,7 @@ export const loadInvitationData = cache(
       ...runtime,
       assets: resolvePublishedRuntimeAssets(runtime.assets),
       guest,
-      rsvp: null,
+      rsvp: runtime.rsvp ?? null,
       music: null,
       theme: resolveSharedRuntimeTheme({
         layoutKey: runtime.layoutKey,

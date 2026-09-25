@@ -123,12 +123,38 @@ describe("published runtime document", () => {
   });
 
   it("rejects persisted capabilities whose v1 payload contract is unavailable", () => {
-    for (const capability of ["music", "rsvp-whatsapp", "venue-map"] as const) {
+    for (const capability of ["music", "venue-map"] as const) {
       expect(SharedRuntimeDraftDocumentSchema.safeParse({
         ...buildSharedRuntimeData(),
         capabilities: [capability],
       }).success).toBe(false);
     }
+  });
+
+  it("requires a normalized WhatsApp payload exactly when RSVP is enabled", () => {
+    const enabled = {
+      ...buildSharedRuntimeData(),
+      capabilities: ["rsvp-whatsapp"] as const,
+      rsvp: {
+        channel: "whatsapp" as const,
+        phone: "573154383873",
+        message: "Quiero confirmar mi asistencia a XV de Ana.",
+        deadline: "2026-10-01",
+      },
+    };
+    expect(SharedRuntimeDraftDocumentSchema.safeParse(enabled).success).toBe(true);
+    expect(SharedRuntimeDraftDocumentSchema.safeParse({
+      ...enabled,
+      rsvp: { ...enabled.rsvp, phone: "https://example.test" },
+    }).success).toBe(false);
+    expect(SharedRuntimeDraftDocumentSchema.safeParse({
+      ...buildSharedRuntimeData(),
+      capabilities: ["rsvp-whatsapp"],
+    }).success).toBe(false);
+    expect(SharedRuntimeDraftDocumentSchema.safeParse({
+      ...buildSharedRuntimeData(),
+      rsvp: enabled.rsvp,
+    }).success).toBe(false);
   });
 
   it("rejects arbitrary composition, private references, URLs and editor state", () => {

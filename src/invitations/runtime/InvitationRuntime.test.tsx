@@ -1,11 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { InvitationRuntime } from "./InvitationRuntime";
 import { SHARED_RUNTIME_LAYOUT_CATALOG } from "./layouts/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
 import type { SharedRuntimeInvitationData } from "./types";
-
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 
 const sharedData: SharedRuntimeInvitationData = {
   schemaVersion: 1,
@@ -61,6 +59,7 @@ describe("InvitationRuntime", () => {
     expect(markup).toContain("Esta invitación es para");
     expect(markup).toContain("https://www.google.com/maps/search/?api=1");
     expect(markup).toContain("https://wa.me/573001112233");
+    expect(markup).not.toContain("?guest=");
   });
 
   it("omits incomplete capability UI rather than rendering a partial RSVP or music control", async () => {

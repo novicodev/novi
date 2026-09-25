@@ -84,7 +84,42 @@ describe("Shared Runtime capability resolution", () => {
     });
   });
 
-  it("rejects persisted v1 behavior without a payload contract and accepts the two v1 contracts", () => {
+  it("activates WhatsApp RSVP only with its entitlement and a normalized payload", () => {
+    const enabled = resolveSharedRuntimeCapabilityResolution({
+      release: { implementationKey: "shared-runtime", version: 1 },
+      packageCapabilities: ["whatsappRsvp"],
+      runtimeFacts: facts(),
+      countdownEnabled: false,
+    });
+    expect(enabled.capabilities).toEqual(["rsvp-whatsapp"]);
+    expect(enabled.rsvp).toEqual({
+      channel: "whatsapp",
+      phone: "573001234567",
+      message: "Quiero confirmar mi asistencia a XV de Ana.",
+    });
+
+    const missingPayload = resolveSharedRuntimeCapabilityResolution({
+      release: { implementationKey: "shared-runtime", version: 1 },
+      packageCapabilities: ["whatsappRsvp"],
+      runtimeFacts: facts({
+        rsvpCandidate: {
+          presence: "present",
+          value: { channel: "whatsapp", contact: "123456" },
+          sources: ["form_answers.xvRsvpPhone"],
+        },
+      }),
+      countdownEnabled: false,
+    });
+    expect(missingPayload.capabilities).not.toContain("rsvp-whatsapp");
+    expect(missingPayload.rsvp).toBeNull();
+    expect(missingPayload.omitted).toContainEqual({
+      capability: "rsvp-whatsapp",
+      reason: "missing-payload",
+      fallback: "omit",
+    });
+  });
+
+  it("rejects persisted v1 behavior without a payload contract and accepts executable contracts", () => {
     expect(validatePersistedSharedRuntimeCapabilities({
       release: { implementationKey: "shared-runtime", version: 1 },
       layoutKey: "portrait-ceremony",
@@ -93,10 +128,9 @@ describe("Shared Runtime capability resolution", () => {
     expect(validatePersistedSharedRuntimeCapabilities({
       release: { implementationKey: "shared-runtime", version: 1 },
       layoutKey: "portrait-ceremony",
-      capabilities: ["music", "rsvp-whatsapp", "venue-map"],
+      capabilities: ["music", "venue-map"],
     })).toEqual(expect.arrayContaining([
       expect.objectContaining({ capability: "music", reason: "missing-payload" }),
-      expect.objectContaining({ capability: "rsvp-whatsapp", reason: "missing-payload" }),
       expect.objectContaining({ capability: "venue-map", reason: "missing-payload" }),
     ]));
   });
