@@ -1,6 +1,6 @@
 # Portfolio comercial con demos Astro
 
-**Estado auditado:** 2026-09-26  
+**Estado auditado:** 2026-09-26
 **Alcance:** catálogo comercial Novi + un vertical slice Astro saneado. No migra diseños al Shared Runtime y no modifica proyectos históricos.
 
 ## 1. Estado actual encontrado
@@ -60,6 +60,8 @@ Se descarta el build copiado porque traslada coordinación, artefactos y caché 
 La primera versión contiene seis direcciones. Solo Noche de gala expone demo activa; las demás permiten conservar el interés comercial con `Quiero este diseño` mientras se sanea cada demo.
 
 ## 6. Sanitización
+
+El procedimiento operativo y su checklist de publicación están en [Crear una demo Astro para el portfolio](./creating-portfolio-astro-demo.md).
 
 Para cada incorporación:
 

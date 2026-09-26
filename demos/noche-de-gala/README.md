@@ -2,6 +2,8 @@
 
 Copia comercial saneada del diseño editorial oscuro usado como referencia. El proyecto histórico de cliente no se modifica y esta demo nunca debe reutilizarse como la entrega de una nueva venta.
 
+Para crear otra demo a partir de una invitación histórica, seguir el runbook [Crear una demo Astro para el portfolio](../../docs/creating-portfolio-astro-demo.md). Este proyecto es el ejemplo mínimo de configuración de subruta y retorno al funnel comercial.
+
 ## Desarrollo
 
 ```bash
