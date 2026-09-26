@@ -1,5 +1,7 @@
 # Portfolio comercial con demos Astro
 
+> Registro de la primera implementación (#218). El contrato vigente de P0 (#220, #221) usa seis familias cerradas, páginas Next en `/invitaciones/<slug>` y demos opcionales en `/invitaciones/<slug>/demo`. Para nuevas demos, seguir [la guía operativa](./creating-portfolio-astro-demo.md).
+
 **Estado auditado:** 2026-09-26
 **Alcance:** catálogo comercial Novi + un vertical slice Astro saneado. No migra diseños al Shared Runtime y no modifica proyectos históricos.
 
