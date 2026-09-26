@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  getPortfolioInvitation,
+  portfolioInvitationSlugs,
+} from "@/lib/portfolio/catalog";
 
 const CONTACT_NAME_MAX = 100;
 const CONTACT_VALUE_MAX = 160;
@@ -26,6 +30,7 @@ export const ServiceRequestSchema = z
     consent: z.literal(true),
     honeypot: z.string().max(200).optional(),
     idempotencyKey: z.string().regex(IDempotencyKey, "Clave inválida"),
+    designSlug: z.enum(portfolioInvitationSlugs).optional(),
   })
   .superRefine((value, context) => {
     const isEmail = value.contactChannel === "email";
@@ -37,6 +42,21 @@ export const ServiceRequestSchema = z
         code: "custom",
         path: ["contactValue"],
         message: isEmail ? "Email inválido" : "WhatsApp inválido",
+      });
+    }
+
+    const design = value.designSlug
+      ? getPortfolioInvitation(value.designSlug)
+      : undefined;
+    const combinedMessage = [
+      design ? `Diseño elegido: ${design.title}` : undefined,
+      value.message,
+    ].filter(Boolean).join("\n\n");
+    if (combinedMessage.length > MESSAGE_MAX) {
+      context.addIssue({
+        code: "custom",
+        path: ["message"],
+        message: "El mensaje es demasiado largo",
       });
     }
   });

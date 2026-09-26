@@ -3,11 +3,22 @@ import { renderToStaticMarkup } from "react-dom/server";
 import RequestPage from "./page";
 
 describe("RequestPage", () => {
-  it("renders the public advisory request without creating a project", () => {
-    const html = renderToStaticMarkup(<RequestPage />);
+  it("renders the public advisory request without creating a project", async () => {
+    const page = await RequestPage({});
+    const html = renderToStaticMarkup(page);
 
     expect(html).not.toContain('data-testid="wizard-shell"');
     expect(html).toContain('name="contactValue"');
     expect(html).toContain("Enviar solicitud");
+  });
+
+  it("resolves a selected portfolio design from the query", async () => {
+    const page = await RequestPage({
+      searchParams: Promise.resolve({ design: "noche-de-gala" }),
+    });
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain("Diseño elegido");
+    expect(html).toContain("Noche de gala");
   });
 });

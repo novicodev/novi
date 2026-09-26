@@ -1,0 +1,19 @@
+# Demo Novi — Noche de gala
+
+Copia comercial saneada del diseño editorial oscuro usado como referencia. El proyecto histórico de cliente no se modifica y esta demo nunca debe reutilizarse como la entrega de una nueva venta.
+
+## Desarrollo
+
+```bash
+pnpm install --ignore-workspace
+pnpm build
+pnpm preview
+```
+
+El deployment debe usar este directorio como Root Directory. Astro genera URLs con base `/invitaciones/noche-de-gala/`; Novi conserva ese prefijo al hacer proxy hacia el deployment independiente.
+
+## Datos de demo
+
+- Nombre, fecha, ubicación, textos y RSVP son ficticios o explícitamente genéricos.
+- No hay fotografías, teléfonos, mapas, tokens, Supabase, analytics ni credenciales del proyecto histórico.
+- El CTA final vuelve al funnel comercial de Novi con `design=noche-de-gala`.

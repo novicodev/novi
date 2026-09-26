@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
+import { getPortfolioInvitation } from "@/lib/portfolio/catalog";
 import {
   normalizeServiceRequest,
   ServiceRequestSchema,
@@ -44,6 +45,13 @@ function whatsappUrl(reference: string): string | undefined {
   const number = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
   if (!number) return undefined;
   return `https://wa.me/${number}?text=${encodeURIComponent(`Hola, mi solicitud ${reference}`)}`;
+}
+
+function requestMessage(designSlug?: string, message?: string): string | null {
+  const design = designSlug ? getPortfolioInvitation(designSlug) : undefined;
+  return [design ? `Diseño elegido: ${design.title}` : undefined, message]
+    .filter((part): part is string => Boolean(part))
+    .join("\n\n") || null;
 }
 
 export async function submitServiceRequest(input: unknown): Promise<ServiceRequestResult> {
@@ -132,7 +140,7 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     contact_value: request.contactValue,
     event_type: request.eventType,
     event_date: request.eventDate ?? null,
-    message: request.message ?? null,
+    message: requestMessage(request.designSlug, request.message),
     consent_at: new Date().toISOString(),
     source: "landing",
   });
