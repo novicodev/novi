@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <linearGradient id="rose" x2="0" y2="1"><stop stop-color="#f0dfe0"/><stop offset="1" stop-color="#bd8994"/></linearGradient>
+    <radialGradient id="light"><stop stop-color="#fffaf0" stop-opacity=".96"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#rose)"/>
+  <ellipse cx="400" cy="400" rx="338" ry="370" fill="url(#light)"/>
+  <rect x="165" y="116" width="470" height="714" rx="235" fill="none" stroke="#fbf0e7" stroke-opacity=".9" stroke-width="8"/>
+  <rect x="184" y="136" width="432" height="676" rx="216" fill="none" stroke="#d2ad91" stroke-opacity=".8" stroke-width="2"/>
+  <path d="M164 730c72-95 118-106 186-48m286 40c-68-92-122-98-188-42" fill="none" stroke="#946a74" stroke-width="5"/>
+  <g fill="#f7e8df" stroke="#bb8e96" stroke-width="3"><circle cx="174" cy="630" r="24"/><circle cx="207" cy="677" r="16"/><circle cx="635" cy="610" r="22"/><circle cx="602" cy="666" r="15"/></g>
+  <path d="M170 360h460" stroke="#fffaf1" stroke-opacity=".6" stroke-width="2"/>
+</svg>

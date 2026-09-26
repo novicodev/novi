@@ -4,10 +4,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolioFamily, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
 
-type FamilyPageProps = { params: Promise<{ familySlug: string }> };
+type FamilyPageProps = {
+  params: Promise<{ familySlug: string }>;
+  searchParams?: Promise<{ variant?: string | string[] }>;
+};
 
-function getSelectedVariant(family: NonNullable<ReturnType<typeof getPortfolioFamily>>) {
-  return family.variants.find(({ slug }) => slug === family.primaryVariant) ?? family.variants[0];
+function getSelectedVariant(
+  family: NonNullable<ReturnType<typeof getPortfolioFamily>>,
+  requestedSlug?: string | string[],
+) {
+  const requestedVariant = typeof requestedSlug === "string"
+    ? family.variants.find(({ slug }) => slug === requestedSlug)
+    : undefined;
+  return requestedVariant
+    ?? family.variants.find(({ slug }) => slug === family.primaryVariant)
+    ?? family.variants[0];
 }
 
 export function generateStaticParams() {
@@ -37,12 +48,16 @@ export async function generateMetadata({ params }: FamilyPageProps): Promise<Met
   };
 }
 
-export default async function PortfolioFamilyPage({ params }: FamilyPageProps) {
+export default async function PortfolioFamilyPage({ params, searchParams }: FamilyPageProps) {
   const family = getPortfolioFamily((await params).familySlug);
   if (!family) notFound();
 
-  const selectedVariant = getSelectedVariant(family);
+  const query = searchParams ? await searchParams : undefined;
+  const selectedVariant = getSelectedVariant(family, query?.variant);
   if (!selectedVariant) notFound();
+  const requestHref = family.variants.length > 1
+    ? `/request?design=${family.slug}&variant=${selectedVariant.slug}`
+    : `/request?design=${family.slug}`;
 
   return (
     <main className="landing min-h-screen px-5 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-12">
@@ -97,6 +112,41 @@ export default async function PortfolioFamilyPage({ params }: FamilyPageProps) {
                 Variante seleccionada
               </p>
               <p className="mt-2 text-lg font-medium">{selectedVariant.name}</p>
+              {family.variants.length > 1 && (
+                <div className="mt-5">
+                  <p id="variant-options-heading" className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-warm)]">
+                    Acabados disponibles
+                  </p>
+                  <nav aria-labelledby="variant-options-heading" className="mt-3 flex flex-wrap gap-3">
+                    {family.variants.map((variant) => {
+                      const isSelected = variant.slug === selectedVariant.slug;
+                      return (
+                        <Link
+                          key={variant.slug}
+                          href={`${family.familyRoute}?variant=${variant.slug}`}
+                          aria-current={isSelected ? "page" : undefined}
+                          aria-label={`${variant.name}${isSelected ? ", seleccionado" : ""}`}
+                          className="group flex w-[5.5rem] flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
+                        >
+                          <span className={`relative block aspect-[4/5] w-full overflow-hidden border ${isSelected ? "border-[var(--ink)] ring-2 ring-[var(--ink)] ring-offset-2" : "border-[var(--line)]"}`}>
+                            <Image
+                              src={variant.thumbnail}
+                              alt=""
+                              fill
+                              sizes="88px"
+                              className="object-cover transition-transform group-hover:scale-105 motion-reduce:transition-none"
+                            />
+                          </span>
+                          <span className="text-[10px] font-semibold leading-4">{variant.name}</span>
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                  <p className="mt-3 max-w-md text-xs leading-5 text-[var(--muted-warm)]">
+                    Cada miniatura muestra un acabado visual de esta familia. La demo completa conserva su diseño principal.
+                  </p>
+                </div>
+              )}
             </section>
 
             <p className="mt-7 max-w-lg border-l-2 border-[var(--ink)] pl-4 text-sm leading-6 text-[var(--muted-warm)]">
@@ -111,7 +161,7 @@ export default async function PortfolioFamilyPage({ params }: FamilyPageProps) {
                 Ver demo completa
               </a>
               <Link
-                href={{ pathname: "/request", query: { design: family.slug } }}
+                href={requestHref}
                 className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
               >
                 Elegir este diseño
@@ -128,7 +178,7 @@ export default async function PortfolioFamilyPage({ params }: FamilyPageProps) {
             Ver demo completa
           </a>
           <Link
-            href={{ pathname: "/request", query: { design: family.slug } }}
+            href={requestHref}
             className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
           >
             Elegir este diseño
