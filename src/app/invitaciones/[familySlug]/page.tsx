@@ -55,9 +55,14 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
   const query = searchParams ? await searchParams : undefined;
   const selectedVariant = getSelectedVariant(family, query?.variant);
   if (!selectedVariant) notFound();
-  const requestHref = family.variants.length > 1
-    ? `/request?design=${family.slug}&variant=${selectedVariant.slug}`
-    : `/request?design=${family.slug}`;
+  const requestParams = new URLSearchParams({
+    family: family.slug,
+    variant: selectedVariant.slug,
+  });
+  if (family.requestEventTypes.length === 1) {
+    requestParams.set("eventType", family.requestEventTypes[0]);
+  }
+  const requestHref = `/request?${requestParams.toString()}`;
 
   return (
     <main className="landing min-h-screen px-5 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-12">

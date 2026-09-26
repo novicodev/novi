@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   getPortfolioFamily,
   portfolioFamilySlugs,
+  portfolioVariantSlugs,
 } from "@/lib/portfolio/catalog";
 
 const CONTACT_NAME_MAX = 100;
@@ -30,6 +31,9 @@ export const ServiceRequestSchema = z
     consent: z.literal(true),
     honeypot: z.string().max(200).optional(),
     idempotencyKey: z.string().regex(IDempotencyKey, "Clave inválida"),
+    familySlug: z.enum(portfolioFamilySlugs).optional(),
+    variantSlug: z.enum(portfolioVariantSlugs).optional(),
+    /** Transitional input support for clients that still submit the old family-only key. */
     designSlug: z.enum(portfolioFamilySlugs).optional(),
   })
   .superRefine((value, context) => {
@@ -45,11 +49,28 @@ export const ServiceRequestSchema = z
       });
     }
 
-    const design = value.designSlug
-      ? getPortfolioFamily(value.designSlug)
-      : undefined;
+    const hasNewSelection = value.familySlug !== undefined || value.variantSlug !== undefined;
+    if (hasNewSelection && (!value.familySlug || !value.variantSlug || value.designSlug)) {
+      context.addIssue({
+        code: "custom",
+        path: ["variantSlug"],
+        message: "Selección de diseño incompleta",
+      });
+    }
+
+    const familySlug = value.familySlug ?? value.designSlug;
+    const family = familySlug ? getPortfolioFamily(familySlug) : undefined;
+    const variantSlug = value.variantSlug ?? family?.primaryVariant;
+    const variant = family?.variants.find(({ slug }) => slug === variantSlug);
+    if (family && variantSlug && !variant) {
+      context.addIssue({
+        code: "custom",
+        path: ["variantSlug"],
+        message: "La variante no pertenece a esta familia",
+      });
+    }
     const combinedMessage = [
-      design ? `Diseño elegido: ${design.name}` : undefined,
+      family && variant ? `Diseño elegido: ${family.name} · ${variant.name}` : undefined,
       value.message,
     ].filter(Boolean).join("\n\n");
     if (combinedMessage.length > MESSAGE_MAX) {
@@ -64,8 +85,13 @@ export const ServiceRequestSchema = z
 export type ServiceRequestInput = z.infer<typeof ServiceRequestSchema>;
 
 export function normalizeServiceRequest(input: ServiceRequestInput): ServiceRequestInput {
+  const familySlug = input.familySlug ?? input.designSlug;
+  const family = familySlug ? getPortfolioFamily(familySlug) : undefined;
   return {
     ...input,
+    familySlug,
+    variantSlug: input.variantSlug ?? family?.primaryVariant,
+    designSlug: undefined,
     eventDate: input.eventDate || undefined,
     message: input.message || undefined,
     honeypot: input.honeypot || "",

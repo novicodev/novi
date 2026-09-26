@@ -43,18 +43,44 @@ describe("submitServiceRequest", () => {
     expect(JSON.stringify(info.mock.calls[0])).not.toContain(input.idempotencyKey);
     info.mockRestore();
   });
-  it("persists a validated portfolio selection with the lead context", async () => {
+  it("resolves a legacy family selection to the catalog primary variant", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
 
     await submitServiceRequest({ ...input, designSlug: "vino-editorial" });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
-      message: "Diseño elegido: Vino editorial\n\nCelebración íntima",
+      message: "Diseño elegido: Vino editorial · Vino tipográfico\n\nCelebración íntima",
+    }));
+    info.mockRestore();
+  });
+  it("persists the server-resolved family and variant labels", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    await submitServiceRequest({
+      ...input,
+      familySlug: "jardin-encantado",
+      variantSlug: "atardecer",
+      eventType: "xv",
+    });
+
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      event_type: "xv",
+      message: "Diseño elegido: Jardín encantado · Atardecer\n\nCelebración íntima",
     }));
     info.mockRestore();
   });
   it("rejects unknown portfolio selections", async () => {
     const result = await submitServiceRequest({ ...input, designSlug: "private-client-project" });
+
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it("rejects a variant that belongs to another family before persistence", async () => {
+    const result = await submitServiceRequest({
+      ...input,
+      familySlug: "jardin-encantado",
+      variantSlug: "luna-violeta",
+    });
 
     expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(insert).not.toHaveBeenCalled();

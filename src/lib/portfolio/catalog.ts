@@ -24,6 +24,7 @@ export const portfolioVariantSlugs = [
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
 export type PortfolioVariantSlug = (typeof portfolioVariantSlugs)[number];
 export type PortfolioReadiness = "preparing" | "ready";
+export type PortfolioEventType = "boda" | "xv" | "cumpleanos" | "otro";
 
 export type PortfolioVariant = {
   slug: PortfolioVariantSlug;
@@ -36,6 +37,8 @@ export type PortfolioFamily = {
   slug: PortfolioFamilySlug;
   name: string;
   eventType: string;
+  /** Closed request event types implied by this family when the mapping is unambiguous. */
+  requestEventTypes: readonly PortfolioEventType[];
   description: string;
   tags: readonly string[];
   thumbnail: string;
@@ -56,6 +59,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "jardin-encantado",
     name: "Jardín encantado",
     eventType: "XV años · Boda",
+    requestEventTypes: ["xv", "boda"],
     description: "Verdes naturales, luz cálida y una atmósfera de jardín serena y envolvente.",
     tags: ["Natural", "Mágica", "Cálida"],
     thumbnail: "/portfolio/jardin-encantado.svg",
@@ -83,6 +87,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "vino-editorial",
     name: "Vino editorial",
     eventType: "XV años",
+    requestEventTypes: ["xv"],
     description: "Escala tipográfica, superficies vino profundo y detalles oro rosa para una presencia editorial.",
     tags: ["Editorial", "Tipográfica", "Intensa"],
     thumbnail: "/portfolio/vino-editorial.svg",
@@ -104,6 +109,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "cielo-de-ensueno",
     name: "Cielo de ensueño",
     eventType: "XV años",
+    requestEventTypes: ["xv"],
     description: "Azules brumosos, lavanda y reflejos de luz para una invitación etérea y soñadora.",
     tags: ["Etérea", "Mágica", "Suave"],
     thumbnail: "/portfolio/cielo-de-ensueno.svg",
@@ -137,6 +143,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "tierra-editorial",
     name: "Tierra editorial",
     eventType: "XV años · Cumpleaños",
+    requestEventTypes: ["xv", "cumpleanos"],
     description: "Papel, piedra y tinta con una composición sobria para una celebración contemporánea.",
     tags: ["Moderna", "Íntima", "Editorial"],
     thumbnail: "/portfolio/tierra-editorial.svg",
@@ -158,6 +165,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "rosa-ceremonial",
     name: "Rosa ceremonial",
     eventType: "XV años",
+    requestEventTypes: ["xv"],
     description: "Rosa empolvado, marfil y champagne en una dirección delicada, luminosa y formal.",
     tags: ["Delicada", "Romántica", "Luminosa"],
     thumbnail: "/portfolio/rosa-ceremonial.svg",
@@ -191,6 +199,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "ritual-dorado",
     name: "Ritual dorado",
     eventType: "XV años",
+    requestEventTypes: ["xv"],
     description: "Azul profundo, portales dorados y transiciones teatrales para una celebración ceremonial.",
     tags: ["Ceremonial", "Dorada", "Teatral"],
     thumbnail: "/portfolio/ritual-dorado.svg",

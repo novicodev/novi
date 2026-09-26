@@ -21,7 +21,9 @@ describe("portfolio family route", () => {
       for (const tag of family.tags) expect(html).toContain(tag);
       expect(html).toContain("El diseño base es independiente del paquete");
       expect(html).toContain(`href="${family.demoRoute}"`);
-      expect(html).toContain(`/request?design=${family.slug}`);
+      const requestParams = new URLSearchParams({ family: family.slug, variant: selectedVariant!.slug });
+      if (family.requestEventTypes.length === 1) requestParams.set("eventType", family.requestEventTypes[0]);
+      expect(html).toContain(`href="/request?${requestParams.toString().replaceAll("&", "&amp;")}"`);
       expect(html).toContain('aria-label="Acciones del diseño"');
       expect(html).toContain("focus-visible:outline");
       expect(html).toContain("pb-[calc(8rem+env(safe-area-inset-bottom))]");
@@ -31,10 +33,8 @@ describe("portfolio family route", () => {
         for (const variant of family.variants) {
           expect(html).toContain(`href="${family.familyRoute}?variant=${variant.slug}"`);
         }
-        expect(html).toContain(`href="/request?design=${family.slug}&amp;variant=${selectedVariant!.slug}"`);
       } else {
         expect(html).not.toContain("variant-options-heading");
-        expect(html).not.toContain("variant=");
       }
 
       const metadata = await generateMetadata({ params });
@@ -67,7 +67,7 @@ describe("portfolio family route", () => {
     expect(html).toContain(`src="${selected.thumbnail}"`);
     expect(html).toContain(`alt="${selected.alt}"`);
     expect(html).toContain(`aria-current="page" aria-label="${selected.name}, seleccionado"`);
-    expect(html).toContain(`href="/request?design=${family.slug}&amp;variant=${selected.slug}"`);
+    expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${selected.slug}&amp;eventType=xv"`);
     expect(html).toContain(`Vista previa · ${selected.name}`);
   });
 
@@ -81,7 +81,7 @@ describe("portfolio family route", () => {
       }));
       expect(html).toContain(`src="${primary.thumbnail}"`);
       expect(html).toContain(`Vista previa · ${primary.name}`);
-      expect(html).toContain(`href="/request?design=${family.slug}&amp;variant=${primary.slug}"`);
+      expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${primary.slug}"`);
     }
   });
 
