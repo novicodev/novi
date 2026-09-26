@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <linearGradient id="night" x2="0" y2="1"><stop stop-color="#111d3c"/><stop offset=".6" stop-color="#354b79"/><stop offset="1" stop-color="#7988ad"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#d8d3ee" stop-opacity=".42"/><stop offset="1" stop-color="#d8d3ee" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#night)"/>
+  <circle cx="410" cy="390" r="300" fill="url(#glow)"/>
+  <path d="M496 206a128 128 0 1 0 98 216 152 152 0 1 1-98-216Z" fill="#f1e8d0" fill-opacity=".92"/>
+  <g fill="#fff9e9">
+    <circle cx="126" cy="190" r="5"/><circle cx="238" cy="278" r="4"/><circle cx="342" cy="154" r="3"/><circle cx="675" cy="184" r="5"/><circle cx="620" cy="350" r="3"/><circle cx="178" cy="464" r="4"/><circle cx="530" cy="574" r="5"/><circle cx="310" cy="680" r="3"/><circle cx="680" cy="742" r="4"/><circle cx="142" cy="820" r="3"/>
+  </g>
+  <g stroke="#efe6ca" stroke-opacity=".85" stroke-width="3"><path d="M126 174v32m-16-16h32M675 164v40m-20-20h40M530 558v32m-16-16h32"/></g>
+  <path d="M0 844c142-62 232-52 356 4 156 70 272 44 444-48v200H0Z" fill="#1a2b49" fill-opacity=".76"/>
+</svg>

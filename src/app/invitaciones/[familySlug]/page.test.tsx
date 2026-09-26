@@ -26,6 +26,17 @@ describe("portfolio family route", () => {
       expect(html).toContain("focus-visible:outline");
       expect(html).toContain("pb-[calc(8rem+env(safe-area-inset-bottom))]");
 
+      if (family.variants.length > 1) {
+        expect(html).toContain('aria-labelledby="variant-options-heading"');
+        for (const variant of family.variants) {
+          expect(html).toContain(`href="${family.familyRoute}?variant=${variant.slug}"`);
+        }
+        expect(html).toContain(`href="/request?design=${family.slug}&amp;variant=${selectedVariant!.slug}"`);
+      } else {
+        expect(html).not.toContain("variant-options-heading");
+        expect(html).not.toContain("variant=");
+      }
+
       const metadata = await generateMetadata({ params });
       expect(metadata.metadataBase).toEqual(new URL("https://novi.com.co"));
       expect(metadata.title).toBe(`${family.name} — Novi`);
@@ -41,6 +52,36 @@ describe("portfolio family route", () => {
       expect(metadata.openGraph?.images).toEqual([
         { url: selectedVariant!.thumbnail, alt: selectedVariant!.alt },
       ]);
+    }
+  });
+
+  it("selects an approved deep-linked variant and updates preview, alt text, and CTA", async () => {
+    const family = getPortfolioFamily("cielo-de-ensueno")!;
+    const selected = family.variants.find(({ slug }) => slug === "noche-estrellada")!;
+    const params = Promise.resolve({ familySlug: family.slug });
+    const html = renderToStaticMarkup(await PortfolioFamilyPage({
+      params,
+      searchParams: Promise.resolve({ variant: selected.slug }),
+    }));
+
+    expect(html).toContain(`src="${selected.thumbnail}"`);
+    expect(html).toContain(`alt="${selected.alt}"`);
+    expect(html).toContain(`aria-current="page" aria-label="${selected.name}, seleccionado"`);
+    expect(html).toContain(`href="/request?design=${family.slug}&amp;variant=${selected.slug}"`);
+    expect(html).toContain(`Vista previa · ${selected.name}`);
+  });
+
+  it("falls back to the primary variant for unknown or cross-family variant slugs", async () => {
+    const family = getPortfolioFamily("jardin-encantado")!;
+    const primary = family.variants.find(({ slug }) => slug === family.primaryVariant)!;
+    for (const variant of ["unknown", "vino-tipografico", ["atardecer", "bosque-luminoso"]]) {
+      const html = renderToStaticMarkup(await PortfolioFamilyPage({
+        params: Promise.resolve({ familySlug: family.slug }),
+        searchParams: Promise.resolve({ variant }),
+      }));
+      expect(html).toContain(`src="${primary.thumbnail}"`);
+      expect(html).toContain(`Vista previa · ${primary.name}`);
+      expect(html).toContain(`href="/request?design=${family.slug}&amp;variant=${primary.slug}"`);
     }
   });
 

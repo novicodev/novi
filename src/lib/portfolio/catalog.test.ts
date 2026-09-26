@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   getPortfolioFamily,
   portfolioFamilies,
@@ -53,6 +55,24 @@ describe("portfolio family catalog", () => {
         variant.thumbnail.length > 0 && variant.alt.length > 0
       ))
     ))).toBe(true);
+  });
+
+  it("represents exactly five secondary thumbnail finishes with real assets", () => {
+    const secondaryVariants = portfolioFamilies.flatMap(({ primaryVariant, variants }) => (
+      variants.filter(({ slug }) => slug !== primaryVariant)
+    ));
+
+    expect(secondaryVariants.map(({ slug }) => slug)).toEqual([
+      "atardecer",
+      "noche-estrellada",
+      "azul-etereo",
+      "retrato-suave",
+      "ornamental",
+    ]);
+    expect(secondaryVariants).toHaveLength(5);
+    for (const variant of secondaryVariants) {
+      expect(existsSync(resolve(process.cwd(), "public", variant.thumbnail.slice(1)))).toBe(true);
+    }
   });
 
   it("keeps non-P0 families and operational identity outside public data", () => {

@@ -8,16 +8,21 @@ export const metadata: Metadata = {
   description: "Cuéntanos sobre tu evento y el equipo de Novi preparará una invitación digital a medida.",
 };
 
-type SearchParams = { design?: string | string[] };
+type SearchParams = { design?: string | string[]; variant?: string | string[] };
 
 export default async function RequestPage({
   searchParams,
 }: {
   searchParams?: Promise<SearchParams>;
 }) {
-  const designParam = searchParams ? (await searchParams).design : undefined;
+  const query = searchParams ? await searchParams : undefined;
+  const designParam = query?.design;
   const design = typeof designParam === "string"
     ? getPortfolioFamily(designParam)
+    : undefined;
+  const variantParam = query?.variant;
+  const selectedVariant = design && typeof variantParam === "string"
+    ? design.variants.find(({ slug }) => slug === variantParam)
     : undefined;
 
   return (
@@ -31,7 +36,10 @@ export default async function RequestPage({
         </header>
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
-            <RequestForm selectedDesign={design ? { slug: design.slug, title: design.name } : undefined} />
+            <RequestForm selectedDesign={design ? {
+              slug: design.slug,
+              title: selectedVariant ? `${design.name} · ${selectedVariant.name}` : design.name,
+            } : undefined} />
           </div>
         </section>
       </div>
