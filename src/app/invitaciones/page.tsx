@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/landing/Wordmark";
-import { portfolioInvitations } from "@/lib/portfolio/catalog";
+import { portfolioFamilies } from "@/lib/portfolio/catalog";
 
 export const metadata: Metadata = {
   title: "Diseños de invitación — Novi",
@@ -38,18 +38,18 @@ export default function PortfolioPage() {
 
       <section aria-label="Catálogo de diseños" className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
         <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:gap-y-20">
-          {portfolioInvitations.map((invitation, index) => (
-            <article key={invitation.slug} className="group">
+          {portfolioFamilies.map((family, index) => (
+            <article key={family.slug} className="group">
               <div className="relative aspect-[4/5] overflow-hidden bg-[var(--line)]">
                 <Image
-                  src={invitation.thumbnail}
-                  alt={invitation.thumbnailAlt}
+                  src={family.thumbnail}
+                  alt={family.alt}
                   fill
                   sizes="(max-width: 639px) 100vw, (max-width: 1199px) 50vw, 544px"
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015] motion-reduce:transition-none"
                   priority={index < 2}
                 />
-                {!invitation.available && (
+                {family.readiness !== "ready" && (
                   <span className="absolute right-3 top-3 bg-[var(--ivory)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ink)]">
                     Demo en preparación
                   </span>
@@ -58,22 +58,22 @@ export default function PortfolioPage() {
 
               <div className="border-t border-[var(--ink)] pt-5">
                 <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted-warm)]">
-                  {invitation.eventType}
+                  {family.eventType}
                 </p>
                 <h2 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-                  {invitation.title}
+                  {family.name}
                 </h2>
                 <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
-                  {invitation.description}
+                  {family.description}
                 </p>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em]">
-                  {invitation.tags.join(" · ")}
+                  {family.tags.join(" · ")}
                 </p>
 
                 <div className="mt-6 flex flex-col gap-3 xs:flex-row sm:flex-col xl:flex-row">
-                  {invitation.available ? (
+                  {family.readiness === "ready" ? (
                     <a
-                      href={invitation.demoUrl}
+                      href={family.demoRoute}
                       className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
                     >
                       Ver invitación
@@ -84,7 +84,7 @@ export default function PortfolioPage() {
                     </span>
                   )}
                   <Link
-                    href={{ pathname: "/request", query: { design: invitation.slug } }}
+                    href={{ pathname: "/request", query: { design: family.slug } }}
                     className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
                   >
                     Quiero este diseño
