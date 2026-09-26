@@ -1,26 +1,54 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { getPortfolioFamily, portfolioFamilies, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
 import PortfolioFamilyPage, { dynamicParams, generateMetadata, generateStaticParams } from "./page";
 
 describe("portfolio family route", () => {
-  it("reserves a Next route for every approved family", async () => {
+  it("renders a shareable detail page from the approved family catalog", async () => {
     expect(dynamicParams).toBe(false);
     expect(generateStaticParams()).toEqual(portfolioFamilySlugs.map((familySlug) => ({ familySlug })));
-    for (const familySlug of portfolioFamilySlugs) {
-      const params = Promise.resolve({ familySlug });
+
+    for (const family of portfolioFamilies) {
+      const params = Promise.resolve({ familySlug: family.slug });
       const html = renderToStaticMarkup(await PortfolioFamilyPage({ params }));
-      expect(html).toContain("/invitaciones");
-      expect(html).toContain(`/request?design=${familySlug}`);
-      expect(html).not.toContain("Ver demo completa");
-      expect((await generateMetadata({ params })).alternates).toEqual({
-        canonical: `/invitaciones/${familySlug}`,
+      const selectedVariant = family.variants.find(({ slug }) => slug === family.primaryVariant);
+      expect(selectedVariant).toBeDefined();
+      expect(html).toContain('href="/invitaciones"');
+      expect(html).toContain(family.name);
+      expect(html).toContain(family.description);
+      expect(html).toContain(selectedVariant!.name);
+      expect(html).toContain(selectedVariant!.thumbnail);
+      for (const tag of family.tags) expect(html).toContain(tag);
+      expect(html).toContain("El diseño base es independiente del paquete");
+      expect(html).toContain(`href="${family.demoRoute}"`);
+      expect(html).toContain(`/request?design=${family.slug}`);
+      expect(html).toContain('aria-label="Acciones del diseño"');
+      expect(html).toContain("focus-visible:outline");
+      expect(html).toContain("pb-[calc(8rem+env(safe-area-inset-bottom))]");
+
+      const metadata = await generateMetadata({ params });
+      expect(metadata.metadataBase).toEqual(new URL("https://novi.com.co"));
+      expect(metadata.title).toBe(`${family.name} — Novi`);
+      expect(metadata.description).toBe(family.description);
+      expect(metadata.alternates).toEqual({ canonical: family.familyRoute });
+      expect(metadata.openGraph).toMatchObject({
+        title: `${family.name} — Invitación digital Novi`,
+        description: family.description,
+        url: family.familyRoute,
+        locale: "es_ES",
+        type: "website",
       });
+      expect(metadata.openGraph?.images).toEqual([
+        { url: selectedVariant!.thumbnail, alt: selectedVariant!.alt },
+      ]);
     }
   });
 
-  it("does not generate a family root for an unknown slug", () => {
+  it("returns not found for a slug outside the closed catalog", async () => {
+    const params = Promise.resolve({ familySlug: "noche-de-gala" });
+    expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
     expect(generateStaticParams()).not.toContainEqual({ familySlug: "noche-de-gala" });
-    expect(generateStaticParams()).not.toContainEqual({ familySlug: "unknown" });
+    await expect(PortfolioFamilyPage({ params })).rejects.toThrow();
+    expect(await generateMetadata({ params })).toEqual({});
   });
 });

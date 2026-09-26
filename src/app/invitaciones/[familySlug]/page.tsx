@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolioFamily, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
 
 type FamilyPageProps = { params: Promise<{ familySlug: string }> };
+
+function getSelectedVariant(family: NonNullable<ReturnType<typeof getPortfolioFamily>>) {
+  return family.variants.find(({ slug }) => slug === family.primaryVariant) ?? family.variants[0];
+}
 
 export function generateStaticParams() {
   return portfolioFamilySlugs.map((familySlug) => ({ familySlug }));
@@ -14,10 +19,21 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: FamilyPageProps): Promise<Metadata> {
   const family = getPortfolioFamily((await params).familySlug);
   if (!family) return {};
+
+  const selectedVariant = getSelectedVariant(family);
   return {
+    metadataBase: new URL("https://novi.com.co"),
     title: `${family.name} — Novi`,
     description: family.description,
     alternates: { canonical: family.familyRoute },
+    openGraph: {
+      title: `${family.name} — Invitación digital Novi`,
+      description: family.description,
+      url: family.familyRoute,
+      locale: "es_ES",
+      type: "website",
+      images: [{ url: selectedVariant.thumbnail, alt: selectedVariant.alt }],
+    },
   };
 }
 
@@ -25,33 +41,99 @@ export default async function PortfolioFamilyPage({ params }: FamilyPageProps) {
   const family = getPortfolioFamily((await params).familySlug);
   if (!family) notFound();
 
+  const selectedVariant = getSelectedVariant(family);
+  if (!selectedVariant) notFound();
+
   return (
-    <main className="landing min-h-screen px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-4xl">
-        <Link href="/invitaciones" className="text-xs font-semibold uppercase tracking-[0.16em]">
-          ← Todos los diseños
+    <main className="landing min-h-screen px-5 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-12">
+      <div className="mx-auto w-full max-w-6xl pt-6 sm:pt-10">
+        <Link
+          href="/invitaciones"
+          className="inline-flex min-h-11 items-center text-xs font-semibold uppercase tracking-[0.16em] underline decoration-[var(--line)] underline-offset-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
+        >
+          <span aria-hidden="true" className="mr-3 text-base">←</span>
+          Todos los diseños
         </Link>
-        <section className="mt-20 border-t border-[var(--ink)] pt-8">
-          <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted-warm)]">
-            Diseño base Novi
-          </p>
-          <h1 className="mt-5 text-5xl font-medium tracking-[-0.04em] sm:text-7xl">
-            {family.name}
-          </h1>
-          <p className="mt-6 max-w-xl text-lg leading-8 text-[var(--muted-warm)]">
-            {family.description}
-          </p>
-          <div className="mt-10 flex flex-wrap gap-4">
-            {family.readiness === "ready" && (
-              <a href={family.demoRoute} className="border border-[var(--ink)] px-5 py-4 text-xs font-semibold uppercase tracking-[0.16em]">
+
+        <div className="mt-8 grid items-start gap-8 md:mt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(20rem,0.95fr)] md:gap-14 lg:gap-20">
+          <figure className="relative mx-auto aspect-[4/5] w-full max-w-[34rem] overflow-hidden bg-[var(--line)] md:mx-0 md:max-w-none">
+            <Image
+              src={selectedVariant.thumbnail}
+              alt={selectedVariant.alt}
+              fill
+              priority
+              sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 560px"
+              className="object-cover"
+            />
+            <figcaption className="absolute bottom-4 left-4 bg-[var(--ivory)]/95 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] sm:bottom-5 sm:left-5">
+              Vista previa · {selectedVariant.name}
+            </figcaption>
+          </figure>
+
+          <div className="flex min-h-full flex-col">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--muted-warm)]">
+              {family.eventType}
+            </p>
+            <h1 className="mt-4 max-w-xl text-4xl font-medium leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
+              {family.name}
+            </h1>
+            <p className="mt-6 max-w-xl text-base leading-7 text-[var(--muted-warm)] sm:text-lg sm:leading-8">
+              {family.description}
+            </p>
+
+            <ul aria-label="Estilo del diseño" className="mt-6 flex flex-wrap gap-2">
+              {family.tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="border border-[var(--line)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+
+            <section aria-labelledby="selected-variant-heading" className="mt-9 border-t border-[var(--line)] pt-5">
+              <p id="selected-variant-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-warm)]">
+                Variante seleccionada
+              </p>
+              <p className="mt-2 text-lg font-medium">{selectedVariant.name}</p>
+            </section>
+
+            <p className="mt-7 max-w-lg border-l-2 border-[var(--ink)] pl-4 text-sm leading-6 text-[var(--muted-warm)]">
+              El diseño base es independiente del paquete. Las opciones funcionales disponibles se confirman durante el flujo comercial.
+            </p>
+
+            <div className="mt-9 hidden flex-col gap-3 sm:flex-row md:flex">
+              <a
+                href={family.demoRoute}
+                className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.14em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
+              >
                 Ver demo completa
               </a>
-            )}
-            <Link href={{ pathname: "/request", query: { design: family.slug } }} className="border border-[var(--ink)] bg-[var(--ink)] px-5 py-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)]">
-              Quiero este diseño
-            </Link>
+              <Link
+                href={{ pathname: "/request", query: { design: family.slug } }}
+                className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
+              >
+                Elegir este diseño
+              </Link>
+            </div>
           </div>
-        </section>
+        </div>
+
+        <nav aria-label="Acciones del diseño" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+          <a
+            href={family.demoRoute}
+            className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+          >
+            Ver demo completa
+          </a>
+          <Link
+            href={{ pathname: "/request", query: { design: family.slug } }}
+            className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+          >
+            Elegir este diseño
+          </Link>
+        </nav>
       </div>
     </main>
   );
