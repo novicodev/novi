@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /**
  * Irregular 12-col gallery (public-landing R5 gallery scenario).
  * Uneven spans (5/4/3 + 3/4/5 across two rows) collapse to full-width
@@ -65,6 +67,14 @@ export function GalleryGrid() {
             {cell.label}
           </div>
         ))}
+      </div>
+      <div className="mt-8 text-right">
+        <Link
+          href="/invitaciones"
+          className="inline-flex min-h-12 items-center border-b border-[var(--ink)] text-xs font-semibold uppercase tracking-[0.18em] transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
+        >
+          Explorar diseños <span aria-hidden="true" className="ml-3">↗</span>
+        </Link>
       </div>
     </section>
   );
