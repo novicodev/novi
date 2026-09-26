@@ -7,18 +7,24 @@ import { portfolioFamilies } from "@/lib/portfolio/catalog";
 export const metadata: Metadata = {
   title: "Diseños de invitación — Novi",
   description: "Explora diseños base de invitaciones digitales Novi y elige la dirección para tu evento.",
+  openGraph: {
+    title: "Diseños de invitación — Novi",
+    description: "Explora diseños base de invitaciones digitales Novi y elige la dirección para tu evento.",
+    locale: "es_ES",
+    type: "website",
+  },
 };
 
 export default function PortfolioPage() {
   return (
     <main className="landing min-h-screen">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8 sm:py-8">
-        <Link href="/" aria-label="Ir al inicio de Novi">
+        <Link href="/" aria-label="Ir al inicio de Novi" className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">
           <Wordmark />
         </Link>
         <Link
           href="/request"
-          className="text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--line)] underline-offset-8"
+          className="text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--line)] underline-offset-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
         >
           Cuéntanos tu idea
         </Link>
@@ -49,11 +55,6 @@ export default function PortfolioPage() {
                   className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015] motion-reduce:transition-none"
                   priority={index < 2}
                 />
-                {family.readiness !== "ready" && (
-                  <span className="absolute right-3 top-3 bg-[var(--ivory)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--ink)]">
-                    Demo en preparación
-                  </span>
-                )}
               </div>
 
               <div className="border-t border-[var(--ink)] pt-5">
@@ -63,25 +64,24 @@ export default function PortfolioPage() {
                 <h2 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
                   {family.name}
                 </h2>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
+                <p className="mt-3 line-clamp-2 max-w-xl text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
                   {family.description}
                 </p>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em]">
-                  {family.tags.join(" · ")}
+                  {family.tags.slice(0, 3).join(" · ")}
                 </p>
+                {family.variants.length > 1 && (
+                  <p className="mt-3 text-xs text-[var(--muted-warm)]">
+                    {family.variants.length} estilos
+                  </p>
+                )}
 
-                <div className="mt-6 flex flex-col gap-3 xs:flex-row sm:flex-col xl:flex-row">
+                <div className="mt-6">
                   <Link
                     href={family.familyRoute}
-                    className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                    className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
                   >
-                    Ver diseño
-                  </Link>
-                  <Link
-                    href={{ pathname: "/request", query: { design: family.slug } }}
-                    className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-                  >
-                    Quiero este diseño
+                    Explorar diseño<span className="sr-only">: {family.name}</span>
                   </Link>
                 </div>
               </div>

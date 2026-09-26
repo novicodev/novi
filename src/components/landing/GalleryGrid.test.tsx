@@ -19,6 +19,12 @@ const EXPECTED_LABELS = [
 ];
 
 describe("GalleryGrid (R5 gallery)", () => {
+  it("links the public landing gallery to the catalog", () => {
+    const html = renderToStaticMarkup(<GalleryGrid />);
+    expect(html).toContain('href="/invitaciones"');
+    expect(html).toContain("Explorar diseños");
+  });
+
   it("renders six cells with the editorial event labels", () => {
     const html = renderToStaticMarkup(<GalleryGrid />);
     for (const label of EXPECTED_LABELS) {
