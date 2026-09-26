@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getPortfolioInvitation } from "@/lib/portfolio/catalog";
 import { RequestForm } from "./RequestForm";
 
 export const metadata: Metadata = {
@@ -7,7 +8,18 @@ export const metadata: Metadata = {
   description: "Cuéntanos sobre tu evento y el equipo de Novi preparará una invitación digital a medida.",
 };
 
-export default function RequestPage() {
+type SearchParams = { design?: string | string[] };
+
+export default async function RequestPage({
+  searchParams,
+}: {
+  searchParams?: Promise<SearchParams>;
+}) {
+  const designParam = searchParams ? (await searchParams).design : undefined;
+  const design = typeof designParam === "string"
+    ? getPortfolioInvitation(designParam)
+    : undefined;
+
   return (
     <main className="landing min-h-screen px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 sm:gap-12">
@@ -19,7 +31,7 @@ export default function RequestPage() {
         </header>
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
-            <RequestForm />
+            <RequestForm selectedDesign={design ? { slug: design.slug, title: design.title } : undefined} />
           </div>
         </section>
       </div>

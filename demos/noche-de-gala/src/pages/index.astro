@@ -1,0 +1,126 @@
+---
+const eventDate = new Date('2027-10-16T19:00:00-05:00');
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#171717" />
+    <meta name="description" content="Demo comercial del diseño Noche de gala de Novi" />
+    <link rel="canonical" href="https://novi.com.co/invitaciones/noche-de-gala/" />
+    <title>Noche de gala · Demo Novi</title>
+  </head>
+  <body>
+    <div class="review-overlay" role="status">Demo Novi</div>
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <p class="eyebrow">Una noche para recordar</p>
+          <p class="script">Mis</p>
+          <h1 id="title"><span>XV</span><em>Alma</em></h1>
+          <p class="hero-date">16 · 10 · 2027</p>
+          <a class="scroll-link" href="#carta">Abrir invitación <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section class="letter" id="carta" aria-labelledby="letter-title">
+        <div>
+          <p class="eyebrow dark">Una nueva etapa</p>
+          <h2 id="letter-title">Los momentos<br />más valiosos<br /><i>se comparten.</i></h2>
+        </div>
+        <div class="letter-copy">
+          <p>Una celebración nocturna para compartir con las personas que hacen especial cada etapa.</p>
+          <p>Una atmósfera elegante, cálida y llena de recuerdos para guardar.</p>
+          <p class="signature">Con cariño,<br /><strong>Alma</strong></p>
+          <p class="mother">Esta es una demostración comercial.<br /><b>Los datos se reemplazan para cada evento.</b></p>
+        </div>
+      </section>
+
+      <section class="date-reveal" aria-labelledby="date-title">
+        <div class="date-copy">
+          <p class="eyebrow">Guarda este momento</p>
+          <h2 id="date-title">Sábado<br /><i>16 de octubre</i></h2>
+          <p class="year">2027</p>
+          <p class="event-time">Recepción · 7:00 p. m.</p>
+        </div>
+        <div class="countdown" data-countdown data-target={eventDate.toISOString()} aria-label="Cuenta regresiva">
+          <div><b data-days>00</b><span>días</span></div>
+          <div><b data-hours>00</b><span>horas</span></div>
+          <div><b data-minutes>00</b><span>minutos</span></div>
+          <div><b data-seconds>00</b><span>segundos</span></div>
+        </div>
+      </section>
+
+      <section class="venue" aria-labelledby="venue-title">
+        <div class="venue-graphic">
+          <div class="venue-map-art" aria-hidden="true"><span></span><i></i><b></b></div>
+          <span class="venue-map-label">Ubicación del evento</span>
+        </div>
+        <div class="venue-copy">
+          <p class="section-mark">EL LUGAR</p>
+          <p class="eyebrow dark">Nos encontramos en</p>
+          <h2 id="venue-title">Salón<br /><i>principal.</i></h2>
+          <address data-novi-placeholder="event.venue">Lugar de celebración<br />Ciudad por definir</address>
+          <p class="arrival"><b>Recepción</b><br />7:00 p. m.</p>
+          <p class="demo-note">La ubicación final se configura con la información confirmada del evento.</p>
+        </div>
+      </section>
+
+      <section class="details" aria-labelledby="details-title">
+        <p class="eyebrow">Detalles de la noche</p>
+        <h2 id="details-title">Todo listo<br /><i>para celebrar.</i></h2>
+        <div class="detail-grid">
+          <article>
+            <h3>Código de<br /><i>vestimenta</i></h3>
+            <p><strong>Por definir</strong><br />Se adapta a tu evento.</p>
+          </article>
+          <article>
+            <h3>Lluvia de<br /><i>sobres</i></h3>
+            <p>El contenido se adapta a tus preferencias.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="rsvp" id="confirmar" aria-labelledby="rsvp-title">
+        <div class="rsvp-mark" aria-hidden="true">✦</div>
+        <p class="eyebrow">Confirma tu asistencia</p>
+        <h2 id="rsvp-title">¿Nos<br /><i>acompañas?</i></h2>
+        <p>¿Te imaginas tu evento con esta dirección?</p>
+        <a class="button light" href="/request?design=noche-de-gala">Quiero este diseño <span aria-hidden="true">↗</span></a>
+      </section>
+    </main>
+    <footer>NOCHE DE GALA <span>✦</span> DEMO COMERCIAL NOVI</footer>
+
+    <script>
+      const countdown = document.querySelector<HTMLElement>('[data-countdown]');
+      const tick = () => {
+        if (!countdown) return;
+        const difference = Math.max(0, new Date(countdown.dataset.target ?? '').getTime() - Date.now());
+        const values = [Math.floor(difference / 86400000), Math.floor(difference / 3600000) % 24, Math.floor(difference / 60000) % 60, Math.floor(difference / 1000) % 60];
+        ['days', 'hours', 'minutes', 'seconds'].forEach((key, index) => {
+          const element = document.querySelector(`[data-${key}]`);
+          if (element) element.textContent = String(values[index]).padStart(2, '0');
+        });
+      };
+      tick();
+      setInterval(tick, 1000);
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400&family=DM+Sans:wght@400;500;600&family=Italianno&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
+  :root{--ink:#171717;--charcoal:#272727;--paper:#f5f3ee;--cream:#fbfaf7;--stone:#e6e4df;--line:#aaa69d;--warm:#b8ad99;--serif:'Playfair Display',Georgia,serif;--sans:'DM Sans',Arial,sans-serif;--mono:'DM Mono',monospace}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#c8c4bc;color:var(--ink);font-family:var(--sans)}main{max-width:1120px;margin:auto;overflow:hidden;background:var(--cream)}
+  .review-overlay{position:fixed;top:1rem;right:1rem;z-index:20;padding:.45rem .7rem;border:1px solid #b8ad99aa;border-radius:999px;background:#171717dd;color:#f5f3ee;font:500 .58rem var(--mono);letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+  .hero{min-height:min(890px,100svh);position:relative;display:grid;place-items:center;background:var(--ink);color:var(--cream);isolation:isolate;overflow:hidden}.hero:before{content:'';position:absolute;inset:0;opacity:.2;background:repeating-linear-gradient(0deg,transparent 0 4px,#fff 5px 6px),repeating-linear-gradient(90deg,transparent 0 7px,#fff 8px 9px);mix-blend-mode:soft-light}.hero-copy{position:relative;z-index:1;padding:3rem 1.5rem;text-align:center}.eyebrow{margin:0;color:var(--warm);font-size:.66rem;font-weight:600;letter-spacing:.28em;text-transform:uppercase}.script{margin:3.7rem 0 0;color:var(--warm);font:4.2rem/1 Italianno,cursive}.hero h1{display:flex;justify-content:center;align-items:center;gap:1.2rem;margin:.4rem 0;font-weight:500}.hero h1 span{color:var(--warm);font:500 clamp(5.4rem,12vw,8rem)/.72 var(--serif);letter-spacing:-.1em}.hero h1 em{color:var(--cream);font:400 clamp(5.8rem,10vw,9rem)/.78 Italianno,cursive;font-style:normal;letter-spacing:.01em;text-align:left}.hero-date{margin-top:2.7rem;font:1rem var(--mono);letter-spacing:.18em}.scroll-link{display:inline-block;margin-top:3.5rem;color:var(--cream);font-size:.65rem;letter-spacing:.2em;text-decoration:none;text-transform:uppercase}.scroll-link span{margin-left:.7rem;color:var(--warm)}
+  .letter{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,9vw,8rem);padding:clamp(5.5rem,11vw,9rem);background:var(--paper)}.section-mark{margin:0;color:#77736c;font: .6rem var(--mono);letter-spacing:.12em}.dark{color:#77736c}.letter h2,.date-copy h2,.venue h2,.details h2,.rsvp h2{margin:1.35rem 0;font:500 clamp(3.1rem,6.5vw,5.8rem)/.86 var(--serif);letter-spacing:-.08em}.letter h2 i,.venue h2 i,.details h2 i,.rsvp h2 i{color:var(--warm);font-style:italic}.letter-copy{padding-top:4rem;color:#5a5a55;font:1.12rem/1.6 var(--serif)}.letter-copy p{margin:0 0 1.2rem}.signature{color:#817967}.signature strong{font:3.2rem/1 Italianno,cursive}.mother{margin-top:2.5rem!important;color:#77736c;font-size:.9rem}.mother b{font-weight:500;color:var(--ink)}
+  .date-reveal{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;padding:clamp(5rem,10vw,8rem);background:var(--stone)}.date-copy h2{margin-top:.9rem}.date-copy h2 i{color:var(--ink);font-style:italic}.year{margin:1.5rem 0 0;color:#77736c;font:1rem var(--mono);letter-spacing:.3em}.event-time{margin:1.4rem 0 0;color:#5f5b55;font:500 .78rem var(--sans);letter-spacing:.14em;text-transform:uppercase}.countdown{display:flex;justify-content:center;gap:clamp(.8rem,3vw,2.5rem);padding:1.5rem 0;border-block:1px solid #858078}.countdown div{display:grid;gap:.5rem;text-align:center}.countdown b{font:500 clamp(1.8rem,4.5vw,4.2rem)/1 var(--serif)}.countdown span{color:#706c64;font-size:.58rem;letter-spacing:.12em;text-transform:uppercase}
+  .venue{display:grid;grid-template-columns:1fr 1.2fr;min-height:44rem;align-items:center;background:var(--cream)}.venue-graphic{min-height:44rem;position:relative;overflow:hidden;padding:clamp(1rem,3vw,2.2rem);background:var(--cream)}.venue-map-art{position:relative;width:100%;height:100%;min-height:calc(44rem - 4.4rem);overflow:hidden;background:linear-gradient(145deg,#d8d4cb,#f4f1eb)}.venue-map-art:before,.venue-map-art:after,.venue-map-art span,.venue-map-art i,.venue-map-art b{content:'';position:absolute;display:block;border:1px solid #8c877e55;border-radius:50%}.venue-map-art:before{width:72%;height:72%;left:-18%;top:12%}.venue-map-art:after{width:58%;height:58%;right:-12%;bottom:-6%}.venue-map-art span{width:34%;height:34%;left:33%;top:31%;background:#1717170b}.venue-map-art i{width:14%;height:14%;left:43%;top:41%;background:#b8ad99}.venue-map-art b{width:4%;height:4%;left:48%;top:46%;background:#171717;border:0}.venue-map-label{position:absolute;left:clamp(1.5rem,3vw,3.7rem);bottom:clamp(1.5rem,3vw,3.7rem);padding:.55rem .75rem;background:#171717dd;color:var(--cream);font:500 .65rem var(--mono);letter-spacing:.15em;text-transform:uppercase}.venue-copy{padding:clamp(4rem,8vw,7rem)}.venue-copy>.eyebrow{margin-top:2rem}.venue h2{margin-bottom:1.7rem}.venue h2 i{display:inline-block;margin-top:.12em}.venue address{color:#5a5a55;font:1.1rem/1.5 var(--serif);font-style:normal}.arrival,.demo-note{margin:2rem 0 0;color:#77736c;font-size:.9rem;line-height:1.5}.arrival b{color:var(--ink)}.button{display:inline-flex;gap:1.3rem;align-items:center;margin-top:2rem;padding:1rem 1.2rem;border:1px solid var(--ink);color:var(--ink);font-size:.63rem;font-weight:600;letter-spacing:.15em;text-decoration:none;text-transform:uppercase}.button:hover,.button:focus-visible{background:var(--ink);color:var(--cream);outline:none}
+  .details{padding:clamp(5rem,10vw,8rem);background:var(--ink);color:var(--cream)}.details .eyebrow{color:var(--warm)}.details h2{margin-top:2rem}.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;margin-top:4.5rem;background:#858078}.detail-grid article{min-height:22rem;padding:2rem;background:var(--ink)}.detail-grid h3{margin:4rem 0 1.3rem;font:500 clamp(2rem,4vw,3.5rem)/.9 var(--serif);letter-spacing:-.06em}.detail-grid h3 i{color:var(--warm);font-style:italic}.detail-grid p{color:#d7d3cb;font:1.05rem/1.5 var(--serif)}.detail-grid p strong{color:var(--warm);font-weight:500}
+  .rsvp{min-height:39rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 1.5rem;text-align:center;background:var(--charcoal);color:var(--cream)}.rsvp-mark{margin-bottom:1.7rem;color:var(--warm);font-size:1.5rem}.rsvp .eyebrow{color:var(--warm)}.rsvp h2{margin-top:1.2rem}.rsvp h2 i{color:var(--warm)}.rsvp>p:not(.eyebrow){color:#d7d3cb;font:1.15rem var(--serif)}.rsvp strong{color:var(--cream);font-weight:600}.light{border-color:var(--warm);background:var(--warm);color:var(--ink)}.light:hover,.light:focus-visible{background:var(--cream);border-color:var(--cream);color:var(--ink)}footer{padding:2rem;background:#c8c4bc;color:#343330;text-align:center;font: .6rem var(--mono);letter-spacing:.15em}footer span{margin:0 .8rem;color:var(--warm)}
+  @media(max-width:700px){.hero{min-height:100svh}.script{margin-top:2.6125rem;font-size:2.95rem}.hero h1{flex-direction:column;gap:1.05rem;margin-top:.7rem}.hero h1 span{font-size:clamp(5.4rem,20vw,7.4rem);line-height:.7;letter-spacing:-.08em}.hero h1 em{font-size:clamp(6rem,20vw,7.5rem);line-height:.72;letter-spacing:.01em;text-align:center}.hero-date{margin-top:2.2rem}.letter,.date-reveal,.venue{grid-template-columns:1fr}.letter{padding-top:6rem;padding-inline:3rem}.letter-copy{padding-top:0}.date-reveal{gap:3rem}.venue-graphic{order:2;min-height:25rem;padding:1rem 1rem 1.25rem}.venue-map-art{min-height:calc(25rem - 2.25rem)}.venue-map-label{left:1.5rem;bottom:1.75rem}.venue-copy{order:1;padding:4rem 2rem}.detail-grid{grid-template-columns:1fr}.detail-grid article{min-height:18rem}.detail-grid h3{margin-top:2.5rem}.countdown{gap:.8rem}.countdown b{font-size:2.25rem}.countdown span{font-size:.52rem}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>

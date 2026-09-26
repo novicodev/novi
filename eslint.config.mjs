@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Independent Astro demos keep their generated artifacts inside their
+    // own project roots; Novi's ESLint gate must not lint generated code.
+    "demos/**/.astro/**",
+    "demos/**/.vite-cache/**",
+    "demos/**/dist/**",
   ]),
 ]);
 

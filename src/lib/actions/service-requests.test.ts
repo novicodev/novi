@@ -43,6 +43,32 @@ describe("submitServiceRequest", () => {
     expect(JSON.stringify(info.mock.calls[0])).not.toContain(input.idempotencyKey);
     info.mockRestore();
   });
+  it("persists a validated portfolio selection with the lead context", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+    await submitServiceRequest({ ...input, designSlug: "noche-de-gala" });
+
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      message: "Diseño elegido: Noche de gala\n\nCelebración íntima",
+    }));
+    info.mockRestore();
+  });
+  it("rejects unknown portfolio selections", async () => {
+    const result = await submitServiceRequest({ ...input, designSlug: "private-client-project" });
+
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it("rejects a portfolio request that would exceed the database message limit", async () => {
+    const result = await submitServiceRequest({
+      ...input,
+      designSlug: "noche-de-gala",
+      message: "a".repeat(500),
+    });
+
+    expect(result).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(insert).not.toHaveBeenCalled();
+  });
   it("confirms an idempotent retry before cooldown and preserves configured WhatsApp", async () => {
     vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "5491155550101");
     maybeSingle.mockResolvedValue({ data: { public_ref: createRequestReference(input.idempotencyKey) }, error: null });
