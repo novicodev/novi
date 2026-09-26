@@ -28,6 +28,8 @@ No se trabaja dentro del proyecto original. Se crea una copia con identidad prop
 
 ## 2. Sanear antes de publicar
 
+Para las demos P0, copiar los datos fijos de [alma-xv-v1](./portfolio/fixtures/alma-xv-v1.json) a cada proyecto independiente y completar la [checklist de saneamiento](./portfolio/demo-sanitization-checklist.md). El JSON es la autoridad de autoría; no se importa ni se consume desde un paquete compartido. Cada copia puede adaptar su narrativa visual, pero conserva los hechos del fixture. La inspección visual de assets y la revisión de Network son obligatorias además de las búsquedas de texto.
+
 Reemplazar o eliminar:
 
 - nombres, fotografías, fecha, ubicación, textos y datos familiares reales;
