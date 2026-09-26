@@ -1,3 +1,5 @@
+import { portfolioFamilySlugs } from "./catalog";
+
 type Environment = Record<string, string | undefined>;
 
 export type PortfolioDemoRewrite = {
@@ -10,12 +12,17 @@ function safeOrigin(value: string | undefined, nodeEnv: string | undefined) {
 
   try {
     const url = new URL(value);
-    const isLocalDevelopment = nodeEnv !== "production"
-      && url.protocol === "http:"
-      && ["localhost", "127.0.0.1"].includes(url.hostname);
+    const isLocalDevelopmentHost = ["localhost", "127.0.0.1"].includes(url.hostname);
+    const isLoopback = isLocalDevelopmentHost
+      || url.hostname.endsWith(".localhost")
+      || url.hostname.startsWith("127.")
+      || url.hostname === "[::1]";
+    const isLocalDevelopment = nodeEnv === "development" && isLocalDevelopmentHost;
 
-    if (url.protocol !== "https:" && !isLocalDevelopment) return undefined;
+    if (isLoopback && !isLocalDevelopment) return undefined;
+    if (url.protocol !== "https:" && !(isLocalDevelopment && url.protocol === "http:")) return undefined;
     if (url.username || url.password || url.search || url.hash) return undefined;
+    if (url.pathname !== "/" || ![url.origin, `${url.origin}/`].includes(value)) return undefined;
     return url.origin;
   } catch {
     return undefined;
@@ -30,20 +37,22 @@ function safeOrigin(value: string | undefined, nodeEnv: string | undefined) {
 export function getPortfolioDemoRewrites(
   environment: Environment = process.env,
 ): PortfolioDemoRewrite[] {
-  const origin = safeOrigin(
-    environment.NOVI_NIGHT_GALA_DEMO_ORIGIN,
-    environment.NODE_ENV,
-  );
-  if (!origin) return [];
+  return portfolioFamilySlugs.flatMap((slug) => {
+    const key = `NOVI_DEMO_${slug.replaceAll("-", "_").toUpperCase()}_ORIGIN`;
+    const origin = safeOrigin(environment[key], environment.NODE_ENV);
+    if (!origin) return [];
 
-  return [
-    {
-      source: "/invitaciones/noche-de-gala",
-      destination: `${origin}/invitaciones/noche-de-gala/`,
-    },
-    {
-      source: "/invitaciones/noche-de-gala/:path+",
-      destination: `${origin}/invitaciones/noche-de-gala/:path+`,
-    },
-  ];
+    const demoRoute = `/invitaciones/${slug}/demo`;
+    return [
+      { source: demoRoute, destination: `${origin}${demoRoute}` },
+      { source: `${demoRoute}/:path+`, destination: `${origin}${demoRoute}/:path+` },
+    ];
+  });
+}
+
+export function getPortfolioDemoAssetHeaders() {
+  return portfolioFamilySlugs.map((slug) => ({
+    source: `/invitaciones/${slug}/demo/_astro/:path+`,
+    headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+  }));
 }

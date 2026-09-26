@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { getPortfolioDemoRewrites } from "./src/lib/portfolio/demo-routing";
+import { getPortfolioDemoAssetHeaders, getPortfolioDemoRewrites } from "./src/lib/portfolio/demo-routing";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -29,17 +29,7 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [
-      {
-        source: "/invitaciones/noche-de-gala/_astro/:path*",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=31536000, immutable",
-          },
-        ],
-      },
-    ];
+    return getPortfolioDemoAssetHeaders();
   },
 
   // No custom webpack config in MVP. Add only with ADR justification.

@@ -71,18 +71,12 @@ export default function PortfolioPage() {
                 </p>
 
                 <div className="mt-6 flex flex-col gap-3 xs:flex-row sm:flex-col xl:flex-row">
-                  {family.readiness === "ready" ? (
-                    <a
-                      href={family.demoRoute}
-                      className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-                    >
-                      Ver invitación
-                    </a>
-                  ) : (
-                    <span className="inline-flex min-h-12 items-center justify-center border border-[var(--line)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-warm)]">
-                      Demo en preparación
-                    </span>
-                  )}
+                  <Link
+                    href={family.familyRoute}
+                    className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+                  >
+                    Ver diseño
+                  </Link>
                   <Link
                     href={{ pathname: "/request", query: { design: family.slug } }}
                     className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"

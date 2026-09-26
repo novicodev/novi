@@ -12,7 +12,7 @@ proyecto original de cliente (intacto)
   -> nueva instancia independiente por cada venta
 ```
 
-La demo se despliega como un proyecto Astro independiente. Novi solo publica su identidad comercial en el catálogo y conserva la URL `/invitaciones/<slug>` mediante un rewrite privado hacia el origin de la demo.
+La demo se despliega como un proyecto Astro independiente. Novi sirve la página de familia en `/invitaciones/<slug>` y monta la demo mediante un rewrite privado en `/invitaciones/<slug>/demo`.
 
 ## 1. Elegir la fuente
 
@@ -62,9 +62,9 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   site: "https://novi.com.co",
-  base: "/invitaciones/<slug>",
+  base: "/invitaciones/<slug>/demo",
   output: "static",
-  trailingSlash: "always",
+  trailingSlash: "never",
 });
 ```
 
@@ -72,12 +72,13 @@ Además:
 
 - usar rutas generadas con el `base` de Astro para assets y navegación interna;
 - evitar assets absolutos como `/_astro/...` o `/foto.jpg` que escapen del prefijo;
-- definir canonical como `https://novi.com.co/invitaciones/<slug>/`, nunca con el dominio del deployment;
+- definir canonical como `https://novi.com.co/invitaciones/<slug>/demo`, nunca con el dominio del deployment;
+- ofrecer un enlace explícito de vuelta a `/invitaciones/<slug>`;
 - hacer que el CTA comercial vuelva a `/request?design=<slug>`;
 - comprobar que no exista un service worker heredado cuyo scope interfiera con Novi;
 - conservar caché inmutable solo para assets con hash; el HTML no debe quedar cacheado indefinidamente.
 
-El proyecto de ejemplo funcional está en `demos/noche-de-gala/`.
+La demo histórica en `demos/noche-de-gala/` precede a este contrato y no está montada en el catálogo P0.
 
 ## 4. Registrar el diseño sin acoplar el catálogo
 
@@ -88,20 +89,19 @@ Agregar la identidad comercial a `src/lib/portfolio/catalog.ts`. El registro con
 - descripción, thumbnail y texto alternativo;
 - URL pública y disponibilidad.
 
-No agregar repositorio, framework, proyecto Vercel, origin, variables de entorno ni IDs operacionales al catálogo. `demoUrl` debe seguir siendo `/invitaciones/<slug>`, aunque el renderer cambie después.
+No agregar repositorio, framework, proyecto Vercel, origin, variables de entorno ni IDs operacionales al catálogo. `familyRoute` y `demoRoute` conservan rutas públicas separadas.
 
-Crear el thumbnail en `public/portfolio/` sin usar fotografías personales. Mantener `available: false` hasta que la demo desplegada y el rewrite hayan pasado QA.
+Crear el thumbnail en `public/portfolio/` sin usar fotografías personales. Mantener `readiness: "preparing"` hasta que la demo desplegada y el rewrite hayan pasado QA.
 
 ## 5. Conectar el deployment independiente
 
 1. Crear un proyecto privado de deployment cuya Root Directory sea la demo saneada.
 2. Configurar su build como `pnpm build` y su salida como `dist`.
-3. Verificar directamente que el deployment sirve `/invitaciones/<slug>/` y sus assets bajo `/invitaciones/<slug>/_astro/`.
-4. Añadir una variable privada en Novi con el origin HTTPS, por ejemplo `NOVI_<DESIGN>_DEMO_ORIGIN=https://demo.example`.
-5. Incorporar el mapeo slug -> variable en `src/lib/portfolio/demo-routing.ts` y sus pruebas.
-6. Añadir en `next.config.ts` la cabecera inmutable para `/invitaciones/<slug>/_astro/:path*`.
+3. Verificar directamente que el deployment sirve `/invitaciones/<slug>/demo` y sus assets bajo `/invitaciones/<slug>/demo/_astro/`.
+4. Añadir una variable privada en Novi: `NOVI_DEMO_<SLUG_EN_MAYÚSCULAS_CON_GUIONES_BAJOS>_ORIGIN=https://demo.example`.
+5. Confirmar que el slug aprobado ya está en `src/lib/portfolio/catalog.ts`; el routing genera rewrites y cabeceras para esos seis slugs solamente.
 
-El origin es configuración operacional y no forma parte del modelo público del portfolio. Debe rechazarse si incluye credenciales, query o fragmento; HTTP solo es válido para localhost en desarrollo.
+El origin es configuración operacional y no forma parte del modelo público del portfolio. Se acepta solo el origin puro, opcionalmente con `/` final. Se rechazan credenciales, path, query y fragmento; HTTP solo es válido para `localhost` o `127.0.0.1` en desarrollo. Sin origin válido, `/demo` responde 404.
 
 ## 6. Validar localmente
 
@@ -117,15 +117,16 @@ pnpm preview --host 127.0.0.1 --port 4321
 Levantar Novi apuntando al origin local con la variable correspondiente:
 
 ```bash
-NOVI_<DESIGN>_DEMO_ORIGIN=http://127.0.0.1:4321 pnpm dev
+NOVI_DEMO_JARDIN_ENCANTADO_ORIGIN=http://127.0.0.1:4321 pnpm dev
 ```
 
 Verificar como mínimo:
 
 - `/invitaciones` muestra la card correcta en móvil y escritorio;
-- `/invitaciones/<slug>` conserva la URL de Novi y no redirige al origin;
-- HTML, fuentes, imágenes, audio y `/_astro` responden sin 404;
-- enlaces internos, recarga y trailing slash funcionan;
+- `/invitaciones/<slug>` sirve la página Next y `/invitaciones/<slug>/demo` conserva la URL de Novi;
+- HTML, fuentes, imágenes, audio y `/demo/_astro` responden sin 404;
+- enlaces internos y recarga funcionan; la URL pública canónica no termina en `/`;
+- la demo vuelve a `/invitaciones/<slug>`;
 - canonical apunta a Novi;
 - el CTA llega a `/request?design=<slug>` y el formulario conserva el diseño;
 - no aparecen datos personales ni requests a servicios heredados en la interfaz o en Network;
