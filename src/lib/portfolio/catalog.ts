@@ -1,106 +1,226 @@
-export const portfolioInvitationSlugs = [
-  "noche-de-gala",
+export const portfolioFamilySlugs = [
   "jardin-encantado",
-  "rosa-ceremonial",
+  "vino-editorial",
   "cielo-de-ensueno",
   "tierra-editorial",
-  "romance-dorado",
+  "rosa-ceremonial",
+  "ritual-dorado",
 ] as const;
 
-export type PortfolioInvitationSlug = (typeof portfolioInvitationSlugs)[number];
+export const portfolioVariantSlugs = [
+  "bosque-luminoso",
+  "atardecer",
+  "vino-tipografico",
+  "luna-violeta",
+  "noche-estrellada",
+  "azul-etereo",
+  "tinta-y-piedra",
+  "tul-floral",
+  "retrato-suave",
+  "ornamental",
+  "azul-ceremonial",
+] as const;
 
-export type PortfolioInvitation = {
-  slug: PortfolioInvitationSlug;
-  title: string;
-  eventType: string;
-  visualWorld: string;
-  description: string;
+export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
+export type PortfolioVariantSlug = (typeof portfolioVariantSlugs)[number];
+export type PortfolioReadiness = "preparing" | "ready";
+
+export type PortfolioVariant = {
+  slug: PortfolioVariantSlug;
+  name: string;
   thumbnail: string;
-  thumbnailAlt: string;
-  demoUrl: string;
+  alt: string;
+};
+
+export type PortfolioFamily = {
+  slug: PortfolioFamilySlug;
+  name: string;
+  eventType: string;
+  description: string;
   tags: readonly string[];
-  available: boolean;
+  thumbnail: string;
+  alt: string;
+  primaryVariant: PortfolioVariantSlug;
+  variants: readonly PortfolioVariant[];
+  familyRoute: `/invitaciones/${PortfolioFamilySlug}`;
+  demoRoute: `/invitaciones/${PortfolioFamilySlug}/demo`;
+  readiness: PortfolioReadiness;
 };
 
 /**
- * Commercial discovery data only. Delivery technology, repository identity,
- * deployment IDs and rendering contracts deliberately live elsewhere.
+ * Public commercial discovery data only. Operational origins, repository
+ * identity, deployment IDs, and renderer contracts deliberately live elsewhere.
  */
-export const portfolioInvitations = [
-  {
-    slug: "noche-de-gala",
-    title: "Noche de gala",
-    eventType: "XV años",
-    visualWorld: "noche_de_gala",
-    description: "Contraste profundo, tipografía editorial y detalles dorados para una celebración de noche.",
-    thumbnail: "/portfolio/noche-de-gala.svg",
-    thumbnailAlt: "Composición editorial oscura con marco marfil y destellos dorados.",
-    demoUrl: "/invitaciones/noche-de-gala",
-    tags: ["Elegante", "Oscura", "Dramática"],
-    available: true,
-  },
+export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "jardin-encantado",
-    title: "Jardín encantado",
+    name: "Jardín encantado",
     eventType: "XV años · Boda",
-    visualWorld: "jardin_encantado",
     description: "Verdes naturales, luz cálida y una atmósfera de jardín serena y envolvente.",
-    thumbnail: "/portfolio/jardin-encantado.svg",
-    thumbnailAlt: "Composición verde bosque con arcos botánicos y luz cálida.",
-    demoUrl: "/invitaciones/jardin-encantado",
     tags: ["Natural", "Mágica", "Cálida"],
-    available: false,
+    thumbnail: "/portfolio/jardin-encantado.svg",
+    alt: "Composición verde bosque con arcos botánicos y luz cálida.",
+    primaryVariant: "bosque-luminoso",
+    variants: [
+      {
+        slug: "bosque-luminoso",
+        name: "Bosque luminoso",
+        thumbnail: "/portfolio/jardin-encantado.svg",
+        alt: "Bosque verde profundo atravesado por una luz cálida.",
+      },
+      {
+        slug: "atardecer",
+        name: "Atardecer",
+        thumbnail: "/portfolio/jardin-encantado-atardecer.svg",
+        alt: "Jardín cálido iluminado por tonos suaves de atardecer.",
+      },
+    ],
+    familyRoute: "/invitaciones/jardin-encantado",
+    demoRoute: "/invitaciones/jardin-encantado/demo",
+    readiness: "preparing",
   },
   {
-    slug: "rosa-ceremonial",
-    title: "Rosa ceremonial",
+    slug: "vino-editorial",
+    name: "Vino editorial",
     eventType: "XV años",
-    visualWorld: "rosa_ceremonial",
-    description: "Rosa empolvado, marfil y champagne en una dirección delicada, luminosa y formal.",
-    thumbnail: "/portfolio/rosa-ceremonial.svg",
-    thumbnailAlt: "Composición rosa empolvado con halo marfil y líneas champagne.",
-    demoUrl: "/invitaciones/rosa-ceremonial",
-    tags: ["Delicada", "Romántica", "Luminosa"],
-    available: false,
+    description: "Escala tipográfica, superficies vino profundo y detalles oro rosa para una presencia editorial.",
+    tags: ["Editorial", "Tipográfica", "Intensa"],
+    thumbnail: "/portfolio/vino-editorial.svg",
+    alt: "Composición tipográfica en vino profundo con detalles oro rosa.",
+    primaryVariant: "vino-tipografico",
+    variants: [
+      {
+        slug: "vino-tipografico",
+        name: "Vino tipográfico",
+        thumbnail: "/portfolio/vino-editorial.svg",
+        alt: "Tipografía protagonista sobre superficies vino con acentos oro rosa.",
+      },
+    ],
+    familyRoute: "/invitaciones/vino-editorial",
+    demoRoute: "/invitaciones/vino-editorial/demo",
+    readiness: "preparing",
   },
   {
     slug: "cielo-de-ensueno",
-    title: "Cielo de ensueño",
+    name: "Cielo de ensueño",
     eventType: "XV años",
-    visualWorld: "cielo_de_ensueno",
     description: "Azules brumosos, lavanda y reflejos de luz para una invitación etérea y soñadora.",
-    thumbnail: "/portfolio/cielo-de-ensueno.svg",
-    thumbnailAlt: "Composición azul y lavanda con luna, nubes suaves y pequeños destellos.",
-    demoUrl: "/invitaciones/cielo-de-ensueno",
     tags: ["Etérea", "Mágica", "Suave"],
-    available: false,
+    thumbnail: "/portfolio/cielo-de-ensueno.svg",
+    alt: "Composición azul y lavanda con luna, nubes suaves y pequeños destellos.",
+    primaryVariant: "luna-violeta",
+    variants: [
+      {
+        slug: "luna-violeta",
+        name: "Luna violeta",
+        thumbnail: "/portfolio/cielo-de-ensueno.svg",
+        alt: "Umbral celeste violeta iluminado por una luna amplia.",
+      },
+      {
+        slug: "noche-estrellada",
+        name: "Noche estrellada",
+        thumbnail: "/portfolio/cielo-de-ensueno-noche-estrellada.svg",
+        alt: "Cielo nocturno profundo cubierto de destellos estelares.",
+      },
+      {
+        slug: "azul-etereo",
+        name: "Azul etéreo",
+        thumbnail: "/portfolio/cielo-de-ensueno-azul-etereo.svg",
+        alt: "Capas de azul luminoso con una atmósfera ligera y brumosa.",
+      },
+    ],
+    familyRoute: "/invitaciones/cielo-de-ensueno",
+    demoRoute: "/invitaciones/cielo-de-ensueno/demo",
+    readiness: "preparing",
   },
   {
     slug: "tierra-editorial",
-    title: "Tierra editorial",
+    name: "Tierra editorial",
     eventType: "XV años · Cumpleaños",
-    visualWorld: "tierra_editorial",
     description: "Papel, piedra y tinta con una composición sobria para una celebración contemporánea.",
-    thumbnail: "/portfolio/tierra-editorial.svg",
-    thumbnailAlt: "Composición en papel, piedra y tinta con bloques editoriales superpuestos.",
-    demoUrl: "/invitaciones/tierra-editorial",
     tags: ["Moderna", "Íntima", "Editorial"],
-    available: false,
+    thumbnail: "/portfolio/tierra-editorial.svg",
+    alt: "Composición en papel, piedra y tinta con bloques editoriales superpuestos.",
+    primaryVariant: "tinta-y-piedra",
+    variants: [
+      {
+        slug: "tinta-y-piedra",
+        name: "Tinta y piedra",
+        thumbnail: "/portfolio/tierra-editorial.svg",
+        alt: "Papel claro, piedra y tinta oscura organizados con amplio espacio negativo.",
+      },
+    ],
+    familyRoute: "/invitaciones/tierra-editorial",
+    demoRoute: "/invitaciones/tierra-editorial/demo",
+    readiness: "preparing",
   },
   {
-    slug: "romance-dorado",
-    title: "Romance dorado",
-    eventType: "Boda · XV años",
-    visualWorld: "romance_dorado",
-    description: "Ornamentos clásicos, tonos vino y acentos dorados con una presencia de cuento.",
-    thumbnail: "/portfolio/romance-dorado.svg",
-    thumbnailAlt: "Composición vino oscuro con rosa ornamental y detalles dorados.",
-    demoUrl: "/invitaciones/romance-dorado",
-    tags: ["Romántica", "Clásica", "Teatral"],
-    available: false,
+    slug: "rosa-ceremonial",
+    name: "Rosa ceremonial",
+    eventType: "XV años",
+    description: "Rosa empolvado, marfil y champagne en una dirección delicada, luminosa y formal.",
+    tags: ["Delicada", "Romántica", "Luminosa"],
+    thumbnail: "/portfolio/rosa-ceremonial.svg",
+    alt: "Composición rosa empolvado con halo marfil y líneas champagne.",
+    primaryVariant: "tul-floral",
+    variants: [
+      {
+        slug: "tul-floral",
+        name: "Tul floral",
+        thumbnail: "/portfolio/rosa-ceremonial.svg",
+        alt: "Tul translúcido, luz crema y flores asimétricas sobre rosa empolvado.",
+      },
+      {
+        slug: "retrato-suave",
+        name: "Retrato suave",
+        thumbnail: "/portfolio/rosa-ceremonial-retrato-suave.svg",
+        alt: "Marco ceremonial de luz suave y flores delicadas para un retrato.",
+      },
+      {
+        slug: "ornamental",
+        name: "Ornamental",
+        thumbnail: "/portfolio/rosa-ceremonial-ornamental.svg",
+        alt: "Ornamentos florales rosados y champagne sobre una superficie marfil.",
+      },
+    ],
+    familyRoute: "/invitaciones/rosa-ceremonial",
+    demoRoute: "/invitaciones/rosa-ceremonial/demo",
+    readiness: "preparing",
   },
-] as const satisfies readonly PortfolioInvitation[];
+  {
+    slug: "ritual-dorado",
+    name: "Ritual dorado",
+    eventType: "XV años",
+    description: "Azul profundo, portales dorados y transiciones teatrales para una celebración ceremonial.",
+    tags: ["Ceremonial", "Dorada", "Teatral"],
+    thumbnail: "/portfolio/ritual-dorado.svg",
+    alt: "Portal ceremonial azul profundo con detalles dorados y luz teatral.",
+    primaryVariant: "azul-ceremonial",
+    variants: [
+      {
+        slug: "azul-ceremonial",
+        name: "Azul ceremonial",
+        thumbnail: "/portfolio/ritual-dorado.svg",
+        alt: "Portal azul profundo enmarcado por ornamentos dorados ceremoniales.",
+      },
+    ],
+    familyRoute: "/invitaciones/ritual-dorado",
+    demoRoute: "/invitaciones/ritual-dorado/demo",
+    readiness: "preparing",
+  },
+];
 
-export function getPortfolioInvitation(slug: string) {
-  return portfolioInvitations.find((invitation) => invitation.slug === slug);
+export function getPortfolioFamily(slug: string) {
+  return portfolioFamilies.find((family) => family.slug === slug);
 }
+
+/** @deprecated Use the family-named exports for new portfolio work. */
+export const portfolioInvitationSlugs = portfolioFamilySlugs;
+/** @deprecated Use PortfolioFamilySlug. */
+export type PortfolioInvitationSlug = PortfolioFamilySlug;
+/** @deprecated Use PortfolioFamily. */
+export type PortfolioInvitation = PortfolioFamily;
+/** @deprecated Use portfolioFamilies. */
+export const portfolioInvitations = portfolioFamilies;
+/** @deprecated Use getPortfolioFamily. */
+export const getPortfolioInvitation = getPortfolioFamily;

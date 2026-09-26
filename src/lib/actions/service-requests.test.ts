@@ -46,10 +46,10 @@ describe("submitServiceRequest", () => {
   it("persists a validated portfolio selection with the lead context", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
 
-    await submitServiceRequest({ ...input, designSlug: "noche-de-gala" });
+    await submitServiceRequest({ ...input, designSlug: "vino-editorial" });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
-      message: "Diseño elegido: Noche de gala\n\nCelebración íntima",
+      message: "Diseño elegido: Vino editorial\n\nCelebración íntima",
     }));
     info.mockRestore();
   });
@@ -62,7 +62,7 @@ describe("submitServiceRequest", () => {
   it("rejects a portfolio request that would exceed the database message limit", async () => {
     const result = await submitServiceRequest({
       ...input,
-      designSlug: "noche-de-gala",
+      designSlug: "vino-editorial",
       message: "a".repeat(500),
     });
 

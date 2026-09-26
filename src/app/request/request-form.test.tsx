@@ -10,12 +10,12 @@ describe("RequestForm", () => {
   it("does not expose internal navigation or fields", () => { const html = renderToStaticMarkup(<RequestForm />); expect(html).not.toContain("/admin"); expect(html).not.toContain("internal_notes"); });
   it("keeps the selected portfolio design in the request", () => {
     const html = renderToStaticMarkup(
-      <RequestForm selectedDesign={{ slug: "noche-de-gala", title: "Noche de gala" }} />,
+      <RequestForm selectedDesign={{ slug: "vino-editorial", title: "Vino editorial" }} />,
     );
 
     expect(html).toContain("Diseño elegido");
-    expect(html).toContain("Noche de gala");
+    expect(html).toContain("Vino editorial");
     expect(html).toContain('name="designSlug"');
-    expect(html).toContain('value="noche-de-gala"');
+    expect(html).toContain('value="vino-editorial"');
   });
 });

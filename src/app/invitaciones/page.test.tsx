@@ -7,10 +7,11 @@ describe("PortfolioPage", () => {
     const html = renderToStaticMarkup(<PortfolioPage />);
 
     expect(html).toContain("Elige una dirección que ya funciona");
-    expect(html).toContain("Noche de gala");
-    expect(html).toContain("Ver invitación");
+    expect(html).toContain("Jardín encantado");
+    expect(html).toContain("Ritual dorado");
     expect(html).toContain("Quiero este diseño");
-    expect(html).toContain("/request?design=noche-de-gala");
+    expect(html).toContain("/request?design=jardin-encantado");
+    expect(html).not.toContain("Noche de gala");
   });
 
   it("sets expectations about compatible customization", () => {

@@ -14,11 +14,11 @@ describe("RequestPage", () => {
 
   it("resolves a selected portfolio design from the query", async () => {
     const page = await RequestPage({
-      searchParams: Promise.resolve({ design: "noche-de-gala" }),
+      searchParams: Promise.resolve({ design: "vino-editorial" }),
     });
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain("Diseño elegido");
-    expect(html).toContain("Noche de gala");
+    expect(html).toContain("Vino editorial");
   });
 });

@@ -1,30 +1,76 @@
 import { describe, expect, it } from "vitest";
 import {
-  getPortfolioInvitation,
-  portfolioInvitations,
+  getPortfolioFamily,
+  portfolioFamilies,
+  portfolioFamilySlugs,
+  portfolioVariantSlugs,
 } from "./catalog";
 
-describe("portfolio invitation catalog", () => {
-  it("offers a focused, diverse launch catalog", () => {
-    expect(portfolioInvitations.length).toBeGreaterThanOrEqual(6);
-    expect(portfolioInvitations.length).toBeLessThanOrEqual(10);
-    expect(new Set(portfolioInvitations.map((entry) => entry.slug)).size).toBe(
-      portfolioInvitations.length,
-    );
-    expect(new Set(portfolioInvitations.map((entry) => entry.visualWorld)).size).toBeGreaterThanOrEqual(5);
+const expectedFamilies = [
+  ["jardin-encantado", "Jardín encantado", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
+  ["vino-editorial", "Vino editorial", "vino-tipografico", ["Vino tipográfico"]],
+  ["cielo-de-ensueno", "Cielo de ensueño", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
+  ["tierra-editorial", "Tierra editorial", "tinta-y-piedra", ["Tinta y piedra"]],
+  ["rosa-ceremonial", "Rosa ceremonial", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
+  ["ritual-dorado", "Ritual dorado", "azul-ceremonial", ["Azul ceremonial"]],
+] as const;
+
+describe("portfolio family catalog", () => {
+  it("keeps exactly the approved P0 families in commercial order", () => {
+    expect(portfolioFamilies.map(({ slug, name, primaryVariant, variants }) => [
+      slug,
+      name,
+      primaryVariant,
+      variants.map((variant) => variant.name),
+    ])).toEqual(expectedFamilies);
+    expect(portfolioFamilySlugs).toEqual(expectedFamilies.map(([slug]) => slug));
   });
 
-  it("keeps renderer and repository details outside the public catalog", () => {
-    const serialized = JSON.stringify(portfolioInvitations);
+  it("keeps family and variant slugs unique and variants nested", () => {
+    const familySlugs = portfolioFamilies.map(({ slug }) => slug);
+    const variantSlugs = portfolioFamilies.flatMap(({ variants }) => (
+      variants.map(({ slug }) => slug)
+    ));
 
-    expect(serialized).not.toContain("vercelProjectId");
+    expect(new Set(familySlugs).size).toBe(familySlugs.length);
+    expect(new Set(variantSlugs).size).toBe(variantSlugs.length);
+    expect(variantSlugs).toHaveLength(11);
+    expect(portfolioVariantSlugs).toEqual(variantSlugs);
+    expect(portfolioFamilies.every(({ primaryVariant, variants }) => (
+      variants.some(({ slug }) => slug === primaryVariant)
+    ))).toBe(true);
+    expect(portfolioFamilies.every(({ slug, familyRoute, demoRoute }) => (
+      familyRoute === `/invitaciones/${slug}`
+      && demoRoute === `/invitaciones/${slug}/demo`
+    ))).toBe(true);
+    expect(portfolioFamilies.every((family) => (
+      family.description.length > 0
+      && family.tags.length > 0
+      && family.tags.length <= 3
+      && family.thumbnail.length > 0
+      && family.alt.length > 0
+      && family.variants.every((variant) => (
+        variant.thumbnail.length > 0 && variant.alt.length > 0
+      ))
+    ))).toBe(true);
+  });
+
+  it("keeps non-P0 families and operational identity outside public data", () => {
+    const serialized = JSON.stringify(portfolioFamilies);
+
+    expect(serialized).not.toContain("noche-de-gala");
+    expect(serialized).not.toContain("carta-champagne");
+    expect(serialized).not.toContain("romance-dorado");
+    expect(serialized).not.toContain("origin");
+    expect(serialized).not.toContain("deployment");
     expect(serialized).not.toContain("repository");
     expect(serialized).not.toContain("renderer");
-    expect(portfolioInvitations.every((entry) => entry.demoUrl.startsWith("/invitaciones/"))).toBe(true);
   });
 
-  it("resolves only known commercial designs", () => {
-    expect(getPortfolioInvitation("noche-de-gala")?.title).toBe("Noche de gala");
-    expect(getPortfolioInvitation("unknown")).toBeUndefined();
+  it("resolves only known families, never nested variants", () => {
+    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino editorial");
+    expect(getPortfolioFamily("bosque-luminoso")).toBeUndefined();
+    expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
+    expect(getPortfolioFamily("unknown")).toBeUndefined();
   });
 });

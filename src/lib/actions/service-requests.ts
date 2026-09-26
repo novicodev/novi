@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
-import { getPortfolioInvitation } from "@/lib/portfolio/catalog";
+import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import {
   normalizeServiceRequest,
   ServiceRequestSchema,
@@ -48,8 +48,8 @@ function whatsappUrl(reference: string): string | undefined {
 }
 
 function requestMessage(designSlug?: string, message?: string): string | null {
-  const design = designSlug ? getPortfolioInvitation(designSlug) : undefined;
-  return [design ? `Diseño elegido: ${design.title}` : undefined, message]
+  const design = designSlug ? getPortfolioFamily(designSlug) : undefined;
+  return [design ? `Diseño elegido: ${design.name}` : undefined, message]
     .filter((part): part is string => Boolean(part))
     .join("\n\n") || null;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPortfolioInvitation } from "@/lib/portfolio/catalog";
+import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { RequestForm } from "./RequestForm";
 
 export const metadata: Metadata = {
@@ -17,7 +17,7 @@ export default async function RequestPage({
 }) {
   const designParam = searchParams ? (await searchParams).design : undefined;
   const design = typeof designParam === "string"
-    ? getPortfolioInvitation(designParam)
+    ? getPortfolioFamily(designParam)
     : undefined;
 
   return (
@@ -31,7 +31,7 @@ export default async function RequestPage({
         </header>
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
-            <RequestForm selectedDesign={design ? { slug: design.slug, title: design.title } : undefined} />
+            <RequestForm selectedDesign={design ? { slug: design.slug, title: design.name } : undefined} />
           </div>
         </section>
       </div>
