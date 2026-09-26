@@ -17,4 +17,28 @@ describe("service request schema", () => {
   it("accepts email without optional brief", () => expect(ServiceRequestSchema.safeParse({ ...base, contactChannel: "email", contactValue: "client@example.com", eventDate: undefined, message: undefined }).success).toBe(true));
   it("rejects markup", () => expect(ServiceRequestSchema.safeParse({ ...base, message: "<script>alert(1)</script>" }).success).toBe(false));
   it("rejects dates that do not exist", () => expect(ServiceRequestSchema.safeParse({ ...base, eventDate: "2030-02-31" }).success).toBe(false));
+  it("accepts a closed family, matching variant, and known event type", () => {
+    expect(ServiceRequestSchema.safeParse({
+      ...base,
+      familySlug: "jardin-encantado",
+      variantSlug: "atardecer",
+      eventType: "xv",
+    }).success).toBe(true);
+  });
+  it("rejects incomplete, unknown, or mismatched portfolio selections", () => {
+    for (const selection of [
+      { familySlug: "jardin-encantado" },
+      { familySlug: "private-client-project", variantSlug: "atardecer" },
+      { familySlug: "jardin-encantado", variantSlug: "luna-violeta" },
+      { familySlug: "jardin-encantado", variantSlug: "not-a-variant" },
+    ]) {
+      expect(ServiceRequestSchema.safeParse({ ...base, ...selection }).success).toBe(false);
+    }
+  });
+  it("normalizes a legacy family slug to its primary variant", () => {
+    const value = normalizeServiceRequest(ServiceRequestSchema.parse({ ...base, designSlug: "vino-editorial" }));
+    expect(value.familySlug).toBe("vino-editorial");
+    expect(value.variantSlug).toBe("vino-tipografico");
+    expect(value.designSlug).toBeUndefined();
+  });
 });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { redirect } from "next/navigation";
+import { getPortfolioFamily, portfolioFamilies } from "@/lib/portfolio/catalog";
 import { RequestForm } from "./RequestForm";
 
 export const metadata: Metadata = {
@@ -8,7 +9,14 @@ export const metadata: Metadata = {
   description: "Cuéntanos sobre tu evento y el equipo de Novi preparará una invitación digital a medida.",
 };
 
-type SearchParams = { design?: string | string[]; variant?: string | string[] };
+type SearchParams = {
+  design?: string | string[];
+  family?: string | string[];
+  variant?: string | string[];
+  eventType?: string | string[];
+};
+
+const requestEventTypes = ["boda", "xv", "cumpleanos", "otro"] as const;
 
 export default async function RequestPage({
   searchParams,
@@ -17,13 +25,38 @@ export default async function RequestPage({
 }) {
   const query = searchParams ? await searchParams : undefined;
   const designParam = query?.design;
-  const design = typeof designParam === "string"
+  const legacyFamily = typeof designParam === "string"
     ? getPortfolioFamily(designParam)
     : undefined;
+  const familyParam = query?.family;
+  const family = typeof familyParam === "string"
+    ? getPortfolioFamily(familyParam)
+    : legacyFamily;
   const variantParam = query?.variant;
-  const selectedVariant = design && typeof variantParam === "string"
-    ? design.variants.find(({ slug }) => slug === variantParam)
+  const selectedVariant = family
+    ? (typeof variantParam === "string"
+      ? family.variants.find(({ slug }) => slug === variantParam)
+      : undefined) ?? family.variants.find(({ slug }) => slug === family.primaryVariant) ?? family.variants[0]
     : undefined;
+  const eventTypeParam = query?.eventType;
+  const requestedEventType = typeof eventTypeParam === "string"
+    && requestEventTypes.includes(eventTypeParam as (typeof requestEventTypes)[number])
+    ? eventTypeParam as (typeof requestEventTypes)[number]
+    : undefined;
+  const selectedEventType = requestedEventType && (!family || family.requestEventTypes.includes(requestedEventType))
+    ? requestedEventType
+    : family?.requestEventTypes.length === 1 ? family.requestEventTypes[0] : undefined;
+
+  // Keep old `/request?design=<family>` links working while normalizing the
+  // browser URL and posting only the validated family/variant contract.
+  if (legacyFamily && !familyParam) {
+    const params = new URLSearchParams({
+      family: legacyFamily.slug,
+      variant: selectedVariant?.slug ?? legacyFamily.primaryVariant,
+    });
+    if (selectedEventType) params.set("eventType", selectedEventType);
+    redirect(`/request?${params.toString()}`);
+  }
 
   return (
     <main className="landing min-h-screen px-4 py-6 sm:px-6 sm:py-10">
@@ -36,10 +69,18 @@ export default async function RequestPage({
         </header>
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
-            <RequestForm selectedDesign={design ? {
-              slug: design.slug,
-              title: selectedVariant ? `${design.name} · ${selectedVariant.name}` : design.name,
-            } : undefined} />
+            <RequestForm
+              families={portfolioFamilies.map((item) => ({
+                slug: item.slug,
+                name: item.name,
+                variants: item.variants.map(({ slug, name }) => ({ slug, name })),
+              }))}
+              selectedDesign={family && selectedVariant ? {
+                familySlug: family.slug,
+                variantSlug: selectedVariant.slug,
+              } : undefined}
+              selectedEventType={selectedEventType}
+            />
           </div>
         </section>
       </div>

@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import RequestPage from "./page";
+
+vi.mock("next/navigation", () => ({
+  redirect: (href: string) => { throw new Error(`REDIRECT:${href}`); },
+}));
 
 describe("RequestPage", () => {
   it("renders the public advisory request without creating a project", async () => {
@@ -12,34 +16,41 @@ describe("RequestPage", () => {
     expect(html).toContain("Enviar solicitud");
   });
 
-  it("resolves a selected portfolio design from the query", async () => {
-    const page = await RequestPage({
+  it("normalizes legacy design links to the canonical family and primary variant", async () => {
+    await expect(RequestPage({
       searchParams: Promise.resolve({ design: "vino-editorial" }),
-    });
-    const html = renderToStaticMarkup(page);
-
-    expect(html).toContain("Diseño elegido");
-    expect(html).toContain("Vino editorial");
+    })).rejects.toThrow("REDIRECT:/request?family=vino-editorial&variant=vino-tipografico&eventType=xv");
   });
 
-  it("keeps a validated family variant visible when the design CTA opens the request", async () => {
+  it("resolves family and variant slugs and validates event type from the query", async () => {
     const page = await RequestPage({
-      searchParams: Promise.resolve({ design: "jardin-encantado", variant: "atardecer" }),
+      searchParams: Promise.resolve({ family: "jardin-encantado", variant: "atardecer", eventType: "xv" }),
     });
     const html = renderToStaticMarkup(page);
 
+    expect(html).toContain("Diseño de referencia (opcional)");
     expect(html).toContain("Jardín encantado · Atardecer");
-    expect(html).toContain('name="designSlug"');
-    expect(html).toContain('value="jardin-encantado"');
+    expect(html).toContain('name="familySlug"');
+    expect(html).toContain('name="variantSlug"');
   });
 
-  it("ignores an unknown variant when resolving a selected design", async () => {
+  it("safely normalizes a mismatched variant to the family primary", async () => {
     const page = await RequestPage({
-      searchParams: Promise.resolve({ design: "jardin-encantado", variant: "unknown" }),
+      searchParams: Promise.resolve({ family: "jardin-encantado", variant: "luna-violeta", eventType: "xv" }),
     });
     const html = renderToStaticMarkup(page);
 
-    expect(html).toContain("Jardín encantado");
-    expect(html).not.toContain("Atardecer");
+    expect(html).toContain("Jardín encantado · Bosque luminoso");
+    expect(html).toContain("Jardín encantado · Bosque luminoso");
+  });
+
+  it("ignores unknown families and event types", async () => {
+    const page = await RequestPage({
+      searchParams: Promise.resolve({ family: "unknown", variant: "atardecer", eventType: "conference" }),
+    });
+    const html = renderToStaticMarkup(page);
+
+    expect(html).not.toContain("Jardín encantado · Atardecer");
+    expect(html).toContain('name="eventType"');
   });
 });

@@ -47,9 +47,10 @@ function whatsappUrl(reference: string): string | undefined {
   return `https://wa.me/${number}?text=${encodeURIComponent(`Hola, mi solicitud ${reference}`)}`;
 }
 
-function requestMessage(designSlug?: string, message?: string): string | null {
-  const design = designSlug ? getPortfolioFamily(designSlug) : undefined;
-  return [design ? `Diseño elegido: ${design.name}` : undefined, message]
+function requestMessage(familySlug?: string, variantSlug?: string, message?: string): string | null {
+  const family = familySlug ? getPortfolioFamily(familySlug) : undefined;
+  const variant = family?.variants.find(({ slug }) => slug === variantSlug);
+  return [family && variant ? `Diseño elegido: ${family.name} · ${variant.name}` : undefined, message]
     .filter((part): part is string => Boolean(part))
     .join("\n\n") || null;
 }
@@ -140,7 +141,7 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     contact_value: request.contactValue,
     event_type: request.eventType,
     event_date: request.eventDate ?? null,
-    message: requestMessage(request.designSlug, request.message),
+    message: requestMessage(request.familySlug, request.variantSlug, request.message),
     consent_at: new Date().toISOString(),
     source: "landing",
   });

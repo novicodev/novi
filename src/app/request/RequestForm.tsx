@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { submitServiceRequest } from "@/lib/actions/service-requests";
 
 type FormValues = {
@@ -13,24 +13,47 @@ type FormValues = {
   message?: string;
   consent: boolean;
   website?: string;
-  designSlug?: string;
+  familySlug?: string;
+  variantSlug?: string;
 };
 
-type SelectedDesign = { slug: string; title: string };
+type FamilyOption = {
+  slug: string;
+  name: string;
+  variants: { slug: string; name: string }[];
+};
 
-export function RequestForm({ selectedDesign }: { selectedDesign?: SelectedDesign }) {
-  const messageMaxLength = selectedDesign
-    ? 500 - `Diseño elegido: ${selectedDesign.title}\n\n`.length
-    : 500;
+type SelectedDesign = {
+  familySlug: string;
+  variantSlug: string;
+};
+
+export function RequestForm({
+  families = [],
+  selectedDesign,
+  selectedEventType,
+}: {
+  families?: readonly FamilyOption[];
+  selectedDesign?: SelectedDesign;
+  selectedEventType?: FormValues["eventType"];
+}) {
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [result, setResult] = useState<Awaited<ReturnType<typeof submitServiceRequest>> | null>(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { control, register, handleSubmit, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
     defaultValues: {
       contactChannel: "whatsapp",
-      eventType: "boda",
-      designSlug: selectedDesign?.slug,
+      eventType: selectedEventType ?? "boda",
+      familySlug: selectedDesign?.familySlug,
+      variantSlug: selectedDesign?.variantSlug,
     },
   });
+  const familySlug = useWatch({ control, name: "familySlug" });
+  const variantSlug = useWatch({ control, name: "variantSlug" });
+  const selectedFamily = families.find(({ slug }) => slug === familySlug);
+  const selectedVariant = selectedFamily?.variants.find(({ slug }) => slug === variantSlug);
+  const messageMaxLength = selectedFamily && selectedVariant
+    ? 500 - `Diseño elegido: ${selectedFamily.name} · ${selectedVariant.name}\n\n`.length
+    : 500;
 
   async function onSubmit(values: FormValues) {
     const key = idempotencyKey || globalThis.crypto.randomUUID();
@@ -55,13 +78,37 @@ export function RequestForm({ selectedDesign }: { selectedDesign?: SelectedDesig
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
-      {selectedDesign && (
-        <div className="border-l-2 border-[var(--ink)] pl-4" data-testid="selected-portfolio-design">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-warm)]">Diseño elegido</p>
-          <p className="mt-1 text-lg font-medium">{selectedDesign.title}</p>
-          <input type="hidden" defaultValue={selectedDesign.slug} {...register("designSlug")} />
-        </div>
-      )}
+      <div className="border-l-2 border-[var(--ink)] pl-4" data-testid="selected-portfolio-design">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-warm)]">Diseño de referencia (opcional)</p>
+        {selectedFamily && selectedVariant && (
+          <p className="mt-1 text-lg font-medium">{selectedFamily.name} · {selectedVariant.name}</p>
+        )}
+        <label className="mt-3 flex flex-col gap-2 text-sm">
+          Familia
+          <select
+            aria-label="Familia del diseño"
+            {...register("familySlug", {
+              onChange: (event) => {
+                const nextFamily = families.find(({ slug }) => slug === event.target.value);
+                setValue("variantSlug", nextFamily?.variants[0]?.slug, { shouldDirty: true, shouldValidate: true });
+              },
+            })}
+          >
+            <option value="">Sin diseño elegido</option>
+            {families.map((family) => <option key={family.slug} value={family.slug}>{family.name}</option>)}
+          </select>
+        </label>
+        {selectedFamily && (
+          <label className="mt-3 flex flex-col gap-2 text-sm">
+            Variante
+            <select aria-label="Variante del diseño" {...register("variantSlug")}>
+              {selectedFamily.variants.map((variant) => (
+                <option key={variant.slug} value={variant.slug}>{variant.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <label className="flex flex-col gap-2">Tu nombre<input {...register("contactName", { required: true })} autoComplete="name" /></label>
       <label className="flex flex-col gap-2">Canal de contacto<select {...register("contactChannel")}><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select></label>
       <label className="flex flex-col gap-2">WhatsApp o email<input {...register("contactValue", { required: true })} /></label>
