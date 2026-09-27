@@ -1,0 +1,19 @@
+---
+import { event } from '../data/event';
+---
+
+<div
+  class="reserve-countdown"
+  data-countdown
+  data-target={event.isoDate}
+  role="timer"
+  aria-label={`Cuenta regresiva para los XV años de ${event.celebrant}`}
+  aria-live="off"
+  aria-atomic="true"
+>
+  <div class="countdown-block"><strong data-days aria-label="días">—</strong><span>días</span></div><i class="countdown-sep" aria-hidden="true"></i>
+  <div class="countdown-block"><strong data-hours aria-label="horas">—</strong><span>horas</span></div><i class="countdown-sep" aria-hidden="true"></i>
+  <div class="countdown-block"><strong data-minutes aria-label="minutos">—</strong><span>minutos</span></div><i class="countdown-sep" aria-hidden="true"></i>
+  <div class="countdown-block"><strong data-seconds aria-label="segundos">—</strong><span>segundos</span></div>
+  <span class="sr-only" data-countdown-live aria-live="polite" aria-atomic="true"></span>
+</div>

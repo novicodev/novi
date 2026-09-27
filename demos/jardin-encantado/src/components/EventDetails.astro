@@ -1,0 +1,37 @@
+---
+import { event } from '../data/event';
+import Countdown from './Countdown.astro';
+---
+
+<section class="reserve section-pad" id="evento" aria-labelledby="reserve-title" data-reveal>
+  <div class="section-label"><span>02</span><span>La celebración</span></div>
+  <div class="reserve-grid">
+    <div class="reserve-main">
+      <p class="eyebrow">Reserva la fecha</p>
+      <h2 id="reserve-title">Nos vemos<br /><em>en octubre.</em></h2>
+      <div class="reserve-meta">
+        <p class="reserve-hour" aria-hidden="true"><time datetime={event.time}>{event.displayTime}</time></p>
+        <p class="reserve-lockup"><time datetime={event.isoDate}>{event.longDate} · {event.displayTime}</time></p>
+        <p class="reserve-venue">{event.venue.name} · {event.venue.city}</p>
+        <p class="sr-only">Evento el {event.longDate} a las {event.displayTime} en {event.venue.name}, {event.venue.city}</p>
+      </div>
+    </div>
+    <div class="reserve-divider" aria-hidden="true"></div>
+    <div class="reserve-aside">
+      <p class="reserve-kicker">Falta poco</p>
+      <Countdown />
+      <p class="reserve-note">Nos vemos el {event.longDate.toLowerCase()}</p>
+    </div>
+  </div>
+  <div class="event-extras" aria-label="Información adicional de la celebración">
+    <div class="event-extra">
+      <span class="event-extra-label">Código de vestimenta</span>
+      <strong>{event.dressCode}</strong>
+      <p>{event.dressCodeNote}</p>
+    </div>
+    <div class="event-extra">
+      <span class="event-extra-label">Regalo</span>
+      <strong>{event.giftNote}</strong>
+    </div>
+  </div>
+</section>
