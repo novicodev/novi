@@ -1,0 +1,23 @@
+---
+import { event } from '../data/event';
+---
+
+<section class="hero" id="inicio" aria-labelledby="hero-title">
+  <div class="hero-image" role="img" aria-label="Bosque ilustrado con luz cálida para una invitación de muestra."></div>
+  <div class="hero-wash"></div>
+  <div class="hero-fireflies" aria-hidden="true">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="hero-content">
+    <p class="eyebrow">Una noche de ensueño</p>
+    <p class="hero-kicker">Mis</p>
+    <h1 id="hero-title">XV</h1>
+    <p class="hero-name">{event.celebrant}</p>
+    <p class="hero-date">{event.shortDate}</p>
+    <p class="hero-place">{event.venue.address} · {event.displayTime}</p>
+    <button class="open-invitation" type="button" data-open-invitation aria-expanded="false" aria-controls="invitation-content">
+      <span>Abrir invitación</span><span aria-hidden="true">↗</span>
+    </button>
+  </div>
+  <div class="hero-mark" aria-hidden="true">XV / 27</div>
+</section>

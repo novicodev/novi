@@ -1,0 +1,22 @@
+---
+import { event } from '../data/event';
+import GuestGreeting from './GuestGreeting.astro';
+---
+
+<section class="intro section-pad" id="historia" data-reveal aria-labelledby="intro-title">
+  <div class="section-label"><span>01</span><span>El comienzo</span></div>
+  <div class="intro-grid">
+    <div>
+      <p class="invite-parents">{event.invitingParents}</p>
+      <p class="invite-parents-copy">con mucha alegría te invitan a celebrar<br />los XV años de</p>
+      <p class="invite-celebrant">{event.celebrant}</p>
+      <GuestGreeting />
+      <h2 id="intro-title" tabindex="-1">Una nueva página<br /><em>comienza.</em></h2>
+    </div>
+    <div class="intro-copy">
+      <p class="lead">{event.story}</p>
+      <p>Con mucha ilusión, quiero compartir contigo esta noche tan importante. Tu presencia será el regalo más bonito para comenzar a escribir lo que sigue.</p>
+      <p class="signature">Con cariño,<br /><strong>{event.celebrant}</strong></p>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,20 @@
+---
+import { event } from "../data/event";
+---
+
+<section class="location section-pad" id="ubicacion" aria-labelledby="location-title" data-reveal>
+  <div class="location-map" role="img" aria-label="Ilustración de un jardín de muestra">
+    <div class="demo-map-art" aria-hidden="true">
+      <span class="demo-map-path"></span>
+      <span class="demo-map-pin">✦</span>
+      <span class="demo-map-caption">Jardín de muestra</span>
+    </div>
+  </div>
+  <div class="location-info">
+    <p class="eyebrow">El lugar</p>
+    <h2 id="location-title">{event.venue.name}</h2>
+    <address>{event.venue.address}<br />{event.venue.city}</address>
+    <p class="text-link" aria-describedby="location-note">La ruta se define al personalizar</p>
+    <p class="sr-only" id="location-note">Esta muestra no incluye mapa ni dirección real.</p>
+  </div>
+</section>
