@@ -21,7 +21,7 @@ Astro genera la página y recursos debajo de `/invitaciones/cielo-de-ensueno/dem
 - Instalar: `pnpm install --ignore-workspace`
 - Revisar y construir: `pnpm build`
 - Previsualizar: `pnpm preview --host 127.0.0.1 --port 4321`
-- Canonical: `https://novi.com.co/invitaciones/cielo-de-ensueno/demo`
+- Canonical: `https://invitanovi.com/invitaciones/cielo-de-ensueno/demo`
 - Volver a la familia: `/invitaciones/cielo-de-ensueno`
 - Elegir el diseño: `/request?design=cielo-de-ensueno`
 

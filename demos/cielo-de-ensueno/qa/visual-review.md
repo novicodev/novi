@@ -10,7 +10,7 @@ Comparación temporal de la invitación fuente y la demo en viewports de 390 × 
 - Con `prefers-reduced-motion: reduce`, el reveal se muestra completo y las animaciones quedan desactivadas.
 - Assets locales cargados: `assets/cielo-hero.svg` bajo el prefijo de demo. La página y el SVG respondieron HTTP 200.
 - Hosts de red observados: host local de la demo, `fonts.googleapis.com` y `fonts.gstatic.com` para las familias tipográficas documentadas. No se observaron otros hosts ni errores de página.
-- El CTA apunta a `https://novi.com.co/request?design=cielo-de-ensueno`; el regreso apunta a `https://novi.com.co/invitaciones/cielo-de-ensueno`.
+- El CTA apunta a `https://invitanovi.com/request?design=cielo-de-ensueno`; el regreso apunta a `https://invitanovi.com/invitaciones/cielo-de-ensueno`.
 
 ## Diferencias intencionales
 
