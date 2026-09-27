@@ -1,0 +1,376 @@
+---
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const canonical = "https://novi.com.co/invitaciones/jardin-encantado/demo";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#163a2c" />
+    <meta
+      name="description"
+      content="Una invitación de muestra para los XV de Alma, con una dirección de jardín verde y luz cálida."
+    />
+    <link rel="canonical" href={canonical} />
+    <title>Alma · Mis XV — Jardín encantado</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --forest: #163a2c;
+        --forest-deep: #10291f;
+        --moss: #60775b;
+        --leaf: #a8b68b;
+        --cream: #faf7ec;
+        --paper: #f3efe1;
+        --ink: #1d3529;
+        --muted: #53685a;
+        --gold: #d7bd7b;
+        --gutter: clamp(1.25rem, 6vw, 6.5rem);
+        --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--cream);
+        font-family: var(--sans);
+        font-size: 1rem;
+        line-height: 1.65;
+      }
+      a { color: inherit; }
+      a:focus-visible { outline: 3px solid #9a7731; outline-offset: 5px; }
+      .skip-link {
+        position: fixed;
+        z-index: 10;
+        top: 1rem;
+        left: 1rem;
+        padding: .7rem 1rem;
+        transform: translateY(-180%);
+        color: var(--forest-deep);
+        background: var(--cream);
+      }
+      .skip-link:focus { transform: translateY(0); }
+      .hero {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        min-height: min(54rem, 100svh);
+        align-items: center;
+        overflow: hidden;
+        isolation: isolate;
+        color: var(--cream);
+        background: var(--forest-deep);
+      }
+      .hero-art {
+        position: absolute;
+        z-index: 0;
+        top: 0;
+        right: 0;
+        width: min(67%, 60rem);
+        height: 100%;
+        object-fit: contain;
+        object-position: right center;
+        opacity: .88;
+      }
+      .hero::before {
+        position: absolute;
+        z-index: 0;
+        inset: 0;
+        content: "";
+        background:
+          linear-gradient(90deg, var(--forest-deep) 3%, rgba(16, 41, 31, .92) 30%, rgba(16, 41, 31, .28) 73%, rgba(16, 41, 31, .08)),
+          linear-gradient(0deg, rgba(12, 35, 26, .55), transparent 45%);
+      }
+      .hero-copy {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 78rem);
+        margin: 0 auto;
+        padding: clamp(5rem, 12vh, 9rem) var(--gutter) clamp(3rem, 8vh, 6rem);
+      }
+      .eyebrow, .section-label {
+        margin: 0;
+        font-size: .7rem;
+        font-weight: 600;
+        letter-spacing: .2em;
+        line-height: 1.5;
+        text-transform: uppercase;
+      }
+      .hero .eyebrow { color: #f2dfad; }
+      .hero h1 {
+        max-width: 9ch;
+        margin: 1.2rem 0 .35rem;
+        font: 400 clamp(5rem, 15vw, 12rem)/.78 var(--serif);
+        letter-spacing: -.075em;
+      }
+      .hero-subtitle {
+        margin: 1.3rem 0 0;
+        color: #f0e6c8;
+        font: italic clamp(1.45rem, 3vw, 2.3rem)/1.2 var(--serif);
+      }
+      .hero-date {
+        margin: 2.2rem 0 0;
+        color: var(--cream);
+        font-size: .77rem;
+        font-weight: 600;
+        letter-spacing: .17em;
+        text-transform: uppercase;
+      }
+      .hero-link {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        gap: .85rem;
+        margin-top: 2rem;
+        padding: .65rem 0;
+        border-bottom: 1px solid var(--gold);
+        color: var(--cream);
+        font-size: .72rem;
+        font-weight: 600;
+        letter-spacing: .12em;
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+      .hero-link span { color: var(--gold); font-size: 1.1rem; }
+      main { overflow: hidden; }
+      .invitation {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, .9fr) minmax(15rem, 1.1fr);
+        gap: clamp(2.5rem, 9vw, 9rem);
+        max-width: 88rem;
+        margin: auto;
+        padding: clamp(6rem, 12vw, 11rem) var(--gutter);
+      }
+      .invitation::after {
+        position: absolute;
+        right: var(--gutter);
+        bottom: 0;
+        left: var(--gutter);
+        height: 1px;
+        content: "";
+        background: linear-gradient(90deg, transparent, #a7ad8a 18%, #d7bd7b 50%, #a7ad8a 82%, transparent);
+      }
+      .section-label { color: var(--moss); }
+      .invitation h2, .details h2, .closing h2 {
+        margin: 1.1rem 0 0;
+        font: 400 clamp(2.7rem, 6vw, 5.7rem)/.98 var(--serif);
+        letter-spacing: -.055em;
+      }
+      .invitation h2 em, .details h2 em, .closing h2 em { color: var(--moss); font-weight: 400; }
+      .invitation-copy {
+        max-width: 33rem;
+        align-self: center;
+        color: var(--muted);
+        font: 400 clamp(1.17rem, 2vw, 1.55rem)/1.7 var(--serif);
+      }
+      .invitation-copy p { margin: 0 0 1.1rem; }
+      .invitation-copy strong { color: var(--forest); font-weight: 500; }
+      .details {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        min-height: 31rem;
+        align-items: center;
+        gap: clamp(2rem, 8vw, 8rem);
+        padding: clamp(5rem, 10vw, 8rem) var(--gutter);
+        color: var(--cream);
+        background: var(--forest);
+      }
+      .details-copy { width: min(100%, 76rem); margin: auto; }
+      .details .section-label { color: #e4d29f; }
+      .details h2 { max-width: 9ch; }
+      .date-reveal {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: clamp(.8rem, 3vw, 2.5rem);
+        padding: 1.4rem 0 1.8rem;
+        border-block: 1px solid #d9c88f80;
+      }
+      .date-reveal strong {
+        color: #ead69d;
+        font: 400 clamp(7rem, 17vw, 14rem)/.8 var(--serif);
+        letter-spacing: -.1em;
+      }
+      .date-reveal span {
+        max-width: 9ch;
+        font: italic clamp(1.65rem, 3vw, 2.6rem)/1.1 var(--serif);
+      }
+      .details-meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.4rem 2rem;
+        margin-top: 2rem;
+      }
+      .details-meta p { margin: 0; }
+      .details-meta span {
+        display: block;
+        margin-bottom: .3rem;
+        color: #d5c894;
+        font-size: .66rem;
+        font-weight: 600;
+        letter-spacing: .15em;
+        text-transform: uppercase;
+      }
+      .details-meta strong { font: 400 1.2rem/1.4 var(--serif); }
+      .closing {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: end;
+        gap: 3rem;
+        max-width: 88rem;
+        margin: auto;
+        padding: clamp(5rem, 10vw, 9rem) var(--gutter) 3rem;
+      }
+      .closing h2 { max-width: 11ch; }
+      .closing p { max-width: 34rem; color: var(--muted); }
+      .family-signature { color: var(--forest); font: italic 1.5rem var(--serif); }
+      .actions { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: flex-end; }
+      .button {
+        display: inline-flex;
+        min-height: 48px;
+        align-items: center;
+        justify-content: center;
+        padding: .75rem 1rem;
+        border: 1px solid var(--forest);
+        color: var(--forest);
+        font-size: .67rem;
+        font-weight: 600;
+        letter-spacing: .09em;
+        text-align: center;
+        text-decoration: none;
+        text-transform: uppercase;
+      }
+      .button-primary { color: var(--cream); background: var(--forest); }
+      .button:hover { color: var(--cream); background: var(--forest); }
+      .button-primary:hover { color: var(--forest); background: transparent; }
+      footer {
+        padding: 1.4rem var(--gutter) 2rem;
+        color: #f5f0df;
+        background: var(--forest-deep);
+        font-size: .68rem;
+        letter-spacing: .06em;
+        text-align: center;
+      }
+      footer p { margin: .3rem 0; }
+
+      @media (max-width: 700px) {
+        .hero {
+          grid-template-columns: 1fr;
+          min-height: max(45rem, 100svh);
+          align-items: end;
+        }
+        .hero-art {
+          top: 0;
+          width: 100%;
+          height: 76%;
+          object-fit: cover;
+          object-position: 53% center;
+          opacity: .7;
+        }
+        .hero::before {
+          background: linear-gradient(0deg, rgba(12, 35, 26, .85), rgba(12, 35, 26, .08) 80%);
+        }
+        .hero-copy { padding-bottom: 3.2rem; }
+        .hero h1 { font-size: clamp(5.2rem, 21vw, 8rem); }
+        .invitation { grid-template-columns: 1fr; gap: 2rem; }
+        .invitation-copy { max-width: 34rem; }
+        .details { grid-template-columns: 1fr; gap: 3rem; }
+        .details h2 { max-width: 12ch; }
+        .closing { grid-template-columns: 1fr; gap: 1.5rem; }
+        .actions { justify-content: flex-start; }
+      }
+      @media (max-width: 420px) {
+        .hero { min-height: max(43rem, 100svh); }
+        .hero-art { object-position: 52% center; }
+        .hero-date { max-width: 24ch; line-height: 1.8; }
+        .date-reveal { justify-content: flex-start; }
+        .date-reveal strong { font-size: clamp(6.7rem, 31vw, 8rem); }
+        .date-reveal span { font-size: 1.55rem; }
+        .details-meta { grid-template-columns: 1fr; }
+        .actions { display: grid; grid-template-columns: 1fr; }
+        .button { width: 100%; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+        *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="hero">
+      <img
+        class="hero-art"
+        src={`${base}assets/jardin-hero.svg`}
+        alt="Ilustración original de Novi: un arco de jardín en verdes profundos con luz cálida."
+        width="800"
+        height="1000"
+        fetchpriority="high"
+      />
+      <div class="hero-copy">
+        <p class="eyebrow">Jardín encantado · Demostración Novi</p>
+        <h1>Alma</h1>
+        <p class="hero-subtitle">Mis XV</p>
+        <p class="hero-date">16 de octubre de 2027 <span aria-hidden="true">·</span> 7:00 p. m.</p>
+        <a class="hero-link" href="#contenido">Entrar a la invitación <span aria-hidden="true">↓</span></a>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <section class="invitation" aria-labelledby="invitation-title">
+        <div>
+          <p class="section-label">Un encuentro para celebrar</p>
+          <h2 id="invitation-title">Una nueva etapa, rodeada de <em>luz y naturaleza.</em></h2>
+        </div>
+        <div class="invitation-copy">
+          <p><strong>Familia Rivera</strong> comparte esta invitación para celebrar los XV de Alma.</p>
+          <p>Que esta celebración sea un espacio para encontrarnos y guardar un recuerdo lleno de luz.</p>
+        </div>
+      </section>
+
+      <section class="details" aria-labelledby="details-title">
+        <div class="details-copy">
+          <p class="section-label">La fecha</p>
+          <h2 id="details-title">Nos encontramos en el jardín.</h2>
+        </div>
+        <div>
+          <time class="date-reveal" datetime="2027-10-16">
+            <strong aria-hidden="true">16</strong>
+            <span>de octubre<br />de 2027</span>
+          </time>
+          <div class="details-meta">
+            <p><span>Hora</span><strong>7:00 p. m.</strong></p>
+            <p><span>Lugar</span><strong>Jardines del Alba</strong></p>
+            <p><span>Ciudad</span><strong>Medellín</strong></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="closing" aria-labelledby="closing-title">
+        <div>
+          <p class="section-label">Con cariño,</p>
+          <h2 id="closing-title">Será un gusto compartir este momento.</h2>
+          <p class="family-signature">Familia Rivera</p>
+          <p>Estás viendo una pieza de muestra; esta página no recibe confirmaciones ni datos personales.</p>
+        </div>
+        <nav class="actions" aria-label="Continuar en Novi">
+          <a class="button" href="/invitaciones/jardin-encantado">Volver al diseño</a>
+          <a class="button button-primary" href="/request?design=jardin-encantado">Elegir este diseño</a>
+        </nav>
+      </section>
+    </main>
+
+    <footer>
+      <p>Demostración Novi · datos ficticios</p>
+      <p>Alma · Mis XV · 16 de octubre de 2027</p>
+    </footer>
+  </body>
+</html>
