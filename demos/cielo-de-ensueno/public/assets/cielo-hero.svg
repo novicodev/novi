@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <g id="stars" fill="#fff8dc">
+      <circle cx="146" cy="190" r="5"/>
+      <circle cx="242" cy="302" r="4"/>
+      <circle cx="650" cy="472" r="5"/>
+      <circle cx="556" cy="582" r="3"/>
+      <circle cx="188" cy="566" r="4"/>
+    </g>
+    <filter id="haze" x="-30%" y="-50%" width="160%" height="200%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+  </defs>
+  <use href="#stars"/>
+  <g fill="#e9e5f6" fill-opacity=".45" filter="url(#haze)">
+    <ellipse cx="210" cy="790" rx="220" ry="90"/>
+    <ellipse cx="520" cy="810" rx="290" ry="110"/>
+  </g>
+  <path d="M170 670h460M252 710h296" stroke="#f5f1df" stroke-opacity=".68" stroke-width="3"/>
+</svg>

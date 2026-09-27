@@ -1,0 +1,133 @@
+---
+const eventDate = new Date('2027-10-16T19:00:00-05:00');
+const canonical = 'https://novi.com.co/invitaciones/cielo-de-ensueno/demo';
+const selectionUrl = 'https://novi.com.co/request?design=cielo-de-ensueno';
+const familyUrl = 'https://novi.com.co/invitaciones/cielo-de-ensueno';
+const heroArt = `${import.meta.env.BASE_URL}/assets/cielo-hero.svg`;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#211237" />
+    <meta name="description" content="Una invitación de muestra para celebrar los XV de Alma bajo una luna violeta." />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content="Mis XV · Alma" />
+    <meta property="og:description" content="Demostración Novi con datos ficticios." />
+    <meta property="og:url" content={canonical} />
+    <title>Mis XV · Alma</title>
+  </head>
+  <body>
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <img class="background-art" src={heroArt} alt="" aria-hidden="true" />
+        <div class="moon" aria-hidden="true"></div>
+        <span class="hero-star star-a" aria-hidden="true"></span>
+        <span class="hero-star star-b" aria-hidden="true"></span>
+        <span class="hero-star star-c" aria-hidden="true"></span>
+        <span class="hero-star star-d" aria-hidden="true"></span>
+        <div class="hero-copy">
+          <p class="eyebrow">Una noche de ensueño</p>
+          <p class="pretitle">Mis</p>
+          <h1 id="title"><span>XV</span><em>Alma</em></h1>
+          <p class="hero-date">16 · 10 · 2027 <b>·</b> 7:00 p. m.</p>
+          <a class="scroll-link" href="#historia">Descubre la invitación <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section class="story reveal" id="historia" aria-labelledby="story-title">
+        <div class="story-mark" aria-hidden="true">✦</div>
+        <div>
+          <p class="eyebrow dark">El comienzo de una nueva historia</p>
+          <h2 id="story-title">Hay noches que<br /><i>brillan distinto.</i></h2>
+        </div>
+        <div class="story-copy">
+          <p>Hay noches que abren una etapa nueva y parecen guardar una luz propia.</p>
+          <p>Alma celebra sus XV entre destellos serenos, recuerdos compartidos y la promesa de todo lo que comienza.</p>
+          <p class="signature">Con cariño,<br /><strong>Alma</strong></p>
+          <div class="parents-note">
+            <span>Con el cariño de</span>
+            <strong>Familia Rivera</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="date-reveal reveal" aria-labelledby="date-title">
+        <div class="constellation" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="date-copy">
+          <p class="eyebrow">Guarda este momento</p>
+          <h2 id="date-title">Sábado<br /><i>16 de octubre</i></h2>
+          <p class="year">2027</p>
+          <p class="event-time">A las 7:00 p. m.</p>
+        </div>
+        <div class="countdown" data-countdown data-target={eventDate.toISOString()} aria-label="Cuenta regresiva">
+          <div><b data-days>00</b><span>días</span></div>
+          <div><b data-hours>00</b><span>horas</span></div>
+          <div><b data-minutes>00</b><span>minutos</span></div>
+          <div><b data-seconds>00</b><span>segundos</span></div>
+        </div>
+      </section>
+
+      <section class="selection reveal" id="seleccion" aria-labelledby="selection-title">
+        <div class="selection-star" aria-hidden="true">✦</div>
+        <p class="eyebrow">Bajo la luna violeta</p>
+        <h2 id="selection-title">Una noche<br /><i>para recordar.</i></h2>
+        <p>Jardines del Alba · Medellín<br />Demostración Novi · datos ficticios</p>
+        <a class="button" href={selectionUrl}>Elegir este diseño <span aria-hidden="true">↗</span></a>
+      </section>
+    </main>
+    <footer class="demo-footer">
+      <p>ALMA <span>✦</span> MIS XV · 2027</p>
+      <nav class="demo-nav" aria-label="Navegación del diseño">
+        <a href={familyUrl}>Volver a Cielo de ensueño</a>
+      </nav>
+      <p class="demo-disclosure">Demostración Novi · datos ficticios</p>
+    </footer>
+
+    <script>
+      const countdown = document.querySelector<HTMLElement>('[data-countdown]');
+      const tick = () => {
+        if (!countdown) return;
+        const difference = Math.max(0, new Date(countdown.dataset.target || '').getTime() - Date.now());
+        const values = [Math.floor(difference / 86400000), Math.floor(difference / 3600000) % 24, Math.floor(difference / 60000) % 60, Math.floor(difference / 1000) % 60];
+        ['days', 'hours', 'minutes', 'seconds'].forEach((key, index) => {
+          const element = document.querySelector(`[data-${key}]`);
+          if (element) element.textContent = String(values[index]).padStart(2, '0');
+        });
+      };
+      tick();
+      setInterval(tick, 1000);
+
+      document.body.classList.add('js');
+      const revealItems = document.querySelectorAll<HTMLElement>('.reveal');
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.16 });
+        revealItems.forEach((item) => observer.observe(item));
+      } else {
+        revealItems.forEach((item) => item.classList.add('is-visible'));
+      }
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DM+Mono:wght@400&family=DM+Sans:wght@400;500;600&family=Italianno&display=swap');
+  :root{--night:#171023;--violet:#2b1847;--violet-2:#43236b;--lilac:#b9a1db;--gold:#eac77f;--paper:#fbf8f4;--ink:#25202b;--muted:#746b79;--serif:'Cormorant Garamond',Georgia,serif;--sans:'DM Sans',Arial,sans-serif;--mono:'DM Mono',monospace}
+  *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#d5cddd;color:var(--ink);font-family:var(--sans)}main{max-width:1160px;margin:auto;overflow:hidden;background:var(--paper)}.eyebrow{margin:0;color:var(--gold);font-size:.62rem;font-weight:600;letter-spacing:.28em;text-transform:uppercase}.dark{color:#857a91}
+  .hero{min-height:min(900px,100svh);position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#171023 0%,#211237 52%,#3d2060 100%);color:var(--paper)}.hero:before{content:'';position:absolute;inset:0;z-index:1;opacity:.26;background:radial-gradient(circle at 18% 15%,#fff 0 1px,transparent 2px),radial-gradient(circle at 88% 43%,#fff 0 1px,transparent 2px),radial-gradient(circle at 49% 7%,#fff 0 1px,transparent 2px),radial-gradient(circle at 76% 74%,#fff 0 1px,transparent 2px);background-size:140px 180px,180px 220px,210px 250px,250px 200px}.background-art{position:absolute;z-index:0;bottom:-7%;left:39%;width:min(88vw,620px);height:100%;object-fit:contain;object-position:center bottom;transform:translateX(-50%);filter:invert(1) sepia(.25) saturate(1.15) hue-rotate(185deg);opacity:.13;mix-blend-mode:screen;pointer-events:none}.moon{position:absolute;z-index:2;top:8%;right:8%;width:clamp(8rem,18vw,13rem);aspect-ratio:1;border-radius:50%;background:linear-gradient(135deg,#f8df9b,#cda9ee);box-shadow:0 0 70px #e3bdff55;opacity:.9}.moon:after{content:'';position:absolute;inset:12%;border-radius:50%;background:#3d2060;transform:translate(24%,-9%)}.hero-copy{position:relative;z-index:3;padding:1rem 1.5rem 2.5rem;text-align:center;transform:translateY(-1vh)}.pretitle{margin:4.3rem 0 0;color:var(--lilac);font:4.1rem/1 Italianno,cursive}.hero h1{display:flex;align-items:center;justify-content:center;gap:2rem;margin:1rem 0;font-weight:500}.hero h1 span{font:600 clamp(5.8rem,12vw,9.5rem)/.7 var(--serif);letter-spacing:-.1em}.hero h1 em{color:var(--paper);font:400 clamp(6rem,12vw,10rem)/.75 Italianno,cursive;font-style:normal}.hero-date{margin-top:3.4rem;font:1rem var(--mono);letter-spacing:.18em}.hero-date b{color:var(--gold);font-weight:400}.scroll-link{display:inline-block;margin-top:4.3rem;color:var(--paper);font-size:.62rem;letter-spacing:.2em;text-decoration:none;text-transform:uppercase}.scroll-link span{margin-left:.65rem;color:var(--gold)}
+  .story{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:clamp(2rem,10vw,9rem);padding:clamp(5rem,11vw,9rem);background:var(--paper)}.story-mark{position:absolute;top:3rem;right:5rem;color:var(--gold);font-size:1.4rem}.story h2,.date-copy h2,.selection h2{margin:1.4rem 0;font:600 clamp(3.5rem,7vw,6.5rem)/.93 var(--serif);letter-spacing:-.08em}.story h2 i,.selection h2 i{color:#8b64ad;font-style:italic}.story h2 i{display:block;margin-top:.08em}.story-copy{padding-top:4rem;color:#645a68;font:1.18rem/1.5 var(--serif)}.story-copy p{margin:0 0 1.2rem}.signature{margin-top:2.6rem!important;color:#8a7898}.signature strong{font:3.3rem/1 Italianno,cursive;color:var(--violet-2)}.parents-note{display:grid;gap:.35rem;margin-top:2rem;padding-top:1.3rem;border-top:1px solid #d9cbe1;color:#85718f}.parents-note span{font:500 .58rem var(--mono);letter-spacing:.16em;text-transform:uppercase}.parents-note strong{color:var(--violet-2);font:600 2rem/1 var(--serif)}.parents-note i{color:var(--gold);font-style:normal}
+  .date-reveal{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;padding:clamp(5rem,10vw,8rem);background:var(--violet);color:var(--paper)}.date-copy{position:relative;z-index:2}.date-copy h2{margin-top:.9rem}.date-copy h2 i{color:var(--gold)}.year{margin:1.5rem 0 0;color:var(--lilac);font:1rem var(--mono);letter-spacing:.3em}.event-time{margin:1.4rem 0 0;color:#e8dff0;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase}.countdown{position:relative;z-index:2;display:flex;justify-content:center;gap:clamp(1.2rem,4vw,3rem);width:100%;max-width:34rem;padding:1.5rem 0;border-block:1px solid #b9a1db77}.countdown div{display:grid;gap:.65rem;min-width:3.5rem;text-align:center}.countdown b{font:600 clamp(2rem,4.8vw,4.2rem)/1 var(--serif)}.countdown span{color:var(--lilac);font-size:.54rem;letter-spacing:.12em;text-transform:uppercase}.constellation{position:absolute;inset:0;opacity:.6}.constellation span{position:absolute;width:.35rem;height:.35rem;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}.constellation span:nth-child(1){top:20%;right:18%}.constellation span:nth-child(2){top:46%;right:8%}.constellation span:nth-child(3){bottom:16%;left:48%}.constellation span:nth-child(4){top:12%;left:43%}
+  @keyframes moon-breathe{0%,100%{box-shadow:0 0 70px #e3bdff55}50%{box-shadow:0 0 92px #e3bdff88}}@keyframes title-shine{0%,22%{background-position:150% 0}68%,100%{background-position:-50% 0}}@keyframes star-twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.5)}}.hero-star{position:absolute;z-index:2;width:.28rem;height:.28rem;border-radius:50%;background:var(--paper);box-shadow:0 0 12px #fff8;animation:star-twinkle 3.8s ease-in-out infinite}.star-a{top:22%;left:22%;animation-delay:.6s}.star-b{top:35%;right:27%;animation-delay:1.8s}.star-c{bottom:25%;left:30%;animation-delay:2.6s}.star-d{bottom:31%;right:18%;animation-delay:3.2s}.hero h1 span{background:linear-gradient(110deg,var(--gold) 0%,#f4d992 38%,#fff4c9 50%,#f4d992 62%,var(--gold) 100%);background-size:280% 100%;background-clip:text;-webkit-background-clip:text;color:var(--gold);-webkit-text-fill-color:transparent;animation:title-shine 7s ease-in-out infinite}.reveal{opacity:1;transform:none}.js .reveal{opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s ease}.js .reveal.is-visible{opacity:1;transform:none}
+  .selection{min-height:39rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 1.5rem;text-align:center;background:var(--night);color:var(--paper)}.selection-star{margin-bottom:1.6rem;color:var(--gold);font-size:1.4rem}.selection h2{margin-top:1.2rem}.selection h2 i{color:var(--gold)}.selection>p:not(.eyebrow){color:#ded3e8;font:1.15rem var(--serif)}.button{display:inline-flex;gap:1.2rem;align-items:center;margin-top:2rem;padding:1rem 1.2rem;border:1px solid var(--gold);background:var(--gold);color:var(--night);font-size:.62rem;font-weight:600;letter-spacing:.15em;text-decoration:none;text-transform:uppercase}.button:hover{background:var(--paper);border-color:var(--paper)}.button:focus-visible{background:var(--paper);border-color:var(--paper);outline:2px solid var(--paper);outline-offset:4px}footer{padding:2rem;background:#d5cddd;color:#493a54;text-align:center;font:.6rem var(--mono);letter-spacing:.15em}.demo-footer p{margin:0}.demo-footer>p:first-child span{margin:0 .8rem;color:#8b64ad}.demo-nav{display:flex;justify-content:center;margin-top:1.25rem}.demo-nav a{color:#493a54;text-underline-offset:.25em}.demo-disclosure{margin-top:1.1rem!important;color:#746b79;letter-spacing:.08em}
+  @media(max-width:700px){.hero{min-height:100svh}.background-art{left:37%;bottom:-3%;width:min(125vw,560px);opacity:.18}.moon{top:9%;right:-5rem;width:11rem}.pretitle{margin-top:2.5rem;font-size:3rem}.hero h1{flex-direction:column;gap:1.05rem}.hero h1 span{font-size:clamp(5.4rem,20vw,7.4rem)}.hero h1 em{font-size:clamp(6rem,20vw,7.5rem)}.hero-date{margin-top:2.2rem;font-size:.78rem}.story{grid-template-columns:1fr;gap:1.5rem;padding:6rem 2.5rem}.story-mark{top:2.5rem;right:2.5rem}.story-copy{padding-top:0}.date-reveal{grid-template-columns:1fr;gap:3rem}.countdown{gap:clamp(.9rem,4vw,1.25rem);max-width:100%;padding-inline:.4rem}.countdown div{min-width:0}.countdown b{font-size:clamp(2.35rem,9vw,2.8rem)}.countdown span{font-size:.5rem;letter-spacing:.08em}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.background-art,.moon,.hero-star,.hero h1 span{animation:none}.reveal,.js .reveal{opacity:1;transform:none;transition:none}}
+</style>
