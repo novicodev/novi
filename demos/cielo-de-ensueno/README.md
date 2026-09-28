@@ -9,9 +9,9 @@ Mantiene el orden y ritmo de la fuente: umbral nocturno de pantalla completa, lu
 ## Saneamiento y diferencias intencionales
 
 - Los datos visibles se copiaron localmente de `docs/portfolio/fixtures/alma-xv-v1.json`: Alma, Mis XV, 16 de octubre de 2027, 7:00 p. m., Jardines del Alba · Medellín, Familia Rivera y el aviso de muestra.
-- Se retiraron los nombres, la familia, la fecha y los enlaces reales; la música asociada a una franquicia; el control de reproducción y las acciones de confirmación de asistencia.
+- Se retiraron los nombres, la familia, la fecha y los enlaces reales; la música asociada a una franquicia; el control de reproducción y los contactos reales de confirmación de asistencia.
 - Se retiró el fondo heredado porque su procedencia comercial no estaba documentada. En el mismo lugar compositivo se usa `public/assets/cielo-hero.svg`, una adaptación del arte vectorial original de Novi `public/portfolio/cielo-de-ensueno.svg`: conserva estrellas, neblina y líneas de luz, y deja una sola luna creciente CSS en la portada (Novi original; sin contenido de cliente ni licencia de terceros).
-- El cierre conserva la sección y reemplaza la confirmación de asistencia por el CTA comercial `/request?design=cielo-de-ensueno`. El pie añade el regreso a `/invitaciones/cielo-de-ensueno`.
+- El cierre muestra la confirmación por WhatsApp como vista local sin envío. Después de la invitación aparecen, separados, los enlaces para elegir el diseño y regresar a su familia.
 - La fuente conserva la carga tipográfica de Cormorant Garamond, DM Mono, DM Sans e Italianno desde Google Fonts; las familias del sistema siguen como respaldo.
 
 ## Ruta y desarrollo
@@ -25,7 +25,7 @@ Astro genera la página y recursos debajo de `/invitaciones/cielo-de-ensueno/dem
 - Volver a la familia: `/invitaciones/cielo-de-ensueno`
 - Elegir el diseño: `/request?design=cielo-de-ensueno`
 
-No hay formularios, confirmaciones de asistencia, música, mapas interactivos, analítica, endpoints, credenciales ni integraciones con servicios. La carpeta es un proyecto Astro independiente; `vercel.json` limita el rewrite al prefijo de esta demo.
+No hay envío de confirmaciones de asistencia, música, mapas interactivos, analítica, endpoints, credenciales ni integraciones con servicios. La carpeta es un proyecto Astro independiente; `vercel.json` limita el rewrite al prefijo de esta demo.
 
 ### Procedencia de tipografías
 

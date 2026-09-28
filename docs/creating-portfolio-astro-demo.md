@@ -33,7 +33,7 @@ Para las demos P0, copiar los datos fijos de [alma-xv-v1](./portfolio/fixtures/a
 Reemplazar o eliminar:
 
 - nombres, fotografías, fecha, ubicación, textos y datos familiares reales;
-- teléfonos, enlaces `wa.me`, RSVP, mapas y direcciones privadas;
+- teléfonos, enlaces `wa.me`, destinos reales de RSVP, mapas y direcciones privadas;
 - invitados, tokens, parámetros de acceso y rutas de administración;
 - proyectos o claves de Supabase, endpoints privados y variables de entorno heredadas;
 - analytics, píxeles, IDs de seguimiento y metadatos específicos del cliente;
@@ -41,6 +41,8 @@ Reemplazar o eliminar:
 - canonical, Open Graph, JSON-LD y textos alternativos que todavía identifiquen al cliente.
 
 Los datos ficticios deben ser coherentes y evidentes como contenido de muestra. No se reutilizan datos de otra invitación real para completar vacíos.
+
+Conservar el momento de confirmación por WhatsApp en la secuencia de la invitación. En una demo sin contacto autorizado, mostrar una vista local del mensaje ficticio que no recoja ni envíe datos. Colocar «Elegir este diseño» y «Volver» después del cierre de la invitación, como navegación comercial separada. Para portadas con retrato personal, crear una imagen de reemplazo de persona ficticia que mantenga encuadre, luz y peso visual; conservar arte ilustrativo o fondos de origen solo cuando su licencia y contenido lo permitan.
 
 Búsqueda mínima, ajustando los términos al proyecto de origen:
 

@@ -18,4 +18,4 @@ El deployment debe usar este directorio como Root Directory. Astro genera URLs c
 
 - Nombre, fecha, ubicación, textos y RSVP son ficticios o explícitamente genéricos.
 - No hay fotografías, teléfonos, mapas, tokens, Supabase, analytics ni credenciales del proyecto histórico.
-- El CTA final vuelve al funnel comercial de Novi con `design=noche-de-gala`.
+- El RSVP muestra una vista local del mensaje de WhatsApp sin envío. Una franja posterior ofrece elegir el diseño con `design=noche-de-gala` o volver al catálogo.

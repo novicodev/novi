@@ -149,6 +149,12 @@ body { color: var(--text-main); font-size: 14px; line-height: 1.62; }
 .open-invitation:hover, .button:hover { background: var(--champagne); color: var(--forest-deep); border-color: var(--champagne); transform: translateY(-2px); }
 .open-invitation:active, .button:active { transform: translateY(0); }
 .open-invitation:focus-visible, .button:focus-visible, .text-link:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 4px; }
+.demo-whatsapp { max-width: 24rem; margin: 1.5rem auto 0; text-align: center; }
+.demo-whatsapp summary { display: inline-flex; cursor: pointer; list-style: none; }
+.demo-whatsapp summary::-webkit-details-marker { display: none; }
+.demo-whatsapp summary:focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 4px; }
+.demo-whatsapp p { margin: 1rem 0 .35rem; padding: .85rem 1rem; border-radius: .65rem; background: #e2f4dc; color: #193825; font: 500 .9rem/1.45 Arial, sans-serif; }
+.demo-whatsapp small { display: block; font: .75rem/1.4 Arial, sans-serif; }
 
 .hero { min-height: 100svh; background: var(--forest-deep); isolation: isolate; }
 .hero::after { content: ''; position: absolute; z-index: 2; right: 0; bottom: -1px; left: 0; height: 22%; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--forest-deep)); }
