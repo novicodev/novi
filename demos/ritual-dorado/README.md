@@ -8,7 +8,7 @@ Conserva el recorrido de la fuente: portada teatral a pantalla completa, relato 
 
 Los datos visibles son copias locales de `alma-xv-v1`: Alma, Mis XV, 16 de octubre de 2027, 7:00 p. m., Jardines del Alba · Medellín, Familia Rivera y `Demostración Novi · datos ficticios`. No hay dependencia de runtime con el fixture.
 
-- Se retiraron identidad y copy real, referencias reconocibles del proyecto fuente, el mapa, enlaces de navegación real, RSVP, formularios, música, reproducción, analítica y conexiones externas.
+- Se retiraron identidad y copy real, referencias reconocibles del proyecto fuente, el mapa, enlaces de navegación real, contactos de RSVP, formularios, música, reproducción, analítica y conexiones externas. El RSVP visible abre una vista local del mensaje de WhatsApp sin envío.
 - Se retiraron el código de vestimenta y el regalo, que no están en el fixture. El espacio de detalles conserva su posición y proporción, y ahora presenta la gramática visual azul y oro de Ritual dorado.
 - Los recursos gráficos heredados sin evidencia de licencia fueron sustituidos por `public/assets/ritual-portal.svg`, dibujo vectorial original de Novi para esta demo. No usa fotografías, siluetas, personajes ni material de terceros.
 - El CTA lleva a `/request?design=ritual-dorado`; el regreso lleva a `/invitaciones/ritual-dorado`.

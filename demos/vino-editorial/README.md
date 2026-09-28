@@ -7,9 +7,9 @@ Copia Astro independiente de una invitación histórica aprobada; el proyecto or
 Se conserva la secuencia reconocible de la fuente: portada de escala tipográfica amplia, bienvenida editorial, revelación de fecha con contador, dos paneles de detalles, gesto de sobre y cierre de invitación. La demo mantiene su independiente Astro y el ritmo de animación/revelado del original, con fondos vino profundos, contraste marfil y acentos de oro rosa.
 
 - La imagen floral histórica se retiró porque la fuente no incluye evidencia de autoría o licencia. La portada ahora usa `public/assets/vino-editorial-hero.svg`, un marco geométrico vectorial original de Novi para esta demo. Procedencia y licencia: `Novi original`.
-- Se eliminaron el nombre, la fecha, los anfitriones, la ubicación detallada, el teléfono, WhatsApp, enlaces e iframe de mapas, controles de RSVP, música y audio del proyecto fuente. No hay formularios, acciones de confirmación, mapas ni endpoints.
+- Se eliminaron el nombre, la fecha, los anfitriones, la ubicación detallada, el teléfono, WhatsApp, enlaces e iframe de mapas, contactos de RSVP, música y audio del proyecto fuente. La confirmación por WhatsApp es una vista local sin envío; no hay mapas ni endpoints.
 - Los textos narrativos se adaptaron para la demostración y no añaden datos de evento. El código de vestuario y el regalo se retiraron por no estar incluidos en el fixture.
-- El cierre ofrece el CTA comercial `/request?design=vino-editorial`; el enlace de familia vuelve a `/invitaciones/vino-editorial`.
+- El cierre conserva el RSVP por WhatsApp y deja los enlaces comerciales para elegir el diseño y volver a su familia en una franja aparte.
 - Las fuentes DM Mono, DM Sans, Italianno y Playfair Display se cargan desde Google Fonts con respaldos del sistema. Sus familias usan SIL Open Font License 1.1: [DM Fonts](https://github.com/googlefonts/dm-fonts), [DM Mono](https://github.com/googlefonts/dm-mono), [Italianno](https://github.com/googlefonts/italianno) y [Playfair Display](https://github.com/clauseggers/Playfair-Display).
 
 ## Ruta y ejecución

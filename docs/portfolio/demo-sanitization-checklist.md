@@ -23,7 +23,7 @@ Aplicar esta revisión a cada copia Astro antes de publicar o actualizar una dem
 
 - [ ] Se revisaron todos los enlaces, botones, QR y redirecciones, incluidos `tel:`, `mailto:`, `wa.me`, WhatsApp, RSVP, mapas, rutas admin y URLs pegadas en copy.
 - [ ] No queda un teléfono, dirección, pin, URL de mapas, código de invitado ni destino externo del cliente. La ubicación de muestra no activa navegación a una dirección real.
-- [ ] Los formularios y controles que capturaban respuestas, confirmaciones, canciones o datos de invitados fueron retirados o convertidos en elementos claramente inactivos; no aceptan ni transmiten información.
+- [ ] Los formularios y controles que capturaban respuestas, confirmaciones, canciones o datos de invitados fueron retirados o convertidos en vistas locales claramente identificadas; no aceptan ni transmiten información. La confirmación por WhatsApp conserva su lugar visual sin número real.
 - [ ] No hay referencias a Supabase, proyectos, claves, buckets, funciones, endpoints, variables de entorno, credenciales o archivos `.env` del proyecto histórico.
 - [ ] No hay analytics, píxeles, etiquetas publicitarias, IDs de medición ni scripts de seguimiento.
 
