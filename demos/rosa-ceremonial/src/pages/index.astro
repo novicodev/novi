@@ -1,0 +1,118 @@
+---
+// Fictional portfolio facts copied from docs/portfolio/fixtures/alma-xv-v1.json.
+const eventDate = new Date("2027-10-16T19:00:00-05:00");
+const familyUrl = "/invitaciones/rosa-ceremonial";
+const requestUrl = "/request?design=rosa-ceremonial";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="theme-color" content="#f4eaf0" />
+    <meta name="description" content="Demo ficticia de invitación Mis XV, Rosa ceremonial · Tul floral, de Novi." />
+    <link rel="canonical" href="https://invitanovi.com/invitaciones/rosa-ceremonial/demo" />
+    <title>Mis XV · Alma | Rosa ceremonial · Novi</title>
+  </head>
+  <body>
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <p class="eyebrow">Una noche para recordar</p>
+          <p class="kicker">Mis XV</p>
+          <h1 id="title">Al<em>ma</em></h1>
+          <p class="hero-date">SÁBADO · 16 OCTUBRE · 2027</p>
+          <a href="#bienvenida" class="scroll-link">Abrir invitación <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+
+      <section class="welcome reveal" id="bienvenida" aria-labelledby="welcome-title">
+        <p class="section-mark"><span>01</span><span>La invitación</span></p>
+        <div class="welcome-grid">
+          <div>
+            <p class="hosts">Familia <i>Rivera</i></p>
+            <p class="invite-line">con mucha alegría te invitan a celebrar<br />los XV años de</p>
+            <p class="name-script">Alma</p>
+            <h2 id="welcome-title">Una noche<br /><i>para florecer.</i></h2>
+          </div>
+          <div class="welcome-copy">
+            <p class="lead">Tu presencia hará más especial este momento.</p>
+            <p>Será una alegría compartir contigo el inicio de una nueva etapa, rodeados de cariño y buenos deseos.</p>
+            <p class="signature">Con cariño,<br /><strong>Alma</strong></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="date-reveal reveal" aria-labelledby="date-title">
+        <div class="date-copy">
+          <p class="eyebrow">Guarda esta fecha</p>
+          <h2 id="date-title">Sábado <i>16</i></h2>
+          <p class="month">OCTUBRE · 2027</p>
+          <p class="time">7:00 P. M. · JARDINES DEL ALBA · MEDELLÍN</p>
+        </div>
+        <div class="countdown" data-countdown data-target={eventDate.toISOString()} aria-label="Cuenta regresiva ficticia para los XV de Alma">
+          <div><b data-days>00</b><span>días</span></div><div><b data-hours>00</b><span>horas</span></div><div><b data-minutes>00</b><span>minutos</span></div><div><b data-seconds>00</b><span>segundos</span></div>
+        </div>
+      </section>
+
+      <section class="timeline reveal" aria-labelledby="timeline-title">
+        <div class="timeline-intro"><h2 id="timeline-title">Una noche<br /><i>para celebrar.</i></h2><div class="timeline-metadata" aria-label="Fecha y lugar del evento ficticio"><p>16 de octubre de 2027</p><span aria-hidden="true"></span><p>Jardines del Alba</p></div></div>
+        <div class="timeline-list">
+          <div class="timeline-item"><span class="timeline-time" aria-hidden="true">✦</span><span class="timeline-dot" aria-hidden="true">✦</span><div class="timeline-card"><p class="timeline-phase">El encuentro</p><h3>La llegada</h3></div></div>
+          <div class="timeline-item"><time class="timeline-time" datetime="2027-10-16T19:00:00-05:00">7:00 <small>PM</small></time><span class="timeline-dot" aria-hidden="true">♡</span><div class="timeline-card"><p class="timeline-phase">La celebración</p><h3>Mis XV</h3></div></div>
+        </div>
+      </section>
+
+      <section class="map-section reveal" aria-labelledby="map-title">
+        <div class="map-copy"><p class="eyebrow">El punto de encuentro</p><h2 id="map-title">Jardines<br /><i>del Alba.</i></h2><p>Medellín · ubicación de demostración.</p></div>
+        <div class="venue-art" aria-hidden="true"><span>✦</span><span>Jardines del Alba</span><span>MEDELLÍN</span></div>
+      </section>
+
+      <section class="gifts reveal" aria-labelledby="gifts-title"><div class="envelope" aria-hidden="true"><span>♡</span></div><p class="eyebrow">Un gesto especial</p><h2 id="gifts-title">Un recuerdo<br /><i>para compartir.</i></h2><p>El detalle más valioso es celebrar juntos.</p></section>
+
+      <section class="rsvp reveal" aria-labelledby="rsvp-title"><p class="eyebrow">Rosa ceremonial · Tul floral</p><h2 id="rsvp-title">Hazla<br /><i>tuya.</i></h2><p>Una invitación de muestra para imaginar tu propia celebración.</p><a class="button" href={requestUrl}>Elegir este diseño <span aria-hidden="true">↗</span></a></section>
+    </main>
+    <footer><a href={familyUrl}>← Volver a Rosa ceremonial</a><span>✦</span> ALMA · MIS XV <span>✦</span> Demostración Novi · datos ficticios</footer>
+
+    <script>
+      const countdown = document.querySelector<HTMLElement>('[data-countdown]');
+      const tick = () => { if (!countdown) return; const d = Math.max(0, new Date(countdown.dataset.target || '').getTime() - Date.now()); const v = [Math.floor(d/86400000), Math.floor(d/3600000)%24, Math.floor(d/60000)%60, Math.floor(d/1000)%60]; ['days','hours','minutes','seconds'].forEach((k,i) => { const el = document.querySelector(`[data-${k}]`); if (el) el.textContent = String(v[i]).padStart(2,'0'); }); };
+      tick(); setInterval(tick, 1000); document.body.classList.add('js');
+      const items = document.querySelectorAll<HTMLElement>('.reveal');
+      if ('IntersectionObserver' in window) { const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }), { threshold: .14 }); items.forEach((item) => observer.observe(item)); } else items.forEach((item) => item.classList.add('is-visible'));
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Italianno&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
+  :root{--pink:#f4eaf0;--lilac:#c6b7d8;--blue:#aeb9db;--ink:#6f6172;--rose:#b47e92;--paper:#fffafc;--serif:'Playfair Display',Georgia,serif;--script:Italianno,cursive;--sans:'DM Sans',Arial,sans-serif;--mono:'DM Mono',monospace}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#d8dce6;color:var(--ink);font-family:var(--sans)}main{max-width:820px;margin:auto;overflow:hidden;background:var(--paper)}.eyebrow{margin:0;font-size:.62rem;font-weight:600;letter-spacing:.24em;text-transform:uppercase}.hero{position:relative;display:grid;min-height:min(960px,100svh);place-items:center;overflow:hidden;background:var(--pink) url('/invitaciones/rosa-ceremonial/demo/assets/tul-floral.svg') center top/cover no-repeat}.hero:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#fff5 0 45%,#f4eaf055 72%,#6f61721f);pointer-events:none}.hero-copy{position:relative;z-index:1;width:min(88%,36rem);padding:8rem 1rem 2.5rem;text-align:center;color:#6f6172;text-shadow:0 1px #fff9}.kicker{margin:2rem 0 0;color:#94768f;font:italic 1.25rem var(--serif)}h1{margin:1.6rem 0 0;color:#846a82;font:500 clamp(5rem,14vw,9.3rem)/.66 var(--serif);letter-spacing:-.09em}h1 em{color:#aa748f;font:400 clamp(7rem,18vw,12rem)/.62 var(--script);letter-spacing:0} .hero-date{margin:2.7rem 0 0;color:#776678;font:.65rem var(--mono);letter-spacing:.18em}.scroll-link{display:inline-block;margin-top:3.7rem;color:#806b7b;font-size:.62rem;letter-spacing:.18em;text-decoration:none;text-transform:uppercase}.scroll-link span{margin-left:.8rem;color:#b47e92}.welcome{padding:5.5rem clamp(2rem,9vw,6.5rem);background:linear-gradient(180deg,#fffafc,#f4eaf0)}.section-mark{display:flex;justify-content:space-between;margin:0 0 4.2rem;padding-top:.8rem;border-top:1px solid #d8c4d1;color:#a18492;font:.62rem var(--mono);letter-spacing:.14em;text-transform:uppercase}.section-mark span:first-child{color:#b47e92}.welcome-grid{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(3rem,8vw,6rem)}.hosts{margin:0 0 .65rem;color:#7c6678;font:500 1.5rem var(--serif)}.hosts i{color:#b47e92;font-style:normal}.invite-line{margin:0;color:#9b8292;font-size:.84rem;line-height:1.55}.name-script{margin:.45rem 0 2.2rem;color:#af7890;font:400 clamp(3.2rem,8vw,5rem)/.9 var(--script)}h2{margin:0;color:#7d667b;font:600 clamp(3.2rem,7vw,6.2rem)/.92 var(--serif);letter-spacing:-.07em}h2 i{color:#ae7890;font-style:italic}.welcome-copy{align-self:end;color:#8f7788;font:1.15rem/1.5 var(--serif)}.welcome-copy p{margin:0 0 1.2rem}.lead{color:#7d667b;font-size:1.55rem!important;line-height:1.2!important}.signature{margin-top:3.2rem!important;color:#9d7588;font-style:italic}.signature strong{display:block;color:#7d667b;font-size:1.45rem;font-style:normal}.date-reveal{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;padding:clamp(5rem,10vw,8rem) clamp(2rem,9vw,6.5rem);background:linear-gradient(145deg,#e7d6e0,#c6b7d8 58%,#aeb9db);color:#6f6172}.date-copy h2{margin:.9rem 0 1.25rem;color:#765f76;font-size:clamp(3.8rem,8vw,6.8rem)}.date-copy h2 i{display:block;margin-top:.15rem;color:#a96f88;font:400 clamp(5rem,11vw,8.5rem)/.67 var(--script);letter-spacing:0}.month{margin:0;color:#796a7b;font:.68rem var(--mono);letter-spacing:.2em}.time{margin:1rem 0 0;color:#725f73;font-size:.68rem;font-weight:600;letter-spacing:.1em;line-height:1.6}.countdown{display:flex;justify-content:space-between;gap:0;padding:1.4rem 0;border-block:1px solid #fff8}.countdown div{flex:1;padding:0 .5rem;border-left:1px solid #fff7;text-align:center}.countdown div:first-child{border-left:0}.countdown b{display:block;color:#725f73;font:600 clamp(2rem,4.5vw,3.8rem)/1 var(--serif)}.countdown span{color:#796a7b;font-size:.48rem;letter-spacing:.1em;text-transform:uppercase}.timeline{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(3rem,8vw,6rem);align-items:center;padding:clamp(5rem,10vw,7rem) clamp(2rem,9vw,6.5rem);background:#fffafc}.timeline-intro h2{margin:.9rem 0;font-size:clamp(3.2rem,7vw,5.6rem)}.timeline-intro>p:last-child{color:#8b7487;font:1.12rem/1.5 var(--serif)}.timeline-list{position:relative;padding:.5rem 0}.timeline-list:before{content:'';position:absolute;top:1.5rem;bottom:1.5rem;left:1rem;width:1px;background:linear-gradient(#c6b7d8,#b47e92)}.timeline-item{position:relative;display:grid;grid-template-columns:2rem 1fr;gap:1.35rem;align-items:start;padding:1.2rem 0}.timeline-dot{position:relative;z-index:1;display:grid;place-items:center;width:2rem;aspect-ratio:1;border:1px solid #b47e92;border-radius:50%;background:#fffafc;color:#b47e92;font:1rem var(--serif)}.timeline-time{margin:0;color:#b47e92;font:.68rem var(--mono);letter-spacing:.15em;text-transform:uppercase}.timeline-item h3{margin:.45rem 0 .3rem;color:#7d667b;font:600 clamp(2rem,4vw,3rem)/1 var(--serif)}.timeline-item p:last-child{margin:0;color:#8b7487;font:1.05rem var(--serif)}.map-section{display:grid;grid-template-columns:.92fr 1.08fr;min-height:34rem;background:#d8dce6}.map-copy{align-self:center;padding:clamp(4rem,8vw,6.5rem)}.map-copy h2{margin:.9rem 0}.map-copy p:not(.eyebrow){color:#847486;font:1.1rem/1.5 var(--serif)}.line-link{display:inline-block;margin-top:1.5rem;padding-bottom:.5rem;border-bottom:1px solid #b47e92;color:#806978;font-size:.62rem;font-weight:600;letter-spacing:.13em;text-decoration:none;text-transform:uppercase}.map-section iframe{width:100%;min-height:100%;border:0;filter:saturate(.5) sepia(.12) brightness(1.06)}.gifts{padding:6.5rem 1.5rem;text-align:center;background:linear-gradient(180deg,#fffafc,#f4eaf0)}.envelope{position:relative;display:grid;place-items:center;width:5.5rem;aspect-ratio:1.25;margin:0 auto 2.2rem;border:1px solid #c8a1b3;background:#fff5f3;transform:rotate(-5deg)}.envelope:before{content:'';position:absolute;inset:0;background:linear-gradient(35deg,transparent 49%,#c99bac 50% 51%,transparent 52%),linear-gradient(-35deg,transparent 49%,#c99bac 50% 51%,transparent 52%)}.envelope span{position:relative;color:#ae7890;font:2rem var(--serif)}.gifts h2{margin:.9rem 0}.gifts>p:last-child{color:#8f7889;font:1.12rem var(--serif)}.rsvp{display:flex;min-height:34rem;flex-direction:column;align-items:center;justify-content:center;padding:5rem 1.5rem;text-align:center;background:linear-gradient(145deg,#6f6172,#8a718e);color:#fffafc}.rsvp h2{margin:1rem 0;color:#fffafc}.rsvp h2 i{color:#ead8e3}.rsvp>p:not(.eyebrow){max-width:25rem;color:#f1e5ed;font:1.1rem/1.5 var(--serif)}.button{display:inline-flex;gap:1rem;align-items:center;margin-top:1.5rem;padding:1rem 1.2rem;background:#f4eaf0;color:#6f6172;font-size:.62rem;font-weight:600;letter-spacing:.13em;text-decoration:none;text-transform:uppercase}.button:hover,.button:focus-visible{outline:2px solid #fff;outline-offset:3px}.phone{margin-top:1.6rem;color:#f1dfe9;font:.64rem var(--mono);letter-spacing:.15em;text-decoration:none}footer{max-width:820px;margin:auto;padding:2rem;background:#c6b7d8;color:#6f6172;text-align:center;font:.6rem var(--mono);letter-spacing:.16em}footer span{margin:0 .7rem;color:#ae7890}.reveal{opacity:1;transform:none}.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s ease}.js .reveal.is-visible{opacity:1;transform:none}@media(max-width:700px){.hero{min-height:100svh;background-position:center top}.hero-copy{padding-top:clamp(9rem,25vw,12rem)}.hero-date{font-size:.58rem}.welcome{padding:5rem 2.2rem}.welcome-grid,.date-reveal,.map-section,.timeline{grid-template-columns:1fr}.welcome-grid{gap:2.5rem}.date-reveal{gap:2.8rem;padding:5rem 2.2rem}.date-copy{text-align:center}.countdown{max-width:31rem;margin:auto}.countdown b{font-size:2.25rem}.timeline{gap:2.5rem;padding:5rem 2.2rem}.timeline-list{padding-top:0}.map-copy{padding:5rem 2.2rem}.map-section iframe{min-height:22rem}.gifts{padding-inline:2.2rem}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal,.js .reveal{opacity:1;transform:none;transition:none}}
+  /* Palette and timeline refinement: pink, mauve, and lavender derive from the supplied hero decoration. */
+  :root{--pink:#f7edf3;--lilac:#d7c2d7;--blue:#d8dce6;--ink:#725c70;--rose:#af728f;--paper:#fffafd}
+  body{background:#e7d6e0}.welcome{background:linear-gradient(180deg,#fffafd,#f7edf3)}.date-reveal{background:radial-gradient(circle at 10% 14%,#fff8 0 1px,transparent 2px),radial-gradient(circle at 88% 76%,#fff7 0 1px,transparent 2px),linear-gradient(135deg,#f3dce7 0%,#e2c8dc 48%,#d0b9d5 100%);background-size:25px 25px,34px 34px,auto}.date-copy h2,.countdown b{color:#795a74}.date-copy h2 i{color:#aa708b}.month,.time,.countdown span{color:#80687d}.timeline{display:block;padding:clamp(5rem,10vw,7.5rem) clamp(2rem,9vw,6.5rem);background:radial-gradient(circle at 8% 9%,#fff8 0 1px,transparent 2px),radial-gradient(circle at 92% 88%,#fff8 0 1px,transparent 2px),linear-gradient(150deg,#fffafd 0%,#f6e6ef 100%);background-size:27px 27px,37px 37px,auto}.timeline-intro{max-width:34rem;margin:0 auto 3.4rem;text-align:center}.timeline-intro h2{margin:.9rem 0 1.35rem;color:#765b73}.timeline-intro h2 i{display:block;margin-top:.06em;color:#b27490}.timeline-place{display:inline-flex;gap:.55rem;align-items:center;margin:0;padding:.7rem 1rem;border:1px solid #d6aec1;border-radius:999px;background:#fffafd;color:#8b6b82!important;font:.66rem var(--mono)!important;letter-spacing:.12em;text-transform:uppercase}.timeline-place span{color:#b27490;font-size:1rem}.timeline-list{max-width:34rem;margin:auto;padding:0}.timeline-list:before{top:2.6rem;bottom:2.6rem;left:6.65rem;width:1px;background:linear-gradient(#e3bfd0,#b27490)}.timeline-item{grid-template-columns:5.6rem 2rem minmax(0,1fr);gap:1.05rem;padding:1.1rem 0}.timeline-time{display:flex;align-items:baseline;justify-content:flex-end;gap:.04em;padding-top:.6rem;color:#8a6580;font:500 2rem/.85 var(--serif);letter-spacing:-.08em;text-transform:none}.timeline-time span{font-size:1.05rem;letter-spacing:-.04em}.timeline-time small{margin-left:.32rem;color:#a77b91;font:.48rem var(--mono);letter-spacing:.08em}.timeline-dot{width:2rem;background:#fdf7fb;border-color:#c891a8;color:#b27490;box-shadow:0 0 0 .35rem #f6e6ef;font-size:.88rem}.timeline-card{padding:1.1rem 1.25rem 1.2rem;border:1px solid #e4c6d5;background:#fffafd;box-shadow:0 .8rem 2rem #a56d8612}.timeline-phase{margin:0 0 .42rem!important;color:#b27490!important;font:.54rem var(--mono)!important;letter-spacing:.16em;text-transform:uppercase}.timeline-item h3{margin:0 0 .32rem;color:#765b73;font-size:clamp(2rem,4vw,2.7rem)}.timeline-item p:last-child{color:#8d7286}.map-section{background:#f1dce7}.map-copy h2{color:#765b73}.map-copy h2 i{color:#b27490}.map-copy p:not(.eyebrow){color:#896f83}.map-section iframe{filter:saturate(.47) sepia(.12) brightness(1.08)}.gifts{background:linear-gradient(180deg,#fffafd,#f7e8f0)}.rsvp{background:radial-gradient(circle at 15% 15%,#dcaec3 0,transparent 30%),linear-gradient(145deg,#765a72,#9c6c86)}footer{background:#d7b8cf;color:#72566e}@media(max-width:700px){.timeline{padding:5rem 2.2rem}.timeline-list:before{left:5.3rem}.timeline-item{grid-template-columns:4.25rem 1.75rem minmax(0,1fr);gap:.75rem}.timeline-time{font-size:1.65rem}.timeline-time span{font-size:.9rem}.timeline-time small{display:none}.timeline-dot{width:1.75rem;box-shadow:0 0 0 .27rem #f6e6ef}.timeline-card{padding:1rem}.timeline-item h3{font-size:2rem}}
+  /* Final editorial polish for the shared event metadata and time sequence. */
+  .timeline{padding-block:clamp(4.6rem,9vw,6.5rem);background-image:radial-gradient(circle at 8% 9%,#fff6 0 .75px,transparent 1.5px),radial-gradient(circle at 92% 88%,#fff6 0 .75px,transparent 1.5px),linear-gradient(150deg,#fffafd 0%,#f6e6ef 100%);background-size:42px 42px,56px 56px,auto}.timeline-intro{margin-bottom:2.2rem}.timeline-intro h2{margin:.75rem 0 1rem}.timeline-intro .eyebrow,.timeline-phase{color:#9d5979!important;font-weight:600}.timeline-metadata{display:inline-flex;align-items:center;justify-content:center;gap:.85rem;max-width:100%;padding:.78rem 1.05rem;border:1px solid #d5a8bd;border-radius:999px;background:#fffafe;color:#725368;box-shadow:0 .5rem 1.6rem #9656730c}.timeline-metadata p{margin:0;color:#725368;font:.62rem var(--mono);font-weight:500;letter-spacing:.13em;text-transform:uppercase}.timeline-metadata span{width:3px;height:3px;border-radius:50%;background:#a76281}.timeline-list{max-width:35rem}.timeline-list:before{top:2.4rem;bottom:2.4rem;left:7.15rem;width:2px;background:linear-gradient(#d7acc1 0%,#a96080 52%,#d7acc1 100%);opacity:.82}.timeline-item{grid-template-columns:6.1rem 2rem minmax(0,1fr);gap:1.1rem;padding:1rem 0}.timeline-time{padding-top:.75rem;color:#714f68;font-size:1.85rem;letter-spacing:-.055em;white-space:nowrap}.timeline-time small{margin-left:.35rem;color:#82566f;font-size:.52rem;font-weight:600;letter-spacing:.1em}.timeline-dot{align-self:center;width:2rem;border-color:#bb7895;background:#fffafe;color:#a65e7d;box-shadow:0 0 0 .38rem #f7e9f0}.timeline-card{min-height:8.1rem;padding:1.55rem 1.5rem 1.45rem;border-color:#dfbfd0;background:#fffdfd;box-shadow:0 1rem 2.2rem #97547312}.timeline-phase{margin-bottom:.55rem!important;font-size:.56rem!important}.timeline-item h3{margin:0;color:#704d66;font-size:clamp(2.15rem,4vw,2.85rem);line-height:.95}.timeline-item p:last-child{display:none}@media(max-width:700px){.timeline{padding-block:4.5rem;background-size:35px 35px,48px 48px,auto}.timeline-intro{margin-bottom:1.9rem}.timeline-metadata{gap:.55rem;padding:.72rem .8rem}.timeline-metadata p{font-size:.53rem;letter-spacing:.09em}.timeline-list:before{left:5.5rem;top:2.2rem;bottom:2.2rem}.timeline-item{grid-template-columns:4.45rem 1.8rem minmax(0,1fr);gap:.8rem;padding:.85rem 0}.timeline-time{padding-top:.65rem;font-size:1.42rem}.timeline-time small{display:inline;margin-left:.2rem;font-size:.43rem}.timeline-dot{width:1.8rem;box-shadow:0 0 0 .3rem #f7e9f0}.timeline-card{min-height:7.2rem;padding:1.35rem 1.15rem}.timeline-item h3{font-size:2rem}}
+  /* Correct the timeline track so it joins the center of both nodes. */
+  .timeline-intro{margin-bottom:1.8rem}.timeline-list:before{top:5.05rem;bottom:5.05rem;left:8.2rem}.timeline-dot{justify-self:center}@media(max-width:700px){.timeline-intro{margin-bottom:1.45rem}.timeline-list:before{top:4.45rem;bottom:4.45rem;left:6.15rem}}
+  /* Center the time labels on their matching timeline nodes. */
+  .timeline-time{align-self:center;padding-top:0}@media(max-width:700px){.timeline-time{padding-top:0}}
+  /* Date section: remove the decorative dot field and enlarge the countdown by 15%. */
+  .date-reveal{background:linear-gradient(135deg,#f3dce7 0%,#e2c8dc 48%,#d0b9d5 100%)}.date-reveal .countdown{width:115%;margin-left:-7.5%;padding-block:1.6rem}.date-reveal .countdown b{font-size:clamp(2.3rem,5.2vw,4.35rem)}@media(max-width:700px){.date-reveal .countdown{width:115%;max-width:none;margin-left:-7.5%}.date-reveal .countdown b{font-size:2.6rem}}
+  /* Sanitized Novi original art keeps the source's tulle and asymmetric floral frame. */
+  .hero{background-image:url('/invitaciones/rosa-ceremonial/demo/assets/tul-floral.svg');background-position:center center}
+  .hero:after{background:linear-gradient(180deg,#fff9f333 0%,#fff9f344 55%,#f6e8ed77 100%)}
+  .hero-copy{padding-top:5.5rem}
+  .hero h1{white-space:nowrap;font-size:clamp(6rem,17vw,11rem);letter-spacing:-.08em}
+  .hero h1 em{font-size:clamp(8rem,20vw,13rem);letter-spacing:-.03em}
+  .venue-art{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem;min-height:34rem;overflow:hidden;background:radial-gradient(circle at 50% 45%,#fffdf9,#eedce6 72%,#d8b8cc);color:#83647e;text-align:center}
+  .venue-art:before,.venue-art:after{content:'✿';position:absolute;color:#b57997;opacity:.32;font:16rem var(--serif)}
+  .venue-art:before{top:-6rem;left:-3rem}.venue-art:after{right:-2rem;bottom:-7rem;transform:rotate(25deg)}
+  .venue-art span:first-child{font-size:2rem;color:#b57997}.venue-art span:nth-child(2){font:italic clamp(2rem,4vw,3.2rem) var(--serif)}.venue-art span:last-child{font:.65rem var(--mono);letter-spacing:.22em}
+  .date-reveal .countdown{width:100%;margin-left:0}.date-reveal .countdown b{font-size:clamp(1.85rem,3.1vw,2.8rem)}
+  footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.7rem;line-height:1.8}
+  footer span{margin:0}footer a{color:inherit;text-underline-offset:.3em}
+  a:focus-visible{outline:2px solid #714f68;outline-offset:4px}
+  @media(max-width:700px){.hero{background-position:center center}.hero-copy{padding-top:4rem}.hero h1{font-size:clamp(5.7rem,21vw,8rem)}.hero h1 em{font-size:clamp(7.5rem,27vw,10rem)}.venue-art{min-height:22rem}.date-reveal .countdown{width:100%;margin-left:0}.date-reveal .countdown b{font-size:2rem}}
+  @media(prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
+</style>
