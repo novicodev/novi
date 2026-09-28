@@ -49,7 +49,7 @@ describe("submitServiceRequest", () => {
     await submitServiceRequest({ ...input, designSlug: "vino-editorial" });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
-      message: "Diseño elegido: Vino editorial · Vino tipográfico\n\nCelebración íntima",
+      message: "Diseño elegido: Vino moderno · Vino tipográfico\n\nCelebración íntima",
     }));
     info.mockRestore();
   });
@@ -65,7 +65,7 @@ describe("submitServiceRequest", () => {
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       event_type: "xv",
-      message: "Diseño elegido: Jardín encantado · Atardecer\n\nCelebración íntima",
+      message: "Diseño elegido: Jardín verde · Atardecer\n\nCelebración íntima",
     }));
     info.mockRestore();
   });

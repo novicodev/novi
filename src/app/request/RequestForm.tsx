@@ -81,12 +81,12 @@ export function RequestForm({
       <div className="border-l-2 border-[var(--ink)] pl-4" data-testid="selected-portfolio-design">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-warm)]">Diseño de referencia (opcional)</p>
         {selectedFamily && selectedVariant && (
-          <p className="mt-1 text-lg font-medium">{selectedFamily.name} · {selectedVariant.name}</p>
+          <p className="mt-1 text-lg font-medium">{selectedFamily.name}</p>
         )}
         <label className="mt-3 flex flex-col gap-2 text-sm">
-          Familia
+          Diseño
           <select
-            aria-label="Familia del diseño"
+            aria-label="Diseño de invitación"
             {...register("familySlug", {
               onChange: (event) => {
                 const nextFamily = families.find(({ slug }) => slug === event.target.value);
@@ -98,16 +98,7 @@ export function RequestForm({
             {families.map((family) => <option key={family.slug} value={family.slug}>{family.name}</option>)}
           </select>
         </label>
-        {selectedFamily && (
-          <label className="mt-3 flex flex-col gap-2 text-sm">
-            Variante
-            <select aria-label="Variante del diseño" {...register("variantSlug")}>
-              {selectedFamily.variants.map((variant) => (
-                <option key={variant.slug} value={variant.slug}>{variant.name}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        <input type="hidden" {...register("variantSlug")} />
       </div>
       <label className="flex flex-col gap-2">Tu nombre<input {...register("contactName", { required: true })} autoComplete="name" /></label>
       <label className="flex flex-col gap-2">Canal de contacto<select {...register("contactChannel")}><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select></label>

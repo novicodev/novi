@@ -9,12 +9,12 @@ import {
 } from "./catalog";
 
 const expectedFamilies = [
-  ["jardin-encantado", "Jardín encantado", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
-  ["vino-editorial", "Vino editorial", "vino-tipografico", ["Vino tipográfico"]],
-  ["cielo-de-ensueno", "Cielo de ensueño", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
-  ["tierra-editorial", "Tierra editorial", "tinta-y-piedra", ["Tinta y piedra"]],
-  ["rosa-ceremonial", "Rosa ceremonial", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
-  ["ritual-dorado", "Ritual dorado", "azul-ceremonial", ["Azul ceremonial"]],
+  ["jardin-encantado", "Jardín verde", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
+  ["vino-editorial", "Vino moderno", "vino-tipografico", ["Vino tipográfico"]],
+  ["cielo-de-ensueno", "Azul lavanda", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
+  ["tierra-editorial", "Neutro moderno", "tinta-y-piedra", ["Tinta y piedra"]],
+  ["rosa-ceremonial", "Rosa floral", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
+  ["ritual-dorado", "Azul y dorado", "azul-ceremonial", ["Azul ceremonial"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -88,7 +88,7 @@ describe("portfolio family catalog", () => {
   });
 
   it("resolves only known families, never nested variants", () => {
-    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino editorial");
+    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino moderno");
     expect(getPortfolioFamily("bosque-luminoso")).toBeUndefined();
     expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
     expect(getPortfolioFamily("unknown")).toBeUndefined();

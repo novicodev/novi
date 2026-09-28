@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getPortfolioFamily, portfolioFamilies } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { RequestForm } from "./RequestForm";
 
 export const metadata: Metadata = {
@@ -46,6 +46,9 @@ export default async function RequestPage({
   const selectedEventType = requestedEventType && (!family || family.requestEventTypes.includes(requestedEventType))
     ? requestedEventType
     : family?.requestEventTypes.length === 1 ? family.requestEventTypes[0] : undefined;
+  const selectableDesigns = family && !availablePortfolioDemos.includes(family)
+    ? [...availablePortfolioDemos, family]
+    : availablePortfolioDemos;
 
   // Keep old `/request?design=<family>` links working while normalizing the
   // browser URL and posting only the validated family/variant contract.
@@ -70,7 +73,7 @@ export default async function RequestPage({
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
             <RequestForm
-              families={portfolioFamilies.map((item) => ({
+              families={selectableDesigns.map((item) => ({
                 slug: item.slug,
                 name: item.name,
                 variants: item.variants.map(({ slug, name }) => ({ slug, name })),

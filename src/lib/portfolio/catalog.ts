@@ -57,10 +57,10 @@ export type PortfolioFamily = {
 export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "jardin-encantado",
-    name: "Jardín encantado",
+    name: "Jardín verde",
     eventType: "XV años · Boda",
     requestEventTypes: ["xv", "boda"],
-    description: "Verdes naturales, luz cálida y una atmósfera de jardín serena y envolvente.",
+    description: "Un jardín en tonos verdes con luz cálida.",
     tags: ["Natural", "Mágica", "Cálida"],
     thumbnail: "/portfolio/jardin-encantado.svg",
     alt: "Composición verde bosque con arcos botánicos y luz cálida.",
@@ -81,14 +81,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/jardin-encantado",
     demoRoute: "/invitaciones/jardin-encantado/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "vino-editorial",
-    name: "Vino editorial",
+    name: "Vino moderno",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Escala tipográfica, superficies vino profundo y detalles oro rosa para una presencia editorial.",
+    description: "Color vino, letras protagonistas y detalles en oro rosa.",
     tags: ["Editorial", "Tipográfica", "Intensa"],
     thumbnail: "/portfolio/vino-editorial.svg",
     alt: "Composición tipográfica en vino profundo con detalles oro rosa.",
@@ -103,14 +103,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/vino-editorial",
     demoRoute: "/invitaciones/vino-editorial/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "cielo-de-ensueno",
-    name: "Cielo de ensueño",
+    name: "Azul lavanda",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Azules brumosos, lavanda y reflejos de luz para una invitación etérea y soñadora.",
+    description: "Azul y lavanda con luna, nubes y destellos.",
     tags: ["Etérea", "Mágica", "Suave"],
     thumbnail: "/portfolio/cielo-de-ensueno.svg",
     alt: "Composición azul y lavanda con luna, nubes suaves y pequeños destellos.",
@@ -141,10 +141,10 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "tierra-editorial",
-    name: "Tierra editorial",
+    name: "Neutro moderno",
     eventType: "XV años · Cumpleaños",
     requestEventTypes: ["xv", "cumpleanos"],
-    description: "Papel, piedra y tinta con una composición sobria para una celebración contemporánea.",
+    description: "Tonos neutros, papel y tinta en un diseño sencillo.",
     tags: ["Moderna", "Íntima", "Editorial"],
     thumbnail: "/portfolio/tierra-editorial.svg",
     alt: "Composición en papel, piedra y tinta con bloques editoriales superpuestos.",
@@ -163,10 +163,10 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "rosa-ceremonial",
-    name: "Rosa ceremonial",
+    name: "Rosa floral",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Rosa empolvado, marfil y champagne en una dirección delicada, luminosa y formal.",
+    description: "Rosa suave, flores y detalles claros.",
     tags: ["Delicada", "Romántica", "Luminosa"],
     thumbnail: "/portfolio/rosa-ceremonial.svg",
     alt: "Composición rosa empolvado con halo marfil y líneas champagne.",
@@ -193,14 +193,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/rosa-ceremonial",
     demoRoute: "/invitaciones/rosa-ceremonial/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "ritual-dorado",
-    name: "Ritual dorado",
+    name: "Azul y dorado",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Azul profundo, portales dorados y transiciones teatrales para una celebración ceremonial.",
+    description: "Azul profundo y adornos dorados para una celebración elegante.",
     tags: ["Ceremonial", "Dorada", "Teatral"],
     thumbnail: "/portfolio/ritual-dorado.svg",
     alt: "Portal ceremonial azul profundo con detalles dorados y luz teatral.",
@@ -222,6 +222,9 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
 export function getPortfolioFamily(slug: string) {
   return portfolioFamilies.find((family) => family.slug === slug);
 }
+
+/** Designs with a verified public demo. Keep unavailable demos out of discovery. */
+export const availablePortfolioDemos = portfolioFamilies.filter((family) => family.readiness === "ready");
 
 /** @deprecated Use the family-named exports for new portfolio work. */
 export const portfolioInvitationSlugs = portfolioFamilySlugs;
