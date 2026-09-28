@@ -137,7 +137,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/cielo-de-ensueno",
     demoRoute: "/invitaciones/cielo-de-ensueno/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "tierra-editorial",
