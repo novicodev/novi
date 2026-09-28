@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1100" fill="none">
+  <defs>
+    <linearGradient id="night" x1="120" y1="0" x2="1280" y2="1100" gradientUnits="userSpaceOnUse"><stop stop-color="#102B4C"/><stop offset=".5" stop-color="#07172C"/><stop offset="1" stop-color="#040C1A"/></linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(0 540 -550 0 720 760)" gradientUnits="userSpaceOnUse"><stop stop-color="#C6A35D" stop-opacity=".25"/><stop offset="1" stop-color="#C6A35D" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="318" y1="180" x2="1122" y2="922" gradientUnits="userSpaceOnUse"><stop stop-color="#F1D99B" stop-opacity=".68"/><stop offset=".48" stop-color="#C5A15A" stop-opacity=".78"/><stop offset="1" stop-color="#8D713B" stop-opacity=".4"/></linearGradient>
+    <linearGradient id="rays" x1="720" y1="130" x2="720" y2="950" gradientUnits="userSpaceOnUse"><stop stop-color="#F0D99D" stop-opacity=".25"/><stop offset="1" stop-color="#F0D99D" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path fill="url(#night)" d="M0 0h1440v1100H0z"/>
+  <path fill="url(#glow)" d="M0 0h1440v1100H0z"/>
+  <path fill="url(#rays)" d="m720 120 230 830H490z" opacity=".4"/>
+  <g stroke="url(#gold)" stroke-width="1.5">
+    <path d="M208 110h1024v990H208z" opacity=".72"/>
+    <path d="M224 126h992v974H224z" opacity=".42"/>
+    <path d="M278 110v356c0 250 195 454 442 454s442-204 442-454V110" opacity=".65"/>
+    <path d="M298 110v350c0 239 187 434 422 434s422-195 422-434V110" opacity=".42"/>
+    <path d="M321 110v337c0 227 178 412 399 412s399-185 399-412V110" opacity=".3"/>
+    <path d="M180 970h1080M246 1012h948" opacity=".4"/>
+    <path d="M208 110h-45v45m1069-45h45v45M208 110v-42h42m982 0h42v42M208 1100h-45v-45m1069 45h45v-45" opacity=".65"/>
+  </g>
+  <g fill="#E8D297">
+    <path d="m720 247 7 20 20 7-20 7-7 20-7-20-20-7 20-7 7-20Z" opacity=".84"/>
+    <circle cx="432" cy="306" r="2.5" opacity=".9"/><circle cx="1007" cy="355" r="2" opacity=".7"/>
+    <circle cx="376" cy="590" r="1.8" opacity=".6"/><circle cx="1072" cy="565" r="2.2" opacity=".8"/>
+    <circle cx="530" cy="796" r="1.7" opacity=".7"/><circle cx="896" cy="790" r="2" opacity=".75"/>
+    <path d="m1084 240 4 11 11 4-11 4-4 11-4-11-11-4 11-4 4-11Z" opacity=".55"/>
+    <path d="m344 770 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z" opacity=".6"/>
+  </g>
+  <g stroke="#D2B263" opacity=".45"><path d="M720 1018v44m-22-22h44"/><circle cx="720" cy="1040" r="15"/></g>
+</svg>
