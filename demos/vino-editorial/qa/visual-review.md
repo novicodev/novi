@@ -18,7 +18,9 @@ Diferencias intencionales requeridas por el issue y el saneamiento:
 - La previsualización local responde en el prefijo `/invitaciones/vino-editorial/demo` y sirve el SVG bajo `/invitaciones/vino-editorial/demo/assets/`.
 - Búsquedas de texto en la demo: no se encontraron los nombres, teléfono, mapa, WhatsApp, música, lugar ni endpoints identificados en la invitación fuente.
 - El código incluye una importación de fuentes desde `fonts.googleapis.com`; sus familias y licencias SIL OFL están documentadas en `README.md`.
+- Vercel Production independiente `novi-demo-vino-editorial` está `READY`; la página bajo `/invitaciones/vino-editorial/demo` y el SVG prefijado respondieron HTTP 200.
+- `NOVI_DEMO_VINO_EDITORIAL_ORIGIN` está configurada en Production y Preview del proyecto `novi`. El deployment de `invitanovi.com` consultado todavía devuelve 404 en la ruta demo, por lo que falta generar y comprobar un deployment de Novi que consuma la variable.
 
 ## QA pendiente
 
-No se pudo abrir un navegador en esta sesión: CUA informa que no hay superficies de navegador disponibles. Por eso siguen pendientes las capturas y comparación del render fuente/demo a 390 px y 1440 px, el recorrido de todos los controles/enlaces y la inspección de Network. No se declara aprobada la fidelidad visual ni la revisión de red hasta guardar esa evidencia.
+No se pudo abrir un navegador en esta sesión: CUA informa que no hay superficies de navegador disponibles. Por eso siguen pendientes las capturas y comparación del render fuente/demo a 390 px y 1440 px, el recorrido de todos los controles/enlaces y la inspección de Network. También queda pendiente comprobar el rewrite y los assets desde un nuevo deployment Preview de Novi. No se declara aprobada la fidelidad visual ni la revisión de red hasta guardar esa evidencia.

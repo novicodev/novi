@@ -16,7 +16,9 @@ Se conserva la secuencia reconocible de la fuente: portada de escala tipográfic
 
 - Base Astro: `/invitaciones/vino-editorial/demo`
 - Canonical: `https://invitanovi.com/invitaciones/vino-editorial/demo`
-- Proyecto Vercel independiente previsto: `novi-demo-vino-editorial`, con raíz `demos/vino-editorial`.
+- Proyecto Vercel independiente: `novi-demo-vino-editorial`, conectado a `novicodev/novi` con raíz `demos/vino-editorial`, Astro, `pnpm install --ignore-workspace`, `pnpm build` y salida `dist`.
+- Deployment verificado: `https://novi-demo-vino-editorial.vercel.app/invitaciones/vino-editorial/demo` (Production, `READY`). La página y el SVG prefijado respondieron HTTP 200.
+- El origin `https://novi-demo-vino-editorial.vercel.app` quedó configurado como `NOVI_DEMO_VINO_EDITORIAL_ORIGIN` en Production y Preview del proyecto Vercel `novi`. La ruta canónica de Novi aún requiere un nuevo deployment de ese proyecto: el deployment de `invitanovi.com` que está activo respondió 404 para esta ruta.
 - Instalar: `pnpm install --ignore-workspace`
 - Construir: `pnpm build`
 - Previsualizar: `pnpm preview --host 127.0.0.1 --port 4330`
