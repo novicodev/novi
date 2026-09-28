@@ -16,10 +16,10 @@ describe("portfolio family route", () => {
       expect(html).toContain('href="/invitaciones"');
       expect(html).toContain(family.name);
       expect(html).toContain(family.description);
-      expect(html).toContain(selectedVariant!.name);
       expect(html).toContain(selectedVariant!.thumbnail);
-      for (const tag of family.tags) expect(html).toContain(tag);
-      expect(html).toContain("El diseño base es independiente del paquete");
+      expect(html).not.toContain("Variante seleccionada");
+      expect(html).not.toContain("Acabados disponibles");
+      expect(html).toContain("Las opciones para personalizar este diseño se confirman");
       expect(html).toContain(`href="${family.demoRoute}"`);
       const requestParams = new URLSearchParams({ family: family.slug, variant: selectedVariant!.slug });
       if (family.requestEventTypes.length === 1) requestParams.set("eventType", family.requestEventTypes[0]);
@@ -28,14 +28,7 @@ describe("portfolio family route", () => {
       expect(html).toContain("focus-visible:outline");
       expect(html).toContain("pb-[calc(8rem+env(safe-area-inset-bottom))]");
 
-      if (family.variants.length > 1) {
-        expect(html).toContain('aria-labelledby="variant-options-heading"');
-        for (const variant of family.variants) {
-          expect(html).toContain(`href="${family.familyRoute}?variant=${variant.slug}"`);
-        }
-      } else {
-        expect(html).not.toContain("variant-options-heading");
-      }
+      expect(html).not.toContain("variant-options-heading");
 
       const metadata = await generateMetadata({ params });
       expect(metadata.metadataBase).toEqual(new URL("https://novi.com.co"));
@@ -66,9 +59,8 @@ describe("portfolio family route", () => {
 
     expect(html).toContain(`src="${selected.thumbnail}"`);
     expect(html).toContain(`alt="${selected.alt}"`);
-    expect(html).toContain(`aria-current="page" aria-label="${selected.name}, seleccionado"`);
     expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${selected.slug}&amp;eventType=xv"`);
-    expect(html).toContain(`Vista previa · ${selected.name}`);
+    expect(html).toContain("Vista previa");
   });
 
   it("falls back to the primary variant for unknown or cross-family variant slugs", async () => {
@@ -80,7 +72,7 @@ describe("portfolio family route", () => {
         searchParams: Promise.resolve({ variant }),
       }));
       expect(html).toContain(`src="${primary.thumbnail}"`);
-      expect(html).toContain(`Vista previa · ${primary.name}`);
+      expect(html).toContain("Vista previa");
       expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${primary.slug}"`);
     }
   });

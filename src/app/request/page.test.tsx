@@ -29,7 +29,8 @@ describe("RequestPage", () => {
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain("Diseño de referencia (opcional)");
-    expect(html).toContain("Jardín encantado · Atardecer");
+    expect(html).toContain("Jardín verde");
+    expect(html).not.toContain("Atardecer");
     expect(html).toContain('name="familySlug"');
     expect(html).toContain('name="variantSlug"');
   });
@@ -40,8 +41,8 @@ describe("RequestPage", () => {
     });
     const html = renderToStaticMarkup(page);
 
-    expect(html).toContain("Jardín encantado · Bosque luminoso");
-    expect(html).toContain("Jardín encantado · Bosque luminoso");
+    expect(html).toContain("Jardín verde");
+    expect(html).not.toContain("Bosque luminoso");
   });
 
   it("ignores unknown families and event types", async () => {
@@ -50,7 +51,7 @@ describe("RequestPage", () => {
     });
     const html = renderToStaticMarkup(page);
 
-    expect(html).not.toContain("Jardín encantado · Atardecer");
+    expect(html).not.toContain("Jardín verde · Atardecer");
     expect(html).toContain('name="eventType"');
   });
 });

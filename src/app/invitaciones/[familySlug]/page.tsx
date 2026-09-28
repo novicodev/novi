@@ -86,7 +86,7 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
               className="object-cover"
             />
             <figcaption className="absolute bottom-4 left-4 bg-[var(--ivory)]/95 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] sm:bottom-5 sm:left-5">
-              Vista previa · {selectedVariant.name}
+              Vista previa
             </figcaption>
           </figure>
 
@@ -101,61 +101,8 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
               {family.description}
             </p>
 
-            <ul aria-label="Estilo del diseño" className="mt-6 flex flex-wrap gap-2">
-              {family.tags.map((tag) => (
-                <li
-                  key={tag}
-                  className="border border-[var(--line)] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] sm:text-xs"
-                >
-                  {tag}
-                </li>
-              ))}
-            </ul>
-
-            <section aria-labelledby="selected-variant-heading" className="mt-9 border-t border-[var(--line)] pt-5">
-              <p id="selected-variant-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--muted-warm)]">
-                Variante seleccionada
-              </p>
-              <p className="mt-2 text-lg font-medium">{selectedVariant.name}</p>
-              {family.variants.length > 1 && (
-                <div className="mt-5">
-                  <p id="variant-options-heading" className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted-warm)]">
-                    Acabados disponibles
-                  </p>
-                  <nav aria-labelledby="variant-options-heading" className="mt-3 flex flex-wrap gap-3">
-                    {family.variants.map((variant) => {
-                      const isSelected = variant.slug === selectedVariant.slug;
-                      return (
-                        <Link
-                          key={variant.slug}
-                          href={`${family.familyRoute}?variant=${variant.slug}`}
-                          aria-current={isSelected ? "page" : undefined}
-                          aria-label={`${variant.name}${isSelected ? ", seleccionado" : ""}`}
-                          className="group flex w-[5.5rem] flex-col gap-2 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
-                        >
-                          <span className={`relative block aspect-[4/5] w-full overflow-hidden border ${isSelected ? "border-[var(--ink)] ring-2 ring-[var(--ink)] ring-offset-2" : "border-[var(--line)]"}`}>
-                            <Image
-                              src={variant.thumbnail}
-                              alt=""
-                              fill
-                              sizes="88px"
-                              className="object-cover transition-transform group-hover:scale-105 motion-reduce:transition-none"
-                            />
-                          </span>
-                          <span className="text-[10px] font-semibold leading-4">{variant.name}</span>
-                        </Link>
-                      );
-                    })}
-                  </nav>
-                  <p className="mt-3 max-w-md text-xs leading-5 text-[var(--muted-warm)]">
-                    Cada miniatura muestra un acabado visual de esta familia. La demo completa conserva su diseño principal.
-                  </p>
-                </div>
-              )}
-            </section>
-
             <p className="mt-7 max-w-lg border-l-2 border-[var(--ink)] pl-4 text-sm leading-6 text-[var(--muted-warm)]">
-              El diseño base es independiente del paquete. Las opciones funcionales disponibles se confirman durante el flujo comercial.
+              Las opciones para personalizar este diseño se confirman al solicitar tu invitación.
             </p>
 
             <div className="mt-9 hidden flex-col gap-3 sm:flex-row md:flex">
