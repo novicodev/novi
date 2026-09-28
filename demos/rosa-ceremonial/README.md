@@ -16,8 +16,11 @@ Se conservan el marco floral con tul translúcido, la luz crema, las flores asim
 
 - Base Astro: `/invitaciones/rosa-ceremonial/demo`
 - Canonical: `https://invitanovi.com/invitaciones/rosa-ceremonial/demo`
+- Demo en producción: `https://invitanovi.com/invitaciones/rosa-ceremonial/demo`
+- Proyecto Vercel independiente: `novi-demo-rosa-ceremonial`, conectado al repositorio con raíz `demos/rosa-ceremonial`.
+- Novi enruta la familia mediante la variable `NOVI_DEMO_ROSA_CEREMONIAL_ORIGIN`, configurada como origen público en Production y Preview.
 - Instalar: `pnpm install --ignore-workspace`
 - Construir: `pnpm build`
 - Previsualizar: `pnpm preview --host 127.0.0.1 --port 4329`
 
-`vercel.json` limita el rewrite al prefijo de esta demo. Esta carpeta es desplegable como proyecto Astro independiente; añadir su origen privado al enrutador Novi es una operación de despliegue separada. La revisión visual y de red está en [qa/visual-review.md](qa/visual-review.md).
+`vercel.json` limita el rewrite al prefijo de esta demo. El proyecto Astro se despliega independientemente y Novi conserva la URL familiar mediante su origen operativo. La revisión visual y de red está en [qa/visual-review.md](qa/visual-review.md).
