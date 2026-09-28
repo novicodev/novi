@@ -3,6 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getPortfolioFamily, portfolioFamilies, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
 import PortfolioFamilyPage, { dynamicParams, generateMetadata, generateStaticParams } from "./page";
 
+function expectThumbnailSource(html: string, thumbnail: string) {
+  const optimizedUrl = `url=${encodeURIComponent(thumbnail)}`;
+  expect(html.includes(`src="${thumbnail}"`) || html.includes(optimizedUrl)).toBe(true);
+}
+
 describe("portfolio family route", () => {
   it("renders a shareable detail page from the approved family catalog", async () => {
     expect(dynamicParams).toBe(false);
@@ -16,7 +21,7 @@ describe("portfolio family route", () => {
       expect(html).toContain('href="/invitaciones"');
       expect(html).toContain(family.name);
       expect(html).toContain(family.description);
-      expect(html).toContain(selectedVariant!.thumbnail);
+      expectThumbnailSource(html, selectedVariant!.thumbnail);
       expect(html).not.toContain("Variante seleccionada");
       expect(html).not.toContain("Acabados disponibles");
       expect(html).toContain("Las opciones para personalizar este diseño se confirman");
@@ -57,7 +62,7 @@ describe("portfolio family route", () => {
       searchParams: Promise.resolve({ variant: selected.slug }),
     }));
 
-    expect(html).toContain(`src="${selected.thumbnail}"`);
+    expectThumbnailSource(html, selected.thumbnail);
     expect(html).toContain(`alt="${selected.alt}"`);
     expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${selected.slug}&amp;eventType=xv"`);
     expect(html).toContain("Vista previa");
@@ -71,7 +76,7 @@ describe("portfolio family route", () => {
         params: Promise.resolve({ familySlug: family.slug }),
         searchParams: Promise.resolve({ variant }),
       }));
-      expect(html).toContain(`src="${primary.thumbnail}"`);
+      expectThumbnailSource(html, primary.thumbnail);
       expect(html).toContain("Vista previa");
       expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${primary.slug}"`);
     }
