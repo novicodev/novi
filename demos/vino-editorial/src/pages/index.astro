@@ -74,6 +74,7 @@ const heroArtUrl = `${import.meta.env.BASE_URL}/assets/vino-editorial-hero.svg`;
           <span class="icon" aria-hidden="true">⌖</span><p class="eyebrow rose">Dónde</p>
           <h2>Ubicación</h2>
           <p class="venue-name">Jardines del Alba<br />Medellín</p>
+          <div class="fake-map" role="img" aria-label="Mapa ilustrado de una ubicación ficticia"><span class="fake-map-road road-one"></span><span class="fake-map-road road-two"></span><span class="fake-map-pin">✦</span><span class="fake-map-caption">Mapa de muestra</span></div>
           <p class="demo-note">Ubicación de muestra · sin enlace a mapas</p>
         </div>
         <div class="detail attire">
@@ -214,4 +215,5 @@ const heroArtUrl = `${import.meta.env.BASE_URL}/assets/vino-editorial-hero.svg`;
   .demo-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1.5rem;background:#f3eee7;text-align:center}
   .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
   .demo-end-actions a:first-child{background:#302927;color:#fff}
+  .fake-map{position:relative;min-height:14rem;margin-top:1.6rem;overflow:hidden;border:1px solid #c48f89;background:linear-gradient(135deg,#efd5d9,#fff4ee)}.fake-map:before,.fake-map:after{content:'';position:absolute;border:1px solid #b46d7a55;border-radius:50%}.fake-map:before{inset:-25% 38% 15% -14%;transform:rotate(-24deg)}.fake-map:after{inset:25% -18% -30% 36%;transform:rotate(22deg)}.fake-map-road{position:absolute;z-index:1;display:block;width:130%;height:1.1rem;border-block:1px solid #c48f8988;background:#fff7;transform:rotate(27deg)}.fake-map .road-one{top:35%;left:-14%}.fake-map .road-two{top:65%;left:-8%;transform:rotate(-23deg)}.fake-map-pin{position:absolute;z-index:2;top:42%;left:48%;display:grid;width:2.8rem;aspect-ratio:1;place-items:center;border:1px solid #713747;border-radius:50%;background:#fffaf6;color:#713747}.fake-map-caption{position:absolute;right:.8rem;bottom:.8rem;left:.8rem;z-index:2;padding:.5rem;background:#32131fdd;color:#fffaf6;font:.56rem Arial,sans-serif;letter-spacing:.14em;text-align:center;text-transform:uppercase}
 </style>

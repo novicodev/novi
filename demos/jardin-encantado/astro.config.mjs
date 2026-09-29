@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  site: "https://novi.com.co",
+  site: "https://invitanovi.com",
   base: "/invitaciones/jardin-encantado/demo",
   output: "static",
   trailingSlash: "never",

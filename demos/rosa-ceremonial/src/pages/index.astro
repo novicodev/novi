@@ -1,8 +1,8 @@
 ---
 // Fictional portfolio facts copied from docs/portfolio/fixtures/alma-xv-v1.json.
 const eventDate = new Date("2027-10-16T19:00:00-05:00");
-const familyUrl = "/invitaciones/rosa-ceremonial";
-const requestUrl = "/request?design=rosa-ceremonial";
+const familyUrl = "https://invitanovi.com/invitaciones/rosa-ceremonial";
+const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
 ---
 
 <!doctype html>
@@ -66,7 +66,7 @@ const requestUrl = "/request?design=rosa-ceremonial";
 
       <section class="map-section reveal" aria-labelledby="map-title">
         <div class="map-copy"><p class="eyebrow">El punto de encuentro</p><h2 id="map-title">Jardines<br /><i>del Alba.</i></h2><p>Medellín · ubicación de demostración.</p></div>
-        <div class="venue-art" aria-hidden="true"><span>✦</span><span>Jardines del Alba</span><span>MEDELLÍN</span></div>
+        <div class="venue-art fake-map" role="img" aria-label="Mapa ilustrado de una ubicación ficticia"><span class="fake-map-road road-one"></span><span class="fake-map-road road-two"></span><span class="fake-map-pin">✦</span><span class="fake-map-caption">Mapa de muestra · Jardines del Alba</span></div>
       </section>
 
       <section class="gifts reveal" aria-labelledby="gifts-title"><div class="envelope" aria-hidden="true"><span>♡</span></div><p class="eyebrow">Un gesto especial</p><h2 id="gifts-title">Un recuerdo<br /><i>para compartir.</i></h2><p>El detalle más valioso es celebrar juntos.</p></section>
@@ -140,4 +140,6 @@ const requestUrl = "/request?design=rosa-ceremonial";
   .demo-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1.5rem;background:#f3eee7;text-align:center}
   .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
   .demo-end-actions a:first-child{background:#302927;color:#fff}
+  .hero{background-image:url('/invitaciones/rosa-ceremonial/demo/assets/rosa-hero.webp')}
+  .fake-map{position:relative!important;display:block!important;min-height:34rem!important;overflow:hidden;background:linear-gradient(135deg,#ead0df,#fff8fc)!important}.fake-map:before,.fake-map:after{content:'';position:absolute;border:1px solid #b5799755;border-radius:50%}.fake-map:before{inset:-20% 40% 15% -15%;transform:rotate(-24deg)}.fake-map:after{inset:20% -20% -25% 35%;transform:rotate(22deg)}.fake-map-road{position:absolute;z-index:1;display:block;width:130%;height:1.1rem;border-block:1px solid #b5799788;background:#fff8;transform:rotate(27deg)}.fake-map .road-one{top:36%;left:-14%}.fake-map .road-two{top:64%;left:-8%;transform:rotate(-24deg)}.fake-map-pin{position:absolute;z-index:2;top:43%;left:48%;display:grid;width:3rem;aspect-ratio:1;place-items:center;border:1px solid #9a5e79;border-radius:50%;background:#fffafd;color:#9a5e79}.fake-map-caption{position:absolute;right:1rem;bottom:1rem;left:1rem;z-index:2;padding:.55rem;background:#765a72dd;color:#fffafd;font:.58rem Arial,sans-serif;letter-spacing:.14em;text-align:center;text-transform:uppercase}@media(max-width:700px){.fake-map{min-height:22rem!important}}
 </style>
