@@ -239,7 +239,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/cielo-floral",
     demoRoute: "/invitaciones/cielo-floral/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
 ];
 

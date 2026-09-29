@@ -7,9 +7,9 @@ describe("PortfolioPage", () => {
   it("renders one card per available demo with direct demo and request links", () => {
     const html = renderToStaticMarkup(<PortfolioPage />);
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(5);
     expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)<\/h2>/)?.[1])).toEqual([
-      "Jardín verde", "Vino moderno", "Azul lavanda", "Rosa floral",
+      "Jardín verde", "Vino moderno", "Azul lavanda", "Rosa floral", "Cielo floral",
     ]);
     cards.forEach((card, index) => {
       expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
@@ -18,7 +18,7 @@ describe("PortfolioPage", () => {
       expect(card).toContain("aspect-[4/5]");
       expect(card).toContain(availablePortfolioDemos[index].alt);
     });
-    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(4);
+    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(5);
     expect(html).not.toContain("Tierra editorial");
     expect(html).not.toContain("Ritual dorado");
   });
