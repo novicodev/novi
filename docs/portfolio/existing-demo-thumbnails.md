@@ -1,0 +1,16 @@
+# Thumbnails de demos existentes (#233)
+
+Este pase cubre las cuatro demos publicadas y marcadas `ready` en el catálogo. Cada imagen procede de la portada de la demo Astro saneada, capturada en Chromium a 800 × 1000 px con movimiento reducido. El recorte se centró en la portada y se exportó a WebP, calidad 82. No se usaron fotos ni proyectos históricos de clientes como fuente directa.
+
+| Diseño | Archivo | Foco | Tamaño |
+| --- | --- | --- | ---: |
+| Jardín verde | `public/portfolio/jardin-encantado.webp` | Figura ficticia de espaldas, letras XV y jardín iluminado | 58 650 B |
+| Vino moderno | `public/portfolio/vino-editorial.webp` | Caligrafía central, geometría y fondo vino | 17 008 B |
+| Azul lavanda | `public/portfolio/cielo-de-ensueno.webp` | Luna superior y letras centrales | 14 054 B |
+| Rosa floral | `public/portfolio/rosa-ceremonial.webp` | Nombre central y flores en las esquinas | 14 508 B |
+
+Todos miden 800 × 1000 px (4:5) y quedan bajo el límite adoptado para este pase de 100 KB por archivo. El catálogo usa el mismo asset en la familia y su variante principal. Los textos alternativos específicos están en `src/lib/portfolio/catalog.ts`.
+
+La composición se revisó en la [hoja visual de cuatro diseños](qa/thumbnails-contact-sheet.webp) a ancho de tarjeta de 400 px. También se revisó el catálogo local renderizado a 390 y 1440 px: las cuatro imágenes cargaron después de entrar en viewport, no hubo recortes del foco y la primera fila contrastó claramente entre verde y vino. El contenedor de Next conserva `aspect-[4/5]` con `object-cover` tanto en móvil como en escritorio. Para regenerar una imagen, abrir `https://invitanovi.com/invitaciones/<slug>/demo` en Chromium con viewport 800 × 1000 y `prefers-reduced-motion: reduce`, esperar `document.fonts.ready`, capturar la primera sección de `main`, aplicar recorte centrado a 800 × 1000 y exportar WebP a calidad 82. Revisar el resultado visual y el peso antes de reemplazarlo.
+
+Tierra editorial aún no tiene demo. Ritual dorado tiene una copia local, pero su revisión humana de propiedad intelectual y su ruta pública siguen pendientes. Las cinco variantes secundarias son acabados del catálogo, no demos independientes. Sus SVG provisionales permanecen hasta un trabajo posterior con fuentes aprobadas.

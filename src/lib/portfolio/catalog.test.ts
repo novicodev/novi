@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  availablePortfolioDemos,
   getPortfolioFamily,
   portfolioFamilies,
   portfolioFamilySlugs,
@@ -72,6 +73,22 @@ describe("portfolio family catalog", () => {
     expect(secondaryVariants).toHaveLength(5);
     for (const variant of secondaryVariants) {
       expect(existsSync(resolve(process.cwd(), "public", variant.thumbnail.slice(1)))).toBe(true);
+    }
+  });
+
+  it("uses finished thumbnails for every currently available demo", () => {
+    expect(availablePortfolioDemos.map(({ slug }) => slug)).toEqual([
+      "jardin-encantado",
+      "vino-editorial",
+      "cielo-de-ensueno",
+      "rosa-ceremonial",
+    ]);
+
+    for (const family of availablePortfolioDemos) {
+      expect(family.thumbnail).toBe(`/portfolio/${family.slug}.webp`);
+      expect(family.variants.find(({ slug }) => slug === family.primaryVariant)?.thumbnail)
+        .toBe(family.thumbnail);
+      expect(existsSync(resolve(process.cwd(), "public", family.thumbnail.slice(1)))).toBe(true);
     }
   });
 
