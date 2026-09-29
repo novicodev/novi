@@ -91,9 +91,8 @@ const portalArtUrl = `${import.meta.env.BASE_URL}/assets/ritual-portal.svg`;
           <p class="venue-note">Un punto de encuentro para celebrar una noche inolvidable.</p>
           <p class="sample-location">Ubicación de muestra · sin enlace a mapas</p>
         </div>
-        <div class="venue-art" aria-hidden="true">
-          <div class="venue-arch"><span class="arch-inner"></span><span class="arch-star star-one">✦</span><span class="arch-star star-two">✧</span><span class="arch-star star-three">✦</span><span class="arch-step"></span></div>
-          <span class="venue-caption">JARDINES DEL ALBA <i>·</i> MEDELLÍN</span>
+        <div class="venue-art fake-map" role="img" aria-label="Mapa ilustrado de una ubicación ficticia">
+          <span class="fake-map-road road-one"></span><span class="fake-map-road road-two"></span><span class="fake-map-pin">✦</span><span class="fake-map-caption">Mapa de muestra · Jardines del Alba</span>
         </div>
       </section>
 
@@ -192,4 +191,5 @@ const portalArtUrl = `${import.meta.env.BASE_URL}/assets/ritual-portal.svg`;
   .demo-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1.5rem;background:#f3eee7;text-align:center}
   .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
   .demo-end-actions a:first-child{background:#302927;color:#fff}
+  .fake-map{position:relative;overflow:hidden;background:linear-gradient(135deg,#10294a,#294d6d)}.fake-map:before,.fake-map:after{content:'';position:absolute;border:1px solid #d8b96555;border-radius:50%}.fake-map:before{inset:-20% 40% 15% -15%;transform:rotate(-24deg)}.fake-map:after{inset:20% -20% -25% 35%;transform:rotate(22deg)}.fake-map-road{position:absolute;z-index:1;display:block;width:130%;height:1.2rem;border-block:1px solid #d8b96588;background:#d8b96522;transform:rotate(27deg)}.fake-map .road-one{top:36%;left:-14%}.fake-map .road-two{top:64%;left:-8%;transform:rotate(-24deg)}.fake-map-pin{position:absolute;z-index:2;top:43%;left:48%;display:grid;width:3rem;aspect-ratio:1;place-items:center;border:1px solid #d8b965;border-radius:50%;background:#fbfaf5;color:#17395c}.fake-map-caption{position:absolute;right:1rem;bottom:1rem;left:1rem;z-index:2;padding:.55rem;background:#07172cdd;color:#f5eddb;font:.58rem Montserrat,Arial,sans-serif;letter-spacing:.15em;text-align:center;text-transform:uppercase}
 </style>

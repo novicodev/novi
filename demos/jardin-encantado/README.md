@@ -18,7 +18,7 @@ Astro genera los recursos bajo /invitaciones/jardin-encantado/demo/. En Vercel, 
 - Instalar: pnpm install
 - Build: pnpm build
 - Preview: pnpm preview --host 127.0.0.1 --port 4321
-- Canonical: https://novi.com.co/invitaciones/jardin-encantado/demo
+- Canonical: https://invitanovi.com/invitaciones/jardin-encantado/demo
 - Volver al diseño: /invitaciones/jardin-encantado
 - Elegir este diseño: /request?design=jardin-encantado
 - Aviso: Demostración Novi · datos ficticios
