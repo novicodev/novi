@@ -226,14 +226,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     requestEventTypes: ["xv"],
     description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
     tags: ["Etérea", "Floral", "Soñadora"],
-    thumbnail: "/portfolio/cielo-floral.svg",
+    thumbnail: "/portfolio/cielo-floral.webp",
     alt: "Escena azul y lavanda con flores, luna y luz dorada.",
     primaryVariant: "cielo-luminoso",
     variants: [
       {
         slug: "cielo-luminoso",
         name: "Cielo luminoso",
-        thumbnail: "/portfolio/cielo-floral.svg",
+        thumbnail: "/portfolio/cielo-floral.webp",
         alt: "Flores lavanda y luz de luna sobre un paisaje azul de fantasía.",
       },
     ],

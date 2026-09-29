@@ -77,7 +77,7 @@ describe("portfolio family catalog", () => {
     }
   });
 
-  it("uses real thumbnails for every currently available demo", () => {
+  it("uses finished thumbnails for every currently available demo", () => {
     expect(availablePortfolioDemos.map(({ slug }) => slug)).toEqual([
       "jardin-encantado",
       "vino-editorial",
@@ -87,6 +87,7 @@ describe("portfolio family catalog", () => {
     ]);
 
     for (const family of availablePortfolioDemos) {
+      expect(family.thumbnail).toBe(`/portfolio/${family.slug}.webp`);
       expect(family.variants.find(({ slug }) => slug === family.primaryVariant)?.thumbnail)
         .toBe(family.thumbnail);
       expect(existsSync(resolve(process.cwd(), "public", family.thumbnail.slice(1)))).toBe(true);
