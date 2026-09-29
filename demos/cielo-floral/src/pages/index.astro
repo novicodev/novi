@@ -1,7 +1,6 @@
 ---
 const date = new Date("2027-10-16T19:00:00-05:00");
 const demoPath = "/invitaciones/cielo-floral/demo";
-const familyPath = "/invitaciones/cielo-floral";
 const heroPath = `${import.meta.env.BASE_URL}/herobackground.webp`;
 ---
 <!doctype html>
@@ -20,8 +19,8 @@ const heroPath = `${import.meta.env.BASE_URL}/herobackground.webp`;
       <section class="details section"><p class="eyebrow">Detalles de la noche</p><h2 class="details-title">Todo pensado para<br /><em>celebrar juntos.</em></h2><div class="detail-grid"><article><span class="detail-symbol">✦</span><h3>Código de<br /><em>vestimenta</em></h3><p><strong>Tipo cóctel</strong><br />Una noche elegante, cómoda y luminosa.</p></article><article><span class="detail-symbol">♡</span><h3>Mesa de<br /><em>regalos</em></h3><p><strong>Por definir</strong><br />Este detalle se adapta con la información confirmada.</p></article></div></section>
       <section class="rsvp section"><p class="eyebrow">Confirma tu asistencia</p><h2>¿Nos<br /><em>acompañas?</em></h2><p>La confirmación se conecta al canal elegido para cada celebración.</p><div class="confirm-note" role="note"><strong>Vista de demostración</strong><span>Este botón no envía datos ni abre un contacto real.</span></div><button class="button button-light" type="button" data-demo-rsvp>Ver confirmación de muestra ↗</button><p class="demo-feedback" data-demo-feedback hidden>Confirmación de muestra: gracias por acompañarnos.</p></section>
       <section class="gallery section"><p class="eyebrow">Recuerdos</p><h2 class="gallery-heading">Momentos que<br /><em>nos unen.</em></h2><div class="gallery-track" aria-label="Galería de muestra"><div class="gallery-item"><span>✦</span></div><div class="gallery-item"><span>◇</span></div><div class="gallery-item"><span>✿</span></div></div><p class="gallery-note">Espacios para las fotografías de tu celebración.</p></section>
-      <nav class="demo-end-actions" aria-label="Continuar en Novi"><a href={familyPath}>← Volver a Cielo floral</a><a href="/request?design=cielo-floral">Elegir este diseño</a></nav>
-      <footer><p class="hashtag">Demostración Novi · datos ficticios</p><p class="footer-name">Alma · XV</p><nav aria-label="Navegación de la demo"><a href={familyPath}>Volver</a><a href="/request?design=cielo-floral">Elegir este diseño</a></nav></footer>
+      <nav class="demo-end-actions" aria-label="Continuar en Novi"><a href="/invitaciones">← Volver a invitaciones</a><a href="/request?design=cielo-floral">Elegir este diseño</a></nav>
+      <footer><p class="hashtag">Demostración Novi · datos ficticios</p><p class="footer-name">Alma · XV</p><nav aria-label="Navegación de la demo"><a href="/invitaciones">Volver</a><a href="/request?design=cielo-floral">Elegir este diseño</a></nav></footer>
     </main>
     <script is:inline>
       const countdown = document.querySelector("[data-countdown]");
