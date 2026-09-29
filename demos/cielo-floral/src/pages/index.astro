@@ -38,3 +38,12 @@ const heroPath = `${import.meta.env.BASE_URL}/herobackground.webp`;
 <style is:global>
 .demo-end-actions{display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;padding:2rem 1.5rem;background:#faf9ff}.demo-end-actions a{display:inline-flex;min-height:3rem;align-items:center;justify-content:center;border:1px solid #344f9c;padding:.85rem 1.25rem;color:#222d55;font:500 .72rem var(--sans);letter-spacing:.1em;text-decoration:none;text-transform:uppercase}.demo-end-actions a:last-child{background:#344f9c;color:#fff}.demo-end-actions a:hover,.demo-end-actions a:focus-visible{outline:2px solid #d9b66f;outline-offset:3px}@media(max-width:720px){.demo-end-actions{flex-direction:column}.demo-end-actions a{width:100%}}
 </style>
+<style is:global>
+.cover-copy{isolation:isolate;padding:1.25rem 1rem 1.75rem}
+.cover-copy::before{content:"";position:absolute;inset:-1.5rem -8% -1rem;z-index:-1;border-radius:50%;background:radial-gradient(ellipse at center,#071329c9 0%,#0713298c 42%,#0713292e 68%,transparent 78%);filter:blur(10px);pointer-events:none}
+.cover h1{filter:drop-shadow(0 3px 2px #071329d9) drop-shadow(0 8px 16px #071329b8);-webkit-text-stroke:1px #eef1ff40}
+.cover .small-title,.cover .name,.cover .date{position:relative;text-shadow:0 2px 3px #071329e6,0 7px 18px #071329c7}
+.cover .name{letter-spacing:.015em}
+@media(max-width:520px){.cover-copy::before{inset:-1.5rem -14% -.75rem}}
+@media(prefers-reduced-motion:reduce){.cover-copy::before{filter:blur(8px)}}
+</style>
