@@ -5,6 +5,7 @@ export const portfolioFamilySlugs = [
   "tierra-editorial",
   "rosa-ceremonial",
   "ritual-dorado",
+  "cielo-floral",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -19,6 +20,7 @@ export const portfolioVariantSlugs = [
   "retrato-suave",
   "ornamental",
   "azul-ceremonial",
+  "cielo-luminoso",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -215,6 +217,28 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/ritual-dorado",
     demoRoute: "/invitaciones/ritual-dorado/demo",
+    readiness: "preparing",
+  },
+  {
+    slug: "cielo-floral",
+    name: "Cielo floral",
+    eventType: "XV años",
+    requestEventTypes: ["xv"],
+    description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
+    tags: ["Etérea", "Floral", "Soñadora"],
+    thumbnail: "/portfolio/cielo-floral.svg",
+    alt: "Escena azul y lavanda con flores, luna y luz dorada.",
+    primaryVariant: "cielo-luminoso",
+    variants: [
+      {
+        slug: "cielo-luminoso",
+        name: "Cielo luminoso",
+        thumbnail: "/portfolio/cielo-floral.svg",
+        alt: "Flores lavanda y luz de luna sobre un paisaje azul de fantasía.",
+      },
+    ],
+    familyRoute: "/invitaciones/cielo-floral",
+    demoRoute: "/invitaciones/cielo-floral/demo",
     readiness: "preparing",
   },
 ];
