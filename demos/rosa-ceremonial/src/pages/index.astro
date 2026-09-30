@@ -1,8 +1,8 @@
 ---
 // Fictional portfolio facts copied from docs/portfolio/fixtures/alma-xv-v1.json.
 const eventDate = new Date("2027-10-16T19:00:00-05:00");
-const familyUrl = "https://invitanovi.com/invitaciones/rosa-ceremonial";
-const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
+const invitationsUrl = "/invitaciones";
+const requestUrl = "/request?design=rosa-ceremonial";
 ---
 
 <!doctype html>
@@ -21,7 +21,7 @@ const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
         <div class="hero-copy">
           <p class="eyebrow">Una noche para recordar</p>
           <p class="kicker">Mis XV</p>
-          <h1 id="title">Al<em>ma</em></h1>
+          <h1 id="title">Alma</h1>
           <p class="hero-date">SÁBADO · 16 OCTUBRE · 2027</p>
           <a href="#bienvenida" class="scroll-link">Abrir invitación <span aria-hidden="true">↓</span></a>
         </div>
@@ -59,7 +59,7 @@ const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
       <section class="timeline reveal" aria-labelledby="timeline-title">
         <div class="timeline-intro"><h2 id="timeline-title">Una noche<br /><i>para celebrar.</i></h2><div class="timeline-metadata" aria-label="Fecha y lugar del evento ficticio"><p>16 de octubre de 2027</p><span aria-hidden="true"></span><p>Jardines del Alba</p></div></div>
         <div class="timeline-list">
-          <div class="timeline-item"><span class="timeline-time" aria-hidden="true">✦</span><span class="timeline-dot" aria-hidden="true">✦</span><div class="timeline-card"><p class="timeline-phase">El encuentro</p><h3>La llegada</h3></div></div>
+          <div class="timeline-item"><time class="timeline-time" datetime="2027-10-16T18:00:00-05:00">6:00 <small>PM</small></time><span class="timeline-dot" aria-hidden="true">✦</span><div class="timeline-card"><h3>Ceremonia</h3></div></div>
           <div class="timeline-item"><time class="timeline-time" datetime="2027-10-16T19:00:00-05:00">7:00 <small>PM</small></time><span class="timeline-dot" aria-hidden="true">♡</span><div class="timeline-card"><p class="timeline-phase">La celebración</p><h3>Mis XV</h3></div></div>
         </div>
       </section>
@@ -83,10 +83,10 @@ const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
       </section>
       <nav class="demo-end-actions" aria-label="Continuar en Novi">
         <a href={requestUrl}>Elegir este diseño</a>
-        <a href={familyUrl}>Volver a Rosa ceremonial</a>
+        <a href={invitationsUrl}>Volver a invitaciones</a>
       </nav>
     </main>
-    <footer><a href={familyUrl}>← Volver a Rosa ceremonial</a><span>✦</span> ALMA · MIS XV <span>✦</span> Demostración Novi · datos ficticios</footer>
+    <footer><span>✦</span> ALMA · MIS XV <span>✦</span> Demostración Novi · datos ficticios</footer>
 
     <script>
       const countdown = document.querySelector<HTMLElement>('[data-countdown]');
@@ -112,8 +112,8 @@ const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
   .timeline-time{align-self:center;padding-top:0}@media(max-width:700px){.timeline-time{padding-top:0}}
   /* Date section: remove the decorative dot field and enlarge the countdown by 15%. */
   .date-reveal{background:linear-gradient(135deg,#f3dce7 0%,#e2c8dc 48%,#d0b9d5 100%)}.date-reveal .countdown{width:115%;margin-left:-7.5%;padding-block:1.6rem}.date-reveal .countdown b{font-size:clamp(2.3rem,5.2vw,4.35rem)}@media(max-width:700px){.date-reveal .countdown{width:115%;max-width:none;margin-left:-7.5%}.date-reveal .countdown b{font-size:2.6rem}}
-  /* Sanitized Novi original art keeps the source's tulle and asymmetric floral frame. */
-  .hero{background-image:url('/invitaciones/rosa-ceremonial/demo/assets/tul-floral.svg');background-position:center center}
+  /* Keep the approved production hero and preserve its floral frame. */
+  .hero{background-image:url('/invitaciones/rosa-ceremonial/demo/assets/rosa-hero.webp');background-position:center center}
   .hero:after{background:linear-gradient(180deg,#fff9f333 0%,#fff9f344 55%,#f6e8ed77 100%)}
   .hero-copy{padding-top:5.5rem}
   .hero h1{white-space:nowrap;font-size:clamp(6rem,17vw,11rem);letter-spacing:-.08em}
@@ -128,7 +128,16 @@ const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
   a:focus-visible{outline:2px solid #714f68;outline-offset:4px}
   @media(max-width:700px){.hero{background-position:center center}.hero-copy{padding-top:4rem}.hero h1{font-size:clamp(5.7rem,21vw,8rem)}.hero h1 em{font-size:clamp(7.5rem,27vw,10rem)}.venue-art{min-height:22rem}.date-reveal .countdown{width:100%;margin-left:0}.date-reveal .countdown b{font-size:2rem}}
   @media(prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
-
+  /* Hero refinement: give the single fictional name a little more air without changing the composition. */
+  .hero-copy{padding-top:6.5rem}
+  .kicker{margin-top:2.2rem}
+  h1{margin-top:1.85rem}
+  h1 em{color:inherit}
+  .hero-date{margin-top:3rem}
+  .scroll-link{margin-top:4rem}
+  /* Keep the single name expressive while using one consistent cursive face. */
+  .hero h1{color:#846a82;font:400 clamp(7rem,20vw,12rem)/.72 var(--script);letter-spacing:.01em}
+  @media(max-width:700px){.hero-copy{padding-top:4.75rem}.kicker{margin-top:2.1rem}h1{margin-top:1.7rem}.hero h1{font-size:clamp(6.4rem,29vw,9rem);letter-spacing:0}.hero-date{margin-top:2.7rem}.scroll-link{margin-top:3.8rem}}
   /* The invitation keeps its RSVP moment; portfolio navigation follows it. */
   .demo-whatsapp{display:grid;justify-items:center;max-width:24rem;margin:1.5rem auto 0;text-align:center}
   .demo-whatsapp summary{display:inline-flex;cursor:pointer;list-style:none}
@@ -140,6 +149,5 @@ const requestUrl = "https://invitanovi.com/request?design=rosa-ceremonial";
   .demo-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1.5rem;background:#f3eee7;text-align:center}
   .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
   .demo-end-actions a:first-child{background:#302927;color:#fff}
-  .hero{background-image:url('/invitaciones/rosa-ceremonial/demo/assets/rosa-hero.webp')}
   .fake-map{position:relative!important;display:block!important;min-height:34rem!important;overflow:hidden;background:linear-gradient(135deg,#ead0df,#fff8fc)!important}.fake-map:before,.fake-map:after{content:'';position:absolute;border:1px solid #b5799755;border-radius:50%}.fake-map:before{inset:-20% 40% 15% -15%;transform:rotate(-24deg)}.fake-map:after{inset:20% -20% -25% 35%;transform:rotate(22deg)}.fake-map-road{position:absolute;z-index:1;display:block;width:130%;height:1.1rem;border-block:1px solid #b5799788;background:#fff8;transform:rotate(27deg)}.fake-map .road-one{top:36%;left:-14%}.fake-map .road-two{top:64%;left:-8%;transform:rotate(-24deg)}.fake-map-pin{position:absolute;z-index:2;top:43%;left:48%;display:grid;width:3rem;aspect-ratio:1;place-items:center;border:1px solid #9a5e79;border-radius:50%;background:#fffafd;color:#9a5e79}.fake-map-caption{position:absolute;right:1rem;bottom:1rem;left:1rem;z-index:2;padding:.55rem;background:#765a72dd;color:#fffafd;font:.58rem Arial,sans-serif;letter-spacing:.14em;text-align:center;text-transform:uppercase}@media(max-width:700px){.fake-map{min-height:22rem!important}}
 </style>
