@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" fill="none">
+  <defs>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(620 760 -560 455 855 350)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8b4c5a" stop-opacity=".62"/><stop offset="1" stop-color="#241019" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frame" x1="320" x2="1010" y1="205" y2="1320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f1d4a1" stop-opacity=".63"/><stop offset=".55" stop-color="#c38d6f" stop-opacity=".22"/><stop offset="1" stop-color="#f0d8ad" stop-opacity=".52"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="90" x2="1130" y1="870" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d3a478" stop-opacity="0"/><stop offset=".5" stop-color="#d3a478" stop-opacity=".19"/><stop offset="1" stop-color="#d3a478" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="#211018" d="M0 0h1200v1600H0z"/><path fill="url(#glow)" d="M0 0h1200v1600H0z"/>
+  <path stroke="url(#frame)" stroke-width="2" d="M119 0v1600M1081 0v1600M176 0v1600m848-1600v1600"/>
+  <path stroke="url(#frame)" stroke-width="2" d="M0 178h1200M0 1422h1200M0 232h1200m-1200 1136h1200"/>
+  <path stroke="url(#frame)" stroke-width="1.5" d="M600 120c264 170 410 380 410 632S864 1215 600 1480C336 1215 190 1004 190 752S336 290 600 120Z" opacity=".58"/>
+  <path stroke="url(#frame)" d="M600 212c205 142 318 316 318 523S805 1118 600 1310C395 1118 282 942 282 735S395 354 600 212Z" opacity=".38"/>
+  <path fill="url(#ribbon)" d="m0 820 1200-500v246L0 1066z"/>
+  <g stroke="#dfbf92" stroke-opacity=".47" stroke-width="1.5">
+    <path d="m600 338 20 20-20 20-20-20 20-20Zm0 884 20 20-20 20-20-20 20-20ZM344 760l20 20-20 20-20-20 20-20Zm512 0 20 20-20 20-20-20 20-20Z"/>
+    <path d="M600 260v86m0 900v86M250 780h86m528 0h86"/>
+    <circle cx="600" cy="780" r="8"/><circle cx="600" cy="780" r="44" opacity=".5"/>
+  </g>
+</svg>

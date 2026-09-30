@@ -19,7 +19,7 @@ describe("RequestForm", () => {
     expect(html).toContain('name="consent"'); expect(html).toContain('name="website"'); expect(html).toContain("Enviar solicitud");
   });
   it("does not expose internal navigation or fields", () => { const html = renderToStaticMarkup(<RequestForm />); expect(html).not.toContain("/admin"); expect(html).not.toContain("internal_notes"); });
-  it("shows editable family and variant selections with the existing request fields", () => {
+  it("shows a single design selection with the existing request fields", () => {
     const html = renderToStaticMarkup(
       <RequestForm
         families={families}
@@ -32,9 +32,10 @@ describe("RequestForm", () => {
     );
 
     expect(html).toContain("Diseño de referencia (opcional)");
-    expect(html).toContain("Jardín encantado · Atardecer");
-    expect(html).toContain('aria-label="Familia del diseño"');
-    expect(html).toContain('aria-label="Variante del diseño"');
+    expect(html).toContain("Jardín encantado");
+    expect(html).not.toContain("Jardín encantado · Atardecer");
+    expect(html).toContain('aria-label="Diseño de invitación"');
+    expect(html).not.toContain('aria-label="Variante del diseño"');
     expect(html).toContain('name="familySlug"');
     expect(html).toContain('name="variantSlug"');
     expect(html).toContain('name="contactName"');

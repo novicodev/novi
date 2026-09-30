@@ -1,0 +1,195 @@
+---
+const eventDate = new Date("2027-10-16T19:00:00-05:00");
+const canonical = "https://invitanovi.com/invitaciones/ritual-dorado/demo";
+const familyUrl = "https://invitanovi.com/invitaciones/ritual-dorado";
+const selectionUrl = "https://invitanovi.com/request?design=ritual-dorado";
+const demoDisclosure = "Demostración Novi · datos ficticios";
+const portalArtUrl = `${import.meta.env.BASE_URL}/assets/ritual-portal.svg`;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07172c" />
+    <meta name="description" content="Ritual dorado: una invitación de XV con un portal ceremonial azul y oro. Demostración Novi con datos ficticios." />
+    <link rel="canonical" href={canonical} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600&family=Parisienne&display=swap" rel="stylesheet" />
+    <meta property="og:title" content="Ritual dorado · Demostración Novi" />
+    <meta property="og:description" content="Un portal ceremonial azul y oro para celebrar los XV de Alma." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <title>Ritual dorado · Mis XV · Alma</title>
+  </head>
+  <body>
+    <main>
+      <section class="cover" aria-labelledby="invitation-title">
+        <div class="cover-art" style={`--portal-art: url('${portalArtUrl}')`} aria-hidden="true"></div>
+        <div class="cover-shade" aria-hidden="true"></div>
+        <div class="cover-ornament ornament-top" aria-hidden="true">✦</div>
+        <div class="cover-ornament ornament-bottom" aria-hidden="true">✦</div>
+        <div class="cover-copy">
+          <p class="eyebrow">Una noche para recordar</p>
+          <p class="small-title">Mis</p>
+          <h1 id="invitation-title">XV</h1>
+          <p class="name">Alma</p>
+          <p class="cover-date">16 · 10 · 2027</p>
+          <a class="scroll-link" href="#historia">Abrir la invitación <span aria-hidden="true">↓</span></a>
+        </div>
+        <span class="edge-note" aria-hidden="true">RITUAL · 01</span>
+      </section>
+
+      <section class="story section reveal" id="historia" aria-labelledby="story-title">
+        <div class="section-index"><span>01</span><span>La invitación</span></div>
+        <div class="story-grid">
+          <div class="invitation-copy">
+            <p class="eyebrow eyebrow-gold">Con alegría</p>
+            <p class="hosts">Familia Rivera</p>
+            <p class="invite-line">te invita a celebrar<br />sus XV años</p>
+            <p class="invitation-name">Alma</p>
+            <span class="fine-rule" aria-hidden="true"></span>
+            <h2 id="story-title">Una nueva etapa<br /><em>comienza.</em></h2>
+          </div>
+          <div class="story-prose">
+            <span class="story-star" aria-hidden="true">✧</span>
+            <p class="lead">Hay noches que se abren como un portal a nuevos recuerdos.</p>
+            <p>Una celebración para encontrarnos, compartir y acompañar a Alma en el comienzo de una etapa especial.</p>
+            <p>Nos encantará vivir este momento contigo.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="event section reveal" aria-labelledby="event-title">
+        <div class="event-lines" aria-hidden="true"></div>
+        <div class="event-inner">
+          <p class="eyebrow">Guarda este momento</p>
+          <h2 id="event-title">La noche<br /><em>se acerca.</em></h2>
+          <div class="event-facts">
+          <div class="event-card"><span class="label">Sábado</span><div class="event-date"><strong>16</strong><span>octubre<br /><small>2027</small></span></div></div>
+          <div class="event-card"><span class="label">La celebración comienza</span><strong class="event-time">7:00 <small>p. m.</small></strong></div>
+          </div>
+          <div class="countdown" data-countdown data-target={eventDate.toISOString()} aria-label="Cuenta regresiva para los XV de Alma">
+            <div><b data-days>00</b><span>días</span></div>
+            <div><b data-hours>00</b><span>horas</span></div>
+            <div><b data-minutes>00</b><span>minutos</span></div>
+            <div><b data-seconds>00</b><span>segundos</span></div>
+          </div>
+        </div>
+        <span class="corner-mark corner-mark-left" aria-hidden="true">✧</span>
+        <span class="corner-mark corner-mark-right" aria-hidden="true">✧</span>
+      </section>
+
+      <section class="venue section reveal" aria-labelledby="venue-title">
+        <div class="venue-copy">
+          <p class="eyebrow eyebrow-gold">El lugar</p>
+          <h2 id="venue-title">Jardines<br /><em>del Alba</em></h2>
+          <p class="venue-city">Medellín</p>
+          <span class="fine-rule" aria-hidden="true"></span>
+          <p class="venue-note">Un punto de encuentro para celebrar una noche inolvidable.</p>
+          <p class="sample-location">Ubicación de muestra · sin enlace a mapas</p>
+        </div>
+        <div class="venue-art fake-map" role="img" aria-label="Mapa ilustrado de una ubicación ficticia">
+          <span class="fake-map-road road-one"></span><span class="fake-map-road road-two"></span><span class="fake-map-pin">✦</span><span class="fake-map-caption">Mapa de muestra · Jardines del Alba</span>
+        </div>
+      </section>
+
+      <section class="details section reveal" aria-labelledby="details-title">
+        <p class="eyebrow eyebrow-gold">Detalles de la atmósfera</p>
+        <h2 id="details-title">Todo pensado para<br /><em>cruzar el umbral.</em></h2>
+        <div class="detail-grid">
+          <article class="detail-card">
+            <span class="detail-symbol" aria-hidden="true">✦</span>
+            <h3>Paleta <em>ceremonial</em></h3>
+            <p class="detail-value">Azul profundo<br />y oro cálido</p>
+            <div class="color-key" role="img" aria-label="Paleta visual azul profundo, azul ceremonial, oro cálido y marfil">
+              <span class="swatch swatch-navy"></span><span class="swatch swatch-royal"></span><span class="swatch swatch-gold"></span><span class="swatch swatch-ivory"></span>
+            </div>
+          </article>
+          <article class="detail-card">
+            <span class="detail-symbol" aria-hidden="true">✧</span>
+            <h3>Umbral <em>de luz</em></h3>
+            <p class="detail-value">Una entrada<br />a la celebración</p>
+            <p class="detail-note">Líneas arquitectónicas enmarcan la portada y abren el recorrido de la invitación.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="rsvp section reveal" aria-labelledby="rsvp-title">
+        <p class="eyebrow">Confirma tu asistencia</p>
+        <h2 id="rsvp-title">¿Nos<br /><em>acompañas?</em></h2>
+        <p>Tu compañía hace especial esta celebración.</p>
+        <details class="demo-whatsapp">
+          <summary class="button">Confirmar por WhatsApp <span aria-hidden="true">↗</span></summary>
+          <p>Hola, confirmo mi asistencia a los XV de Alma.</p>
+          <small>Vista de muestra · no se envía ningún mensaje.</small>
+        </details>
+      </section>
+      <nav class="demo-end-actions" aria-label="Continuar en Novi">
+        <a href={selectionUrl}>Elegir este diseño</a>
+        <a href={familyUrl}>Volver a Ritual dorado</a>
+      </nav>
+    </main>
+    <footer><span>ALMA · MIS XV · 2027</span><span class="footer-star" aria-hidden="true">✦</span><span>RITUAL DORADO</span></footer>
+
+    <script>
+      const countdown = document.querySelector<HTMLElement>("[data-countdown]");
+      const tick = () => {
+        if (!countdown) return;
+        const difference = Math.max(0, new Date(countdown.dataset.target || "").getTime() - Date.now());
+        const values = [Math.floor(difference / 86400000), Math.floor(difference / 3600000) % 24, Math.floor(difference / 60000) % 60, Math.floor(difference / 1000) % 60];
+        ["days", "hours", "minutes", "seconds"].forEach((key, index) => {
+          const item = document.querySelector(`[data-${key}]`);
+          if (item) item.textContent = String(values[index]).padStart(2, "0");
+        });
+      };
+      tick();
+      window.setInterval(tick, 1000);
+      document.body.classList.add("js");
+      const revealItems = document.querySelectorAll<HTMLElement>(".reveal");
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+          if (entry.isIntersecting) { entry.target.classList.add("is-visible"); observer.unobserve(entry.target); }
+        }), { threshold: 0.14 });
+        revealItems.forEach((item) => observer.observe(item));
+      } else revealItems.forEach((item) => item.classList.add("is-visible"));
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root{--navy:#07172c;--navy-2:#0d2340;--blue:#153a61;--gold:#c5a15a;--gold-light:#ead7a7;--ivory:#f5f1e8;--ink:#15243a;--muted:#657181;--serif:'Cormorant Garamond',Georgia,serif;--script:'Parisienne',cursive;--sans:'Montserrat',Arial,sans-serif}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#d1d0c7;color:var(--ink);font-family:var(--sans)}main{max-width:1200px;margin:auto;overflow:hidden;background:var(--ivory)}.section{position:relative}.eyebrow{margin:0;font-size:.6rem;font-weight:500;letter-spacing:.25em;text-transform:uppercase}.eyebrow-gold{color:var(--gold)}
+  .cover{position:relative;display:grid;min-height:min(940px,100svh);place-items:center;overflow:hidden;isolation:isolate;background:var(--navy);color:var(--ivory)}.cover-art,.cover-shade{position:absolute;inset:0;z-index:-2}.cover-art{background-image:var(--portal-art);background-position:center;background-size:cover}.cover-shade{z-index:-1;background:linear-gradient(90deg,#061329b8,#08182b35 50%,#07162ab0),linear-gradient(0deg,#07172caa,transparent 46%,#07172c55)}.cover-copy{width:min(88%,34rem);padding:7rem 1.5rem 5.5rem;text-align:center}.cover .eyebrow{color:var(--gold-light)}.small-title{margin:1.35rem 0 -.5rem;color:#f1e8d4;font:italic clamp(1.6rem,4vw,2.2rem)/1 var(--serif);letter-spacing:.18em}.cover h1{margin:0;color:var(--gold-light);font:500 clamp(9rem,24vw,17rem)/.78 var(--serif);letter-spacing:-.07em;text-shadow:0 2px 34px #dbb66342}.name{margin:1.8rem 0 0;color:#e3c888;font:clamp(4.2rem,11vw,7rem)/.92 var(--script)}.cover-date{margin:2.6rem 0 0;color:#f2e9d5;font-size:.64rem;letter-spacing:.28em}.scroll-link{display:inline-flex;align-items:center;gap:.9rem;margin-top:5rem;color:var(--ivory);font-size:.56rem;letter-spacing:.19em;text-decoration:none;text-transform:uppercase}.scroll-link span{color:var(--gold-light);font-size:1rem;transition:transform .25s}.scroll-link:hover span{transform:translateY(4px)}.cover-ornament{position:absolute;left:50%;color:var(--gold);font-size:1.25rem;transform:translateX(-50%)}.ornament-top{top:2.4rem}.ornament-bottom{bottom:2.4rem}.cover:before,.cover:after{position:absolute;inset:1.2rem;z-index:-1;content:'';border:1px solid #d0ad5d88;pointer-events:none}.cover:after{inset:1.45rem;border-color:#d0ad5d40}.edge-note{position:absolute;right:2.1rem;top:50%;color:#ead7a78c;font-size:.48rem;letter-spacing:.24em;writing-mode:vertical-rl}
+  .story{padding:clamp(5.2rem,10vw,9rem) clamp(2rem,10vw,8rem);background:var(--ivory)}.section-index{display:flex;align-items:center;gap:1rem;padding-bottom:1.1rem;border-bottom:1px solid #c5a15a70;color:#69717b;font-size:.55rem;letter-spacing:.16em;text-transform:uppercase}.section-index span:first-child{color:var(--gold)}.story-grid{display:grid;grid-template-columns:1fr .75fr;align-items:center;gap:clamp(3rem,10vw,9rem);padding-top:clamp(3rem,7vw,6rem)}.invitation-copy{max-width:32rem}.hosts{margin:1.4rem 0 .55rem;color:var(--navy);font:600 1.5rem/1.1 var(--serif)}.invite-line{margin:0;color:var(--muted);font:italic 1.08rem/1.3 var(--serif)}.invitation-name{margin:.9rem 0 1.5rem;color:#947335;font:clamp(3rem,7vw,5rem)/1 var(--script)}.fine-rule{display:block;width:4.2rem;height:1px;margin:1.8rem 0;background:var(--gold)}.story h2,.event h2,.venue h2,.details h2,.rsvp h2{margin:0;color:var(--navy);font:500 clamp(3.1rem,6.5vw,6rem)/.88 var(--serif);letter-spacing:-.045em}.story h2 em,.venue h2 em,.details h2 em,.rsvp h2 em{color:#a0803e;font-weight:400}.story-prose{position:relative;align-self:end;padding:2.7rem 0 0 2rem;border-left:1px solid #c5a15a70;color:var(--muted);font:1.25rem/1.55 var(--serif)}.story-prose p{margin:0 0 1.25rem}.story-prose .lead{color:var(--navy);font-size:1.5rem;line-height:1.3}.story-star{position:absolute;top:0;left:-.65rem;display:grid;width:1.3rem;aspect-ratio:1;place-items:center;background:var(--ivory);color:var(--gold)}
+  .event{display:grid;min-height:45rem;place-items:center;overflow:hidden;background:linear-gradient(135deg,#091a32,#102949 58%,#07172c);color:var(--ivory)}.event:before,.event:after{position:absolute;content:'';inset:1.25rem;border:1px solid #c5a15a62;pointer-events:none}.event:after{inset:1.5rem;border-color:#c5a15a2e}.event-lines{position:absolute;inset:-40%;opacity:.37;background:repeating-radial-gradient(ellipse at 50% 50%,transparent 0 48px,#d4b36630 49px 50px,transparent 51px 86px);transform:rotate(-22deg)}.event-inner{position:relative;width:min(78%,48rem);padding:6rem 0;text-align:center}.event .eyebrow{color:var(--gold-light)}.event h2{margin:1.2rem 0 2.8rem;color:var(--ivory);font-size:clamp(3.3rem,8vw,6.8rem)}.event h2 em{color:var(--gold-light);font:400 clamp(4rem,9vw,7.4rem)/.8 var(--script);letter-spacing:0}.event-facts{display:flex;align-items:center;justify-content:center;gap:clamp(2rem,7vw,6rem);padding:1.7rem 0 2rem;border-block:1px solid #c5a15a66}.event-date,.event-time{display:grid;justify-items:center;gap:.45rem}.label{color:#d9c89e;font-size:.52rem;letter-spacing:.18em;text-transform:uppercase}.event-date strong{color:var(--gold-light);font:500 clamp(4rem,10vw,7rem)/.8 var(--serif)}.month{color:#eee6d6;font-size:.55rem;letter-spacing:.2em}.event-time strong{color:var(--ivory);font:500 clamp(2.5rem,6vw,4.3rem)/1 var(--serif)}.event-time small{color:var(--gold-light);font:400 1.1rem var(--sans)}.fact-divider{width:1px;height:6rem;background:#c5a15a63}.countdown{display:flex;justify-content:center;gap:clamp(1rem,4vw,3.3rem);padding-top:2.2rem}.countdown div{display:grid;gap:.5rem;min-width:3.5rem}.countdown b{color:var(--gold-light);font:500 clamp(1.7rem,4vw,2.7rem)/1 var(--serif)}.countdown span{color:#c7c5c1;font-size:.48rem;letter-spacing:.13em;text-transform:uppercase}.corner-mark{position:absolute;bottom:2.8rem;color:var(--gold);font-size:1.2rem}.corner-mark-left{left:3.1rem}.corner-mark-right{right:3.1rem}
+  .venue{display:grid;grid-template-columns:.95fr 1.05fr;min-height:43rem;background:#ede8dd}.venue-copy{align-self:center;padding:clamp(4rem,9vw,8rem)}.venue h2{margin:1.4rem 0 .5rem;font-size:clamp(3.4rem,6.6vw,6.1rem)}.venue-city{margin:0;color:#8b713d;font:italic 1.25rem var(--serif)}.venue-note{max-width:23rem;color:var(--muted);font:1.17rem/1.5 var(--serif)}.sample-location{margin:2.4rem 0 0;color:#7f8385;font-size:.54rem;letter-spacing:.05em}.venue-art{position:relative;display:grid;min-height:43rem;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 74%,#c5a15a30,transparent 45%),linear-gradient(150deg,#10294a,#07172c)}.venue-art:before,.venue-art:after{position:absolute;content:'';width:48rem;aspect-ratio:1;border:1px solid #c5a15a2d;border-radius:50%}.venue-art:after{width:40rem}.venue-arch{position:relative;display:grid;width:min(66%,24rem);height:78%;place-items:center;border:1px solid #d8b965;border-radius:48% 48% 0 0 / 37% 37% 0 0;background:linear-gradient(180deg,#17395c44,#08182a90);box-shadow:0 0 0 9px #c5a15a15,0 0 40px #d0ad5d18}.venue-arch:before{position:absolute;inset:1.2rem 1.2rem 0;content:'';border:1px solid #d8b96582;border-bottom:0;border-radius:48% 48% 0 0 / 37% 37% 0 0}.arch-inner{position:absolute;inset:2rem 2rem 0;border:1px solid #d8b96540;border-bottom:0;border-radius:48% 48% 0 0 / 37% 37% 0 0;background:radial-gradient(ellipse at 50% 95%,#d1ad6530,transparent 60%)}.arch-step{position:absolute;bottom:0;width:130%;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);box-shadow:0 0 22px #c5a15a66}.arch-star{position:absolute;z-index:1;color:var(--gold-light);text-shadow:0 0 15px #e6cf8b88;animation:glint 4.5s ease-in-out infinite}.star-one{top:20%;left:35%}.star-two{top:37%;right:24%;animation-delay:1s}.star-three{top:55%;left:23%;font-size:.8rem;animation-delay:2.2s}.venue-caption{position:absolute;bottom:2.2rem;color:#d9c89e;font-size:.48rem;letter-spacing:.22em}.venue-caption i{padding:0 .3rem;color:var(--gold);font-style:normal}
+  .details{min-height:39rem;padding:clamp(5rem,10vw,9rem) 1.5rem;background:#f8f5ed;text-align:center}.details .eyebrow{color:#9a7936}.details h2{margin:1.25rem 0 1rem}.details-copy{max-width:36rem;margin:0 auto;color:var(--muted);font:1.2rem/1.5 var(--serif)}.color-key{display:flex;justify-content:center;gap:.75rem;margin:3rem auto 0}.swatch{position:relative;display:grid;width:clamp(4.2rem,9vw,7rem);aspect-ratio:1;place-items:center;border:1px solid #bcb29e;border-radius:50%;box-shadow:0 10px 24px #20334a16}.swatch i{position:absolute;top:calc(100% + .8rem);width:max-content;color:#545e6b;font-size:.48rem;font-style:normal;letter-spacing:.08em;text-transform:uppercase}.swatch-navy{background:#07172c}.swatch-royal{background:#204a76}.swatch-gold{background:#c5a15a}.swatch-ivory{background:#eee8d8}.details-seal{display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:5rem;color:#a18242}.details-seal b{display:grid;width:3rem;aspect-ratio:1;place-items:center;border:1px solid #c5a15a;border-radius:50%;font:500 1.25rem var(--serif)}.details-seal span{font-size:.56rem}
+  .rsvp{display:grid;min-height:43rem;align-content:center;justify-items:center;padding:5rem 2rem;overflow:hidden;background:linear-gradient(155deg,#10294a,#07172c 72%);color:var(--ivory);text-align:center}.rsvp:before{position:absolute;inset:1.2rem;content:'';border:1px solid #c5a15a55;pointer-events:none}.rsvp .eyebrow{color:var(--gold-light)}.rsvp h2{margin:1.4rem 0;color:var(--ivory);font-size:clamp(3.5rem,8vw,7rem)}.rsvp h2 em{color:var(--gold-light);font:400 clamp(4rem,10vw,7.6rem)/.8 var(--script);letter-spacing:0}.rsvp-copy{max-width:25rem;color:#ddd7ca;font:1.15rem/1.5 var(--serif)}.demo-disclosure{margin:1.5rem 0;color:#c9c2b3;font-size:.55rem;letter-spacing:.13em;text-transform:uppercase}.button{display:inline-flex;align-items:center;gap:1rem;margin-top:.5rem;padding:1rem 1.5rem;border:1px solid var(--gold-light);background:var(--gold-light);color:var(--navy);font-size:.58rem;font-weight:600;letter-spacing:.14em;text-decoration:none;text-transform:uppercase;transition:background .2s,color .2s}.button span{font-size:.85rem}.button:hover,.button:focus-visible{background:transparent;color:var(--gold-light);outline:2px solid var(--gold-light);outline-offset:3px}.family-link{margin-top:1.7rem;color:#e1d2a9;font-size:.55rem;letter-spacing:.16em;text-decoration:underline;text-underline-offset:.3em;text-transform:uppercase}.closing-ornament{position:absolute;bottom:2.7rem;color:var(--gold);font-size:1rem}footer{display:flex;justify-content:center;align-items:center;gap:1rem;padding:1.6rem;background:#e9e3d6;color:#4b4f55;font-size:.47rem;letter-spacing:.18em}footer .footer-star{color:#a18242}
+  .reveal{opacity:1;transform:none}.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .8s ease,transform .8s ease}.js .reveal.is-visible{opacity:1;transform:none}@keyframes glint{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.22)}}
+  @media(max-width:700px){main{max-width:none}.cover{min-height:100svh}.cover-copy{padding:6rem 1.25rem}.cover h1{font-size:clamp(8.5rem,38vw,12rem)}.name{font-size:clamp(4rem,18vw,6rem)}.scroll-link{margin-top:4rem}.edge-note{right:1rem}.story{padding:4.7rem 2.15rem}.story-grid{grid-template-columns:1fr;gap:3.5rem;padding-top:3rem}.story-prose{max-width:28rem;margin-left:1rem;padding:1.7rem 0 0 1.4rem;font-size:1.18rem}.event{min-height:42rem}.event-inner{width:80%;padding:5rem 0}.event-facts{gap:1.5rem}.event-date strong{font-size:4.2rem}.event-time strong{font-size:2.4rem}.label{max-width:8rem;line-height:1.5}.countdown{gap:.55rem}.countdown div{min-width:2.75rem}.countdown b{font-size:1.8rem}.countdown span{font-size:.4rem}.corner-mark-left{left:1.7rem}.corner-mark-right{right:1.7rem}.venue{grid-template-columns:1fr}.venue-copy{padding:4.7rem 2.2rem 3.7rem}.venue-art{min-height:30rem}.venue-arch{width:58%;height:82%}.details{min-height:34rem;padding:5rem 1.7rem 6rem}.details h2{font-size:clamp(3rem,12vw,4.5rem)}.details-copy{max-width:25rem;padding:0 .6rem}.color-key{gap:.45rem;margin-top:3.5rem}.swatch{width:clamp(3.7rem,18vw,5.2rem)}.swatch i{max-width:4.5rem;white-space:normal;font-size:.4rem;line-height:1.35}.details-seal{margin-top:5rem}.rsvp{min-height:39rem}footer{gap:.55rem;font-size:.37rem;letter-spacing:.11em}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.venue-art .arch-star{animation:none}.scroll-link span,.button{transition:none}}
+  /* Keep the source's centered invitation and venue/map cadence after sanitization. */
+  .story{padding:clamp(2rem,6vw,4rem) clamp(1.5rem,8vw,9rem) clamp(5rem,12vw,10rem);text-align:center}.section-index{justify-content:center}.story-grid{display:block;padding-top:2.8rem}.invitation-copy{max-width:36rem;margin:auto}.fine-rule{margin:1.8rem auto}.story-prose{max-width:32rem;margin:1.8rem auto 0;padding:0;border:0;text-align:center;font-size:1.18rem}.story-prose .lead{font-size:1.4rem}.story-star{position:static;display:block;width:auto;aspect-ratio:auto;margin:1.5rem auto .5rem;background:none}
+  .venue{display:flex;min-height:0;flex-direction:column;align-items:center;padding:clamp(2rem,6vw,4rem) clamp(1.5rem,8vw,9rem) 0;background:#fbfaf5}.venue-copy{display:flex;flex-direction:column;align-items:center;max-width:40rem;padding:0 1.5rem;text-align:center}.venue h2{margin:.6rem 0 1rem;font-size:clamp(2.5rem,5vw,4.4rem)}.venue-note{text-align:center}.sample-location{margin:1.5rem 0 0}.venue-art{width:100%;height:26.25rem;min-height:0;margin-top:3rem}
+  .event-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.25rem;max-width:34rem;margin:0 auto 2rem;padding:0;border:0}.event-card{display:flex;min-height:9.2rem;flex-direction:column;align-items:center;justify-content:center;gap:.65rem;padding:1.4rem .8rem;background:#fdfbf50d;border:1px solid #c5a15a59}.event-date{display:flex;align-items:center;gap:.8rem}.event-date strong{font-size:clamp(3.5rem,8vw,5rem)}.event-date>span{color:var(--ivory);font:italic 1.1rem/1.05 var(--serif);text-align:left}.event-date small{font:normal .58rem var(--sans);letter-spacing:.15em;text-transform:uppercase}.event-time{color:var(--ivory);font:500 1.6rem var(--serif)}.event-time small{color:var(--gold-light);font:400 .75rem var(--sans);letter-spacing:.12em}.countdown{gap:clamp(.6rem,4vw,2.5rem);padding-top:1rem;white-space:nowrap}.countdown b{font:500 clamp(1.7rem,4vw,2.6rem)/1 var(--sans);font-variant-numeric:tabular-nums}.countdown span{color:#d9c89e}
+  .details{min-height:0;padding:clamp(5rem,12vw,10rem) clamp(1.5rem,8vw,9rem);background:#f4f0e6;text-align:center}.details h2{margin:0 auto 2.5rem;font-size:clamp(2.8rem,6vw,4.8rem)}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem;max-width:45rem;margin:0 auto}.detail-card{position:relative;padding:2.5rem 1.5rem;background:#fffdf8;border:1px solid #c5a15a59;text-align:center;transition:transform .3s ease,box-shadow .3s ease}.detail-card:hover{transform:translateY(-3px);box-shadow:0 12px 30px #0d1b3e14}.detail-symbol{color:var(--gold);font:1.6rem var(--serif)}.detail-card h3{margin:1.3rem 0 1rem;color:var(--navy);font:500 .72rem/1.6 var(--sans);letter-spacing:.16em;text-transform:uppercase}.detail-card h3 em{color:#967638;font:600 1.1rem var(--serif);letter-spacing:0;text-transform:none}.detail-value{margin:0;color:#20436b;font:italic clamp(1.25rem,3vw,1.8rem)/1.2 var(--serif)}.detail-note{max-width:18rem;margin:.7rem auto 0;color:#6b6252;font-size:.74rem;line-height:1.6}.color-key{display:flex;justify-content:center;gap:.65rem;margin:1.6rem auto 0}.swatch{width:clamp(2rem,4vw,2.7rem);aspect-ratio:1;border:1px solid #bcb29e;border-radius:50%;box-shadow:0 5px 12px #20334a16}.swatch-navy{background:#07172c}.swatch-royal{background:#204a76}.swatch-gold{background:#c5a15a}.swatch-ivory{background:#eee8d8}
+  .cover h1,.name{background:linear-gradient(105deg,#aa873f 15%,#fff3cb 42%,#c5a15a 58%,#ead7a7 88%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:name-shine 7s ease-in-out infinite}.scroll-link span{animation:float-arrow 2.2s ease-in-out infinite}@keyframes name-shine{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}@keyframes float-arrow{50%{transform:translateY(7px)}}
+  @media(max-width:700px){.story{padding:2rem 1.5rem 5rem}.story-grid{padding-top:2.2rem}.story-prose{max-width:28rem;margin:1.8rem auto 0;padding:0;font-size:1.12rem}.event-facts{gap:.65rem;margin-bottom:2rem}.event-card{min-height:8.5rem;padding:1rem .35rem}.event-date{gap:.35rem}.event-date strong{font-size:3.4rem}.event-date>span{font-size:.88rem}.event-time{font-size:1.25rem}.label{max-width:8rem;line-height:1.5;font-size:.45rem}.countdown{gap:.45rem}.countdown div{min-width:2.5rem}.countdown b{font-size:1.6rem}.countdown span{font-size:.39rem;letter-spacing:.07em}.venue{padding:2rem 1.5rem 0}.venue-copy{padding:0 1rem}.venue-art{height:22.5rem;margin-top:2.5rem}.detail-grid{grid-template-columns:1fr;gap:1rem;max-width:25rem}.detail-card{padding:2rem 1.2rem}.color-key{gap:.5rem;margin-top:1.2rem}.swatch{width:2.25rem}}
+  @media(prefers-reduced-motion:reduce){.cover h1,.name,.scroll-link span{animation:none}}
+  .demo-disclosure{font-size:.65rem}.button{font-size:.65rem}
+
+  /* The invitation keeps its RSVP moment; portfolio navigation follows it. */
+  .demo-whatsapp{display:grid;justify-items:center;max-width:24rem;margin:1.5rem auto 0;text-align:center}
+  .demo-whatsapp summary{display:inline-flex;cursor:pointer;list-style:none}
+  .demo-whatsapp summary::-webkit-details-marker{display:none}
+  .demo-whatsapp summary:focus-visible,.demo-end-actions a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+  .demo-whatsapp[open]{padding-bottom:1rem}
+  .demo-whatsapp>p{margin:1rem 0 .35rem;padding:.85rem 1rem;border-radius:.65rem;background:#e2f4dc;color:#193825;font:500 .9rem/1.45 Arial,sans-serif;letter-spacing:normal;text-transform:none}
+  .demo-whatsapp small{display:block;color:inherit;font:.7rem/1.4 Arial,sans-serif;letter-spacing:normal;opacity:.8}
+  .demo-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1.5rem;background:#f3eee7;text-align:center}
+  .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
+  .demo-end-actions a:first-child{background:#302927;color:#fff}
+  .fake-map{position:relative;overflow:hidden;background:linear-gradient(135deg,#10294a,#294d6d)}.fake-map:before,.fake-map:after{content:'';position:absolute;border:1px solid #d8b96555;border-radius:50%}.fake-map:before{inset:-20% 40% 15% -15%;transform:rotate(-24deg)}.fake-map:after{inset:20% -20% -25% 35%;transform:rotate(22deg)}.fake-map-road{position:absolute;z-index:1;display:block;width:130%;height:1.2rem;border-block:1px solid #d8b96588;background:#d8b96522;transform:rotate(27deg)}.fake-map .road-one{top:36%;left:-14%}.fake-map .road-two{top:64%;left:-8%;transform:rotate(-24deg)}.fake-map-pin{position:absolute;z-index:2;top:43%;left:48%;display:grid;width:3rem;aspect-ratio:1;place-items:center;border:1px solid #d8b965;border-radius:50%;background:#fbfaf5;color:#17395c}.fake-map-caption{position:absolute;right:1rem;bottom:1rem;left:1rem;z-index:2;padding:.55rem;background:#07172cdd;color:#f5eddb;font:.58rem Montserrat,Arial,sans-serif;letter-spacing:.15em;text-align:center;text-transform:uppercase}
+</style>

@@ -1,35 +1,33 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import PortfolioPage, { metadata } from "./page";
-import { portfolioFamilies } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
 
 describe("PortfolioPage", () => {
-  it("renders exactly six approved families in order with one exploration link each", () => {
+  it("renders one card per available demo with direct demo and request links", () => {
     const html = renderToStaticMarkup(<PortfolioPage />);
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
-    expect(cards).toHaveLength(6);
+    expect(cards).toHaveLength(5);
     expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)<\/h2>/)?.[1])).toEqual([
-      "Jardín encantado", "Vino editorial", "Cielo de ensueño", "Tierra editorial", "Rosa ceremonial", "Ritual dorado",
+      "Jardín verde", "Vino moderno", "Azul lavanda", "Rosa floral", "Cielo floral",
     ]);
     cards.forEach((card, index) => {
-      expect(card).toContain(`href="${portfolioFamilies[index].familyRoute}"`);
-      expect((card.match(/<a\b/g) ?? [])).toHaveLength(1);
+      expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
+      expect(card).toContain(`href="/request?family=${availablePortfolioDemos[index].slug}`);
+      expect((card.match(/<a\b/g) ?? [])).toHaveLength(2);
       expect(card).toContain("aspect-[4/5]");
-      expect(card).toContain(portfolioFamilies[index].alt);
+      expect(card).toContain(availablePortfolioDemos[index].alt);
     });
-    expect((html.match(/Explorar diseño/g) ?? [])).toHaveLength(6);
-    expect(html).not.toContain("Quiero este diseño");
-    expect(html).not.toContain("Demo en preparación");
-    expect(html).not.toContain("Noche de gala");
+    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(5);
+    expect(html).not.toContain("Tierra editorial");
+    expect(html).not.toContain("Ritual dorado");
   });
 
-  it("shows style counts only for multi-variant families", () => {
+  it("keeps variants and tags out of the catalog cards", () => {
     const html = renderToStaticMarkup(<PortfolioPage />);
-    const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
-    expect(cards.map((card) => card.match(/\b[23] estilos\b/)?.[0] ?? null)).toEqual([
-      "2 estilos", null, "3 estilos", null, "3 estilos", null,
-    ]);
-    expect(html).not.toContain("1 estilo");
+    expect(html).not.toContain("estilos");
+    expect(html).not.toContain("VARIANTE");
+    expect(html).not.toContain("NATURAL · MÁGICA");
   });
 
   it("keeps catalog metadata and Open Graph", () => {
@@ -38,10 +36,9 @@ describe("PortfolioPage", () => {
     expect(metadata.openGraph?.description).toBe(metadata.description);
   });
 
-  it("sets expectations about compatible customization", () => {
+  it("explains the simple demo-first flow", () => {
     const html = renderToStaticMarkup(<PortfolioPage />);
 
-    expect(html).toContain("información, fotos, textos y colores compatibles");
-    expect(html).toContain("cambios de estructura se cotizan aparte");
+    expect(html).toContain("Mira cada demo y cuéntanos cuál te gusta");
   });
 });

@@ -9,7 +9,7 @@ const eventDate = new Date('2027-10-16T19:00:00-05:00');
     <meta name="viewport" content="width=device-width" />
     <meta name="theme-color" content="#171717" />
     <meta name="description" content="Demo comercial del diseño Noche de gala de Novi" />
-    <link rel="canonical" href="https://novi.com.co/invitaciones/noche-de-gala/" />
+    <link rel="canonical" href="https://invitanovi.com/invitaciones/noche-de-gala/demo" />
     <title>Noche de gala · Demo Novi</title>
   </head>
   <body>
@@ -84,12 +84,19 @@ const eventDate = new Date('2027-10-16T19:00:00-05:00');
       </section>
 
       <section class="rsvp" id="confirmar" aria-labelledby="rsvp-title">
-        <div class="rsvp-mark" aria-hidden="true">✦</div>
         <p class="eyebrow">Confirma tu asistencia</p>
         <h2 id="rsvp-title">¿Nos<br /><i>acompañas?</i></h2>
-        <p>¿Te imaginas tu evento con esta dirección?</p>
-        <a class="button light" href="/request?design=noche-de-gala">Quiero este diseño <span aria-hidden="true">↗</span></a>
+        <p>Tu compañía hace especial esta celebración.</p>
+        <details class="demo-whatsapp">
+          <summary class="button">Confirmar por WhatsApp <span aria-hidden="true">↗</span></summary>
+          <p>Hola, confirmo mi asistencia a los XV de Alma.</p>
+          <small>Vista de muestra · no se envía ningún mensaje.</small>
+        </details>
       </section>
+      <nav class="demo-end-actions" aria-label="Continuar en Novi">
+        <a href={"https://invitanovi.com/request?design=noche-de-gala"}>Elegir este diseño</a>
+        <a href={"https://invitanovi.com/invitaciones/noche-de-gala"}>Volver a Noche de gala</a>
+      </nav>
     </main>
     <footer>NOCHE DE GALA <span>✦</span> DEMO COMERCIAL NOVI</footer>
 
@@ -123,4 +130,16 @@ const eventDate = new Date('2027-10-16T19:00:00-05:00');
   .rsvp{min-height:39rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5rem 1.5rem;text-align:center;background:var(--charcoal);color:var(--cream)}.rsvp-mark{margin-bottom:1.7rem;color:var(--warm);font-size:1.5rem}.rsvp .eyebrow{color:var(--warm)}.rsvp h2{margin-top:1.2rem}.rsvp h2 i{color:var(--warm)}.rsvp>p:not(.eyebrow){color:#d7d3cb;font:1.15rem var(--serif)}.rsvp strong{color:var(--cream);font-weight:600}.light{border-color:var(--warm);background:var(--warm);color:var(--ink)}.light:hover,.light:focus-visible{background:var(--cream);border-color:var(--cream);color:var(--ink)}footer{padding:2rem;background:#c8c4bc;color:#343330;text-align:center;font: .6rem var(--mono);letter-spacing:.15em}footer span{margin:0 .8rem;color:var(--warm)}
   @media(max-width:700px){.hero{min-height:100svh}.script{margin-top:2.6125rem;font-size:2.95rem}.hero h1{flex-direction:column;gap:1.05rem;margin-top:.7rem}.hero h1 span{font-size:clamp(5.4rem,20vw,7.4rem);line-height:.7;letter-spacing:-.08em}.hero h1 em{font-size:clamp(6rem,20vw,7.5rem);line-height:.72;letter-spacing:.01em;text-align:center}.hero-date{margin-top:2.2rem}.letter,.date-reveal,.venue{grid-template-columns:1fr}.letter{padding-top:6rem;padding-inline:3rem}.letter-copy{padding-top:0}.date-reveal{gap:3rem}.venue-graphic{order:2;min-height:25rem;padding:1rem 1rem 1.25rem}.venue-map-art{min-height:calc(25rem - 2.25rem)}.venue-map-label{left:1.5rem;bottom:1.75rem}.venue-copy{order:1;padding:4rem 2rem}.detail-grid{grid-template-columns:1fr}.detail-grid article{min-height:18rem}.detail-grid h3{margin-top:2.5rem}.countdown{gap:.8rem}.countdown b{font-size:2.25rem}.countdown span{font-size:.52rem}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+  /* The invitation keeps its RSVP moment; portfolio navigation follows it. */
+  .demo-whatsapp{display:grid;justify-items:center;max-width:24rem;margin:1.5rem auto 0;text-align:center}
+  .demo-whatsapp summary{display:inline-flex;cursor:pointer;list-style:none}
+  .demo-whatsapp summary::-webkit-details-marker{display:none}
+  .demo-whatsapp summary:focus-visible,.demo-end-actions a:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+  .demo-whatsapp[open]{padding-bottom:1rem}
+  .demo-whatsapp>p{margin:1rem 0 .35rem;padding:.85rem 1rem;border-radius:.65rem;background:#e2f4dc;color:#193825;font:500 .9rem/1.45 Arial,sans-serif;letter-spacing:normal;text-transform:none}
+  .demo-whatsapp small{display:block;color:inherit;font:.7rem/1.4 Arial,sans-serif;letter-spacing:normal;opacity:.8}
+  .demo-end-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;padding:1.5rem;background:#f3eee7;text-align:center}
+  .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
+  .demo-end-actions a:first-child{background:#302927;color:#fff}
 </style>

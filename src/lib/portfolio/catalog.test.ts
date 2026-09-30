@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
+  availablePortfolioDemos,
   getPortfolioFamily,
   portfolioFamilies,
   portfolioFamilySlugs,
@@ -9,12 +10,13 @@ import {
 } from "./catalog";
 
 const expectedFamilies = [
-  ["jardin-encantado", "Jardín encantado", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
-  ["vino-editorial", "Vino editorial", "vino-tipografico", ["Vino tipográfico"]],
-  ["cielo-de-ensueno", "Cielo de ensueño", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
-  ["tierra-editorial", "Tierra editorial", "tinta-y-piedra", ["Tinta y piedra"]],
-  ["rosa-ceremonial", "Rosa ceremonial", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
-  ["ritual-dorado", "Ritual dorado", "azul-ceremonial", ["Azul ceremonial"]],
+  ["jardin-encantado", "Jardín verde", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
+  ["vino-editorial", "Vino moderno", "vino-tipografico", ["Vino tipográfico"]],
+  ["cielo-de-ensueno", "Azul lavanda", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
+  ["tierra-editorial", "Neutro moderno", "tinta-y-piedra", ["Tinta y piedra"]],
+  ["rosa-ceremonial", "Rosa floral", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
+  ["ritual-dorado", "Azul y dorado", "azul-ceremonial", ["Azul ceremonial"]],
+  ["cielo-floral", "Cielo floral", "cielo-luminoso", ["Cielo luminoso"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -36,7 +38,7 @@ describe("portfolio family catalog", () => {
 
     expect(new Set(familySlugs).size).toBe(familySlugs.length);
     expect(new Set(variantSlugs).size).toBe(variantSlugs.length);
-    expect(variantSlugs).toHaveLength(11);
+    expect(variantSlugs).toHaveLength(12);
     expect(portfolioVariantSlugs).toEqual(variantSlugs);
     expect(portfolioFamilies.every(({ primaryVariant, variants }) => (
       variants.some(({ slug }) => slug === primaryVariant)
@@ -75,6 +77,23 @@ describe("portfolio family catalog", () => {
     }
   });
 
+  it("uses finished thumbnails for every currently available demo", () => {
+    expect(availablePortfolioDemos.map(({ slug }) => slug)).toEqual([
+      "jardin-encantado",
+      "vino-editorial",
+      "cielo-de-ensueno",
+      "rosa-ceremonial",
+      "cielo-floral",
+    ]);
+
+    for (const family of availablePortfolioDemos) {
+      expect(family.thumbnail).toBe(`/portfolio/${family.slug}.webp`);
+      expect(family.variants.find(({ slug }) => slug === family.primaryVariant)?.thumbnail)
+        .toBe(family.thumbnail);
+      expect(existsSync(resolve(process.cwd(), "public", family.thumbnail.slice(1)))).toBe(true);
+    }
+  });
+
   it("keeps non-P0 families and operational identity outside public data", () => {
     const serialized = JSON.stringify(portfolioFamilies);
 
@@ -88,7 +107,7 @@ describe("portfolio family catalog", () => {
   });
 
   it("resolves only known families, never nested variants", () => {
-    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino editorial");
+    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino moderno");
     expect(getPortfolioFamily("bosque-luminoso")).toBeUndefined();
     expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
     expect(getPortfolioFamily("unknown")).toBeUndefined();

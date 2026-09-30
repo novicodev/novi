@@ -7,7 +7,7 @@ Copia Astro independiente de la fuente aprobada en el issue #229. El proyecto hi
 Se conservan el marco floral con tul translúcido, la luz crema, las flores asimétricas, la portada tipográfica, la bienvenida en dos columnas, la fecha con contador, la secuencia ceremonial, el bloque de lugar, el gesto de sobre y el cierre malva. No se introdujo una plantilla compartida ni Shared Runtime.
 
 - La portada conserva la imagen de fondo ya utilizada en producción: `public/assets/rosa-hero.webp`. La thumbnail comercial se deriva de ese mismo hero para mantener continuidad visual.
-- La fuente histórica contiene fecha, nombres, lugar, mapa, teléfono y WhatsApp reales. La copia usa solo el fixture ficticio y no contiene iframe, formulario, contacto, enlace a mapas ni analítica. La confirmación permanece como una vista local de muestra sin envío.
+- La fuente histórica contiene fecha, nombres, lugar, mapa, teléfono y WhatsApp reales. La copia usa solo el fixture ficticio, muestra un mapa ilustrado sin ubicación real y no contiene iframe, formulario, contacto real, enlace a mapas ni analítica. La confirmación permanece como una vista local de muestra sin envío.
 - La secuencia conserva dos momentos ficticios y explícitos: ceremonia a las 6:00 p. m. y celebración de los XV a las 7:00 p. m. El bloque de regalos se convirtió en texto narrativo sin instrucción de obsequio.
 - El cierre conserva el componente de confirmación para que pueda consultarse en la demo. Debajo quedan los botones `Elegir este diseño` y `Volver a invitaciones` hacia `/invitaciones`; el pie queda como cierre informativo, sin enlace de regreso.
 - La thumbnail comercial se toma del hero vertical de esta demo, como en Cielo floral, para que la tarjeta muestre la composición real de la invitación.

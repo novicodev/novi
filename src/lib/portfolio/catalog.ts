@@ -5,6 +5,7 @@ export const portfolioFamilySlugs = [
   "tierra-editorial",
   "rosa-ceremonial",
   "ritual-dorado",
+  "cielo-floral",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -19,6 +20,7 @@ export const portfolioVariantSlugs = [
   "retrato-suave",
   "ornamental",
   "azul-ceremonial",
+  "cielo-luminoso",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -57,20 +59,20 @@ export type PortfolioFamily = {
 export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "jardin-encantado",
-    name: "Jardín encantado",
+    name: "Jardín verde",
     eventType: "XV años · Boda",
     requestEventTypes: ["xv", "boda"],
-    description: "Verdes naturales, luz cálida y una atmósfera de jardín serena y envolvente.",
+    description: "Un jardín en tonos verdes con luz cálida.",
     tags: ["Natural", "Mágica", "Cálida"],
-    thumbnail: "/portfolio/jardin-encantado.svg",
-    alt: "Composición verde bosque con arcos botánicos y luz cálida.",
+    thumbnail: "/portfolio/jardin-encantado.webp",
+    alt: "Portada de Jardín verde: quince años entre árboles iluminados, con una figura ficticia de espaldas.",
     primaryVariant: "bosque-luminoso",
     variants: [
       {
         slug: "bosque-luminoso",
         name: "Bosque luminoso",
-        thumbnail: "/portfolio/jardin-encantado.svg",
-        alt: "Bosque verde profundo atravesado por una luz cálida.",
+        thumbnail: "/portfolio/jardin-encantado.webp",
+        alt: "Portada de Bosque luminoso con vegetación profunda y luz cálida.",
       },
       {
         slug: "atardecer",
@@ -81,46 +83,46 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/jardin-encantado",
     demoRoute: "/invitaciones/jardin-encantado/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "vino-editorial",
-    name: "Vino editorial",
+    name: "Vino moderno",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Escala tipográfica, superficies vino profundo y detalles oro rosa para una presencia editorial.",
+    description: "Color vino, letras protagonistas y detalles en oro rosa.",
     tags: ["Editorial", "Tipográfica", "Intensa"],
-    thumbnail: "/portfolio/vino-editorial.svg",
-    alt: "Composición tipográfica en vino profundo con detalles oro rosa.",
+    thumbnail: "/portfolio/vino-editorial.webp",
+    alt: "Portada de Vino moderno: caligrafía dorada sobre fondo vino y líneas geométricas.",
     primaryVariant: "vino-tipografico",
     variants: [
       {
         slug: "vino-tipografico",
         name: "Vino tipográfico",
-        thumbnail: "/portfolio/vino-editorial.svg",
-        alt: "Tipografía protagonista sobre superficies vino con acentos oro rosa.",
+        thumbnail: "/portfolio/vino-editorial.webp",
+        alt: "Portada tipográfica en vino oscuro con el nombre ficticio Alma en caligrafía dorada.",
       },
     ],
     familyRoute: "/invitaciones/vino-editorial",
     demoRoute: "/invitaciones/vino-editorial/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "cielo-de-ensueno",
-    name: "Cielo de ensueño",
+    name: "Azul lavanda",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Azules brumosos, lavanda y reflejos de luz para una invitación etérea y soñadora.",
+    description: "Azul y lavanda con luna, nubes y destellos.",
     tags: ["Etérea", "Mágica", "Suave"],
-    thumbnail: "/portfolio/cielo-de-ensueno.svg",
-    alt: "Composición azul y lavanda con luna, nubes suaves y pequeños destellos.",
+    thumbnail: "/portfolio/cielo-de-ensueno.webp",
+    alt: "Portada de Azul lavanda: luna violeta y tipografía dorada sobre un cielo estrellado.",
     primaryVariant: "luna-violeta",
     variants: [
       {
         slug: "luna-violeta",
         name: "Luna violeta",
-        thumbnail: "/portfolio/cielo-de-ensueno.svg",
-        alt: "Umbral celeste violeta iluminado por una luna amplia.",
+        thumbnail: "/portfolio/cielo-de-ensueno.webp",
+        alt: "Portada de Luna violeta con media luna luminosa y nombre ficticio en caligrafía.",
       },
       {
         slug: "noche-estrellada",
@@ -137,14 +139,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/cielo-de-ensueno",
     demoRoute: "/invitaciones/cielo-de-ensueno/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "tierra-editorial",
-    name: "Tierra editorial",
+    name: "Neutro moderno",
     eventType: "XV años · Cumpleaños",
     requestEventTypes: ["xv", "cumpleanos"],
-    description: "Papel, piedra y tinta con una composición sobria para una celebración contemporánea.",
+    description: "Tonos neutros, papel y tinta en un diseño sencillo.",
     tags: ["Moderna", "Íntima", "Editorial"],
     thumbnail: "/portfolio/tierra-editorial.svg",
     alt: "Composición en papel, piedra y tinta con bloques editoriales superpuestos.",
@@ -163,20 +165,20 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "rosa-ceremonial",
-    name: "Rosa ceremonial",
+    name: "Rosa floral",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Rosa empolvado, marfil y champagne en una dirección delicada, luminosa y formal.",
+    description: "Rosa suave, flores y detalles claros.",
     tags: ["Delicada", "Romántica", "Luminosa"],
     thumbnail: "/portfolio/rosa-ceremonial.webp",
-    alt: "Composición rosa empolvado con halo marfil y líneas champagne.",
+    alt: "Portada de Rosa floral: flores rosadas, tul claro y nombre ficticio en tonos malva.",
     primaryVariant: "tul-floral",
     variants: [
       {
         slug: "tul-floral",
         name: "Tul floral",
         thumbnail: "/portfolio/rosa-ceremonial.webp",
-        alt: "Tul translúcido, luz crema y flores asimétricas sobre rosa empolvado.",
+        alt: "Portada de Tul floral con flores asimétricas y caligrafía sobre fondo rosa pálido.",
       },
       {
         slug: "retrato-suave",
@@ -193,14 +195,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/rosa-ceremonial",
     demoRoute: "/invitaciones/rosa-ceremonial/demo",
-    readiness: "preparing",
+    readiness: "ready",
   },
   {
     slug: "ritual-dorado",
-    name: "Ritual dorado",
+    name: "Azul y dorado",
     eventType: "XV años",
     requestEventTypes: ["xv"],
-    description: "Azul profundo, portales dorados y transiciones teatrales para una celebración ceremonial.",
+    description: "Azul profundo y adornos dorados para una celebración elegante.",
     tags: ["Ceremonial", "Dorada", "Teatral"],
     thumbnail: "/portfolio/ritual-dorado.svg",
     alt: "Portal ceremonial azul profundo con detalles dorados y luz teatral.",
@@ -217,11 +219,36 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     demoRoute: "/invitaciones/ritual-dorado/demo",
     readiness: "preparing",
   },
+  {
+    slug: "cielo-floral",
+    name: "Cielo floral",
+    eventType: "XV años",
+    requestEventTypes: ["xv"],
+    description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
+    tags: ["Etérea", "Floral", "Soñadora"],
+    thumbnail: "/portfolio/cielo-floral.webp",
+    alt: "Escena azul y lavanda con flores, luna y luz dorada.",
+    primaryVariant: "cielo-luminoso",
+    variants: [
+      {
+        slug: "cielo-luminoso",
+        name: "Cielo luminoso",
+        thumbnail: "/portfolio/cielo-floral.webp",
+        alt: "Flores lavanda y luz de luna sobre un paisaje azul de fantasía.",
+      },
+    ],
+    familyRoute: "/invitaciones/cielo-floral",
+    demoRoute: "/invitaciones/cielo-floral/demo",
+    readiness: "ready",
+  },
 ];
 
 export function getPortfolioFamily(slug: string) {
   return portfolioFamilies.find((family) => family.slug === slug);
 }
+
+/** Designs with a verified public demo. Keep unavailable demos out of discovery. */
+export const availablePortfolioDemos = portfolioFamilies.filter((family) => family.readiness === "ready");
 
 /** @deprecated Use the family-named exports for new portfolio work. */
 export const portfolioInvitationSlugs = portfolioFamilySlugs;
