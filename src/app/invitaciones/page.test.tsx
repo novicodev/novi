@@ -9,7 +9,7 @@ describe("PortfolioPage", () => {
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
     expect(cards).toHaveLength(5);
     expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)<\/h2>/)?.[1])).toEqual([
-      "Jardín verde", "Vino moderno", "Azul lavanda", "Rosa floral", "Cielo floral",
+      "Verde", "Rosa", "Azul", "Vino", "Morado",
     ]);
     cards.forEach((card, index) => {
       expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
@@ -17,8 +17,12 @@ describe("PortfolioPage", () => {
       expect((card.match(/<a\b/g) ?? [])).toHaveLength(2);
       expect(card).toContain("aspect-[4/5]");
       expect(card).toContain(availablePortfolioDemos[index].alt);
+      expect(card).not.toContain(availablePortfolioDemos[index].description);
+      expect(card).toContain(availablePortfolioDemos[index].eventType);
     });
     expect((html.match(/Ver demo/g) ?? [])).toHaveLength(5);
+    expect(cards[0]).toContain("XV años");
+    expect(cards[0]).not.toContain("Boda");
     expect(html).not.toContain("Tierra editorial");
     expect(html).not.toContain("Ritual dorado");
   });
@@ -39,6 +43,8 @@ describe("PortfolioPage", () => {
   it("explains the simple demo-first flow", () => {
     const html = renderToStaticMarkup(<PortfolioPage />);
 
-    expect(html).toContain("Mira cada demo y cuéntanos cuál te gusta");
+    expect(html).toContain("Mira cada demo y elige la que más te guste");
+    expect(html).toContain("Adaptamos la paleta de colores, los datos, las fotos y los textos");
+    expect(html).not.toContain("Cuéntanos tu idea");
   });
 });
