@@ -168,14 +168,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     requestEventTypes: ["xv"],
     description: "Rosa empolvado, marfil y champagne en una dirección delicada, luminosa y formal.",
     tags: ["Delicada", "Romántica", "Luminosa"],
-    thumbnail: "/portfolio/rosa-ceremonial.svg",
+    thumbnail: "/portfolio/rosa-ceremonial.webp",
     alt: "Composición rosa empolvado con halo marfil y líneas champagne.",
     primaryVariant: "tul-floral",
     variants: [
       {
         slug: "tul-floral",
         name: "Tul floral",
-        thumbnail: "/portfolio/rosa-ceremonial.svg",
+        thumbnail: "/portfolio/rosa-ceremonial.webp",
         alt: "Tul translúcido, luz crema y flores asimétricas sobre rosa empolvado.",
       },
       {

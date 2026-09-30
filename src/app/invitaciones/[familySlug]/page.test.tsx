@@ -3,6 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { getPortfolioFamily, portfolioFamilies, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
 import PortfolioFamilyPage, { dynamicParams, generateMetadata, generateStaticParams } from "./page";
 
+function expectThumbnailSource(html: string, thumbnail: string) {
+  const optimizedUrl = `url=${encodeURIComponent(thumbnail)}`;
+  expect(html.includes(`src="${thumbnail}"`) || html.includes(optimizedUrl)).toBe(true);
+}
+
 describe("portfolio family route", () => {
   it("renders a shareable detail page from the approved family catalog", async () => {
     expect(dynamicParams).toBe(false);
@@ -17,7 +22,7 @@ describe("portfolio family route", () => {
       expect(html).toContain(family.name);
       expect(html).toContain(family.description);
       expect(html).toContain(selectedVariant!.name);
-      expect(html).toContain(selectedVariant!.thumbnail);
+      expectThumbnailSource(html, selectedVariant!.thumbnail);
       for (const tag of family.tags) expect(html).toContain(tag);
       expect(html).toContain("El diseño base es independiente del paquete");
       expect(html).toContain(`href="${family.demoRoute}"`);
