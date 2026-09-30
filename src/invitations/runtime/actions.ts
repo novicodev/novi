@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/events";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
-import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
+import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
@@ -90,10 +90,9 @@ async function resolveProjectRuntimeBuild(
   if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
   if (!event) return { success: false, error: "El proyecto no tiene un evento.", code: "NOT_FOUND" };
 
-  const packageCapabilities = (
-    project.packages as unknown as { capabilities?: string[] } | null
-  )?.capabilities ?? [];
-  const commercialAccess = resolveCommercialAccess({ packageCapabilities });
+  let commercialAccess;
+  try { commercialAccess = await loadProjectCommercialAccess(createServiceRoleClient(), projectId); }
+  catch { return { success: false, error: "No pudimos verificar los servicios contratados.", code: "DB_ERROR" }; }
   let correctedAnswers: AnswersTree;
   try {
     correctedAnswers = buildCorrectedEventState({

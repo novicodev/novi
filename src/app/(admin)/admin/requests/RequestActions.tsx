@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addInternalNote, updateServiceRequestStatus } from "@/lib/actions/service-request-admin";
 import { convertServiceRequest } from "@/lib/actions/project-onboarding-admin";
+import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { COMMERCIAL_ENTITLEMENT_IDS, type CommercialEntitlementId } from "@/lib/commercial/entitlements";
 
 type Package = {
   id: string;
@@ -24,6 +26,7 @@ type Props = {
   contactValue?: string | null;
   eventType?: string | null;
   eventDate?: string | null;
+  catalogDesignId?: string | null;
 };
 
 function formatPriceCOP(value: number | null | undefined): string | null {
@@ -58,10 +61,13 @@ export function RequestActions({
   contactValue,
   eventType,
   eventDate,
+  catalogDesignId,
 }: Props) {
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [selectedPackage, setSelectedPackage] = useState("");
+  const [selectedDesign, setSelectedDesign] = useState(catalogDesignId ?? "");
+  const [addons, setAddons] = useState<CommercialEntitlementId[]>([]);
   const [eventName, setEventName] = useState(contactName);
   const [step, setStep] = useState<1 | 2>(1);
   let router: ReturnType<typeof useRouter>;
@@ -80,8 +86,8 @@ export function RequestActions({
   };
 
   const canContinueStep1 = eventName.trim().length >= 2;
-  const canContinueStep2 = selectedPackage.length > 0;
-  const canCreate = selectedPackage && canContinueStep1 && !pending;
+  const canContinueStep2 = selectedPackage.length > 0 && selectedDesign.length > 0;
+  const canCreate = canContinueStep2 && canContinueStep1 && !pending;
 
   const handleConvert = () => {
     if (!canCreate) return;
@@ -91,6 +97,8 @@ export function RequestActions({
         packageId: selectedPackage,
         projectMode: "shared-runtime",
         eventName: eventName.trim(),
+        catalogDesignId: selectedDesign,
+        projectGrants: addons.map((entitlement) => ({ entitlement, source: "addon" })),
       });
       if (result.success) {
         if (result.data.existing) {
@@ -166,6 +174,8 @@ export function RequestActions({
       ) : status === "qualified" ? (
         <div className="space-y-4 border-t pt-4">
           <h3 className="font-medium">Crear proyecto</h3>
+          {catalogDesignId ? <p className="text-sm">Diseño elegido: {getPortfolioFamily(catalogDesignId)?.name ?? catalogDesignId}</p> : <label className="block text-sm font-medium">Diseño acordado<select value={selectedDesign} onChange={(event) => setSelectedDesign(event.target.value)} className="mt-1 block min-h-11 w-full rounded-md border p-2"><option value="">Selecciona el diseño acordado</option>{availablePortfolioDemos.map((design) => <option key={design.slug} value={design.slug}>{design.name}</option>)}</select></label>}
+          <fieldset className="flex flex-col gap-2"><legend className="text-sm font-medium">Servicios adicionales contratados</legend>{COMMERCIAL_ENTITLEMENT_IDS.map((entitlement) => <label key={entitlement} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={addons.includes(entitlement)} onChange={(event) => setAddons(event.target.checked ? [...addons, entitlement] : addons.filter((item) => item !== entitlement))} />{{ whatsappRsvp: "RSVP WhatsApp", noviRsvp: "RSVP Novi", guestManagement: "Gestión de invitados", music: "Música", gallery: "Galería", envelopeMotion: "Animación de sobre", giftRegistry: "Lista de regalos" }[entitlement]}</label>)}</fieldset>
 
           {/* Step indicator */}
           <div className="flex items-center gap-2 text-xs">

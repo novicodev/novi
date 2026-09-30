@@ -8,6 +8,7 @@ import { listProjectImplementations } from "@/lib/actions/project-implementation
 import { getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
@@ -53,13 +54,14 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   let customerName: string | null = null;
   let packageName: string | null = null;
   let packageCapabilities: string[] = [];
+  let commercialSelection: { production: boolean; catalogDesignId: string | null } | undefined;
   let xvGifts: string | null = null;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
 
   try {
     const sb = createServiceRoleClient();
-    const { data: projRow } = await sb.from("projects").select("customer_id, package_id, template_id").eq("id", project.id).maybeSingle();
+    const { data: projRow } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode").eq("id", project.id).maybeSingle();
     if (projRow) {
       const [c, p, t] = await Promise.all([
         projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -68,7 +70,9 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       ]);
       customerName = (c as { data?: { name?: string } })?.data?.name ?? null;
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
-      packageCapabilities = (p as { data?: { capabilities?: string[] } })?.data?.capabilities ?? [];
+      const commercial = await loadProjectCommercialAccess(sb, project.id);
+      packageCapabilities = commercial.onboardingCapabilities;
+      commercialSelection = { production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
       const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
       templateName = td?.name ?? td?.definition_ref ?? null;
     }
@@ -97,6 +101,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         indicators={indicators}
         targets={targets}
         onboarding={onboarding}
+        commercialSelection={commercialSelection}
         activity={activity as never[]}
         assets={assets}
         tasks={tasks as never[]}

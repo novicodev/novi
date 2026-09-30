@@ -88,3 +88,4 @@ describe("registered onboarding graph integration", () => {
     expect(customers.data).toEqual([]);
   });
 });
+vi.mock("server-only", () => ({}));

@@ -5,6 +5,8 @@ import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
 import { ProjectModeSchema } from "@/lib/project-mode";
+import { portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { COMMERCIAL_ENTITLEMENT_IDS, resolveCommercialAccess } from "@/lib/commercial/entitlements";
 
 const ConversionSchema = z.object({
   requestId: z.uuid(),
@@ -12,6 +14,8 @@ const ConversionSchema = z.object({
   projectMode: ProjectModeSchema.default("shared-runtime"),
   templateId: z.uuid().optional(),
   eventName: z.string().trim().min(2).max(100),
+  catalogDesignId: z.enum(portfolioFamilySlugs).optional(),
+  projectGrants: z.array(z.object({ entitlement: z.enum(COMMERCIAL_ENTITLEMENT_IDS), source: z.enum(["addon", "manual-grant"]) }).strict()).max(14).default([]),
 }).strict().superRefine((value, ctx) => {
   if (value.projectMode === "shared-runtime" && value.templateId) {
     ctx.addIssue({ code: "custom", path: ["templateId"], message: "Shared Runtime projects cannot select a template" });
@@ -49,6 +53,25 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
   const token = generateOnboardingToken();
   const supabase = createServiceRoleClient();
+  if (parsed.data.projectMode === "shared-runtime") {
+    const [{ data: request }, { data: pkg }] = await Promise.all([
+      supabase.from("service_requests").select("catalog_design_id, project_id").eq("id", parsed.data.requestId).maybeSingle(),
+      supabase.from("packages").select("capabilities").eq("id", parsed.data.packageId).maybeSingle(),
+    ]);
+    if (request?.project_id) return { success: true, data: { projectId: request.project_id, existing: true } };
+    const catalogDesignId = request?.catalog_design_id ?? parsed.data.catalogDesignId;
+    if (!catalogDesignId) return { success: false, error: "Confirma el diseño del catálogo antes de crear el proyecto", code: "VALIDATION_ERROR" };
+    if (request?.catalog_design_id && parsed.data.catalogDesignId && request.catalog_design_id !== parsed.data.catalogDesignId) return { success: false, error: "El diseño elegido está fijado", code: "VALIDATION_ERROR" };
+    const effective = resolveCommercialAccess({ packageCapabilities: pkg?.capabilities ?? [], projectGrants: parsed.data.projectGrants });
+    if (!pkg || effective.issues.length) return { success: false, error: "Revisa el paquete y los servicios adicionales", code: "VALIDATION_ERROR" };
+    const { data, error } = await supabase.rpc("convert_catalog_request_to_project", {
+      p_request_id: parsed.data.requestId, p_package_id: parsed.data.packageId, p_event_name: parsed.data.eventName,
+      p_token_hash: hashOnboardingToken(token), p_actor_user_id: gate.data.user_id,
+      p_catalog_design_id: catalogDesignId, p_project_grants: parsed.data.projectGrants,
+    });
+    if (error) return { success: false, error: "No pudimos crear el proyecto", code: "DB_ERROR" };
+    return { success: true, data: { projectId: data.project_id, existing: Boolean(data.existing), onboardingPath: data.existing ? undefined : onboardingPath(token) } };
+  }
   const { data, error } = await supabase.rpc("convert_service_request_to_project", {
     p_request_id: parsed.data.requestId,
     p_package_id: parsed.data.packageId,
@@ -113,10 +136,19 @@ export async function rotateProjectOnboarding(input: unknown) { return mutateAcc
 export async function createProjectOnboardingAccess(input: unknown): Promise<Result<{ path: string; revision: number }>> {
   const gate = await requireAdminGate();
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
-  const parsed = AccessSchema.safeParse(input);
+  const parsed = AccessSchema.extend({ catalogDesignId: z.enum(portfolioFamilySlugs).optional() }).safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
   const token = generateOnboardingToken();
   const supabase = createServiceRoleClient();
+  const { data: project, error: projectError } = await supabase.from("projects").select("project_mode, onboarding_flow, catalog_design_id").eq("id", parsed.data.projectId).maybeSingle();
+  if (projectError || !project) return { success: false, error: "Proyecto no disponible", code: "NOT_FOUND" };
+  if (project.project_mode === "shared-runtime") {
+    const designId = project.catalog_design_id ?? parsed.data.catalogDesignId;
+    if (!designId) return { success: false, error: "Confirma el diseño del catálogo antes de generar el enlace", code: "VALIDATION_ERROR" };
+    const { data, error } = await supabase.rpc("issue_catalog_onboarding_access", { p_project_id: parsed.data.projectId, p_catalog_design_id: designId, p_token_hash: hashOnboardingToken(token), p_actor_user_id: gate.data.user_id });
+    if (error) return { success: false, error: error.code === "23505" ? "Onboarding access already exists" : "No pudimos generar el enlace", code: error.code === "23505" ? "ACCESS_EXISTS" : "DB_ERROR" };
+    return { success: true, data: { path: onboardingPath(token), revision: data.revision } };
+  }
   const { data, error } = await supabase.from("project_onboarding_access").insert({ project_id: parsed.data.projectId, token_hash: hashOnboardingToken(token), issued_by: gate.data.user_id }).select("revision").single();
   if (error) return { success: false, error: error.code === "23505" ? "Onboarding access already exists" : error.message, code: error.code === "23505" ? "ACCESS_EXISTS" : "DB_ERROR" };
   return { success: true, data: { path: onboardingPath(token), revision: data.revision } };

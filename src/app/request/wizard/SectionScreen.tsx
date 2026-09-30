@@ -6,7 +6,7 @@ import { validateSection, wizardDefinition, type SectionValidationIssue } from "
 import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
 import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import { visibleFields } from "@/lib/onboarding/graph";
-import type { AnswersTree, EventType } from "@/lib/onboarding/types";
+import type { AnswersTree, EventType, EventFormDefinition } from "@/lib/onboarding/types";
 import type { WizardCustomer } from "@/stores/wizardStore";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -49,6 +49,7 @@ type SectionScreenProps = {
   onBack: () => void;
   className?: string;
   compactChoices?: boolean;
+  definition?: EventFormDefinition;
 };
 
 export function SectionScreen({
@@ -64,10 +65,11 @@ export function SectionScreen({
   onBack,
   className,
   compactChoices = false,
+  definition,
 }: SectionScreenProps) {
   const section = useMemo(
-    () => wizardDefinition(eventType, capabilities).sections.find((s) => s.id === sectionId) ?? null,
-    [eventType, capabilities, sectionId],
+    () => (definition ?? wizardDefinition(eventType, capabilities)).sections.find((s) => s.id === sectionId) ?? null,
+    [definition, eventType, capabilities, sectionId],
   );
 
   const [issues, setIssues] = useState<SectionValidationIssue[]>([]);
@@ -90,6 +92,8 @@ export function SectionScreen({
   const renderedFields = visibleFields(section?.fields ?? [], currentAnswers);
 
   function issueFor(fieldId: string): string | undefined {
+    const field = renderedFields.find((candidate) => candidate.id === fieldId);
+    if (definition && field && validateSection([field], currentAnswers).length === 0) return undefined;
     return issues.find((issue) => issue.path === fieldId)?.message;
   }
 
@@ -100,7 +104,7 @@ export function SectionScreen({
   const ceremonyDecision = renderedFields.filter((field) => field.id === "hasReligiousCeremony");
   const ceremonyFields = renderedFields.filter((field) => field.id.startsWith("ceremony") && field.id !== "ceremonyInfo");
   const receptionFields = renderedFields.filter((field) => field.id.startsWith("reception"));
-  const isXvCelebration = sectionId === "xv-celebration";
+  const isXvCelebration = eventType === "xv" && sectionId === "xv-celebration";
 
   async function onSubmit(values: SectionValues) {
     if (!section) return;

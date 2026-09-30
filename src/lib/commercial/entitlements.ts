@@ -29,6 +29,10 @@ export const COMMERCIAL_ENTITLEMENT_IDS = [
 ] as const;
 
 export type CommercialEntitlementId = (typeof COMMERCIAL_ENTITLEMENT_IDS)[number];
+export const COMMERCIAL_ENTITLEMENT_LABELS: Record<CommercialEntitlementId, string> = {
+  whatsappRsvp: "Confirmación por WhatsApp", noviRsvp: "RSVP Novi", guestManagement: "Gestión de invitados",
+  music: "Música", gallery: "Galería", envelopeMotion: "Animación de sobre", giftRegistry: "Lista de regalos",
+};
 
 export const COMMERCIAL_BEHAVIOR_CAPABILITY_IDS = [
   "rsvp-whatsapp",

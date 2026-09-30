@@ -49,6 +49,7 @@ describe("submitServiceRequest", () => {
     await submitServiceRequest({ ...input, designSlug: "vino-editorial" });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      catalog_design_id: "vino-editorial",
       message: "Diseño elegido: Vino moderno · Vino tipográfico\n\nCelebración íntima",
     }));
     info.mockRestore();

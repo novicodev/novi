@@ -9,6 +9,7 @@ const { createClient, getUser, from, createServiceRoleClient, rpc } = vi.hoisted
 }));
 
 vi.mock("@/lib/supabase/server", () => ({ createClient, createServiceRoleClient }));
+vi.mock("@/lib/commercial/project-access", () => ({ loadProjectCommercialAccess: vi.fn(async () => ({ onboardingCapabilities: [], production: false })) }));
 
 import { createEvent, correctProjectEventAnswers, createProjectDraft, publishEvent, updateDraftConfig } from "./events";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
