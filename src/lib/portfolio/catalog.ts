@@ -38,6 +38,8 @@ export type PortfolioVariant = {
 export type PortfolioFamily = {
   slug: PortfolioFamilySlug;
   name: string;
+  /** Main color shown on the catalog card; detail and request keep `name`. */
+  catalogLabel?: string;
   eventType: string;
   /** Closed request event types implied by this family when the mapping is unambiguous. */
   requestEventTypes: readonly PortfolioEventType[];
@@ -60,7 +62,8 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "jardin-encantado",
     name: "Jardín verde",
-    eventType: "XV años · Boda",
+    catalogLabel: "Verde",
+    eventType: "XV años",
     requestEventTypes: ["xv", "boda"],
     description: "Un jardín en tonos verdes con luz cálida.",
     tags: ["Natural", "Mágica", "Cálida"],
@@ -88,6 +91,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "vino-editorial",
     name: "Vino moderno",
+    catalogLabel: "Vino",
     eventType: "XV años",
     requestEventTypes: ["xv"],
     description: "Color vino, letras protagonistas y detalles en oro rosa.",
@@ -110,6 +114,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "cielo-de-ensueno",
     name: "Azul lavanda",
+    catalogLabel: "Morado",
     eventType: "XV años",
     requestEventTypes: ["xv"],
     description: "Azul y lavanda con luna, nubes y destellos.",
@@ -166,6 +171,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "rosa-ceremonial",
     name: "Rosa floral",
+    catalogLabel: "Rosa",
     eventType: "XV años",
     requestEventTypes: ["xv"],
     description: "Rosa suave, flores y detalles claros.",
@@ -222,6 +228,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "cielo-floral",
     name: "Cielo floral",
+    catalogLabel: "Azul",
     eventType: "XV años",
     requestEventTypes: ["xv"],
     description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
@@ -247,8 +254,19 @@ export function getPortfolioFamily(slug: string) {
   return portfolioFamilies.find((family) => family.slug === slug);
 }
 
-/** Designs with a verified public demo. Keep unavailable demos out of discovery. */
-export const availablePortfolioDemos = portfolioFamilies.filter((family) => family.readiness === "ready");
+/** Designs with a verified public demo, with the featured designs first. */
+const featuredDemoSlugs: readonly PortfolioFamilySlug[] = [
+  "jardin-encantado",
+  "rosa-ceremonial",
+  "cielo-floral",
+];
+
+const readyPortfolioDemos = portfolioFamilies.filter((family) => family.readiness === "ready");
+
+export const availablePortfolioDemos = [
+  ...featuredDemoSlugs.flatMap((slug) => readyPortfolioDemos.filter((family) => family.slug === slug)),
+  ...readyPortfolioDemos.filter((family) => !featuredDemoSlugs.includes(family.slug)),
+];
 
 /** @deprecated Use the family-named exports for new portfolio work. */
 export const portfolioInvitationSlugs = portfolioFamilySlugs;

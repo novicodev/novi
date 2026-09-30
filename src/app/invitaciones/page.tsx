@@ -18,15 +18,9 @@ export const metadata: Metadata = {
 export default function PortfolioPage() {
   return (
     <main className="landing min-h-screen">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8 sm:py-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center px-5 py-6 sm:px-8 sm:py-8">
         <Link href="/" aria-label="Ir al inicio de Novi" className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">
           <Wordmark />
-        </Link>
-        <Link
-          href="/request"
-          className="text-xs font-semibold uppercase tracking-[0.2em] underline decoration-[var(--line)] underline-offset-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]"
-        >
-          Cuéntanos tu idea
         </Link>
       </header>
 
@@ -38,7 +32,7 @@ export default function PortfolioPage() {
           Elige el diseño que más te guste.
         </h1>
         <p className="mt-6 max-w-2xl text-base leading-7 text-[var(--muted-warm)] sm:text-lg">
-          Mira cada demo y cuéntanos cuál te gusta. Adaptamos los datos, las fotos y los textos para tu celebración.
+          Mira cada demo y elige la que más te guste. Adaptamos la paleta de colores, los datos, las fotos y los textos para tu celebración.
         </p>
       </section>
 
@@ -62,11 +56,8 @@ export default function PortfolioPage() {
                   {family.eventType}
                 </p>
                 <h2 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-                  {family.name}
+                  {family.catalogLabel ?? family.name}
                 </h2>
-                <p className="mt-3 line-clamp-2 max-w-xl text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
-                  {family.description}
-                </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a
                     href={family.demoRoute}

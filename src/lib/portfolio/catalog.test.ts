@@ -20,7 +20,7 @@ const expectedFamilies = [
 ] as const;
 
 describe("portfolio family catalog", () => {
-  it("keeps exactly the approved P0 families in commercial order", () => {
+  it("keeps exactly the approved P0 families and variants", () => {
     expect(portfolioFamilies.map(({ slug, name, primaryVariant, variants }) => [
       slug,
       name,
@@ -80,10 +80,10 @@ describe("portfolio family catalog", () => {
   it("uses finished thumbnails for every currently available demo", () => {
     expect(availablePortfolioDemos.map(({ slug }) => slug)).toEqual([
       "jardin-encantado",
-      "vino-editorial",
-      "cielo-de-ensueno",
       "rosa-ceremonial",
       "cielo-floral",
+      "vino-editorial",
+      "cielo-de-ensueno",
     ]);
 
     for (const family of availablePortfolioDemos) {
