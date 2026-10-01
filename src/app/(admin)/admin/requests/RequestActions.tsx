@@ -4,9 +4,10 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addInternalNote, updateServiceRequestStatus } from "@/lib/actions/service-request-admin";
+import { revokeRequestIntake } from "@/lib/actions/request-intake-admin";
 import { convertServiceRequest } from "@/lib/actions/project-onboarding-admin";
 import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
-import { COMMERCIAL_ENTITLEMENT_IDS, type CommercialEntitlementId } from "@/lib/commercial/entitlements";
+import { COMMERCIAL_ADDONS, type CommercialAddonId } from "@/lib/commercial/addons";
 
 type Package = {
   id: string;
@@ -26,6 +27,9 @@ type Props = {
   contactValue?: string | null;
   eventType?: string | null;
   eventDate?: string | null;
+  requestedPackageId?: string | null;
+  requestedAddons?: string[];
+  intakeState?: string | null;
   catalogDesignId?: string | null;
 };
 
@@ -61,13 +65,17 @@ export function RequestActions({
   contactValue,
   eventType,
   eventDate,
+  requestedPackageId,
+  requestedAddons = [],
+  intakeState,
   catalogDesignId,
 }: Props) {
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
-  const [selectedPackage, setSelectedPackage] = useState("");
+  const [selectedPackage, setSelectedPackage] = useState(requestedPackageId ?? "");
+  const [agreedTotal, setAgreedTotal] = useState("");
   const [selectedDesign, setSelectedDesign] = useState(catalogDesignId ?? "");
-  const [addons, setAddons] = useState<CommercialEntitlementId[]>([]);
+  const [addons, setAddons] = useState<CommercialAddonId[]>([]);
   const [eventName, setEventName] = useState(contactName);
   const [step, setStep] = useState<1 | 2>(1);
   let router: ReturnType<typeof useRouter>;
@@ -87,7 +95,7 @@ export function RequestActions({
 
   const canContinueStep1 = eventName.trim().length >= 2;
   const canContinueStep2 = selectedPackage.length > 0 && selectedDesign.length > 0;
-  const canCreate = canContinueStep2 && canContinueStep1 && !pending;
+  const canCreate = canContinueStep2 && canContinueStep1 && !pending && (!intakeState || intakeState === "submitted");
 
   const handleConvert = () => {
     if (!canCreate) return;
@@ -98,7 +106,8 @@ export function RequestActions({
         projectMode: "shared-runtime",
         eventName: eventName.trim(),
         catalogDesignId: selectedDesign,
-        projectGrants: addons.map((entitlement) => ({ entitlement, source: "addon" })),
+        confirmedAddonIds: addons,
+        agreedTotal: agreedTotal.trim() ? Number(agreedTotal) : null,
       });
       if (result.success) {
         if (result.data.existing) {
@@ -110,7 +119,7 @@ export function RequestActions({
           setMessage(
             result.data.onboardingPath
               ? `Proyecto creado. Enlace privado: ${result.data.onboardingPath}`
-              : "Proyecto creado.",
+              : intakeState ? "Pedido confirmado. El cliente puede continuar desde su mismo enlace privado." : "Proyecto creado.",
           );
           router.refresh();
         }
@@ -173,9 +182,20 @@ export function RequestActions({
         </div>
       ) : status === "qualified" ? (
         <div className="space-y-4 border-t pt-4">
-          <h3 className="font-medium">Crear proyecto</h3>
+          <h3 className="font-medium">{intakeState ? "Confirmar alcance y pedido" : "Crear proyecto"}</h3>
+          <p className="text-sm">Servicios solicitados: {COMMERCIAL_ADDONS.filter((addon) => requestedAddons.includes(addon.id)).map((addon) => addon.label).join(" · ") || "Sin adicionales"}. Marca sólo los contratados.</p>
+          {intakeState === "draft" && <p role="alert">El cliente aún no ha enviado el intake.</p>}
+          {intakeState && <label className="block text-sm font-medium">Precio acordado (COP, opcional)<input type="number" min="0" step="1" value={agreedTotal} onChange={(event) => setAgreedTotal(event.target.value)} className="mt-1 block min-h-11 w-full rounded-md border p-2" /><span className="font-normal">Vacío conserva el precio acordado pendiente; el precio de catálogo es sólo referencia.</span></label>}
           {catalogDesignId ? <p className="text-sm">Diseño elegido: {getPortfolioFamily(catalogDesignId)?.name ?? catalogDesignId}</p> : <label className="block text-sm font-medium">Diseño acordado<select value={selectedDesign} onChange={(event) => setSelectedDesign(event.target.value)} className="mt-1 block min-h-11 w-full rounded-md border p-2"><option value="">Selecciona el diseño acordado</option>{availablePortfolioDemos.map((design) => <option key={design.slug} value={design.slug}>{design.name}</option>)}</select></label>}
-          <fieldset className="flex flex-col gap-2"><legend className="text-sm font-medium">Servicios adicionales contratados</legend>{COMMERCIAL_ENTITLEMENT_IDS.map((entitlement) => <label key={entitlement} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={addons.includes(entitlement)} onChange={(event) => setAddons(event.target.checked ? [...addons, entitlement] : addons.filter((item) => item !== entitlement))} />{{ whatsappRsvp: "RSVP WhatsApp", noviRsvp: "RSVP Novi", guestManagement: "Gestión de invitados", music: "Música", gallery: "Galería", envelopeMotion: "Animación de sobre", giftRegistry: "Lista de regalos" }[entitlement]}</label>)}</fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-sm font-medium">Servicios adicionales contratados</legend>
+            {COMMERCIAL_ADDONS.map((addon) => (
+              <label key={addon.id} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={addons.includes(addon.id)} onChange={(event) => setAddons(event.target.checked ? [...addons, addon.id] : addons.filter((id) => id !== addon.id))} />
+                {addon.label}
+              </label>
+            ))}
+          </fieldset>
 
           {/* Step indicator */}
           <div className="flex items-center gap-2 text-xs">
@@ -337,11 +357,11 @@ export function RequestActions({
                 </button>
                 <button
                   type="button"
-                  disabled={!canContinueStep2}
+                  disabled={!canCreate}
                   onClick={handleConvert}
                   className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
                 >
-                  {pending ? "Creando..." : "Crear proyecto y enlace"}
+                  {pending ? "Guardando..." : intakeState ? "Confirmar pedido" : "Crear proyecto y enlace"}
                 </button>
               </div>
             </div>
@@ -356,6 +376,7 @@ export function RequestActions({
           Abrir proyecto
         </Link>
       ) : null}
+      {intakeState && !effectiveProjectId && intakeState !== "revoked" && <button type="button" disabled={pending} className="rounded-md border px-3 py-2 text-sm" onClick={() => run(() => revokeRequestIntake(id), "Acceso revocado.")}>Revocar acceso al borrador</button>}
       <p role="status" aria-live="polite" className="text-sm text-zinc-500">
         {message}
       </p>

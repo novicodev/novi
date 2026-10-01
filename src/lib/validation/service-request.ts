@@ -5,6 +5,8 @@ import {
   portfolioVariantSlugs,
 } from "@/lib/portfolio/catalog";
 
+import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
+
 const CONTACT_NAME_MAX = 100;
 const CONTACT_VALUE_MAX = 160;
 const MESSAGE_MAX = 500;
@@ -28,6 +30,8 @@ export const ServiceRequestSchema = z
       .refine(validCalendarDate, "Fecha inválida")
       .optional(),
     message: z.string().trim().max(MESSAGE_MAX).refine(noMarkup, "Texto inválido").optional(),
+    requestedPackageId: z.uuid().optional(),
+    requestedAddons: CommercialAddonSelectionSchema.optional(),
     consent: z.literal(true),
     honeypot: z.string().max(200).optional(),
     idempotencyKey: z.string().regex(IDempotencyKey, "Clave inválida"),

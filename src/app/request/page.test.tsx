@@ -3,8 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import RequestPage from "./page";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   redirect: (href: string) => { throw new Error(`REDIRECT:${href}`); },
 }));
+
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: () => ({ select: () => ({ order: async () => ({ data: [] }) }) }) }) }));
 
 describe("RequestPage", () => {
   it("renders the public advisory request without creating a project", async () => {

@@ -61,7 +61,7 @@ export async function listServiceRequests(): Promise<Result<unknown[]>> {
 export async function getServiceRequest(id: string): Promise<Result<unknown>> {
   const supabase = await getAuthorizedClient();
   if (!supabase) return failure("UNAUTHORIZED");
-  const { data, error } = await supabase.from("service_requests").select("id, public_ref, status, contact_name, contact_channel, contact_value, event_type, event_date, message, internal_notes, event_id, project_id, catalog_design_id, created_at, updated_at").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("service_requests").select("id, public_ref, status, contact_name, contact_channel, contact_value, event_type, event_date, message, internal_notes, event_id, project_id, catalog_design_id, requested_package_id, requested_addons, intake_state, created_at, updated_at").eq("id", id).maybeSingle();
   if (error) return failure("DB_ERROR");
   return data ? { success: true, data } : failure("NOT_FOUND");
 }

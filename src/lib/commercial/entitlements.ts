@@ -15,8 +15,8 @@ export const CONTENT_INPUT_IDS = [
 export type ContentInputId = (typeof CONTENT_INPUT_IDS)[number];
 
 /**
- * Commercial behavior Novi may sell. An entitlement only grants eligibility;
- * it never proves that a runtime payload or primitive is executable.
+ * Closed authorization vocabulary. Membership does not approve an addon for
+ * sale or prove that a runtime payload or primitive is executable.
  */
 export const COMMERCIAL_ENTITLEMENT_IDS = [
   "whatsappRsvp",

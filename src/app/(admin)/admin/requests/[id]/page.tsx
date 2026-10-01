@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getServiceRequest } from "@/lib/actions/service-request-admin";
+import { getRequestIntakeSummary } from "@/lib/actions/request-intake-admin";
+import { productionDefinition } from "@/lib/onboarding/production";
+import { REQUEST_INTAKE_INPUTS } from "@/lib/onboarding/request-intake";
 import { RequestActions } from "../RequestActions";
 import { createClient } from "@/lib/supabase/server";
 import { formatRelative } from "@/lib/human-time";
@@ -26,9 +29,14 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     internal_notes?: string | null;
     event_id?: string | null;
     project_id?: string | null;
+    requested_package_id?: string | null;
+    requested_addons?: string[];
+    intake_state?: string | null;
     catalog_design_id?: string | null;
     created_at: string;
   };
+  const intake = request.intake_state ? await getRequestIntakeSummary(id) : null;
+  const labels = new Map(productionDefinition(request.event_type, REQUEST_INTAKE_INPUTS).sections.flatMap((section) => section.fields.map((field) => [field.id, field.label] as const)));
   const supabase = await createClient();
   const [{ data: packages }] = await Promise.all([
     supabase.from("packages").select("id, name, price, capabilities").order("name"),
@@ -61,6 +69,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
           <dd className="whitespace-pre-wrap">{request.message || "Sin información adicional."}</dd>
         </div>
       </dl>
+      {intake && <section className="space-y-4 rounded-lg border p-4"><h2 className="font-semibold">Información para producción</h2><p className="text-sm">Intake: {intake.status} · Caducidad: {intake.expiresAt.slice(0, 10)}</p><dl className="space-y-3 text-sm">{Object.entries(intake.answers).filter(([key]) => key !== "type").map(([key, value]) => <div key={key}><dt className="font-medium">{labels.get(key) ?? key}</dt><dd className="whitespace-pre-wrap break-words">{typeof value === "boolean" ? value ? "Sí" : "No" : String(value)}</dd></div>)}</dl><ul>{intake.assets.map((asset, index) => <li key={index}>{asset.url ? <a href={asset.url} className="underline">{asset.filename}</a> : asset.filename} · {asset.alt}</li>)}</ul></section>}
       <h2 className="text-sm font-semibold">Siguiente paso</h2>
       <RequestActions
         id={id}
@@ -72,6 +81,9 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         contactValue={request.contact_value}
         eventType={request.event_type}
         eventDate={request.event_date}
+        requestedPackageId={request.requested_package_id}
+        requestedAddons={request.requested_addons}
+        intakeState={request.intake_state}
         catalogDesignId={request.catalog_design_id}
       />
     </div>

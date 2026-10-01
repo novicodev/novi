@@ -4,6 +4,8 @@ import { ClientOnboardingForm } from "./ClientOnboardingForm";
 import { ProductionOnboardingForm } from "./ProductionOnboardingForm";
 import type { CommercialEntitlementId } from "@/lib/commercial/entitlements";
 
+export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
+
 export const dynamic = "force-dynamic";
 
 export default async function ClientOnboardingPage({ params }: { params: Promise<{ token: string }> }) {

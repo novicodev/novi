@@ -26,6 +26,18 @@ describe("submitServiceRequest", () => {
       rpc,
     });
   });
+  it("persists approved commercial intent without calling grant or project RPCs", async () => {
+    maybeSingle.mockResolvedValueOnce({ data: { id: "package", capabilities: [] }, error: null });
+    expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", requestedAddons: ["music", "photo-gallery"] })).toMatchObject({ success: true });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ requested_addons: ["music", "photo-gallery"], requested_package_id: "11111111-1111-4111-8111-111111111111" }));
+    expect(rpc.mock.calls.map((call) => call[0])).toEqual(["consume_service_request_rate_limit"]);
+  });
+  it("rejects unknown or incompatible requested services before persistence", async () => {
+    expect(await submitServiceRequest({ ...input, requestedAddons: ["giftRegistry"] })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    maybeSingle.mockResolvedValueOnce({ data: { id: "package", capabilities: ["whatsappRsvp"] }, error: null });
+    expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", requestedAddons: ["novi-rsvp"] })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(insert).not.toHaveBeenCalled();
+  });
   it("inserts only public fields and confirms", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const result = await submitServiceRequest(input);
