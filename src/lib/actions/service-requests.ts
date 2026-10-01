@@ -141,6 +141,7 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     contact_value: request.contactValue,
     event_type: request.eventType,
     event_date: request.eventDate ?? null,
+    catalog_design_id: request.familySlug ?? null,
     message: requestMessage(request.familySlug, request.variantSlug, request.message),
     consent_at: new Date().toISOString(),
     source: "landing",

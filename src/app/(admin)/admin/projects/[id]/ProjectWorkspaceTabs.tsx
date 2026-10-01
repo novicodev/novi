@@ -215,6 +215,7 @@ export function ProjectWorkspaceTabs({
   indicators,
   targets,
   onboarding,
+  commercialSelection,
   activity,
   assets,
   tasks,
@@ -249,6 +250,7 @@ export function ProjectWorkspaceTabs({
   indicators: WorkspaceIndicators;
   targets: string[];
   onboarding: ProjectOnboardingAccessRow | null;
+  commercialSelection?: { production: boolean; catalogDesignId: string | null };
   activity: ActivityItem[];
   assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
   tasks: unknown[];
@@ -487,7 +489,7 @@ export function ProjectWorkspaceTabs({
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Onboarding del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
-            <OnboardingAccessSection projectId={project.id} initial={onboarding} />
+            <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} />
           </section>
         </div>
       )}

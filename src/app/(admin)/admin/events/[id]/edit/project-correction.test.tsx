@@ -148,3 +148,5 @@ describe("ProjectEventCorrection — admin correction surface (WU-3, D8)", () =>
     expect(html).toContain("Configuración derivada");
   });
 });
+import { vi } from "vitest";
+vi.mock("server-only", () => ({}));

@@ -12,6 +12,7 @@ import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { hashRequestValue } from "@/lib/service-requests";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { isValidTemplateId } from "@/templates/registry";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
 import { dropSupersededAnswers, resolveFormDefinition } from "@/lib/onboarding/filter";
@@ -488,11 +489,13 @@ export async function correctProjectEventAnswers(
   // form is `noValidate` (native HTML validation off) — an admin could persist
   // a boda with empty/absent coupleNames and protagonists would silently fall
   // to the template default. The action re-runs the SAME validateWizardTree
-  // the wizard uses (over the canonical tree) before ANY write. Capabilities
-  // are passed as NONE: no registry field is both capability-gated AND
-  // required today, so hidden fields never block (public R4) — and the
-  // correction surface has no package context.
-  const requiredIssues = validateWizardTree(eventType, [], canonicalAnswers);
+  // the wizard uses before writes, with the project's effective commercial
+  // access so correction cannot discard fields enabled by purchased addons.
+  let commercial;
+  try { commercial = await loadProjectCommercialAccess(createServiceRoleClient(), event.project_id); }
+  catch { return { success: false, error: "No pudimos verificar los servicios contratados.", code: "DB_ERROR" }; }
+  const capabilities = commercial.onboardingCapabilities;
+  const requiredIssues = validateWizardTree(eventType, capabilities, canonicalAnswers);
   if (requiredIssues.length > 0) {
     return {
       success: false,
@@ -503,7 +506,7 @@ export async function correctProjectEventAnswers(
 
   try {
     const resolved = resolveServerOnboardingAnswers({
-      definition: resolveFormDefinition(eventType, []),
+      definition: resolveFormDefinition(eventType, capabilities),
       answers: canonicalAnswers,
     });
     Object.assign(canonicalAnswers, resolved.answers);
@@ -531,6 +534,7 @@ export async function correctProjectEventAnswers(
     templateKey,
     answers: canonicalAnswers,
     eventIdentity: { name: event.name, slug: event.slug },
+    capabilities,
   });
 
   // Strict boundary: the re-derived projection must be a valid InvitationConfig.

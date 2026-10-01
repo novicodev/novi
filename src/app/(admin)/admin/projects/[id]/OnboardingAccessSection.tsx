@@ -9,6 +9,7 @@ import {
   type ProjectOnboardingAccessRow,
 } from "@/lib/actions/project-onboarding-admin";
 import { formatRelative } from "@/lib/human-time";
+import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
 
 function statusTone(access: ProjectOnboardingAccessRow | null): string {
   if (!access) return "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
@@ -26,12 +27,13 @@ function statusDescription(access: ProjectOnboardingAccessRow | null): string {
     : "El cliente todavía no ha abierto el formulario.";
 }
 
-export function OnboardingAccessSection({ projectId, initial }: { projectId: string; initial: ProjectOnboardingAccessRow | null }) {
+export function OnboardingAccessSection({ projectId, initial, commercialSelection }: { projectId: string; initial: ProjectOnboardingAccessRow | null; commercialSelection?: { production: boolean; catalogDesignId: string | null } }) {
   const [access, setAccess] = useState<ProjectOnboardingAccessRow | null>(initial);
   const [path, setPath] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
+  const [catalogDesignId, setCatalogDesignId] = useState(commercialSelection?.catalogDesignId ?? "");
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const fullUrl = path ? `${origin}${path}` : null;
@@ -110,9 +112,10 @@ export function OnboardingAccessSection({ projectId, initial }: { projectId: str
         <p className="text-xs text-zinc-500">Por seguridad, el enlace completo solo se muestra al generarlo o rotarlo.</p>
       )}
 
+      {commercialSelection?.production && <div className="text-sm">{commercialSelection.catalogDesignId ? <p>Diseño elegido: {getPortfolioFamily(commercialSelection.catalogDesignId)?.name ?? commercialSelection.catalogDesignId}</p> : !access && <label className="flex flex-col gap-2">Diseño acordado<select className="min-h-11 rounded-lg border px-3" value={catalogDesignId} onChange={(event) => setCatalogDesignId(event.target.value)}><option value="">Selecciona el diseño acordado</option>{availablePortfolioDemos.map((design) => <option key={design.slug} value={design.slug}>{design.name}</option>)}</select></label>}</div>}
       <div className="flex flex-wrap gap-2">
         {!access && (
-              <button type="button" disabled={pending} onClick={() => run(() => createProjectOnboardingAccess({ projectId }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Generar enlace para el cliente</button>
+              <button type="button" disabled={pending || (commercialSelection?.production && !catalogDesignId)} onClick={() => run(() => createProjectOnboardingAccess({ projectId, ...(catalogDesignId && !commercialSelection?.catalogDesignId ? { catalogDesignId } : {}) }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Generar enlace para el cliente</button>
         )}
         {access?.status === "completed" && (
           <>

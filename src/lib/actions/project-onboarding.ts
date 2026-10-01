@@ -10,8 +10,10 @@ import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
-import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, PROJECT_ASSETS_BUCKET, classifyProjectAsset, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload } from "@/lib/storage/project-assets";
+import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, PROJECT_ASSETS_BUCKET, classifyProjectAsset, isClientAssetPathContained, clientProjectAssetPath, validateProjectAssetUpload, normalizeProjectAssetIntent } from "@/lib/storage/project-assets";
 import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
+import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
+import { productionDefinition, validateProductionAnswers } from "@/lib/onboarding/production";
 
 // ── Tokenized rate limiting (onboarding-specific, fail-closed, no PII) ──────
 // Plan § "Rate limiting tokenizado": 20 req/min por token hash. Reutiliza el
@@ -82,10 +84,10 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
   const [{ data: project }, { data: event }, { data: brief }, { data: assets }] = await Promise.all([
-    supabase.from("projects").select("id, status, package_id, template_id, slug, packages(capabilities), templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
+    supabase.from("projects").select("id, status, package_id, template_id, slug, catalog_design_id, packages(capabilities), templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
     supabase.from("events").select("id, name, type, date, time, location, celebrant, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
-    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path, purpose, usage_consent_at").eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER).order("created_at"),
+    supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path, purpose, usage_consent_at, asset_intent, display_order").eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER).order("created_at"),
   ]);
   if (!project || !event) {
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
@@ -93,7 +95,12 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
   }
   await supabase.from("project_onboarding_access").update({ last_used_at: new Date().toISOString() }).eq("id", access.id);
   observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
-  return { success: true, data: { access, project, event, brief, assets: assets ?? [] } };
+  try {
+    const commercial = await loadProjectCommercialAccess(supabase, access.project_id);
+    return { success: true, data: { access, project, event, brief, assets: assets ?? [], capabilities: commercial.onboardingCapabilities, entitlements: commercial.entitlements, production: commercial.production, catalogDesignId: commercial.catalogDesignId } };
+  } catch {
+    return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" };
+  }
 }
 
 export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<Result<{ revision: number }>> {
@@ -125,14 +132,17 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     .select("id, name, slug, type, form_answers, projects(templates(definition_ref))")
     .eq("project_id", access.project_id).maybeSingle();
   if (!event) return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
+  let commercial;
+  try { commercial = await loadProjectCommercialAccess(supabase, access.project_id); }
+  catch { return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" }; }
+  if (commercial.production && parsed.data.brief !== undefined) return { success: false, error: "Este formulario no solicita preferencias visuales", code: "VALIDATION_ERROR" };
   let eventState: Record<string, unknown> | null = null;
   if (parsed.data.answers !== undefined) {
     const templateRef = (event.projects as { templates?: { definition_ref?: string } | null } | null)?.templates?.definition_ref ?? null;
-    const { data: projForCaps } = await supabase.from("projects").select("packages(capabilities)").eq("id", access.project_id).maybeSingle();
-    const caps = (projForCaps?.packages as unknown as { capabilities?: string[] } | null)?.capabilities ?? [];
+    const caps = commercial.onboardingCapabilities;
     const persisted = (event.form_answers ?? {}) as Record<string, unknown>;
     const eventType = String(persisted.type ?? event.type ?? "otro");
-    const definition = resolveFormDefinition(eventType, caps);
+    const definition = commercial.production ? productionDefinition(eventType, caps) : resolveFormDefinition(eventType, caps);
     const section = definition.sections.find((candidate) => candidate.id === parsed.data.sectionId);
     if (!section) return { success: false, error: "La sección no pertenece a este formulario", code: "VALIDATION_ERROR" };
     const sectionFieldIds = section.fields.map((field) => field.id);
@@ -145,6 +155,11 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
       eventType,
       replaceSectionAnswers({ persisted, submitted: parsed.data.answers, sectionFieldIds }),
     );
+    if (commercial.production && eventType === "xv" && parsed.data.answers.xvWelcome !== undefined) {
+      replaced.xvTextMode = "have_text";
+      replaced.xvTextAdjustment = "exact";
+    }
+    if (commercial.production && eventType === "xv" && parsed.data.answers.xvMusicInfo !== undefined) replaced.xvWantsMusic = true;
     const visible = new Set(visibleFields(section.fields, replaced).map((field) => field.id));
     const hiddenSubmitted = Object.keys(parsed.data.answers).filter((key) => !visible.has(key));
     if (hiddenSubmitted.length > 0) {
@@ -156,9 +171,11 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     // decision so answers saved by the now-abandoned branch are removed before
     // correction/transforms run (the private flow has no client store cleanup).
     const route = evaluateRoute(definition, answers.data);
-    const reachableAnswers = sanitizeReachableAnswers(answers.data, [...route.reachableFieldIds, "type"]);
+    const reachableAnswers = commercial.production ? answers.data : sanitizeReachableAnswers(answers.data, [...route.reachableFieldIds, "type"]);
     const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
-    eventState = state;
+    // Keep historical input outside the new capture view. Runtime correction
+    // still filters it by its existing reachability/capability contracts.
+    eventState = commercial.production ? { ...state, form_answers: replaced } : state;
   }
   const briefDefinition = event.type === "xv"
     ? { id: "brief-v3", version: 3 }
@@ -215,19 +232,29 @@ export async function completeProjectOnboarding(input: unknown): Promise<Result<
     supabase.from("events").select("type, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
   ]);
-  if (!project || !event || !brief) return { success: false, error: "Completa el evento y el brief", code: "INCOMPLETE" };
-  const capabilities = (project.packages as { capabilities?: string[] } | null)?.capabilities ?? [];
+  if (!project || !event) return { success: false, error: "Completa la información del evento", code: "INCOMPLETE" };
+  let commercial;
+  try { commercial = await loadProjectCommercialAccess(supabase, access.project_id); }
+  catch { return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" }; }
+  const capabilities = commercial.onboardingCapabilities;
   const answers = EventFormAnswersSchema.safeParse(event.form_answers ?? {});
   if (!answers.success) return { success: false, error: "Revisa la información del evento", code: "INCOMPLETE" };
-  const eventType = String(event.type ?? answers.data.type ?? "otro");
-  const issues = validateWizardTree(eventType, capabilities, answers.data);
-  if (eventType !== "xv" && issues.length) return { success: false, error: issues[0].message, code: "INCOMPLETE" };
-  const def = resolveDefinition(brief.definition_id, brief.definition_version);
-  const briefCheck = def && validateBriefSave({ title: brief.title, summary: brief.summary, ...(brief.content as Record<string, unknown>) }, def);
-  if (!briefCheck || !briefCheck.valid) return { success: false, error: "Completa el brief", code: "INCOMPLETE" };
-  if (eventType === "xv") {
-    const readiness = evaluateXvReadiness({ answers: answers.data, brief: brief.content as Record<string, unknown>, capabilities });
-    if (!readiness.readyForDesign) return { success: false, error: readiness.designBlockers[0].label, code: "INCOMPLETE" };
+  const eventType = String(answers.data.type ?? event.type ?? "otro");
+  if (commercial.production) {
+    if (!commercial.catalogDesignId) return { success: false, error: "Novi debe confirmar el diseño seleccionado", code: "INCOMPLETE" };
+    const issues = validateProductionAnswers(eventType, capabilities, answers.data);
+    if (issues.length) return { success: false, error: `${issues[0].label}: ${issues[0].message}`, code: "INCOMPLETE" };
+  } else {
+    if (!brief) return { success: false, error: "Completa el brief", code: "INCOMPLETE" };
+    const issues = validateWizardTree(eventType, capabilities, answers.data);
+    if (eventType !== "xv" && issues.length) return { success: false, error: issues[0].message, code: "INCOMPLETE" };
+    const def = resolveDefinition(brief.definition_id, brief.definition_version);
+    const briefCheck = def && validateBriefSave({ title: brief.title, summary: brief.summary, ...(brief.content as Record<string, unknown>) }, def);
+    if (!briefCheck || !briefCheck.valid) return { success: false, error: "Completa el brief", code: "INCOMPLETE" };
+    if (eventType === "xv") {
+      const readiness = evaluateXvReadiness({ answers: answers.data, brief: brief.content as Record<string, unknown>, capabilities });
+      if (!readiness.readyForDesign) return { success: false, error: readiness.designBlockers[0].label, code: "INCOMPLETE" };
+    }
   }
   const { data, error } = await supabase.rpc("complete_project_onboarding", { p_access_id: access.id, p_expected_revision: access.revision });
   if (error) {
@@ -264,6 +291,16 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
+  let commercial;
+  try { commercial = await loadProjectCommercialAccess(supabase, access.project_id); }
+  catch { return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" }; }
+  const intent = formData.get("assetIntent");
+  if (commercial.production && (classification.purpose !== "invitation" || !["hero", "gallery"].includes(String(intent)))) {
+    return { success: false, error: "Selecciona una foto principal o de galería", code: "INVALID_CLASSIFICATION" };
+  }
+  if (intent === "gallery" && !commercial.entitlements.includes("gallery")) return { success: false, error: "La galería no está contratada", code: "VALIDATION_ERROR" };
+  const semantic = normalizeProjectAssetIntent({ purpose: classification.purpose, usageConsentAt: classification.usageConsentAt, mimeType: file.type, assetIntent: intent, displayOrder: formData.get("displayOrder"), approvedAlt: formData.get("approvedAlt"), approvedCaption: null, focalPoint: null, cropMode: null, audioTitle: null, audioArtist: null });
+  if (!semantic.valid) return { success: false, error: "Revisa la descripción y la autorización de la foto", code: "VALIDATION_ERROR" };
   const { count } = await supabase.from("project_assets").select("id", { count: "exact", head: true }).eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER);
   if ((count ?? 0) >= 5) {
     observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
@@ -277,11 +314,12 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
     observeOnboarding(hash, "STORAGE_ERROR", "rejected", startedAt);
     return { success: false, error: "No pudimos subir el archivo", code: "STORAGE_ERROR" };
   }
-  const { data, error } = await supabase.from("project_assets").insert({ project_id: access.project_id, storage_path: path, filename: file.name, mime_type: file.type, byte_size: file.size, purpose: classification.purpose, usage_consent_at: classification.usageConsentAt }).select("id, filename").single();
+  const metadata = semantic.data;
+  const { data, error } = await supabase.from("project_assets").insert({ project_id: access.project_id, storage_path: path, filename: file.name, mime_type: file.type, byte_size: file.size, purpose: classification.purpose, usage_consent_at: classification.usageConsentAt, asset_intent: metadata.assetIntent, display_order: metadata.displayOrder, approved_alt: metadata.approvedAlt }).select("id, filename").single();
   if (error) {
     await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([path]);
     observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);
-    return { success: false, error: "No pudimos registrar el archivo", code: "DB_ERROR" };
+    return { success: false, error: error.code === "23505" ? "Ya existe una foto principal o esa posición de galería. Elimina la anterior antes de subir otra." : "No pudimos registrar el archivo", code: "DB_ERROR" };
   }
   observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
   return { success: true, data };

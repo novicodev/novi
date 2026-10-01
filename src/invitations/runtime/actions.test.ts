@@ -12,6 +12,10 @@ vi.mock("@/lib/auth/authorization", () => ({ getAuthorizedClient }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 vi.mock("./compileInvitationConfigV1", () => ({ compileInvitationConfigV1 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/commercial/project-access", async () => {
+  const { resolveCommercialAccess } = await import("@/lib/commercial/entitlements");
+  return { loadProjectCommercialAccess: vi.fn(async () => ({ ...resolveCommercialAccess({ packageCapabilities: [] }), production: false, catalogDesignId: null })) };
+});
 
 const projectId = "11111111-1111-4111-8111-111111111111";
 const eventId = "22222222-2222-4222-8222-222222222222";

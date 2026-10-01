@@ -26,6 +26,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     internal_notes?: string | null;
     event_id?: string | null;
     project_id?: string | null;
+    catalog_design_id?: string | null;
     created_at: string;
   };
   const supabase = await createClient();
@@ -71,6 +72,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         contactValue={request.contact_value}
         eventType={request.event_type}
         eventDate={request.event_date}
+        catalogDesignId={request.catalog_design_id}
       />
     </div>
   );
