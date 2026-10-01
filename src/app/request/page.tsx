@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { createClient } from "@/lib/supabase/server";
 import { RequestForm } from "./RequestForm";
 
 export const metadata: Metadata = {
@@ -61,6 +62,8 @@ export default async function RequestPage({
     redirect(`/request?${params.toString()}`);
   }
 
+  const { data: packages } = await (await createClient()).from("packages").select("id, name").order("name");
+
   return (
     <main className="landing min-h-screen px-4 py-6 sm:px-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 sm:gap-12">
@@ -73,6 +76,7 @@ export default async function RequestPage({
         <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
           <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
             <RequestForm
+              packages={packages ?? []}
               families={selectableDesigns.map((item) => ({
                 slug: item.slug,
                 name: item.name,
