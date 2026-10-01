@@ -130,3 +130,10 @@ reclasificación histórica ni cambios en los deployments originales.
   esos fixtures ni se relajaron sus checks.
 
 Las capturas reproducibles se generan en `test-results/production-onboarding-*`.
+Las capturas de revisión de esta entrega están en
+[`docs/screenshots/production-onboarding`](screenshots/production-onboarding).
+
+Followup: [#269 — flujo público unificado](https://github.com/novicodev/novi/issues/269).
+Unirá catálogo, contacto, servicios solicitados e intake sin convertir la solicitud
+en compra automática ni depender de completar Shared Runtime. La producción seguirá
+siendo posible en Astro; los entitlements se confirman administrativamente.
