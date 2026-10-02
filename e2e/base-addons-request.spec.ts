@@ -18,6 +18,8 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("Música");
     await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("Sobre animado");
     await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("$29.800");
+    await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("$59.900");
+    await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("$89.700");
     await expect(page.getByText("No tienes que pagar todavía.", { exact: false })).toBeVisible();
     await expect(page.getByText("Plan solicitado", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("checkbox")).toHaveCount(1);

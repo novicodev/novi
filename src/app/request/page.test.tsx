@@ -14,6 +14,8 @@ describe("commercial request navigation", () => {
     expect(html).toContain("Música");
     expect(html).toContain("Sobre animado");
     expect(html).toContain("$29.800");
+    expect(html).toContain("$59.900");
+    expect(html).toContain("$89.700");
     expect(html).toContain("Confirmación por WhatsApp incluida.");
     expect(html).toContain("Volver a configurar");
     expect(html).not.toContain("Valor pendiente de confirmación");
@@ -26,6 +28,7 @@ describe("commercial request navigation", () => {
     expect(html).not.toContain("Confirmación por WhatsApp incluida.");
     expect(html).toContain("addons=novi-rsvp");
     expect(html).toContain("$29.900");
+    expect(html).toContain("$89.800");
   });
   it("returns unknown addon values to configuration", async () => {
     await expect(RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "giftRegistry" }) })).rejects.toThrow("/configurar");

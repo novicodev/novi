@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { COMMERCIAL_ADDONS, addonSelectionTotal, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
+import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
+import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
 import { configurationParams } from "@/lib/commercial/configuration";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -31,7 +32,7 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
       </label>)}
     </div></FieldSet>
     <div className="border-t border-border pt-4">
-      <p className="flex justify-between gap-4 font-medium" aria-live="polite" aria-atomic="true"><span>Extras seleccionados</span><span>{formatAddonPrice(addonSelectionTotal(addons))}</span></p>
+      <InvitationPriceSummary addons={addons} />
       <p className="mt-2 text-sm text-muted-foreground">No tienes que pagar todavía. Revisaremos tu solicitud antes de continuar.</p>
     </div>
     <Button type="submit">Continuar</Button>

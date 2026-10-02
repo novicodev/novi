@@ -4,7 +4,7 @@ Trabajo incremental sobre ADR 0024 y `openspec/specs/base-addons-activation/spec
 
 - `src/lib/commercial/addons.ts` contiene metadata y precios COP de los cuatro addons existentes. Conserva IDs y etiquetas administrativas; `name` y `shortDescription` sirven a las pantallas públicas.
 - `addonSelectionTotal` valida los IDs y suma precios canónicos; es reutilizable en servidor. Ningún importe viaja como autoridad en el payload.
-- El catálogo actual no contiene precio base: ambas pantallas muestran únicamente extras seleccionados, incluido $0 sin extras.
+- Precio base confirmado por el propietario: $59.900 COP, definido en `src/lib/commercial/pricing.ts`. `invitationSelectionPrice` suma base + extras desde metadata canónica; `InvitationPriceSummary` presenta el mismo desglose en ambas pantallas. Sin extras, total $59.900; con música y gestión, extras $39.800 y total $99.700. No modifica precios acordados de órdenes históricas.
 - La selección sigue pasando por `configurationParams`, `readConfiguration`, `RequestForm.requestedAddons` y `submitServiceRequest`, que valida y persiste `requested_addons`. Se mantienen revisión humana y activación posterior.
 - El formulario reduce el gap entre campos de 24 a 20 px; el mensaje sigue siendo opcional.
 
@@ -12,11 +12,11 @@ Trabajo incremental sobre ADR 0024 y `openspec/specs/base-addons-activation/spec
 
 - `pnpm lint`: PASS, 0 errores y 13 advertencias en archivos no modificados.
 - `pnpm typecheck`: PASS.
-- `pnpm test`: PASS, 154 suites / 1235 pruebas, incluidos cálculo, resumen, navegación y persistencia por IDs en la acción mockeada.
+- `pnpm test`: PASS, 155 suites / 1237 pruebas, incluidos cálculo, resumen, navegación y persistencia por IDs en la acción mockeada.
 - `pnpm build`: PASS.
-- Chromium a 390 y 1440 px: clic en contenido de card, Space en checkbox, protección al seleccionar texto, total inmediato $39.800 para música y gestión de invitados, sustitución RSVP/WhatsApp, navegación y retorno con selección conservada, sin overflow horizontal.
+- Chromium a 390 y 1440 px: clic en contenido de card, Space en checkbox, protección al seleccionar texto, extras inmediatos $39.800 y total $99.700 para música y gestión de invitados, sustitución RSVP/WhatsApp, navegación y retorno con selección conservada, sin overflow horizontal.
 - Capturas finales sobre build de producción local; middleware configurado únicamente con URL loopback y clave placeholder para revisar navegación sin sesión. No se enviaron solicitudes ni se hicieron operaciones de base de datos.
-- Se actualizó el journey `e2e/base-addons-request.spec.ts` para las nuevas etiquetas y resumen. La suite E2E con persistencia real no se ejecutó: requiere preparar el stack Supabase local. Sin cambios de esquema, pagos, onboarding ni administración.
+- `NOVI_TEST_SUPABASE_WORKDIR=/tmp/novi-migration-review/rehearsal pnpm test:e2e e2e/base-addons-request.spec.ts --workers=1 --retries=0`: PASS; 2 tests a 390/1440 px con persistencia real de IDs en stack local aislado y desglose de base + extras. Sin cambios de esquema en el PR, pagos, onboarding ni administración.
 
 ## Capturas
 
@@ -49,3 +49,7 @@ La consulta remota al esquema de `service_requests` confirma que faltan `catalog
 - `20261001231457_base_addons_admin_activation.sql`
 
 No se aplicaron migraciones ni se modificaron datos. El PR de UX no corrige este desfase de producción por sí mismo. La secuencia de despliegue requiere revisar dependencias, reconciliar el historial, obtener snapshot y verificar el backfill conforme al runbook `docs/base-addons-activation.md`; no ejecutar un push indiscriminado de las diez migraciones.
+
+## Precio base y preparación de migraciones
+
+El propietario confirmó base $59.900 COP. Las capturas reflejan ese importe y el nuevo total. El [plan revisable de nueve migraciones](base-addons-production-migration-plan.md) documenta preflight remoto, exclusión de la reescritura de paquetes, dry-run, ensayo local, 21 tests de integración y 2 E2E. No se aplicaron migraciones en producción; respaldo restaurable y autorización final siguen pendientes.
