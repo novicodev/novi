@@ -24,3 +24,28 @@ Trabajo incremental sobre ADR 0024 y `openspec/specs/base-addons-activation/spec
 | --- | --- | --- |
 | Configuración | [Captura](addon-pricing-ux/configuration-390.png) | [Captura](addon-pricing-ux/configuration-1440.png) |
 | Solicitud | [Captura](addon-pricing-ux/request-390.png) | [Captura](addon-pricing-ux/request-1440.png) |
+
+## Diagnóstico del envío en producción — 2026-10-01 (Bogotá)
+
+Inspección de sólo lectura solicitada al crear el PR #273. Los logs de Vercel para `invitanovi.com`, `POST /request`, registran `PERSISTENCE_ERROR` a las 00:55:49 y 00:55:58 UTC del 2 de octubre (19:55 del 1 de octubre en Bogotá). El log de aplicación no expone el error SQL subyacente.
+
+La consulta remota al esquema de `service_requests` confirma que faltan `catalog_design_id`, `requested_package_id` y `requested_addons`; el insert actual requiere las tres columnas. El RPC de rate limit existe. Esto confirma una incompatibilidad de esquema capaz de impedir todos los envíos, incluso sin extras; los logs genéricos no permiten atribuir cada intento a una sentencia concreta.
+
+- `20260930210138_standardized_production_onboarding.sql` añade `catalog_design_id`.
+- `20261001040336_unified_request_intake.sql` añade `requested_package_id` y `requested_addons`.
+- `20261001231457_base_addons_admin_activation.sql` alinea administración y activación con el contrato actual; también está pendiente.
+
+`supabase migration list --linked` desde esta rama confirma diez migraciones pendientes, con última versión aplicada `20260911232126`, y dos versiones históricas remotas ausentes del repo (`20260903000001`, `20260903000002`):
+
+- `20260915130000_xv_confirmation_packages.sql`
+- `20260918015559_runtime_public_assets.sql`
+- `20260924204609_shared_runtime_project_mode.sql`
+- `20260924220609_semantic_asset_intent.sql`
+- `20260924221425_harden_semantic_asset_intent.sql`
+- `20260925043554_invitation_config_lifecycle.sql`
+- `20260925184324_canonical_shared_runtime_public_route.sql`
+- `20260930210138_standardized_production_onboarding.sql`
+- `20261001040336_unified_request_intake.sql`
+- `20261001231457_base_addons_admin_activation.sql`
+
+No se aplicaron migraciones ni se modificaron datos. El PR de UX no corrige este desfase de producción por sí mismo. La secuencia de despliegue requiere revisar dependencias, reconciliar el historial, obtener snapshot y verificar el backfill conforme al runbook `docs/base-addons-activation.md`; no ejecutar un push indiscriminado de las diez migraciones.
