@@ -2,20 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { COMMERCIAL_ADDONS, type CommercialAddonId } from "@/lib/commercial/addons";
+import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
+import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
 import { configurationParams } from "@/lib/commercial/configuration";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { FieldSet, FieldLegend, Field, FieldLabel } from "@/components/ui/field";
-import { Checkbox } from "@/components/ui/checkbox";
-
-const descriptions: Record<CommercialAddonId, string> = {
-  music: "Una canción para acompañar tu invitación.",
-  "photo-gallery": "Más fotografías para compartir tu historia.",
-  "animated-envelope": "Una apertura animada para recibir a tus invitados.",
-  "novi-rsvp": "Confirmaciones y gestión de invitados en Novi. Sustituye la confirmación por WhatsApp.",
-};
-
+import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { FieldSet, FieldLegend } from "@/components/ui/field";
 export function ConfigureInvitation({ familySlug, variantSlug, eventType, initialAddons }: {
   familySlug: string; variantSlug: string; eventType?: string; initialAddons: CommercialAddonId[];
 }) {
@@ -30,11 +22,19 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
   }}>
     <Card><CardHeader><CardTitle>Invitación base incluida</CardTitle><CardDescription>Datos de tu evento, celebración, contenido, foto principal y confirmación por WhatsApp.</CardDescription></CardHeader></Card>
     <FieldSet><FieldLegend>Servicios adicionales</FieldLegend><div className="grid gap-3 sm:grid-cols-2">
-      {COMMERCIAL_ADDONS.map((addon) => <Card key={addon.id}><CardHeader><CardTitle>{addon.label}</CardTitle><CardDescription>{descriptions[addon.id]}</CardDescription></CardHeader><CardContent>
-        <Field orientation="horizontal"><Checkbox id={addon.id} checked={addons.includes(addon.id)} onCheckedChange={(checked) => setAddons(checked ? [...addons, addon.id] : addons.filter((id) => id !== addon.id))} /><FieldLabel htmlFor={addon.id}>Añadir {addon.label}</FieldLabel></Field>
-      </CardContent></Card>)}
+      {COMMERCIAL_ADDONS.map((addon) => <label key={addon.id}
+        className={`flex cursor-pointer flex-col gap-3 rounded-xl border p-5 transition-colors hover:border-ring focus-within:ring-2 focus-within:ring-ring/50 ${addons.includes(addon.id) ? "border-ring bg-muted/40" : "border-border bg-card"}`}
+        onClick={(event) => { if (window.getSelection()?.toString()) event.preventDefault(); }}>
+        <span className="flex items-start justify-between gap-3"><span className="font-medium">{addon.name}</span><span className="shrink-0 text-sm font-medium text-muted-foreground">+{formatAddonPrice(addon.price)}</span></span>
+        <span id={`${addon.id}-description`} className="text-sm text-muted-foreground">{addon.shortDescription}</span>
+        {addon.id === "novi-rsvp" && <span className="text-xs text-muted-foreground">Reemplaza la confirmación por WhatsApp.</span>}
+        <span className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-[var(--ink)]" aria-label={`Añadir ${addon.name.toLocaleLowerCase("es-CO")}`} aria-describedby={`${addon.id}-description`} checked={addons.includes(addon.id)} onChange={(event) => setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id))} />Añadir {addon.name.toLocaleLowerCase("es-CO")}</span>
+      </label>)}
     </div></FieldSet>
-    <p className="text-sm text-muted-foreground">Valor pendiente de confirmación. Tu selección se enviará para revisión.</p>
+    <div className="border-t border-border pt-4">
+      <InvitationPriceSummary addons={addons} />
+      <p className="mt-2 text-sm text-muted-foreground">No tienes que pagar todavía. Revisaremos tu solicitud antes de continuar.</p>
+    </div>
     <Button type="submit">Continuar</Button>
   </form>;
 }

@@ -8,12 +8,16 @@ export type CommercialAddonId = (typeof COMMERCIAL_ADDON_IDS)[number];
 export const COMMERCIAL_ADDONS: readonly {
   id: CommercialAddonId;
   label: string;
+  name: string;
+  shortDescription: string;
+  price: number;
+  currency: "COP";
   entitlements: readonly CommercialEntitlementId[];
 }[] = [
-  { id: "music", label: "Música", entitlements: ["music"] },
-  { id: "photo-gallery", label: "Galería de fotos", entitlements: ["gallery"] },
-  { id: "animated-envelope", label: "Sobre animado", entitlements: ["envelopeMotion"] },
-  { id: "novi-rsvp", label: "RSVP Novi / gestión de invitados", entitlements: ["noviRsvp", "guestManagement"] },
+  { id: "music", label: "Música", name: "Música", shortDescription: "Una canción para acompañar tu invitación.", price: 9900, currency: "COP", entitlements: ["music"] },
+  { id: "photo-gallery", label: "Galería de fotos", name: "Galería de fotos", shortDescription: "Más fotografías para compartir tu historia.", price: 14900, currency: "COP", entitlements: ["gallery"] },
+  { id: "animated-envelope", label: "Sobre animado", name: "Sobre animado", shortDescription: "Una apertura animada para recibir a tus invitados.", price: 19900, currency: "COP", entitlements: ["envelopeMotion"] },
+  { id: "novi-rsvp", label: "RSVP Novi / gestión de invitados", name: "Gestión de invitados", shortDescription: "RSVP personalizado, control de confirmaciones y cupos desde Novi.", price: 29900, currency: "COP", entitlements: ["noviRsvp", "guestManagement"] },
 ];
 
 export const CommercialAddonSelectionSchema = z.array(z.enum(COMMERCIAL_ADDON_IDS))
@@ -25,4 +29,17 @@ export function grantsForConfirmedAddons(ids: readonly CommercialAddonId[]): Pro
   const selected = CommercialAddonSelectionSchema.parse(ids);
   return COMMERCIAL_ADDONS.filter((addon) => selected.includes(addon.id))
     .flatMap((addon) => addon.entitlements.map((entitlement) => ({ entitlement, source: "addon" as const })));
+}
+
+/** Reconstruct amounts from trusted metadata, never from a client-supplied price. */
+export function addonSelectionTotal(ids: readonly CommercialAddonId[]): number {
+  const selected = CommercialAddonSelectionSchema.parse(ids);
+  return COMMERCIAL_ADDONS.filter((addon) => selected.includes(addon.id))
+    .reduce((total, addon) => total + addon.price, 0);
+}
+
+export function formatAddonPrice(price: number): string {
+  return new Intl.NumberFormat("es-CO", {
+    style: "currency", currency: "COP", maximumFractionDigits: 0,
+  }).format(price).replace(/\s/g, "");
 }

@@ -62,7 +62,7 @@ export function RequestForm({
     return (
       <div role="status" className="flex flex-col gap-6 border-t border-[var(--line)] pt-8">
         <h2 className="text-2xl font-medium">Recibimos tu solicitud</h2>
-        <p>Novi revisará tu solicitud y te contactará para acordar el alcance, el valor y los medios de pago. Después de confirmar el pago o anticipo acordado, habilitaremos tu formulario privado para los datos de producción.</p>
+        <p>Novi revisará tu solicitud y te indicará cómo continuar con el pago. Después de confirmar el pago o anticipo acordado, habilitaremos tu formulario privado para los datos de producción.</p>
         <p className="text-sm text-[var(--muted-warm)]">Referencia: {result.data.reference}</p>
         {result.data.whatsappUrl && <a className="font-semibold underline" href={result.data.whatsappUrl}>Continuar por WhatsApp</a>}
       </div>
@@ -70,7 +70,7 @@ export function RequestForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
       <input type="hidden" {...register("familySlug")} />
       <input type="hidden" {...register("variantSlug")} />
       <label className="flex flex-col gap-2">Tu nombre<input {...register("contactName", { required: true })} autoComplete="name" /></label>
@@ -78,12 +78,12 @@ export function RequestForm({
       <label className="flex flex-col gap-2">WhatsApp o email<input {...register("contactValue", { required: true })} /></label>
       <label className="flex flex-col gap-2">Tipo de evento<select aria-label="Tipo de evento" {...register("eventType")}><option value="boda">Boda</option><option value="xv">15 años</option><option value="cumpleanos">Cumpleaños</option><option value="otro">Otro</option></select></label>
       <label className="flex flex-col gap-2">Fecha aproximada<input type="date" {...register("eventDate")} /></label>
-      <label className="flex flex-col gap-2">Cuéntanos un poco<textarea {...register("message")} maxLength={messageMaxLength} rows={4} /></label>
+      <label className="flex flex-col gap-2">¿Hay algo que debamos saber sobre tu invitación?<textarea placeholder="Colores, ideas, detalles especiales o cualquier cosa que quieras contarnos." {...register("message")} maxLength={messageMaxLength} rows={4} /></label>
       <label className="flex items-start gap-3"><input type="checkbox" {...register("consent", { required: true })} />Acepto que Novi me contacte sobre esta solicitud.</label>
       <label className="absolute -left-[9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" {...register("website")} /></label>
       {(errors.contactName || errors.contactValue || errors.consent) && <p role="alert">Revisa los campos obligatorios.</p>}
       {result?.success === false && <p role="alert">{result.error}</p>}
-      <p>No tienes que pagar todavía. Novi confirmará el valor, los detalles y los medios de pago</p>
+      <p>No tienes que pagar todavía. Novi revisará tu solicitud y te indicará cómo continuar con el pago.</p>
       <button type="submit" disabled={isSubmitting} className="rounded-full bg-[var(--ink)] px-8 py-3 font-semibold uppercase tracking-[0.18em] text-[var(--ivory)] disabled:opacity-60">{isSubmitting ? "Guardando…" : "Enviar solicitud"}</button>
     </form>
   );
