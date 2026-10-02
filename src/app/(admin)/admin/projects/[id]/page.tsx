@@ -53,26 +53,27 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   // Enriched: customer/package/template + derived config
   let customerName: string | null = null;
   let packageName: string | null = null;
-  let packageCapabilities: string[] = [];
-  let commercialSelection: { production: boolean; catalogDesignId: string | null } | undefined;
+  let effectiveCapabilities: string[] = [];
+  let commercialSelection: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null } | undefined;
   let xvGifts: string | null = null;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
 
   try {
     const sb = createServiceRoleClient();
-    const { data: projRow } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode").eq("id", project.id).maybeSingle();
+    const { data: projRow } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode, order_id").eq("id", project.id).maybeSingle();
     if (projRow) {
       const [c, p, t] = await Promise.all([
         projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
-        projRow.package_id ? sb.from("packages").select("name, capabilities").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
+        projRow.package_id ? sb.from("packages").select("name").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
         projRow.template_id ? sb.from("templates").select("name, definition_ref").eq("id", projRow.template_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       customerName = (c as { data?: { name?: string } })?.data?.name ?? null;
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
       const commercial = await loadProjectCommercialAccess(sb, project.id);
-      packageCapabilities = commercial.onboardingCapabilities;
-      commercialSelection = { production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
+      effectiveCapabilities = commercial.onboardingCapabilities;
+      const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons").eq("id", projRow.order_id).maybeSingle();
+      commercialSelection = { total: order?.total, deposit: order?.deposit_amount, confirmedAddons: order?.confirmed_addons, orderUpdatedAt: order?.updated_at, production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
       const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
       templateName = td?.name ?? td?.definition_ref ?? null;
     }
@@ -90,7 +91,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
     <div className="space-y-6">
       <div>
         <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Proyectos</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">/{project.slug}</h1>
+        <h1 className="mt-2 break-all text-2xl font-semibold tracking-tight">/{project.slug}</h1>
         <p className="mt-1 text-xs text-zinc-500">{indicators.summary}</p>
       </div>
 
@@ -117,7 +118,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         templateName={templateName}
         derivedConfig={derivedConfig}
         organizerAccount={organizerAccount}
-        packageCapabilities={packageCapabilities}
+        effectiveCapabilities={effectiveCapabilities}
         xvGifts={xvGifts}
       />
     </div>

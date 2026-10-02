@@ -90,9 +90,9 @@ describe("buildSharedRuntimeDraft", () => {
       rsvp: { ...defaultConfig.rsvp, enabled: true, whatsappNumber: "+57 300 123 4567" },
       musicUrl: "https://cdn.example/track.mp3",
     };
-    expect(resolveSharedRuntimeCapabilities(config, ["music", "noviRsvp", "guestManagement"], runtimeFacts))
+    expect(resolveSharedRuntimeCapabilities(config, ["music", "noviRsvp", "guestManagement"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })), runtimeFacts))
       .toEqual(["countdown", "guest-personalization"]);
-    expect(resolveSharedRuntimeCapabilities(config, ["noviRsvp"], runtimeFacts))
+    expect(resolveSharedRuntimeCapabilities(config, [{ entitlement: "noviRsvp", source: "manual-grant" }], runtimeFacts))
       .toEqual(["countdown"]);
 
     const unavailableCapability = buildSharedRuntimeDraft({

@@ -2,16 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RequestForm } from "./RequestForm";
 
-const families = [
-  { slug: "jardin-encantado", name: "Jardín encantado", variants: [
-    { slug: "bosque-luminoso", name: "Bosque luminoso" },
-    { slug: "atardecer", name: "Atardecer" },
-  ] },
-  { slug: "vino-editorial", name: "Vino editorial", variants: [
-    { slug: "vino-tipografico", name: "Vino tipográfico" },
-  ] },
-];
-
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe("RequestForm", () => {
@@ -24,7 +14,6 @@ describe("RequestForm", () => {
   it("shows a single design selection with the existing request fields", () => {
     const html = renderToStaticMarkup(
       <RequestForm
-        families={families}
         selectedDesign={{
           familySlug: "jardin-encantado",
           variantSlug: "atardecer",
@@ -33,8 +22,8 @@ describe("RequestForm", () => {
       />,
     );
 
-    expect(html).toContain("Diseño de referencia (opcional)");
-    expect(html).toContain("Jardín encantado");
+    expect(html).not.toContain("Diseño de referencia (opcional)");
+    expect(html).not.toContain('aria-label="Diseño de invitación"');
     expect(html).not.toContain("Jardín encantado · Atardecer");
     expect(html).not.toContain('aria-label="Diseño de invitación"');
     expect(html).toContain('type="hidden"');

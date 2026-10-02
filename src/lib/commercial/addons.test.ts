@@ -20,16 +20,16 @@ describe("approved commercial addons", () => {
       { entitlement: "noviRsvp", source: "addon" },
       { entitlement: "guestManagement", source: "addon" },
     ]);
-    const access = resolveCommercialAccess({ packageCapabilities: [], projectGrants: grants });
+    const access = resolveCommercialAccess({ projectGrants: grants });
     expect(access.issues).toEqual([]);
     expect(access.entitlements).toEqual(["noviRsvp", "guestManagement"]);
   });
 
   it("keeps explicit grants independent of the product allowlist", () => {
-    const access = resolveCommercialAccess({ packageCapabilities: ["music"], projectGrants: [
+    const access = resolveCommercialAccess({ projectGrants: [
       ...grantsForConfirmedAddons(["photo-gallery"]),
       { entitlement: "giftRegistry", source: "manual-grant" },
     ] });
-    expect(access.entitlements).toEqual(["music", "gallery", "giftRegistry"]);
+    expect(access.entitlements).toEqual(["whatsappRsvp", "gallery", "giftRegistry"]);
   });
 });

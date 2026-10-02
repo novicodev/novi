@@ -9,7 +9,8 @@ import {
   type ProjectOnboardingAccessRow,
 } from "@/lib/actions/project-onboarding-admin";
 import { formatRelative } from "@/lib/human-time";
-import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { COMMERCIAL_ADDONS } from "@/lib/commercial/addons";
+import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 
 function statusTone(access: ProjectOnboardingAccessRow | null): string {
   if (!access) return "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
@@ -19,7 +20,7 @@ function statusTone(access: ProjectOnboardingAccessRow | null): string {
 }
 
 function statusDescription(access: ProjectOnboardingAccessRow | null): string {
-  if (!access) return "Genera un enlace privado para pedirle al cliente sus datos.";
+  if (!access) return "Confirma el pago o anticipo acordado para habilitar el formulario privado.";
   if (access.status === "completed") return "El cliente ya envió su información. Puedes reabrir el formulario si necesita hacer cambios.";
   if (access.status === "revoked") return "Este enlace ya no funciona. Rota el enlace para enviar una invitación nueva.";
   return access.last_used_at
@@ -27,13 +28,13 @@ function statusDescription(access: ProjectOnboardingAccessRow | null): string {
     : "El cliente todavía no ha abierto el formulario.";
 }
 
-export function OnboardingAccessSection({ projectId, initial, commercialSelection }: { projectId: string; initial: ProjectOnboardingAccessRow | null; commercialSelection?: { production: boolean; catalogDesignId: string | null } }) {
+export function OnboardingAccessSection({ projectId, initial, commercialSelection }: { projectId: string; initial: ProjectOnboardingAccessRow | null; commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null } }) {
   const [access, setAccess] = useState<ProjectOnboardingAccessRow | null>(initial);
   const [path, setPath] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
-  const [catalogDesignId, setCatalogDesignId] = useState(commercialSelection?.catalogDesignId ?? "");
+  const [exceptionReason, setExceptionReason] = useState("");
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const fullUrl = path ? `${origin}${path}` : null;
@@ -112,11 +113,17 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
         <p className="text-xs text-zinc-500">Por seguridad, el enlace completo solo se muestra al generarlo o rotarlo.</p>
       )}
 
-      {commercialSelection?.production && <div className="text-sm">{commercialSelection.catalogDesignId ? <p>Diseño elegido: {getPortfolioFamily(commercialSelection.catalogDesignId)?.name ?? commercialSelection.catalogDesignId}</p> : !access && <label className="flex flex-col gap-2">Diseño acordado<select className="min-h-11 rounded-lg border px-3" value={catalogDesignId} onChange={(event) => setCatalogDesignId(event.target.value)}><option value="">Selecciona el diseño acordado</option>{availablePortfolioDemos.map((design) => <option key={design.slug} value={design.slug}>{design.name}</option>)}</select></label>}</div>}
+      {commercialSelection && <div className="space-y-2 text-sm">
+        <p>Diseño elegido: {getPortfolioFamily(commercialSelection.catalogDesignId ?? "")?.name ?? commercialSelection.catalogDesignId ?? "Por confirmar"}</p>
+        <p>Alcance: {commercialSelection.confirmedAddons == null ? "Por confirmar" : ["Invitación base", ...COMMERCIAL_ADDONS.filter((addon) => commercialSelection.confirmedAddons?.includes(addon.id)).map((addon) => addon.label)].join(" · ")}</p>
+        <p>Pago requerido para activar: {commercialSelection.total == null ? "Precio por definir" : new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(commercialSelection.deposit ?? commercialSelection.total)}</p>
+      </div>}
+      <label className="flex flex-col gap-2 text-sm">Excepción de pago (opcional, motivo auditado)<textarea minLength={10} maxLength={500} value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} /><span>La activación requiere alcance, precio y pago suficiente. La excepción debe explicar por qué se habilita sin cubrir el umbral.</span></label>
       <div className="flex flex-wrap gap-2">
         {!access && (
-              <button type="button" disabled={pending || (commercialSelection?.production && !catalogDesignId)} onClick={() => run(() => createProjectOnboardingAccess({ projectId, ...(catalogDesignId && !commercialSelection?.catalogDesignId ? { catalogDesignId } : {}) }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Generar enlace para el cliente</button>
+              <button type="button" disabled={pending} onClick={() => run(() => createProjectOnboardingAccess({ projectId, expectedUpdatedAt: commercialSelection?.orderUpdatedAt, ...(exceptionReason.trim() ? { exceptionReason: exceptionReason.trim() } : {}) }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Habilitar onboarding</button>
         )}
+        {access && <button type="button" disabled={pending || exceptionReason.trim().length < 10} onClick={() => run(() => createProjectOnboardingAccess({ projectId, expectedUpdatedAt: commercialSelection?.orderUpdatedAt, exceptionReason: exceptionReason.trim() }), access.status)} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">Registrar excepción de pago</button>}
         {access?.status === "completed" && (
           <>
             {!needsConfirm("reopen") ? (

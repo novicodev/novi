@@ -1,5 +1,7 @@
 # ADR 0023: Solicitud comercial e intake público continuo
 
+> Decisiones comerciales sustituidas por [ADR 0024](0024-base-addons-paid-private-onboarding.md) / #235. Se conserva este documento como historial de #269.
+
 - Estado: aceptado para #269, con las aclaraciones comerciales del propietario.
 - Fecha: 2026-10-01.
 - Complementa ADR 0018 de onboarding de catálogo y sustituye el requisito de

@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SectionScreen } from "./SectionScreen";
 import { SuccessView } from "./SuccessView";
 import { TypeScreen } from "./TypeScreen";
-import { WizardShell } from "./WizardShell";
 
 /**
  * Wizard screen rendering (WU-2, tasks 2.4/2.5/2.7/2.8 — public R1/R2/R4).
@@ -142,27 +141,5 @@ describe("SuccessView", () => {
     expect(html).not.toContain("ana-perez-boda");
     expect(html).not.toContain("borrador");
     expect(html).not.toContain("href=");
-  });
-});
-
-describe("WizardShell", () => {
-  it("opens on the conceptual type screen (first step, no step numbers)", () => {
-    const html = renderToStaticMarkup(<WizardShell />);
-    expect(html).toContain('data-testid="type-screen"');
-    expect(html).toContain("type-card-boda");
-    // Conceptual navigation copy — never "Paso N". Linear-append Brief/Assets after Información.
-    expect(html).toContain("Tipo de evento");
-    expect(html).toContain("Tu evento");
-    expect(html).toContain("Información");
-    expect(html).toContain("Dirección creativa");
-    expect(html).not.toContain("Fotos y archivos");
-    expect(html).toContain("Revisar");
-    expect(html).not.toMatch(/Paso\s*\d/);
-  });
-
-  it("renders accessible milestone semantics for the current conceptual screen", () => {
-    const html = renderToStaticMarkup(<WizardShell />);
-    expect(html).toContain('aria-current="step"');
-    expect(html).toContain('data-testid="wizard-milestones"');
   });
 });

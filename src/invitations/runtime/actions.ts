@@ -73,7 +73,7 @@ async function resolveProjectRuntimeBuild(
 ): Promise<ActionResult<RuntimeBuildContext>> {
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id, slug, project_mode, packages(capabilities)")
+    .select("id, slug, project_mode")
     .eq("id", projectId)
     .maybeSingle();
   if (projectError) return { success: false, error: projectError.message, code: "DB_ERROR" };
@@ -109,6 +109,9 @@ async function resolveProjectRuntimeBuild(
       code: "VALIDATION_ERROR",
     };
   }
+
+  const readiness = await createServiceRoleClient().rpc("onboarding_commercial_ready", { p_project_id: projectId });
+  if (readiness.error || readiness.data !== true) return { success: false, error: "Confirma el alcance y el pago antes de producir la invitación", code: "ACTIVATION_REQUIRED" };
 
   const [briefResult, assetsResult] = await Promise.all([
     supabase

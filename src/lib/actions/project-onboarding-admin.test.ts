@@ -9,7 +9,10 @@ import { convertServiceRequest } from "./project-onboarding-admin";
 
 const input = {
   requestId: "11111111-1111-4111-8111-111111111111",
-  packageId: "22222222-2222-4222-8222-222222222222",
+  expectedUpdatedAt: "2026-10-01T00:00:00Z",
+  catalogDesignId: "cielo-floral",
+  agreedTotal: 100000, depositAmount: 50000,
+  confirmedAddonIds: [],
   eventName: "Evento Alma",
 };
 
@@ -23,7 +26,7 @@ describe("administrative addon confirmation", () => {
     const rpc = vi.fn().mockResolvedValue({ data: { project_id: "project", existing: false }, error: null });
     createServiceRoleClient.mockReturnValue({ rpc, from: (table: string) => {
       const query = { select: () => query, eq: () => query, maybeSingle: async () => ({
-        data: table === "packages" ? { capabilities } : { catalog_design_id: "cielo-floral", project_id: null }, error: null,
+        data: table === "request_intakes" ? null : { capabilities }, error: null,
       }) };
       return query;
     } });
@@ -41,16 +44,12 @@ describe("administrative addon confirmation", () => {
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
-  it("combines approved products with explicit grants for the private conversion", async () => {
+  it("confirms scope without grants or token issuance", async () => {
     const rpc = client();
-    expect(await convertServiceRequest({ ...input, confirmedAddonIds: ["novi-rsvp"], projectGrants: [{ entitlement: "giftRegistry", source: "manual-grant" }] })).toMatchObject({ success: true });
-    expect(rpc).toHaveBeenCalledWith("convert_catalog_request_to_project", expect.objectContaining({
-      p_project_grants: [
-        { entitlement: "giftRegistry", source: "manual-grant" },
-        { entitlement: "noviRsvp", source: "addon" },
-        { entitlement: "guestManagement", source: "addon" },
-      ],
-    }));
+    expect(await convertServiceRequest({ ...input, confirmedAddonIds: ["novi-rsvp"] })).toMatchObject({ success: true });
+    expect(rpc).toHaveBeenCalledWith("confirm_base_invitation_request", expect.objectContaining({ p_confirmed_addons: ["novi-rsvp"], p_total: 100000, p_deposit: 50000 }));
+    expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_token_hash");
+    expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_grants");
   });
 
   it("rejects grants labeled as addons outside the approved product allowlist", async () => {
@@ -58,9 +57,8 @@ describe("administrative addon confirmation", () => {
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
-  it("rejects incompatible package and addon RSVP channels without conversion", async () => {
-    const rpc = client(["whatsappRsvp"]);
-    expect(await convertServiceRequest({ ...input, confirmedAddonIds: ["novi-rsvp"] })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
-    expect(rpc).not.toHaveBeenCalled();
+  it("requires a reviewed commercial revision", async () => {
+    expect(await convertServiceRequest({ ...input, expectedUpdatedAt: undefined })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 });

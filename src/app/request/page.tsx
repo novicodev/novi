@@ -1,96 +1,28 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
-import { createClient } from "@/lib/supabase/server";
+import { COMMERCIAL_ADDONS } from "@/lib/commercial/addons";
+import { readConfiguration, configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
 import { RequestForm } from "./RequestForm";
 
-export const metadata: Metadata = {
-  title: "Solicita tu invitación — Novi",
-  description: "Cuéntanos sobre tu evento y el equipo de Novi preparará una invitación digital a medida.",
-};
+export const metadata: Metadata = { title: "Solicita tu invitación — Novi" };
 
-type SearchParams = {
-  design?: string | string[];
-  family?: string | string[];
-  variant?: string | string[];
-  eventType?: string | string[];
-};
-
-const requestEventTypes = ["boda", "xv", "cumpleanos", "otro"] as const;
-
-export default async function RequestPage({
-  searchParams,
-}: {
-  searchParams?: Promise<SearchParams>;
-}) {
-  const query = searchParams ? await searchParams : undefined;
-  const designParam = query?.design;
-  const legacyFamily = typeof designParam === "string"
-    ? getPortfolioFamily(designParam)
-    : undefined;
-  const familyParam = query?.family;
-  const family = typeof familyParam === "string"
-    ? getPortfolioFamily(familyParam)
-    : legacyFamily;
-  const variantParam = query?.variant;
-  const selectedVariant = family
-    ? (typeof variantParam === "string"
-      ? family.variants.find(({ slug }) => slug === variantParam)
-      : undefined) ?? family.variants.find(({ slug }) => slug === family.primaryVariant) ?? family.variants[0]
-    : undefined;
-  const eventTypeParam = query?.eventType;
-  const requestedEventType = typeof eventTypeParam === "string"
-    && requestEventTypes.includes(eventTypeParam as (typeof requestEventTypes)[number])
-    ? eventTypeParam as (typeof requestEventTypes)[number]
-    : undefined;
-  const selectedEventType = requestedEventType && (!family || family.requestEventTypes.includes(requestedEventType))
-    ? requestedEventType
-    : family?.requestEventTypes.length === 1 ? family.requestEventTypes[0] : undefined;
-  const selectableDesigns = family && !availablePortfolioDemos.includes(family)
-    ? [...availablePortfolioDemos, family]
-    : availablePortfolioDemos;
-
-  // Keep old `/request?design=<family>` links working while normalizing the
-  // browser URL and posting only the validated family/variant contract.
-  if (legacyFamily && !familyParam) {
-    const params = new URLSearchParams({
-      family: legacyFamily.slug,
-      variant: selectedVariant?.slug ?? legacyFamily.primaryVariant,
-    });
-    if (selectedEventType) params.set("eventType", selectedEventType);
-    redirect(`/request?${params.toString()}`);
-  }
-
-  const { data: packages } = await (await createClient()).from("packages").select("id, name").order("name");
-
-  return (
-    <main className="landing min-h-screen px-4 py-6 sm:px-6 sm:py-10">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10 sm:gap-12">
-        <Link href="/" className="text-sm uppercase tracking-[0.28em]">← Novi</Link>
-        <header className="flex flex-col gap-5">
-          <p className="text-sm uppercase tracking-[0.28em] text-[var(--muted-warm)]">Tu evento empieza aquí</p>
-          <h1 className="max-w-3xl text-4xl font-medium tracking-tight md:text-6xl">Solicita tu invitación.</h1>
-          <p className="max-w-xl text-lg text-[var(--muted-warm)]">Cuéntanos lo esencial. Nosotros nos encargamos de convertirlo en una experiencia digital memorable.</p>
-        </header>
-        <section className="flex flex-col gap-6 border-t border-[var(--line)] pt-7 sm:pt-9">
-          <div className="novi-onboarding max-w-3xl rounded-2xl border border-border bg-card p-5 sm:p-8">
-            <RequestForm
-              packages={packages ?? []}
-              families={selectableDesigns.map((item) => ({
-                slug: item.slug,
-                name: item.name,
-                variants: item.variants.map(({ slug, name }) => ({ slug, name })),
-              }))}
-              selectedDesign={family && selectedVariant ? {
-                familySlug: family.slug,
-                variantSlug: selectedVariant.slug,
-              } : undefined}
-              selectedEventType={selectedEventType}
-            />
-          </div>
-        </section>
-      </div>
-    </main>
-  );
+export default async function RequestPage({ searchParams }: { searchParams?: Promise<ConfigurationQuery> }) {
+  const query = searchParams ? await searchParams : {};
+  const familySlug = typeof query.family === "string" ? query.family : typeof query.design === "string" ? query.design : "";
+  const selection = readConfiguration(familySlug, query);
+  if (!selection) redirect("/invitaciones");
+  const configureHref = `/invitaciones/${selection.family.slug}/configurar?${configurationParams(selection.variant.slug, selection.addons, selection.eventType)}`;
+  if (query.configured !== "1" || !selection.validAddons) redirect(configureHref);
+  return <main className="landing min-h-screen px-4 py-8 sm:px-8 sm:py-12"><div className="mx-auto flex max-w-3xl flex-col gap-8">
+    <Link href="/invitaciones" className="text-sm">← Ver diseños</Link>
+    <header className="flex flex-col gap-3"><h1 className="text-4xl font-medium">Solicita tu invitación</h1><p>Cuéntanos lo esencial para revisar tu solicitud.</p></header>
+    <section aria-label="Tu selección" className="flex gap-5 rounded-xl border border-[var(--line)] p-4">
+      <Image src={selection.variant.thumbnail} alt={selection.variant.alt} width={90} height={160} className="h-40 w-24 rounded-lg object-cover" />
+      <div className="flex flex-col gap-2"><h2 className="text-xl font-medium">{selection.family.name}</h2><p>Invitación base incluida · Confirmación por WhatsApp{selection.addons.includes("novi-rsvp") ? " sustituida por RSVP Novi" : ""}</p>
+      <p>{COMMERCIAL_ADDONS.filter((addon) => selection.addons.includes(addon.id)).map((addon) => addon.label).join(" · ") || "Sin servicios adicionales"}</p><p className="text-sm">Valor pendiente de confirmación</p><Link href={configureHref} className="underline">Volver a configurar</Link></div>
+    </section>
+    <div className="novi-onboarding rounded-xl border border-border bg-card p-5 sm:p-8"><RequestForm selectedDesign={{ familySlug: selection.family.slug, variantSlug: selection.variant.slug }} selectedAddons={selection.addons} selectedEventType={selection.eventType as "boda" | "xv" | "cumpleanos" | "otro" | undefined} /></div>
+  </div></main>;
 }

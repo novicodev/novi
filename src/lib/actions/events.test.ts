@@ -12,7 +12,6 @@ vi.mock("@/lib/supabase/server", () => ({ createClient, createServiceRoleClient 
 vi.mock("@/lib/commercial/project-access", () => ({ loadProjectCommercialAccess: vi.fn(async () => ({ onboardingCapabilities: [], production: false })) }));
 
 import { createEvent, correctProjectEventAnswers, createProjectDraft, publishEvent, updateDraftConfig } from "./events";
-import { InvitationConfigSchema } from "@/lib/validation/invitation";
 
 const validEvent = { name: "Demo", template: "basic-event-v1", type: "event" };
 
@@ -208,72 +207,11 @@ describe("createProjectDraft", () => {
     createServiceRoleClient.mockReturnValue({ from, rpc } as never);
   });
 
-  it("creates the draft via the service-role RPC v2 (canonical params + derived config)", async () => {
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null }) // rate limit
-      .mockResolvedValueOnce({
-        data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" },
-        error: null,
-      });
-    const result = await createProjectDraft(draftInput);
 
-    expect(result).toEqual({
-      success: true,
-      data: { projectId: "p-1", slug: "ana-perez-boda", secureDraftLink: "/ana-perez-boda" },
-    });
-    expect(createServiceRoleClient).toHaveBeenCalled();
-    expect(rpc).toHaveBeenCalledWith("consume_service_request_rate_limit", expect.objectContaining({
-      p_fingerprint_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
-    }));
-    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
-    expect(lastCall[0]).toBe("create_project_draft");
-    expect(lastCall[1]).toMatchObject({
-      p_customer_name: "Ana Pérez",
-      p_customer_email: "ana@example.com",
-      p_package_id: draftInput.packageId,
-      p_template_id: draftInput.templateId,
-      p_event_type: "boda",
-      // D5: coupleNames is B-canonical (never an A column) — the structured
-      // `celebrant` column stays null when only coupleNames answers boda.
-      p_event_celebrant: null,
-      p_event_date: "2030-06-15",
-      // Canonical answers persisted verbatim (normalized) as form_answers.
-      // WU-3 trust boundary: the superseded base `celebrant` is STRIPPED
-      // (coupleNames replaces it for boda) so the persisted tree is canonical.
-      p_form_answers: {
-        type: "boda",
-        date: "2030-06-15",
-        time: "19:30",
-        location: "Salón Central",
-        guestCount: "120",
-        coupleNames: "Ana y Luis",
-      },
-    });
-    // The derived projection passes the strict boundary (InvitationConfigSchema).
-    const parsed = InvitationConfigSchema.safeParse(lastCall[1].p_invitation_config);
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      expect(parsed.data.event).toMatchObject({ name: "Ana Pérez", type: "boda", date: "2030-06-15" });
-      expect(parsed.data.hero.title).toBe(""); // template default untouched
-    }
-  });
 
-  it("ignores a tampered activePath and never forwards route metadata to the RPC", async () => {
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null })
-      .mockResolvedValueOnce({ data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" }, error: null });
-    const result = await createProjectDraft({ ...draftInput, activePath: ["forged-node"] });
-    expect(result.success).toBe(true);
-    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
-    expect(lastCall[1]).not.toHaveProperty("activePath");
-    expect(lastCall[1]).not.toHaveProperty("definitionVersion");
-  });
 
-  it("rejects a client definition id that is not the selected trusted template", async () => {
-    const result = await createProjectDraft({ ...draftInput, definitionId: "old-definition" });
-    expect(result).toMatchObject({ success: false, code: "INVALID_DEFINITION" });
-    expect(rpc).not.toHaveBeenCalled();
-  });
+
+
 
   it("rejects invalid payloads and honeypot before touching the database", async () => {
     const invalid = await createProjectDraft({ ...draftInput, customer: { ...draftInput.customer, name: "A" } });
@@ -317,118 +255,25 @@ describe("createProjectDraft", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("accepts a boda draft carrying only the superseded celebrant (converted to coupleNames at the trust boundary)", async () => {
-    // H2 interplay: the canonicalization CONVERTS the superseded base answer
-    // into coupleNames before the required pass — the protagonists survive and
-    // the persisted tree is canonical.
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null }) // rate limit
-      .mockResolvedValueOnce({
-        data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" },
-        error: null,
-      });
-    const result = await createProjectDraft({
-      ...draftInput,
-      answers: { type: "boda", celebrant: "Ana y Luis", date: "2030-06-15" },
-    });
-    expect(result).toMatchObject({ success: true });
-    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
-    expect(lastCall[1].p_form_answers).toEqual({
-      type: "boda",
-      coupleNames: "Ana y Luis",
-      date: "2030-06-15",
-    });
-  });
 
-  it("canonicalizes superseded answers at the trust boundary (boda tree with celebrant + coupleNames)", async () => {
-    // A hostile/legacy caller submits BOTH the superseded base key and the
-    // delta key. The transform precedence resolves them, but the PERSISTED
-    // form_answers must be canonical — `celebrant` is stripped server-side
-    // (WU-3 review carry: defense-in-depth, ADR-0008 invariant 1).
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null }) // rate limit
-      .mockResolvedValueOnce({
-        data: { project_id: "p-1", event_id: "e-1", slug: "ana-perez-boda" },
-        error: null,
-      });
-    const result = await createProjectDraft({
-      ...draftInput,
-      answers: {
-        type: "boda",
-        celebrant: "Ana y Luis", // superseded — must not persist
-        coupleNames: "Ana y Luis",
-        date: "2030-06-15",
-      },
-    });
-    expect(result).toMatchObject({ success: true });
-    const lastCall = rpc.mock.calls[rpc.mock.calls.length - 1] as [string, Record<string, unknown>];
-    const formAnswers = lastCall[1].p_form_answers as Record<string, unknown>;
-    expect(formAnswers).not.toHaveProperty("celebrant");
-    expect(formAnswers).toMatchObject({
-      type: "boda",
-      coupleNames: "Ana y Luis",
-      date: "2030-06-15",
-    });
-  });
 
-  it("fails safely when the HMAC secret is not configured", async () => {
-    vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "");
-    const result = await createProjectDraft(draftInput);
-    expect(result).toMatchObject({ success: false, code: "CONFIGURATION_ERROR" });
+
+
+
+
+
+
+
+
+
+
+
+  it("retires valid legacy creation without rate limit, database or Storage effects", async () => {
+    expect(await createProjectDraft(draftInput)).toMatchObject({ success: false, code: "LEGACY_FLOW_RETIRED" });
+    expect(rpc).not.toHaveBeenCalled();
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
-  it("refuses to run outside the local stack (guard)", async () => {
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abcdefgh.supabase.co");
-    const result = await createProjectDraft(draftInput);
-    expect(result).toMatchObject({ success: false, code: "GUARD_REJECTED" });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("rejects a definition_ref that is not a registry key", async () => {
-    from.mockImplementationOnce(() => ({
-      select: vi.fn(() => ({ limit: vi.fn().mockResolvedValue({ error: null }) })),
-    }));
-    from.mockImplementationOnce(() => ({
-      select: vi.fn(() => ({
-        eq: vi.fn(() => ({ maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }) })),
-      })),
-    }));
-    const missing = await createProjectDraft(draftInput);
-    expect(missing).toMatchObject({ success: false, code: "INVALID_TEMPLATE" });
-
-    from.mockClear();
-    from
-      .mockImplementationOnce(() => ({
-        select: vi.fn(() => ({ limit: vi.fn().mockResolvedValue({ error: null }) })),
-      }))
-      .mockImplementationOnce(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            maybeSingle: vi.fn().mockResolvedValue({ data: { definition_ref: "bogus-template" }, error: null }),
-          })),
-        })),
-      }));
-    const bogus = await createProjectDraft(draftInput);
-    expect(bogus).toMatchObject({ success: false, code: "INVALID_TEMPLATE" });
-    expect(rpc).not.toHaveBeenCalled();
-  });
-
-  it("returns RATE_LIMITED and never calls the RPC", async () => {
-    rpc.mockResolvedValueOnce({ data: false, error: null });
-    const result = await createProjectDraft(draftInput);
-    expect(result).toMatchObject({ success: false, code: "RATE_LIMITED" });
-    expect(rpc).toHaveBeenCalledTimes(1); // only the limiter
-  });
-
-  it("returns a typed DB error instead of throwing raw RPC errors", async () => {
-    rpc
-      .mockResolvedValueOnce({ data: true, error: null })
-      .mockResolvedValueOnce({ data: null, error: { code: "P0001", message: "secret database detail" } });
-    const result = await createProjectDraft(draftInput);
-    expect(result).toMatchObject({ success: false, code: "DB_ERROR" });
-    expect(JSON.stringify(result)).not.toContain("secret database detail");
-  });
 });
 
 // ── correctProjectEventAnswers (WU-3, design D8, invitation-editor R1.1) ────

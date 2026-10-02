@@ -66,7 +66,7 @@ export default function PortfolioPage() {
                     Ver demo<span className="sr-only">: {family.name}</span>
                   </a>
                   <Link
-                    href={`/request?family=${family.slug}&variant=${family.primaryVariant}${family.requestEventTypes.length === 1 ? `&eventType=${family.requestEventTypes[0]}` : ""}`}
+                    href={`/invitaciones/${family.slug}/configurar?variant=${family.primaryVariant}${family.requestEventTypes.length === 1 ? `&eventType=${family.requestEventTypes[0]}` : ""}`}
                     className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
                   >
                     Elegir diseño<span className="sr-only">: {family.name}</span>

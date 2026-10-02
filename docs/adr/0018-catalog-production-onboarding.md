@@ -1,5 +1,7 @@
 # ADR 0018: Catalog selection and standardized production intake
 
+> El flujo comercial y la autorización por paquetes se sustituyen por [ADR 0024](0024-base-addons-paid-private-onboarding.md). Se conservan los contratos de datos y ejecución aplicables.
+
 - Status: accepted
 - Date: 2026-09-30
 

@@ -1,5 +1,7 @@
 # service-request-intake Specification
 
+> Commercial acquisition and package capability authority are superseded by [base-addons-activation](../base-addons-activation/spec.md) / ADR 0024. Historical storage and unaffected legacy contracts remain preserved.
+
 ## Propósito
 
 Slice private-first: captar una solicitud trazable sin convertirla en `event`; producción e invitación publicada permanecen separados.

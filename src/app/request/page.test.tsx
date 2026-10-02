@@ -2,59 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import RequestPage from "./page";
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  redirect: (href: string) => { throw new Error(`REDIRECT:${href}`); },
-}));
-
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ from: () => ({ select: () => ({ order: async () => ({ data: [] }) }) }) }) }));
-
-describe("RequestPage", () => {
-  it("renders the public advisory request without creating a project", async () => {
-    const page = await RequestPage({});
-    const html = renderToStaticMarkup(page);
-
-    expect(html).not.toContain('data-testid="wizard-shell"');
-    expect(html).toContain('name="contactValue"');
-    expect(html).toContain("Enviar solicitud");
+vi.mock("next/navigation", () => ({ redirect: (href: string) => { throw new Error(`REDIRECT:${href}`); } }));
+describe("commercial request navigation", () => {
+  it("requires a design and completed configuration", async () => {
+    await expect(RequestPage({})).rejects.toThrow("REDIRECT:/invitaciones");
+    await expect(RequestPage({ searchParams: Promise.resolve({ design: "cielo-floral" }) })).rejects.toThrow("REDIRECT:/invitaciones/cielo-floral/configurar");
   });
-
-  it("normalizes legacy design links to the canonical family and primary variant", async () => {
-    await expect(RequestPage({
-      searchParams: Promise.resolve({ design: "vino-editorial" }),
-    })).rejects.toThrow("REDIRECT:/request?family=vino-editorial&variant=vino-tipografico&eventType=xv");
-  });
-
-  it("resolves family and variant slugs and validates event type from the query", async () => {
-    const page = await RequestPage({
-      searchParams: Promise.resolve({ family: "jardin-encantado", variant: "atardecer", eventType: "xv" }),
-    });
+  it("shows a read-only validated summary", async () => {
+    const page = await RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "music,animated-envelope" }) });
     const html = renderToStaticMarkup(page);
-
-    expect(html).toContain("Diseño de referencia (opcional)");
-    expect(html).toContain("Jardín verde");
-    expect(html).not.toContain("Atardecer");
-    expect(html).toContain('name="familySlug"');
-    expect(html).toContain('name="variantSlug"');
+    expect(html).toContain("Música · Sobre animado");
+    expect(html).toContain("Volver a configurar");
+    expect(html).toContain("Valor pendiente de confirmación");
+    expect(html).not.toContain("Plan solicitado");
+    expect(html).toContain("No tienes que pagar todavía");
   });
-
-  it("safely normalizes a mismatched variant to the family primary", async () => {
-    const page = await RequestPage({
-      searchParams: Promise.resolve({ family: "jardin-encantado", variant: "luna-violeta", eventType: "xv" }),
-    });
-    const html = renderToStaticMarkup(page);
-
-    expect(html).toContain("Jardín verde");
-    expect(html).not.toContain("Bosque luminoso");
-  });
-
-  it("ignores unknown families and event types", async () => {
-    const page = await RequestPage({
-      searchParams: Promise.resolve({ family: "unknown", variant: "atardecer", eventType: "conference" }),
-    });
-    const html = renderToStaticMarkup(page);
-
-    expect(html).not.toContain("Jardín verde · Atardecer");
-    expect(html).toContain('name="eventType"');
+  it("returns unknown addon values to configuration", async () => {
+    await expect(RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "giftRegistry" }) })).rejects.toThrow("/configurar");
   });
 });

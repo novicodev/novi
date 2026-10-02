@@ -153,29 +153,7 @@ describe("Recovery: createProjectWithBrief atomic transaction", () => {
     mockServiceClient();
   });
 
-  it("exists and returns PROJECT_EXISTS when project already has a brief", async () => {
-    // RPC returns conflict
-    rpc.mockResolvedValue({ data: null, error: { code: "23505", message: "unique_violation" } });
 
-    const { createProjectWithBrief } = await import("./create-project");
-    const result = await createProjectWithBrief({
-      customerId: "cust-1",
-      orderId: "ord-1",
-      packageId: "pkg-1",
-      projectMode: "legacy-template",
-      templateId: "11111111-1111-4111-8111-111111111111",
-      slug: "test-project",
-      formAnswers: {},
-      briefTitle: "Brief",
-      briefSummary: "Summary",
-      operationalReason: "Proyecto excepcional solicitado por operaciones",
-    });
-
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.code).toBe("PROJECT_EXISTS");
-    }
-  });
 
   it("returns validation error for missing required fields", async () => {
     const { createProjectWithBrief } = await import("./create-project");
@@ -378,72 +356,11 @@ describe("Recovery: createProjectBrief admin authorization", () => {
 
 // ── 8. createProjectWithBrief must hand the gated actor to the RPC ─────────
 
-describe("Recovery: createProjectWithBrief RPC actor", () => {
-  beforeEach(async () => {
-    vi.resetModules();
-    mockAdminAuth();
-    mockServiceClient();
-  });
-
-  it("passes the authenticated admin user id as p_actor_user_id", async () => {
-    rpc.mockResolvedValue({
-      data: {
-        project_id: "11111111-1111-4111-8111-111111111111",
-        event_id: "22222222-2222-4222-8222-222222222222",
-        slug: "test-project",
-      },
-      error: null,
-    });
-
+describe("direct creation retirement", () => {
+  beforeEach(async () => { vi.resetModules(); mockAdminAuth(); mockServiceClient(); });
+  it("keeps a valid direct admin payload from creating hierarchy or bypassing activation", async () => {
     const { createProjectWithBrief } = await import("./create-project");
-    const result = await createProjectWithBrief({
-      customerId: "cust-1",
-      orderId: "ord-1",
-      packageId: "pkg-1",
-      projectMode: "legacy-template",
-      templateId: "11111111-1111-4111-8111-111111111111",
-      slug: "test-project",
-      formAnswers: {},
-      briefTitle: "Brief",
-      briefSummary: "Summary",
-      operationalReason: "Proyecto excepcional solicitado por operaciones",
-    });
-
-    expect(result.success).toBe(true);
-    expect(rpc).toHaveBeenCalledWith(
-      "create_direct_project",
-      expect.objectContaining({ p_actor_user_id: "admin-user-1" }),
-    );
-  });
-
-  it("returns the RPC project_id as data.projectId, not the whole RPC payload", async () => {
-    const projectId = "33333333-3333-4333-8333-333333333333";
-    rpc.mockResolvedValue({
-      data: {
-        project_id: projectId,
-        event_id: "44444444-4444-4444-8444-444444444444",
-        slug: "test-project",
-      },
-      error: null,
-    });
-
-    const { createProjectWithBrief } = await import("./create-project");
-    const result = await createProjectWithBrief({
-      customerId: "cust-1",
-      orderId: "ord-1",
-      packageId: "pkg-1",
-      projectMode: "legacy-template",
-      templateId: "11111111-1111-4111-8111-111111111111",
-      slug: "test-project",
-      formAnswers: {},
-      briefTitle: "Brief",
-      briefSummary: "Summary",
-      operationalReason: "Proyecto excepcional solicitado por operaciones",
-    });
-
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data).toEqual({ projectId });
-    }
+    expect(await createProjectWithBrief({ customerId: "customer", orderId: "order", packageId: "package", slug: "proyecto-interno", formAnswers: {}, briefTitle: "Evento", briefSummary: "Resumen", briefContent: {}, operationalReason: "Caso interno aprobado por operaciones" })).toMatchObject({ success: false, code: "LEGACY_FLOW_RETIRED" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });

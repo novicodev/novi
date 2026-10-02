@@ -16,7 +16,6 @@ import { hasCapability } from "@/lib/onboarding/capabilities";
 import { COMMERCIAL_ENTITLEMENT_LABELS, type CommercialEntitlementId } from "@/lib/commercial/entitlements";
 import type { AnswersTree, EventType } from "@/lib/onboarding/types";
 
-import { saveRequestIntakeCheckpoint, completeRequestIntake, uploadRequestIntakeAsset, deleteRequestIntakeAsset } from "@/lib/actions/request-intake";
 
 type Asset = { status?: string; id: string; filename: string; asset_intent?: string | null; purpose?: string | null; display_order?: number | null };
 export type ProductionInitial = {
@@ -28,12 +27,12 @@ export type ProductionInitial = {
   entitlements?: CommercialEntitlementId[];
 };
 
-export function ProductionOnboardingForm({ token, initial, mode = "private" }: { token: string; initial: ProductionInitial; mode?: "private" | "request" }) {
+export function ProductionOnboardingForm({ token, initial }: { token: string; initial: ProductionInitial }) {
   const router = useRouter();
-  const saveCheckpoint = mode === "request" ? saveRequestIntakeCheckpoint : saveProjectOnboardingCheckpoint;
-  const complete = mode === "request" ? completeRequestIntake : completeProjectOnboarding;
-  const uploadAsset = mode === "request" ? uploadRequestIntakeAsset : uploadProjectOnboardingAsset;
-  const deleteAsset = mode === "request" ? deleteRequestIntakeAsset : deleteProjectOnboardingAsset;
+  const saveCheckpoint = saveProjectOnboardingCheckpoint;
+  const complete = completeProjectOnboarding;
+  const uploadAsset = uploadProjectOnboardingAsset;
+  const deleteAsset = deleteProjectOnboardingAsset;
   const eventType = (initial.event.form_answers?.type ?? initial.event.type ?? "otro") as EventType;
   const capabilities = useMemo(() => initial.capabilities ?? [], [initial.capabilities]);
   const definition = useMemo(() => productionDefinition(eventType, capabilities), [eventType, capabilities]);
@@ -78,7 +77,7 @@ export function ProductionOnboardingForm({ token, initial, mode = "private" }: {
       <StepHeader title={<h2>Fotos para tu invitación</h2>} description="Sube las fotos que compartirás con tus invitados. Si no las tienes aún, puedes enviarlas después." />
       <FieldGroup>
         {gallery ? <Field><FieldLabel htmlFor="photo-role">Foto</FieldLabel><select id="photo-role" className="onboarding-native-select min-h-11 rounded-lg border px-3" value={intent} onChange={(event) => setIntent(event.target.value as "hero" | "gallery")}><option value="hero">Foto principal</option><option value="gallery">Foto de galería</option></select></Field> : <p className="text-sm font-medium">Foto principal</p>}
-        <Field><FieldLabel htmlFor="production-photo" className="onboarding-upload-dropzone flex min-h-24 cursor-pointer items-center justify-center rounded-xl px-4 text-center">{file?.name ?? "Selecciona una imagen"}</FieldLabel><Input key={file ? "selected" : "empty"} id="production-photo" type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">{mode === "request" ? "Máximo 10 MB · una foto principal" : "Máximo 10 MB por foto · hasta 5 archivos"}</p></Field>
+        <Field><FieldLabel htmlFor="production-photo" className="onboarding-upload-dropzone flex min-h-24 cursor-pointer items-center justify-center rounded-xl px-4 text-center">{file?.name ?? "Selecciona una imagen"}</FieldLabel><Input key={file ? "selected" : "empty"} id="production-photo" type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">Máximo 10 MB por foto · hasta 5 archivos</p></Field>
         {file && <><Field><FieldLabel htmlFor="photo-description">Describe brevemente la foto</FieldLabel><Input id="photo-description" value={alt} maxLength={300} onChange={(event) => setAlt(event.target.value)} /></Field><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 size-4" />Autorizo su uso en la invitación.</label></>}
       </FieldGroup>
       <Button type="button" variant="outline" disabled={pending || !file || !alt.trim() || !consent} onClick={() => startTransition(async () => {
@@ -100,12 +99,12 @@ export function ProductionOnboardingForm({ token, initial, mode = "private" }: {
       })} />
     </section>}
     {step === "revisar" && <section className="novi-onboarding-stage flex flex-col gap-6" data-testid="private-review-screen">
-      <StepHeader title={<h2>Revisa tu información</h2>} description={mode === "request" ? "Confirma los detalles para solicitar una cotización. El alcance y precio se confirmarán con Novi." : "Confirma los detalles antes de finalizar."} />
+      <StepHeader title={<h2>Revisa tu información</h2>} description="Confirma los detalles antes de finalizar." />
       {Boolean(initial.entitlements?.length) && <p className="text-sm">Servicios incluidos: {initial.entitlements?.map((entitlement) => COMMERCIAL_ENTITLEMENT_LABELS[entitlement]).join(" · ")}</p>}
       {definition.sections.map((section, sectionIndex) => <article key={section.id} className="rounded-xl border border-border bg-card p-4"><div className="flex justify-between gap-3"><h3 className="font-medium">{section.label}</h3><Button type="button" variant="ghost" size="sm" onClick={() => setIndex(sectionIndex)}>Editar</Button></div><dl className="mt-3 text-sm">{visibleFields(section.fields, answers).filter((field) => field.required || answers[field.id] !== undefined).map((field) => <div key={field.id} className="onboarding-review-row grid gap-1 py-2 sm:grid-cols-2 sm:gap-4"><dt className="text-muted-foreground">{field.label}</dt><dd className="break-words font-medium">{answers[field.id] === undefined ? (field.required ? "Falta completar" : "No indicado") : typeof answers[field.id] === "boolean" ? (answers[field.id] ? "Sí" : "No") : field.options?.find((option) => option.value === answers[field.id])?.label ?? (field.control === "date" ? String(answers[field.id]).split("-").reverse().join("/") : String(answers[field.id]))}</dd></div>)}</dl></article>)}
       <article className="rounded-xl border border-border bg-card p-4"><h3 className="font-medium">Fotos</h3><ul className="mt-3 text-sm">{assets.map((asset) => <li key={asset.id} className="break-words">{asset.filename}</li>)}</ul>{!assets.length && <p className="mt-2 text-sm text-muted-foreground">Sin fotos aún. Podrás enviarlas después.</p>}<Button type="button" variant="ghost" size="sm" onClick={() => setIndex(3)}>Editar fotos</Button></article>
       {(issues.length > 0 || !initial.catalogDesignId) && <div role="alert" className="text-sm"><h3 className="font-medium">Falta completar</h3><ul>{issues.map((issue) => <li key={issue.path}>{definition.sections.flatMap((section) => section.fields).find((field) => field.id === issue.path)?.label}: {issue.message}</li>)}{!initial.catalogDesignId && <li>Novi debe confirmar el diseño seleccionado.</li>}</ul></div>}
-      <OnboardingActionBar onBack={() => setIndex(3)} backDisabled={pending} nextDisabled={pending || issues.length > 0 || !initial.catalogDesignId} nextLabel={mode === "request" ? "Enviar solicitud" : "Finalizar"} nextTestId="complete-onboarding" onNext={() => startTransition(async () => {
+      <OnboardingActionBar onBack={() => setIndex(3)} backDisabled={pending} nextDisabled={pending || issues.length > 0 || !initial.catalogDesignId} nextLabel="Finalizar" nextTestId="complete-onboarding" onNext={() => startTransition(async () => {
         const result = await complete({ token, expectedRevision: revision });
         if (result.success) router.refresh(); else setMessage(result.error);
       })} />

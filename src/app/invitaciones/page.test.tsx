@@ -13,7 +13,7 @@ describe("PortfolioPage", () => {
     ]);
     cards.forEach((card, index) => {
       expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
-      expect(card).toContain(`href="/request?family=${availablePortfolioDemos[index].slug}`);
+      expect(card).toContain(`href="/invitaciones/${availablePortfolioDemos[index].slug}/configurar?variant=`);
       expect((card.match(/<a\b/g) ?? [])).toHaveLength(2);
       expect(card).toContain("aspect-[4/5]");
       expect(card).toContain(availablePortfolioDemos[index].alt);

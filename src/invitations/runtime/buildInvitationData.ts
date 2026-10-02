@@ -30,12 +30,12 @@ function sharedEventType(value: string): "xv" | "wedding" | "birthday" | "other"
  */
 export function resolveSharedRuntimeCapabilities(
   config: InvitationConfig,
-  projectCapabilities: readonly string[],
+  projectGrants: readonly import("@/lib/commercial/entitlements").ProjectEntitlementGrant[],
   runtimeFacts: Parameters<typeof resolveSharedRuntimeCapabilityResolution>[0]["runtimeFacts"],
 ) {
   return resolveSharedRuntimeCapabilityResolution({
     release: { implementationKey: "shared-runtime", version: 1 },
-    packageCapabilities: projectCapabilities,
+    projectGrants,
     runtimeFacts,
     countdownEnabled: config.countdown.enabled,
   }).capabilities;

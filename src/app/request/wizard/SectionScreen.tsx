@@ -7,7 +7,7 @@ import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
 import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import { visibleFields } from "@/lib/onboarding/graph";
 import type { AnswersTree, EventType, EventFormDefinition } from "@/lib/onboarding/types";
-import type { WizardCustomer } from "@/stores/wizardStore";
+type WizardCustomer = { name: string; email: string; phone: string };
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AnswerField } from "./AnswerField";
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  * `safeParse` at advance (no @hookform/resolvers). Renders ONLY the fields
  * that survive the wizard definition pipeline (`wizardDefinition`: supersede →
  * capability filter) — non-applicable fields disappear per definition and
- * package capabilities (public R2/R4, ADR-0008 invariant 5).
+ * effective server capabilities.
  *
  * "Tu evento" also carries the FIXED commercial contact block (name/email/
  * phone — D2); email is captured EARLY so the rate-limit fingerprint uses the

@@ -9,14 +9,14 @@ export async function getRequestIntakeSummary(requestId: string) {
   if (!gate.authorized || !z.uuid().safeParse(requestId).success) return null;
   const supabase = createServiceRoleClient();
   const [{ data: draft }, { data: assets }] = await Promise.all([
-    supabase.from("request_intakes").select("status, form_answers, expires_at").eq("request_id", requestId).maybeSingle(),
+    supabase.from("request_intakes").select("status, form_answers, expires_at, revision").eq("request_id", requestId).maybeSingle(),
     supabase.from("request_intake_assets").select("filename, storage_path, approved_alt, status").eq("request_id", requestId).eq("status", "ready"),
   ]);
   if (!draft || draft.status === "promoted") return null;
   const signed = await Promise.all((assets ?? []).map(async (asset) => ({ filename: asset.filename, alt: asset.approved_alt,
     url: (await supabase.storage.from(PROJECT_ASSETS_BUCKET).createSignedUrl(asset.storage_path, 300)).data?.signedUrl,
   })));
-  return { status: draft.status, answers: draft.form_answers as Record<string, unknown>, assets: signed, expiresAt: draft.expires_at as string };
+  return { revision: draft.revision as number, status: draft.status, answers: draft.form_answers as Record<string, unknown>, assets: signed, expiresAt: draft.expires_at as string };
 }
 
 export async function revokeRequestIntake(requestId: string) {

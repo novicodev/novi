@@ -8,6 +8,7 @@ import { BriefEditForm } from "./BriefEditForm";
 import { TaskSection } from "./TaskSection";
 import { AssetSection } from "./AssetSection";
 import { ImplementationSection } from "./ImplementationSection";
+import { InternalGrantsForm } from "./InternalGrantsForm";
 import { OnboardingAccessSection } from "./OnboardingAccessSection";
 import { formatRelative, formatDateEsCO } from "@/lib/human-time";
 import { derivedConfigSummary } from "@/lib/onboarding/correction";
@@ -232,7 +233,7 @@ export function ProjectWorkspaceTabs({
   templateName,
   derivedConfig,
   organizerAccount,
-  packageCapabilities,
+  effectiveCapabilities,
   xvGifts,
 }: {
   project: { id: string; slug: string; status: string };
@@ -250,7 +251,7 @@ export function ProjectWorkspaceTabs({
   indicators: WorkspaceIndicators;
   targets: string[];
   onboarding: ProjectOnboardingAccessRow | null;
-  commercialSelection?: { production: boolean; catalogDesignId: string | null };
+  commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
   activity: ActivityItem[];
   assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
   tasks: unknown[];
@@ -266,7 +267,7 @@ export function ProjectWorkspaceTabs({
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
   organizerAccount: OrganizerAccountRow | null;
-  packageCapabilities: string[];
+  effectiveCapabilities: string[];
   xvGifts: string | null;
 }) {
   const [tab, setTab] = useState<Tab>("resumen");
@@ -360,7 +361,7 @@ export function ProjectWorkspaceTabs({
               <div><dt className="text-xs text-zinc-500">Paquete</dt><dd className="font-medium">{packageName ?? "—"}</dd></div>
               <div><dt className="text-xs text-zinc-500">Precio acordado</dt><dd className="font-medium">{agreedTotal == null ? "Por definir" : new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(agreedTotal)}</dd></div>
               <div><dt className="text-xs text-zinc-500">Plantilla</dt><dd className="font-medium">{templateName ?? "—"}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Slug</dt><dd className="font-mono text-xs">/{project.slug}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Slug</dt><dd className="break-all font-mono text-xs">/{project.slug}</dd></div>
             </dl>
             {event && (
               <div className="mt-3 flex flex-wrap gap-2 text-xs">
@@ -382,7 +383,7 @@ export function ProjectWorkspaceTabs({
                 />
               </div>
             ) : null}
-            {packageCapabilities.includes("giftRegistry") ? <div className="mt-4 rounded-lg border bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60"><p className="font-medium">Mesa de regalos Novi</p><p className="mt-1 text-zinc-500">{xvGifts === "novi_registry" ? "Solicitada" : "Disponible"}</p></div> : null}
+            {effectiveCapabilities.includes("giftRegistry") ? <div className="mt-4 rounded-lg border bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60"><p className="font-medium">Mesa de regalos Novi</p><p className="mt-1 text-zinc-500">{xvGifts === "novi_registry" ? "Solicitada" : "Disponible"}</p></div> : null}
             <p className="mt-2 text-xs text-zinc-500">{indicators.summary}</p>
             <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
               <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
@@ -390,7 +391,7 @@ export function ProjectWorkspaceTabs({
                 {event ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Link href={`/admin/events/${event.id}/edit`} className="font-medium underline">Boceto (editor)</Link>
-                    {packageCapabilities.includes("guestManagement") ? <Link href={`/admin/events/${event.id}/guests`} className="font-medium underline">Gestionar invitados</Link> : null}
+                    {effectiveCapabilities.includes("guestManagement") ? <Link href={`/admin/events/${event.id}/guests`} className="font-medium underline">Gestionar invitados</Link> : null}
                     {siteOrigin ? <CopyButton value={editorUrl} label="Copiar enlace" /> : null}
                     <span className="text-zinc-500">Solo para el equipo</span>
                   </div>
@@ -411,7 +412,7 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
           </section>
-          {packageCapabilities.includes("guestManagement") ? <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} /> : null}
+          {effectiveCapabilities.includes("guestManagement") ? <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} /> : null}
 
           {/* Timeline */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
@@ -490,6 +491,7 @@ export function ProjectWorkspaceTabs({
             <h2 className="text-sm font-semibold">Onboarding del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
             <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} />
+            <InternalGrantsForm projectId={project.id} capabilities={effectiveCapabilities} />
           </section>
         </div>
       )}

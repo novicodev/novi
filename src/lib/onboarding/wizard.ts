@@ -5,24 +5,9 @@ import { dropSupersededFields, filterFormDefinition } from "./filter";
 import { getEventFormDefinition } from "./registry";
 import { fieldSchema, requiredFieldSchema } from "./answersSchema";
 
-/**
- * Wizard flow helpers (WU-2 — pure, DOM-free core of the public wizard).
- *
- * - Type-card vocabulary (design D1): 5 visual cards; `bautizo` is a VISUAL
- *   alias of `otro` (the DB enum has no bautizo; the base definition serves it).
- * - Conceptual unnumbered navigation (ADR-0008 #5): the step list is the UX
- *   contract — labels read "Tu evento" / "Información" / "Revisar", never
- *   "Paso N".
- * - `pickDefaultPackage`: design D3 — the mount default is the CHEAPEST
- *   package; its capabilities filter the visible fields from the start.
- * - `wizardDefinition`: the render pipeline — `getEventFormDefinition(type)`
- *   → `dropSupersededFields` (delta replaces base, e.g. coupleNames → celebrant)
- *   → `filterFormDefinition` (package capabilities). Fields hidden here never
- *   render and never block (public R2/R4).
- * - Validation (design D6): `required` is UX per section — enforced client-side
- *   with a manual `safeParse` (`validateSection`); the server schema stays
- *   permissive. `validateWizardTree` re-runs the per-section check over the
- *   STORED tree with the ACTUAL package right before create (public R5).
+/** Shared registry, route validation and historical draft reader.
+ * Private operations supply effective capabilities from the server. Old local
+ * draft package/template identifiers remain readable but authorize nothing.
  */
 
 // ── Type screen cards (design D1) ─────────────────────────────────────────
@@ -58,25 +43,6 @@ export const WIZARD_STEPS = [
 ] as const;
 
 export type WizardStepId = (typeof WIZARD_STEPS)[number]["id"];
-
-// ── Package selection (design D3: mount default = cheapest) ────────────────
-
-export type WizardPackage = {
-  id: string;
-  name: string;
-  price: number | null;
-  capabilities: string[];
-};
-
-/** Cheapest package by price; null-price rows sort last (never "cheapest"). */
-export function pickDefaultPackage(packages: WizardPackage[]): WizardPackage | null {
-  const sorted = [...packages].sort((a, b) => {
-    const pa = a.price ?? Number.POSITIVE_INFINITY;
-    const pb = b.price ?? Number.POSITIVE_INFINITY;
-    return pa - pb;
-  });
-  return sorted[0] ?? null;
-}
 
 // ── Definition resolution for rendering (supersede → capability filter) ────
 
@@ -217,7 +183,7 @@ export function validateSection(
 
 /**
  * Final validation re-run at submit (public R5): per-section required over
- * the STORED tree with the ACTUAL package's capabilities — a field hidden by
+ * the stored tree with effective server capabilities — a field hidden by
  * definition or capabilities never blocks. The server-side
  * `EventFormAnswersSchema` re-validation is the caller's second gate.
  */

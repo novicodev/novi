@@ -62,7 +62,7 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
   if (family.requestEventTypes.length === 1) {
     requestParams.set("eventType", family.requestEventTypes[0]);
   }
-  const requestHref = `/request?${requestParams.toString()}`;
+  const requestHref = `/invitaciones/${family.slug}/configurar?${requestParams.toString()}`;
 
   return (
     <main className="landing min-h-screen px-5 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-12">
