@@ -1,5 +1,7 @@
 # package-catalog Specification
 
+> Commercial acquisition and package capability authority are superseded by [base-addons-activation](../base-addons-activation/spec.md) / ADR 0024. Historical storage and unaffected legacy contracts remain preserved.
+
 ## Purpose
 Catálogo comercial de Novi: `packages` (tier comercial) y `templates` (identidad visual) como entidades INDEPENDIENTES unidas por el junction `package_templates` (disponibilidad por paquete). `templates.definition_ref` mapea al registry `TemplateId` (validación app-side, no FK). Superficie pública: lectura anónima del catálogo para el formulario de selección; escritura solo admin. Creado vía `sprint1-sales-machine` (2026-08-28). `packages.capabilities jsonb` conserva IDs históricos de input y comportamiento; `resolveCommercialAccess` los clasifica antes de que onboarding o runtime los consuman. `features` sigue siendo copy display y jamás gatea o concede comportamiento.
 

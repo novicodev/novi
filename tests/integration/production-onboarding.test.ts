@@ -21,16 +21,21 @@ let actorId: string;
 beforeAll(async () => {
   const pkg = await service.from("packages").insert({ name: `Production test ${crypto.randomUUID()}`, slug: `production-test-${crypto.randomUUID()}`, price: 100, capabilities: [] }).select("id").single();
   expect(pkg.error).toBeNull(); packageId = pkg.data!.id;
-  const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`, idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Ana prueba", contact_channel: "email", contact_value: "production@novi.test", event_type: "xv", consent_at: new Date().toISOString(), source: "integration", status: "qualified", catalog_design_id: "rosa-ceremonial" }).select("id").single();
+  const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`, idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Ana prueba", contact_channel: "email", contact_value: "production@novi.test", event_type: "xv", consent_at: new Date().toISOString(), source: "integration", status: "qualified", catalog_design_id: "rosa-ceremonial" }).select("id,updated_at").single();
   expect(request.error).toBeNull(); requestId = request.data!.id;
   const admin = await service.auth.admin.listUsers({ perPage: 1000 });
   const actor = admin.data.users.find((user) => user.app_metadata?.role === "admin");
   if (!actor) throw new Error("Seed local admin before this suite");
   actorId = actor.id;
-  const converted = await service.rpc("convert_catalog_request_to_project", { p_request_id: requestId, p_package_id: packageId, p_event_name: "XV Ana", p_token_hash: hashOnboardingToken(token), p_actor_user_id: actor.id, p_catalog_design_id: "rosa-ceremonial", p_project_grants: [{ entitlement: "music", source: "addon" }, { entitlement: "noviRsvp", source: "addon" }] });
+  const converted = await service.rpc("confirm_base_invitation_request", { p_request_id: requestId, p_event_name: "XV Ana", p_catalog_design_id: "rosa-ceremonial", p_actor_user_id: actor.id,
+    p_total: 100, p_deposit: null, p_confirmed_addons: ["music", "novi-rsvp"], p_expected_updated_at: request.data!.updated_at });
   expect(converted.error).toBeNull(); projectId = converted.data.project_id;
   const project = await service.from("projects").select("order_id, customer_id").eq("id", projectId).single();
   orderId = project.data!.order_id; customerId = project.data!.customer_id;
+  const order = await service.from("orders").select("updated_at").eq("id", orderId).single();
+  const activated = await service.rpc("activate_paid_onboarding", { p_project_id: projectId, p_expected_updated_at: order.data!.updated_at, p_token_hash: hashOnboardingToken(token), p_actor_user_id: actorId, p_exception_reason: "Excepción explícita del fixture de integración" });
+  expect(activated.error).toBeNull();
+
 });
 
 afterAll(async () => {
@@ -47,7 +52,7 @@ afterAll(async () => {
 });
 
 describe.sequential("standardized onboarding against local database", () => {
-  it("issues the first production intake for an older Shared Runtime project atomically", async () => {
+  it("refuses retired issuance for an older project without confirmation", async () => {
     const olderOrder = await service.from("orders").insert({ customer_id: customerId, package_id: packageId, total: 100 }).select("id").single();
     expect(olderOrder.error).toBeNull();
     const created = await service.from("projects").insert({ customer_id: customerId, order_id: olderOrder.data!.id, package_id: packageId, template_id: null, project_mode: "shared-runtime", onboarding_flow: "legacy", slug: `older-production-${crypto.randomUUID()}` }).select("id").single();
@@ -55,10 +60,10 @@ describe.sequential("standardized onboarding against local database", () => {
     const olderId = created.data!.id;
     try {
       const args = { p_project_id: olderId, p_catalog_design_id: "rosa-ceremonial", p_token_hash: hashOnboardingToken(crypto.randomUUID()), p_actor_user_id: actorId };
-      expect((await service.rpc("issue_catalog_onboarding_access", args)).error).toBeNull();
-      expect((await service.from("projects").select("template_id, onboarding_flow, catalog_design_id").eq("id", olderId).single()).data).toEqual({ template_id: null, onboarding_flow: "catalog-production-v1", catalog_design_id: "rosa-ceremonial" });
+      expect((await service.rpc("issue_catalog_onboarding_access", args)).error).not.toBeNull();
+      expect((await service.from("projects").select("template_id, onboarding_flow, catalog_design_id").eq("id", olderId).single()).data).toEqual({ template_id: null, onboarding_flow: "legacy", catalog_design_id: null });
       expect((await service.rpc("issue_catalog_onboarding_access", { ...args, p_token_hash: hashOnboardingToken(crypto.randomUUID()) })).error).not.toBeNull();
-      expect((await service.from("project_onboarding_access").select("token_hash").eq("project_id", olderId).single()).data?.token_hash).toBe(args.p_token_hash);
+      expect((await service.from("project_onboarding_access").select("token_hash").eq("project_id", olderId)).data).toEqual([]);
     } finally {
       await service.from("project_onboarding_access").delete().eq("project_id", olderId);
       await service.from("projects").delete().eq("id", olderId);
@@ -71,9 +76,9 @@ describe.sequential("standardized onboarding against local database", () => {
     const changed = await service.from("projects").update({ catalog_design_id: "cielo-de-ensueno" }).eq("id", projectId);
     expect(changed.error?.message).toContain("Catalog selection is fixed");
   });
-  it("combines the package and persisted grants for the returned client context", async () => {
+  it("combines base and persisted grants for the returned client context", async () => {
     const commercial = await loadProjectCommercialAccess(service, projectId);
-    expect(commercial.entitlements).toEqual(["noviRsvp", "music"]);
+    expect(commercial.entitlements).toEqual(["noviRsvp", "guestManagement", "music"]);
     const loaded = await getProjectOnboarding(token);
     expect(loaded.success && loaded.data).toMatchObject({ production: true, catalogDesignId: "rosa-ceremonial", capabilities: expect.arrayContaining(["music", "noviRsvp"]) });
   });
@@ -112,6 +117,15 @@ describe.sequential("standardized onboarding against local database", () => {
     } finally {
       expect(await deleteProjectOnboardingAsset({ token, assetId: hero.data.id })).toMatchObject({ success: true });
     }
+  });
+  it("rechecks gallery grants before deleting historical metadata or Storage", async () => {
+    await service.from("project_entitlement_grants").insert({ project_id: projectId,entitlement: "gallery",source: "manual-grant" });
+    const asset = await service.from("project_assets").insert({ project_id: projectId,storage_path: `projects/${projectId}/assets/retained-gallery.jpg`,filename: "retained-gallery.jpg",mime_type: "image/jpeg",byte_size: 1,purpose: "invitation",usage_consent_at: new Date().toISOString(),asset_intent: "gallery",approved_alt: "Foto histórica",display_order: 0 }).select("id").single();
+    expect(asset.error).toBeNull();
+    await service.from("project_entitlement_grants").delete().eq("project_id",projectId).eq("entitlement","gallery");
+    expect(await deleteProjectOnboardingAsset({ token,assetId: asset.data!.id })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect((await service.from("project_assets").select("id").eq("id",asset.data!.id)).data).toHaveLength(1);
+    await service.from("project_assets").delete().eq("id",asset.data!.id);
   });
   it("saves structured sections, rejects stale revisions, and completes without any brief", async () => {
     const data = await saveProjectOnboardingCheckpoint({ token, expectedRevision: 0, sectionId: "xv-essentials", currentStep: "xv-celebration", answers: { xvDisplayName: "Ana", xvDate: "2026-12-12" } });

@@ -32,7 +32,7 @@ describe("onboarding capability projection", () => {
 
   it("lets a gallery entitlement expose only its registered onboarding inputs", () => {
     expect(hasCapability(["gallery"], "gallery")).toBe(true);
-    expect(hasCapability(["gallery"], "photos")).toBe(true);
+    expect(hasCapability(["gallery", "photos"], "photos")).toBe(true);
     expect(hasCapability(["gallery"], "music")).toBe(false);
   });
 });

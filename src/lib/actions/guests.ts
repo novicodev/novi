@@ -36,8 +36,12 @@ async function resolveEventPublicSlug(
     .eq("id", event.project_id)
     .maybeSingle();
   if (projectError) return { event: null, error: projectError };
+  const publicSlug = resolvePublicInvitationSlug(event.slug, project?.slug);
+  const permission = await supabase.rpc("private_guest_management_allowed", { p_slug: publicSlug });
+  if (permission.error || permission.data !== true) return { event: null,
+    error: permission.error ?? { message: "RSVP Novi y gestión de invitados no habilitados" } };
   return {
-    event: { ...event, publicSlug: resolvePublicInvitationSlug(event.slug, project?.slug) },
+    event: { ...event, publicSlug },
     error: null,
   };
 }
@@ -177,6 +181,11 @@ export async function updateGuestStatus(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
+  const lookup = await supabase.from("guests").select("id,slug").eq("id", guestId).maybeSingle();
+  if (lookup.error) return { success: false, error: lookup.error.message, code: "DB_ERROR" };
+  if (!lookup.data) return { success: false, error: "Invitado no encontrado", code: "NOT_FOUND" };
+  const permission = await supabase.rpc("private_guest_management_allowed", { p_slug: lookup.data.slug });
+  if (permission.error || permission.data !== true) return { success: false, error: "Confirma permisos y pago antes de gestionar invitados", code: "FORBIDDEN" };
   const { data, error } = await supabase
     .from("guests")
     .update({ status: parsed.data })

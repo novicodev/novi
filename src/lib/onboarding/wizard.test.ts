@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildSectionSchema,
   eventTypeForCard,
-  pickDefaultPackage,
   TYPE_CARDS,
   validateSection,
   validateWizardTree,
@@ -73,24 +72,6 @@ describe("conceptual unnumbered navigation (ADR-0008 #5)", () => {
     for (const step of WIZARD_STEPS) {
       expect(step.label).not.toMatch(/paso|step/i);
     }
-  });
-});
-
-describe("pickDefaultPackage (D3 — cheapest at mount)", () => {
-  const pkg = (id: string, price: number | null) => ({ id, name: id, price, capabilities: [] });
-
-  it("picks the cheapest package by price", () => {
-    const packages = [pkg("premium", 399000), pkg("basico", 149000), pkg("pro", 249000)];
-    expect(pickDefaultPackage(packages)?.id).toBe("basico");
-  });
-
-  it("sorts null-price packages last (unknown price is never cheapest)", () => {
-    const packages = [pkg("premium", 399000), pkg("sin-precio", null), pkg("basico", 149000)];
-    expect(pickDefaultPackage(packages)?.id).toBe("basico");
-  });
-
-  it("returns null for an empty list", () => {
-    expect(pickDefaultPackage([])).toBeNull();
   });
 });
 

@@ -98,7 +98,7 @@ test.describe("admin payment journey", () => {
 
       await page.goto("/admin/projects");
       await page.getByPlaceholder("Buscar por cliente, slug, paquete o plantilla…").fill(slug);
-      await expect(page.getByText("Parcial", { exact: true })).toBeVisible();
+      await expect(page.getByRole("article").filter({ hasText: slug }).getByText("Parcial", { exact: true })).toBeVisible();
     } finally {
       if (projectId) await service.from("projects").delete().eq("id", projectId);
       if (orderId) await service.from("orders").delete().eq("id", orderId);

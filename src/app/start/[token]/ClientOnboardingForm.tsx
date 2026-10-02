@@ -25,7 +25,6 @@ type InitialOnboarding = {
   event: { type?: string; form_answers?: Record<string, unknown> };
   brief?: { content?: Record<string, unknown> } | null;
   assets?: Array<{ id: string; filename: string; mime_type?: string; byte_size?: number; storage_path?: string; purpose?: "invitation" | "reference" | null; usage_consent_at?: string | null }>;
-  project?: { packages?: { capabilities?: string[] } | null };
   capabilities?: string[];
 };
 
@@ -83,7 +82,7 @@ export function ClientOnboardingForm({
 }) {
   const router = useRouter();
   const capabilities = useMemo(
-    () => capabilitiesProp ?? initial.capabilities ?? initial.project?.packages?.capabilities ?? [],
+    () => capabilitiesProp ?? initial.capabilities ?? [],
     [capabilitiesProp, initial],
   );
 

@@ -17,8 +17,7 @@ export default async function ClientOnboardingPage({ params }: { params: Promise
     event: { type?: string; form_answers?: Record<string, unknown> };
     brief?: { content?: Record<string, unknown> } | null;
     assets?: Array<{ id: string; filename: string; mime_type?: string; byte_size?: number; storage_path?: string }>;
-    project?: { packages?: { capabilities?: string[] } | null };
-    production?: boolean;
+      production?: boolean;
     catalogDesignId?: string | null;
     capabilities?: string[];
     entitlements?: CommercialEntitlementId[];

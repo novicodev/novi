@@ -11,7 +11,6 @@ for (const width of [390, 1440]) {
     const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
     const runId = crypto.randomUUID();
     const token = runId.replaceAll("-", "").repeat(2);
-    let packageId: string | undefined;
     let requestId: string | undefined;
     let projectId: string | undefined;
     let customerId: string | undefined;
@@ -19,17 +18,26 @@ for (const width of [390, 1440]) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     try {
-      const pkg = await service.from("packages").insert({ slug: `production-${runId}`, name: "Prueba producción", price: 0, capabilities: ["dress_code", "gifts"] }).select("id").single();
-      expect(pkg.error).toBeNull(); packageId = pkg.data!.id;
-      const request = await service.from("service_requests").insert({ public_ref: `sol-${runId.replaceAll("-", "").slice(0, 12)}`, idempotency_hash: hashOnboardingToken(token), contact_name: "Ana", contact_channel: "email", contact_value: `production-${runId}@novi.test`, event_type: "xv", status: "qualified", consent_at: new Date().toISOString(), source: "e2e", catalog_design_id: "rosa-ceremonial" }).select("id").single();
+      const request = await service.from("service_requests").insert({ public_ref: `sol-${runId.replaceAll("-", "").slice(0, 12)}`, idempotency_hash: hashOnboardingToken(token), contact_name: "Ana", contact_channel: "email", contact_value: `production-${runId}@novi.test`, event_type: "xv", status: "qualified", consent_at: new Date().toISOString(), source: "e2e", catalog_design_id: "rosa-ceremonial" }).select("id,updated_at").single();
       expect(request.error).toBeNull(); requestId = request.data!.id;
       const users = await service.auth.admin.listUsers({ perPage: 1000 });
       const admin = users.data.users.find((user) => user.email === env.TEST_ADMIN_EMAIL);
       expect(admin).toBeTruthy();
-      const result = await service.rpc("convert_catalog_request_to_project", { p_request_id: requestId, p_package_id: packageId, p_event_name: "XV Ana", p_token_hash: hashOnboardingToken(token), p_actor_user_id: admin!.id, p_catalog_design_id: "rosa-ceremonial", p_project_grants: width === 1440 ? [{ entitlement: "music", source: "addon" }, { entitlement: "gallery", source: "addon" }, { entitlement: "noviRsvp", source: "addon" }, { entitlement: "envelopeMotion", source: "addon" }] : [] });
+      const result = await service.rpc("confirm_base_invitation_request", { p_request_id: requestId,
+        p_event_name: "XV Ana", p_catalog_design_id: "rosa-ceremonial", p_total: 100000, p_deposit: 40000,
+        p_confirmed_addons: width === 1440 ? ["music", "photo-gallery", "novi-rsvp", "animated-envelope"] : [],
+        p_expected_updated_at: request.data!.updated_at, p_actor_user_id: admin!.id });
       expect(result.error).toBeNull(); projectId = result.data.project_id;
       const project = await service.from("projects").select("order_id, customer_id").eq("id", projectId!).single();
       orderId = project.data!.order_id; customerId = project.data!.customer_id;
+      const payment = await service.from("project_payments").insert({ project_id: projectId, amount: 40000,
+        payment_type: "deposit", method: "other", status: "confirmed", paid_at: new Date().toISOString(),
+        source: "gateway", provider: "local-fixture", external_id: runId });
+      expect(payment.error).toBeNull();
+      const order = await service.from("orders").select("updated_at").eq("id", orderId!).single();
+      const activation = await service.rpc("activate_paid_onboarding", { p_project_id: projectId,
+        p_expected_updated_at: order.data!.updated_at, p_token_hash: hashOnboardingToken(token), p_actor_user_id: admin!.id });
+      expect(activation.error).toBeNull();
       await page.goto(`/start/${token}`);
       await expect(page.getByTestId("selected-catalog-design")).toContainText("Rosa floral");
       await expect(page.getByText("1 de 5")).toBeVisible();
@@ -58,8 +66,9 @@ for (const width of [390, 1440]) {
       await page.locator("#xvHosts").fill("Marta y Juan");
       await page.locator("#xvWelcome").fill("Te esperamos para celebrar.");
       await expect(page.locator("#xvMusicInfo")).toHaveCount(width === 1440 ? 1 : 0);
-      await expect(page.locator("#xvRsvpDeadline")).toHaveCount(width === 1440 ? 1 : 0);
+      await expect(page.locator("#xvRsvpDeadline")).toHaveCount(1);
       if (width === 1440) await page.locator("#xvMusicInfo").fill("Una canción de prueba");
+      else await page.locator("#xvRsvpPhone").fill("+573001234567");
       await page.getByRole("button", { name: "Continuar", exact: true }).click();
       await expect(page.getByText("4 de 5")).toBeVisible();
       await expect(page.locator("#photo-role")).toHaveCount(width === 1440 ? 1 : 0);
@@ -98,7 +107,6 @@ for (const width of [390, 1440]) {
       }
       if (orderId) await service.from("orders").delete().eq("id", orderId);
       if (customerId) await service.from("customers").delete().eq("id", customerId);
-      if (packageId) await service.from("packages").delete().eq("id", packageId);
     }
   });
 }

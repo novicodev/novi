@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createFixtureProject } from "./project-fixtures";
 import { anonClient, serviceClient } from "./helpers";
 
 let service: SupabaseClient;
@@ -7,9 +8,12 @@ let projectId: string;
 
 beforeAll(async () => {
   service = serviceClient();
-  const { data, error } = await service.from("projects").select("id").limit(1).single();
-  if (error || !data) throw new Error("Missing project fixture");
-  projectId = data.id;
+  projectId = (await createFixtureProject(service, "asset-classification")).id;
+  const grant = await service.from("project_entitlement_grants").insert({ project_id: projectId, entitlement: "gallery", source: "manual-grant" });
+  if (grant.error) throw grant.error;
+  const music = await service.from("project_entitlement_grants").insert({ project_id: projectId, entitlement: "music", source: "manual-grant" });
+  if (music.error) throw music.error;
+
 });
 
 describe("project asset classification constraints", () => {

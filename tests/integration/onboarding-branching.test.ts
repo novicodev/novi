@@ -29,7 +29,7 @@ describe("registered onboarding graph integration", () => {
     })).toThrow(/unreachable/i);
   });
 
-  it("submits the intimate branch through the production action and persists only reachable answers", async () => {
+  it("validates historical answers but refuses pre-order project creation", async () => {
     const service = serviceClient();
     const packageRow = await service.from("packages").select("id").eq("slug", "basico").single();
     const templateRow = await service.from("templates").select("id").eq("slug", "basic-event").single();
@@ -51,12 +51,8 @@ describe("registered onboarding graph integration", () => {
       idempotencyKey: `branch-intimate-${Date.now()}`,
     });
 
-    expect(result.success, JSON.stringify(result)).toBe(true);
-    if (!result.success) return;
-    const event = await service.from("events").select("form_answers").eq("project_id", result.data.projectId).single();
-    expect(event.error).toBeNull();
-    expect(event.data!.form_answers).toMatchObject({ guestCount: "50", intimatePartyNotes: "Una reunión familiar" });
-    expect(event.data!.form_answers).not.toHaveProperty("largePartyNotes");
+    expect(result).toMatchObject({ success: false, code: "LEGACY_FLOW_RETIRED" });
+
   });
 
   it("rejects a tampered final payload with an answer from the abandoned branch before the RPC", async () => {

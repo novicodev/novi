@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll } from "vitest";
+import { loadTestEnv } from "../helpers/test-env";
 import { execFileSync } from "node:child_process";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serviceClient, uniqueSlug } from "./helpers";
@@ -46,12 +47,13 @@ try {
 let dbUrl: string | null = null;
 function localDbUrl(): string {
   if (dbUrl) return dbUrl;
-  const out = execFileSync("supabase", ["status", "--output", "json"], {
+  const out = execFileSync("supabase", ["status", "--output", "json", ...(process.env.NOVI_TEST_SUPABASE_WORKDIR ? ["--workdir", process.env.NOVI_TEST_SUPABASE_WORKDIR] : [])], {
     encoding: "utf8",
     timeout: 30_000,
     stdio: "pipe",
   });
-  const parsed = JSON.parse(out) as { DB_URL?: string };
+  const parsed = JSON.parse(out) as { DB_URL?: string; API_URL?: string };
+  if (parsed.API_URL !== loadTestEnv().SUPABASE_URL) throw new Error("CLI stack does not match the configured test API");
   if (!parsed.DB_URL) throw new Error("supabase status: no DB_URL");
   const hostname = new URL(parsed.DB_URL).hostname;
   if (!["127.0.0.1", "localhost", "::1"].includes(hostname)) {

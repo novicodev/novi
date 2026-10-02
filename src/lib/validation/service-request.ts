@@ -30,7 +30,6 @@ export const ServiceRequestSchema = z
       .refine(validCalendarDate, "Fecha inválida")
       .optional(),
     message: z.string().trim().max(MESSAGE_MAX).refine(noMarkup, "Texto inválido").optional(),
-    requestedPackageId: z.uuid().optional(),
     requestedAddons: CommercialAddonSelectionSchema.optional(),
     consent: z.literal(true),
     honeypot: z.string().max(200).optional(),

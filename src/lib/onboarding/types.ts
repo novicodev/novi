@@ -10,7 +10,7 @@
  */
 
 import type { ComponentType, SVGProps } from "react";
-import { PACKAGE_CAPABILITY_IDS } from "@/lib/commercial/entitlements";
+import { ONBOARDING_CAPABILITY_IDS } from "@/lib/commercial/entitlements";
 
 /** Valid event types — the same vocabulary the draft schema enum reuses (D1). */
 export const EVENT_TYPES = ["boda", "xv", "cumpleanos", "otro"] as const;
@@ -22,7 +22,7 @@ export type EventType = (typeof EVENT_TYPES)[number];
  * as content input, entitlement or legacy compatibility before this layer
  * receives them. IDs outside the catalog fail closed. `features` stays copy.
  */
-export const CAPABILITY_IDS = PACKAGE_CAPABILITY_IDS;
+export const CAPABILITY_IDS = ONBOARDING_CAPABILITY_IDS;
 
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
@@ -74,7 +74,7 @@ export type FormField = {
   help?: string;
   maxLength?: number;
   /** Visibility gate: the field renders ONLY when this capability is present
-   *  in the selected package's `packages.capabilities` (D4). */
+   *  in the server-resolved base and explicit grants. */
   capability?: CapabilityId;
   /** Answer-based visibility using the same declarative predicates as routing. */
   visibleWhen?: BranchPredicate;

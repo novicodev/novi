@@ -1,5 +1,7 @@
 # ADR 0019: Commercial entitlements and executable capabilities
 
+> La autoridad de paquetes y su matriz comercial se sustituyen por [ADR 0024](0024-base-addons-paid-private-onboarding.md). Los contratos de ejecución y la separación entre permisos y soporte del runtime siguen vigentes.
+
 - Status: proposed
 - Date: 2026-09-24
 - Roadmap: `SR-P0-05`

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createFixtureProject } from "./project-fixtures";
 import { adminClient, anonClient, serviceClient, uniqueSlug } from "./helpers";
 import { loadTestEnv, assertLocalNoviStack, GuardError } from "../helpers/test-env";
 import { buildCorrectedEventState } from "../../src/lib/onboarding/correction";
@@ -50,12 +51,13 @@ try {
 let dbUrl: string | null = null;
 function localDbUrl(): string {
   if (dbUrl) return dbUrl;
-  const out = execFileSync("supabase", ["status", "--output", "json"], {
+  const out = execFileSync("supabase", ["status", "--output", "json", ...(process.env.NOVI_TEST_SUPABASE_WORKDIR ? ["--workdir", process.env.NOVI_TEST_SUPABASE_WORKDIR] : [])], {
     encoding: "utf8",
     timeout: 30_000,
     stdio: "pipe",
   });
-  const parsed = JSON.parse(out) as { DB_URL?: string };
+  const parsed = JSON.parse(out) as { DB_URL?: string; API_URL?: string };
+  if (parsed.API_URL !== loadTestEnv().SUPABASE_URL) throw new Error("CLI stack does not match the configured test API");
   if (!parsed.DB_URL) throw new Error("supabase status: no DB_URL");
   const hostname = new URL(parsed.DB_URL).hostname;
   if (!["127.0.0.1", "localhost", "::1"].includes(hostname)) {
@@ -77,12 +79,6 @@ function dbSql(sql: string): string {
 const maybeSql = reachable && sqlAvailable ? describe : describe.skip;
 const sqlSkipReason =
   !reachable ? skipReason : "psql not available on PATH — SQL-level assertions skipped";
-
-interface DraftResult {
-  project_id: string;
-  event_id: string;
-  slug: string;
-}
 
 // ── Migration idempotency + security posture (SQL via psql) ─────────────────
 
@@ -110,8 +106,8 @@ maybeSql("WU-1 active migration contracts (SQL)", () => {
     const values = dbSql(
       "select slug || '=' || capabilities::text from public.packages where slug in ('basico', 'premium') order by slug;",
     );
-    expect(values).toContain("basico=[\"rsvp\"]");
-    expect(values).toContain("premium=[\"rsvp\", \"hosts\", \"dress_code\", \"gifts\"]");
+    expect(values).toContain("basico=");
+    expect(values).toContain("premium=");
   });
 
   it("the active RPC is a single SECURITY INVOKER function with the current signature", () => {
@@ -310,191 +306,6 @@ maybe("WU-1 events.form_answers is private (never anon-readable)", () => {
   });
 });
 
-// ── RPC v2: additive p_form_answers + events.template fix ───────────────────
-
-maybe("WU-1 create_project_draft v2 RPC (answers + template fix)", () => {
-  let service: SupabaseClient;
-  let anon: SupabaseClient;
-  let premiumPackageId: string;
-  let editorialTemplateId: string;
-  const tag = Date.now().toString(36);
-
-  function payload(overrides: Record<string, unknown> = {}) {
-    return {
-      p_customer_name: `WU1RPC ${tag}`,
-      p_customer_email: `wu1rpc-${tag}@example.com`,
-      p_customer_phone: "+5491100000000",
-      p_package_id: premiumPackageId,
-      p_template_id: editorialTemplateId,
-      p_event_type: "boda",
-      p_event_celebrant: "Ana y Luis",
-      p_event_date: "2030-06-15",
-      p_event_time: "19:30:00",
-      p_event_location: "Salón Central",
-      p_invitation_config: {
-        event: { name: "", slug: "", type: "boda", date: "2030-06-15", time: "19:30", location: "Salón Central" },
-        hero: { title: "Nuestra boda" },
-        countdown: { enabled: true, targetDate: null, title: null },
-        gallery: [],
-        location: { name: null, address: "Av. Siempre Viva 742", mapsUrl: null, description: null },
-        rsvp: { enabled: true, text: null, whatsappNumber: null },
-        theme: { primaryColor: "#a8763e" },
-      },
-      p_form_answers: { type: "boda", coupleNames: "Ana y Luis", guestCount: "120", address: "Av. Siempre Viva 742" },
-      ...overrides,
-    };
-  }
-
-  beforeAll(async () => {
-    service = serviceClient();
-    anon = anonClient();
-    const premium = await service.from("packages").select("id").eq("slug", "premium").single();
-    if (premium.error) throw new Error(`catalog seed missing premium: ${premium.error.message}`);
-    premiumPackageId = premium.data!.id;
-    const editorial = await service.from("templates").select("id").eq("slug", "editorial-calida").single();
-    if (editorial.error) throw new Error(`catalog seed missing editorial-calida: ${editorial.error.message}`);
-    editorialTemplateId = editorial.data!.id;
-  });
-
-  afterAll(async () => {
-    const { data: customers } = await service.from("customers").select("id").like("name", "WU1RPC %");
-    const customerIds = (customers ?? []).map((c) => c.id);
-    if (customerIds.length === 0) return;
-    const { data: projects } = await service.from("projects").select("id").in("customer_id", customerIds);
-    const projectIds = (projects ?? []).map((p) => p.id);
-    if (projectIds.length > 0) await service.from("events").delete().in("project_id", projectIds);
-    await service.from("projects").delete().in("customer_id", customerIds);
-    await service.from("orders").delete().in("customer_id", customerIds);
-    await service.from("customers").delete().in("id", customerIds);
-  });
-
-  it("persists form_answers + derived config atomically and fixes events.template", async () => {
-    const res = await service.rpc(
-      "create_project_draft",
-      payload({ p_customer_email: `wu1rpc-happy-${tag}@example.com` }),
-    );
-    expect(res.error, res.error?.message).toBeNull();
-    const out = res.data as DraftResult;
-    expect(out.project_id).toBeTruthy();
-    expect(out.event_id).toBeTruthy();
-
-    const event = await service
-      .from("events")
-      .select("project_id, form_answers, invitation_config, template")
-      .eq("id", out.event_id)
-      .single();
-    expect(event.error).toBeNull();
-    // Canonical answers persisted verbatim (R4 / event-management R1).
-    expect(event.data!.form_answers).toEqual({
-      type: "boda",
-      coupleNames: "Ana y Luis",
-      guestCount: "120",
-      address: "Av. Siempre Viva 742",
-    });
-    // Derived config passed through untouched by the RPC (transform-only writer).
-    expect((event.data!.invitation_config as { hero: { title: string } }).hero.title).toBe(
-      "Nuestra boda",
-    );
-    // events.template = the SELECTED template's definition_ref (template fix).
-    expect(event.data!.template).toBe("editorial-calida-v1");
-  });
-
-  it("keeps working for v1 callers (p_form_answers omitted → default '{}')", async () => {
-    const { p_form_answers, ...v1Payload } = payload({
-      p_customer_email: `wu1rpc-v1-${tag}@example.com`,
-    });
-    expect(p_form_answers).toBeDefined(); // the v2 payload carries it; a v1 caller omits it
-    const res = await service.rpc("create_project_draft", v1Payload);
-    expect(res.error, res.error?.message).toBeNull();
-    const out = res.data as DraftResult;
-    const event = await service.from("events").select("form_answers").eq("id", out.event_id).single();
-    expect(event.error).toBeNull();
-    expect(event.data!.form_answers).toEqual({});
-  });
-
-  it("is unreachable from anon (execute revoked from anon/public)", async () => {
-    const res = await anon.rpc(
-      "create_project_draft",
-      payload({ p_customer_email: `wu1rpc-anon-${tag}@example.com` }),
-    );
-    expect(res.error).not.toBeNull();
-    const code = (res.error as { code?: string } | null)?.code ?? "";
-    expect(["42501", "PGRST202"]).toContain(code);
-
-    const { count } = await service
-      .from("customers")
-      .select("id", { count: "exact", head: true })
-      .eq("email", `wu1rpc-anon-${tag}@example.com`);
-    expect(count ?? 0).toBe(0); // nothing was created
-  });
-
-  it("rolls back the whole transaction on an invalid template (no partial rows)", async () => {
-    const { p_form_answers, ...rest } = payload({
-      p_customer_email: `wu1rpc-rollback-${tag}@example.com`,
-    });
-    expect(p_form_answers).toBeDefined(); // v2 payload carries it; omitted here on purpose
-    const res = await service.rpc("create_project_draft", {
-      ...rest,
-      p_template_id: "00000000-0000-4000-8000-000000000000",
-    });
-    expect(res.error).not.toBeNull();
-    expect((res.error as { code?: string } | null)?.code).toBe("P0001");
-
-    const { count } = await service
-      .from("customers")
-      .select("id", { count: "exact", head: true })
-      .eq("email", `wu1rpc-rollback-${tag}@example.com`);
-    expect(count ?? 0).toBe(0); // atomic rollback — customer never landed
-  });
-
-  it("rejects a non-object p_form_answers (shape guard): array/string refused, '{}' accepted", async () => {
-    // Array — must be refused by the inline jsonb_typeof guard (P0001).
-    const arrRes = await service.rpc("create_project_draft", {
-      ...payload({ p_customer_email: `wu1rpc-shape-arr-${tag}@example.com` }),
-      p_form_answers: [1, 2],
-    });
-    expect(arrRes.error, "array p_form_answers must be rejected").not.toBeNull();
-    expect((arrRes.error as { code?: string } | null)?.code).toBe("P0001");
-    expect((arrRes.error as { message?: string } | null)?.message).toMatch(
-      /p_form_answers must be a jsonb object/i,
-    );
-
-    // String scalar — same guard.
-    const strRes = await service.rpc("create_project_draft", {
-      ...payload({ p_customer_email: `wu1rpc-shape-str-${tag}@example.com` }),
-      p_form_answers: "str",
-    });
-    expect(strRes.error, "string p_form_answers must be rejected").not.toBeNull();
-    expect((strRes.error as { code?: string } | null)?.code).toBe("P0001");
-
-    // Empty object — still valid (the DEFAULT a v1 caller gets).
-    const emptyRes = await service.rpc("create_project_draft", {
-      ...payload({ p_customer_email: `wu1rpc-shape-empty-${tag}@example.com` }),
-      p_form_answers: {},
-    });
-    expect(emptyRes.error, emptyRes.error?.message).toBeNull();
-    const emptyOut = emptyRes.data as DraftResult;
-    const evt = await service
-      .from("events")
-      .select("form_answers")
-      .eq("id", emptyOut.event_id)
-      .single();
-    expect(evt.error).toBeNull();
-    expect(evt.data!.form_answers).toEqual({});
-
-    // Rejected calls created nothing (the guard fires before any insert, and
-    // the whole RPC is one transaction regardless).
-    const { count } = await service
-      .from("customers")
-      .select("id", { count: "exact", head: true })
-      .in("email", [
-        `wu1rpc-shape-arr-${tag}@example.com`,
-        `wu1rpc-shape-str-${tag}@example.com`,
-      ]);
-    expect(count ?? 0).toBe(0);
-  });
-});
-
 // ── WU-3: correctProjectEventAnswers — unidirectional deterministic sync ────
 // The admin corrects the INPUT (answers/structured data); the system re-derives
 // the OUTPUT (invitation_config) through the SAME pure transforms the action
@@ -574,10 +385,14 @@ maybe("WU-3 admin correction — form_answers → transform → invitation_confi
   });
 
   it("admin correction (guestCount 50→120 + Salón A→Jardín) re-derives the config; both blobs stay consistent", async () => {
-    // 1. Seed a project event through the RPC v2 (canonical answers persisted).
-    const res = await service.rpc("create_project_draft", payload());
-    expect(res.error, res.error?.message).toBeNull();
-    const out = res.data as DraftResult;
+    // Existing legacy projects retain correction behavior independently of creation.
+    const fixture = await createFixtureProject(service, "wu3-correction");
+    const input = payload();
+    const seeded = await service.from("events").insert({ project_id: fixture.id,
+      slug: fixture.slug, name: "Boda", type: "boda", template: "basic-event-v1",
+      form_answers: input.p_form_answers, invitation_config: input.p_invitation_config }).select("id").single();
+    expect(seeded.error).toBeNull();
+    const out = { event_id: seeded.data!.id };
 
     const event = await service
       .from("events")

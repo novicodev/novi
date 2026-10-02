@@ -1,5 +1,7 @@
 # public-event-onboarding Specification
 
+> Commercial acquisition and package capability authority are superseded by [base-addons-activation](../base-addons-activation/spec.md) / ADR 0024. Historical storage and unaffected legacy contracts remain preserved.
+
 ## Purpose
 `/request` es el único canal público de adquisición: `RequestForm` → `service_requests.status=new`. El wizard declarativo (definición, branching, capabilities, raunds) vive en el onboarding PRIVADO `/start/:token`, donde el cliente convertido completa `events.form_answers` + `invitation_config` derivado, `project_briefs` V2 y `project_assets` con checkpoints reanudables. Creado vía `event-onboarding` (2026-08-28), migrado a privado vía `private-request-project-onboarding` (2026-09-02, ADR-0011).
 

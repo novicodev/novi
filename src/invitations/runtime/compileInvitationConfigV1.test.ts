@@ -44,7 +44,7 @@ function input(): CompileInvitationConfigV1Input {
       content: { world: "jardin_encantado", sensations: ["intima", "delicada"] },
     },
     commercialAccess: resolveCommercialAccess({
-      packageCapabilities: ["noviRsvp", "guestManagement"],
+      projectGrants: ["noviRsvp", "guestManagement"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })),
     }),
     capabilityPayloads: {
       countdown: { target: "event-start" },
@@ -126,7 +126,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
         key: "entitlements",
         value: {
           ...input(),
-          commercialAccess: resolveCommercialAccess({ packageCapabilities: [] }),
+          commercialAccess: resolveCommercialAccess({ projectGrants: ["noviRsvp"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })), }),
         },
       },
       {
@@ -186,7 +186,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
       xvGuestInstructions: "Solo adultos.",
     };
     candidate.commercialAccess = resolveCommercialAccess({
-      packageCapabilities: ["dress_code", "gifts"],
+      projectGrants: [],
     });
 
     const result = compileInvitationConfigV1(candidate);
@@ -225,7 +225,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
       xvRsvpPhone: "+57 300 123 4567",
       xvRsvpDeadline: "2027-05-01",
     };
-    candidate.commercialAccess = resolveCommercialAccess({ packageCapabilities: ["whatsappRsvp"] });
+    candidate.commercialAccess = resolveCommercialAccess({ projectGrants: ["whatsappRsvp"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })), });
 
     const result = compileInvitationConfigV1(candidate);
 
@@ -252,7 +252,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
       ...candidate.correctedAnswers,
       xvRsvpPhone: "teléfono pendiente",
     };
-    candidate.commercialAccess = resolveCommercialAccess({ packageCapabilities: ["whatsappRsvp"] });
+    candidate.commercialAccess = resolveCommercialAccess({ projectGrants: ["whatsappRsvp"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })), });
 
     const result = compileInvitationConfigV1(candidate);
 
@@ -271,7 +271,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
       xvGifts: "undecided",
       xvGiftDetails: "Dato residual",
     };
-    candidate.commercialAccess = resolveCommercialAccess({ packageCapabilities: ["gifts"] });
+    candidate.commercialAccess = resolveCommercialAccess({ projectGrants: [], });
 
     const result = compileInvitationConfigV1(candidate);
 
@@ -286,7 +286,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
   it("supports explicitly absent optional assets and capability payloads", () => {
     const result = compileInvitationConfigV1({
       ...input(),
-      commercialAccess: resolveCommercialAccess({ packageCapabilities: [] }),
+      commercialAccess: resolveCommercialAccess({ projectGrants: [], }),
       capabilityPayloads: {},
       assets: [],
     });
@@ -367,7 +367,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
   it("fails closed for unknown entitlement vocabulary and omits entitled behavior without payload", () => {
     const unknown = compileInvitationConfigV1({
       ...input(),
-      commercialAccess: resolveCommercialAccess({ packageCapabilities: ["arbitrary-capability"] }),
+      commercialAccess: resolveCommercialAccess({ projectGrants: ["arbitrary-capability"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })), }),
     });
     expect(unknown).toMatchObject({ ok: false, errors: [{ source: "entitlements" }] });
 

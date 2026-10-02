@@ -5,7 +5,6 @@ import { getRequestIntakeSummary } from "@/lib/actions/request-intake-admin";
 import { productionDefinition } from "@/lib/onboarding/production";
 import { REQUEST_INTAKE_INPUTS } from "@/lib/onboarding/request-intake";
 import { RequestActions } from "../RequestActions";
-import { createClient } from "@/lib/supabase/server";
 import { formatRelative } from "@/lib/human-time";
 
 export const dynamic = "force-dynamic";
@@ -34,13 +33,10 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     intake_state?: string | null;
     catalog_design_id?: string | null;
     created_at: string;
+    updated_at: string;
   };
-  const intake = request.intake_state ? await getRequestIntakeSummary(id) : null;
+  const intake = await getRequestIntakeSummary(id);
   const labels = new Map(productionDefinition(request.event_type, REQUEST_INTAKE_INPUTS).sections.flatMap((section) => section.fields.map((field) => [field.id, field.label] as const)));
-  const supabase = await createClient();
-  const [{ data: packages }] = await Promise.all([
-    supabase.from("packages").select("id, name, price, capabilities").order("name"),
-  ]);
   return (
     <div className="max-w-2xl space-y-6">
       <Link href="/admin/requests" className="text-sm underline">
@@ -76,15 +72,15 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         status={request.status}
         projectId={request.project_id}
         contactName={request.contact_name}
-        packages={packages ?? []}
         contactChannel={request.contact_channel}
         contactValue={request.contact_value}
         eventType={request.event_type}
         eventDate={request.event_date}
-        requestedPackageId={request.requested_package_id}
         requestedAddons={request.requested_addons}
         intakeState={request.intake_state}
         catalogDesignId={request.catalog_design_id}
+        expectedUpdatedAt={request.updated_at}
+        intakeRevision={intake?.revision}
       />
     </div>
   );

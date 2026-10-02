@@ -280,72 +280,7 @@ export async function createProjectWithBrief(
     };
   }
 
-  const data = parsed.data;
-
-  // Validate brief content against V1 definition
-  const def = resolveDefinition("brief-v1", 1);
-  if (!def) {
-    return {
-      success: false,
-      error: "Brief definition unavailable",
-      code: "INVALID_DEFINITION",
-    };
-  }
-
-  const briefContent = { title: data.briefTitle, summary: data.briefSummary, ...data.briefContent };
-  const validation = validateBriefSave(briefContent, def);
-  if (!validation.valid) {
-    return {
-      success: false,
-      error: validation.errors.map((e) => `${e.path}: ${e.message}`).join(", "),
-      code: "VALIDATION_ERROR",
-    };
-  }
-
-  let supabase;
-  try {
-    supabase = createServiceRoleClient();
-  } catch {
-    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
-  }
-
-  // Atomic RPC: creates Project + Event + Brief + Activities, including the
-  // explicit operational reason required for direct admin-created projects.
-  const { data: rpcData, error: rpcError } = await supabase.rpc(
-    "create_direct_project",
-    {
-      p_customer_id: data.customerId,
-      p_order_id: data.orderId,
-      p_package_id: data.packageId,
-      p_template_id: data.templateId ?? null,
-      p_project_mode: data.projectMode,
-      p_slug: data.slug,
-      p_form_answers: data.formAnswers,
-      p_brief_title: data.briefTitle,
-      p_brief_summary: data.briefSummary,
-      p_brief_content: data.briefContent,
-      p_definition_id: "brief-v1",
-      p_definition_version: 1,
-      p_actor_user_id: gate.data.user_id,
-      p_reason: data.operationalReason,
-    },
-  );
-
-  if (rpcError) {
-    // 23505 = unique_violation — project slug or brief already exists
-    if (rpcError.code === "23505") {
-      return {
-        success: false,
-        error: "A project with this slug or brief already exists",
-        code: "PROJECT_EXISTS",
-      };
-    }
-    return { success: false, error: rpcError.message, code: "DB_ERROR" };
-  }
-
-  const projectId = rpcData?.project_id;
-  if (!projectId) return { success: false, error: "Project creation returned no id", code: "DB_ERROR" };
-  return { success: true, data: { projectId } };
+  return { success: false, error: "Crea una solicitud administrativa y confirma su alcance antes de habilitar el onboarding.", code: "LEGACY_FLOW_RETIRED" };
 }
 
 // ── Activity append action ─────────────────────────────────────────────────

@@ -1,8 +1,4 @@
-/**
- * Package rows still expose a historical `capabilities` array. This module is
- * the single boundary that classifies those IDs instead of letting onboarding
- * or the runtime interpret the mixed array independently.
- */
+/** Canonical authorization: base invitation plus explicit persisted grants. */
 
 export const CONTENT_INPUT_IDS = [
   "hosts",
@@ -56,10 +52,10 @@ export type CommercialBehaviorCapabilityId =
 export const LEGACY_ONBOARDING_CAPABILITY_IDS = ["rsvp"] as const;
 
 /**
- * Complete vocabulary accepted from `packages.capabilities`. Content IDs and
- * the legacy RSVP gate are classified, but excluded from entitlement output.
+ * Closed onboarding vocabulary. Historical package arrays are readable data
+ * only and never enter this resolver.
  */
-export const PACKAGE_CAPABILITY_IDS = [
+export const ONBOARDING_CAPABILITY_IDS = [
   "rsvp",
   "hosts",
   "dress_code",
@@ -75,17 +71,16 @@ export const PACKAGE_CAPABILITY_IDS = [
   "giftRegistry",
 ] as const;
 
-export type PackageCapabilityId = (typeof PACKAGE_CAPABILITY_IDS)[number];
+export type OnboardingCapabilityId = (typeof ONBOARDING_CAPABILITY_IDS)[number];
 
 export type ProjectEntitlementGrant = {
   entitlement: string;
   source: "addon" | "manual-grant";
 };
 
-export type EntitlementSource = "package" | ProjectEntitlementGrant["source"];
+export type EntitlementSource = "base" | ProjectEntitlementGrant["source"];
 
 export type CommercialEntitlementIssue =
-  | { reason: "unknown-package-capability"; value: string }
   | { reason: "unknown-project-grant"; value: string }
   | {
       reason: "incompatible-entitlements";
@@ -100,14 +95,14 @@ export type CommercialEntitlementIssue =
 export type ResolvedCommercialAccess = {
   entitlements: CommercialEntitlementId[];
   behaviorCapabilities: CommercialBehaviorCapabilityId[];
-  onboardingCapabilities: PackageCapabilityId[];
+  onboardingCapabilities: OnboardingCapabilityId[];
   provenance: Partial<Record<CommercialEntitlementId, EntitlementSource[]>>;
   issues: CommercialEntitlementIssue[];
 };
 
 type EntitlementContract = {
   behaviorCapabilities: readonly CommercialBehaviorCapabilityId[];
-  onboardingCapabilities: readonly PackageCapabilityId[];
+  onboardingCapabilities: readonly OnboardingCapabilityId[];
   requires?: CommercialEntitlementId;
 };
 
@@ -145,9 +140,8 @@ export const COMMERCIAL_ENTITLEMENT_CATALOG: Readonly<
   },
 };
 
-const contentInputs = new Set<string>(CONTENT_INPUT_IDS);
 const entitlements = new Set<string>(COMMERCIAL_ENTITLEMENT_IDS);
-const legacyOnboarding = new Set<string>(LEGACY_ONBOARDING_CAPABILITY_IDS);
+export const baseCapabilities = [...CONTENT_INPUT_IDS, "whatsappRsvp"] as const;
 
 function isCommercialEntitlementId(value: string): value is CommercialEntitlementId {
   return entitlements.has(value);
@@ -162,36 +156,24 @@ function uniqueSources(values: readonly EntitlementSource[]): EntitlementSource[
 }
 
 /**
- * Resolves package data plus additive per-project grants without mutating the
- * package. Invalid IDs, incompatible RSVP channels and unmet dependencies are
+ * Resolves the base invitation plus explicit per-project grants. Package rows
+ * and requested addons are never permission sources. Invalid IDs, incompatible RSVP channels and unmet dependencies are
  * omitted from the effective entitlement set.
  */
 export function resolveCommercialAccess(input: {
-  packageCapabilities: readonly string[];
   projectGrants?: readonly ProjectEntitlementGrant[];
 }): ResolvedCommercialAccess {
   const active = new Set<CommercialEntitlementId>();
-  const content = new Set<PackageCapabilityId>();
+  const content = new Set<OnboardingCapabilityId>(baseCapabilities.filter((id) => id !== "whatsappRsvp"));
   const provenance: Partial<Record<CommercialEntitlementId, EntitlementSource[]>> = {};
   const issues: CommercialEntitlementIssue[] = [];
-  let legacyRsvp = false;
 
   const addEntitlement = (entitlement: CommercialEntitlementId, source: EntitlementSource) => {
     active.add(entitlement);
     provenance[entitlement] = uniqueSources([...(provenance[entitlement] ?? []), source]);
   };
 
-  for (const capability of input.packageCapabilities) {
-    if (contentInputs.has(capability)) {
-      content.add(capability as ContentInputId);
-    } else if (legacyOnboarding.has(capability)) {
-      legacyRsvp = true;
-    } else if (isCommercialEntitlementId(capability)) {
-      addEntitlement(capability, "package");
-    } else {
-      issues.push({ reason: "unknown-package-capability", value: capability });
-    }
-  }
+  addEntitlement("whatsappRsvp", "base");
 
   for (const grant of input.projectGrants ?? []) {
     if (isCommercialEntitlementId(grant.entitlement)) {
@@ -201,17 +183,15 @@ export function resolveCommercialAccess(input: {
     }
   }
 
-  let incompatibleRsvp = false;
-  if (active.has("whatsappRsvp") && active.has("noviRsvp")) {
-    incompatibleRsvp = true;
+  const explicitWhatsApp = (input.projectGrants ?? []).some((grant) => grant.entitlement === "whatsappRsvp");
+  if (active.has("noviRsvp")) {
     active.delete("whatsappRsvp");
-    active.delete("noviRsvp");
     delete provenance.whatsappRsvp;
-    delete provenance.noviRsvp;
-    issues.push({
-      reason: "incompatible-entitlements",
-      entitlements: ["whatsappRsvp", "noviRsvp"],
-    });
+    if (explicitWhatsApp) {
+      active.delete("noviRsvp");
+      delete provenance.noviRsvp;
+      issues.push({ reason: "incompatible-entitlements", entitlements: ["whatsappRsvp", "noviRsvp"] });
+    }
   }
 
   for (const entitlement of [...active]) {
@@ -229,7 +209,7 @@ export function resolveCommercialAccess(input: {
 
   const resolvedEntitlements = orderedEntitlements(active);
   const behavior = new Set<CommercialBehaviorCapabilityId>();
-  const onboarding = new Set<PackageCapabilityId>(content);
+  const onboarding = new Set<OnboardingCapabilityId>(content);
 
   for (const entitlement of resolvedEntitlements) {
     const contract = COMMERCIAL_ENTITLEMENT_CATALOG[entitlement];
@@ -237,14 +217,10 @@ export function resolveCommercialAccess(input: {
     contract.onboardingCapabilities.forEach((capability) => onboarding.add(capability));
   }
 
-  if (legacyRsvp && !incompatibleRsvp && !active.has("whatsappRsvp") && !active.has("noviRsvp")) {
-    onboarding.add("rsvp");
-  }
-
   return {
     entitlements: resolvedEntitlements,
     behaviorCapabilities: COMMERCIAL_BEHAVIOR_CAPABILITY_IDS.filter((capability) => behavior.has(capability)),
-    onboardingCapabilities: PACKAGE_CAPABILITY_IDS.filter((capability) => onboarding.has(capability)),
+    onboardingCapabilities: ONBOARDING_CAPABILITY_IDS.filter((capability) => onboarding.has(capability)),
     provenance,
     issues,
   };

@@ -26,11 +26,3 @@ export function grantsForConfirmedAddons(ids: readonly CommercialAddonId[]): Pro
   return COMMERCIAL_ADDONS.filter((addon) => selected.includes(addon.id))
     .flatMap((addon) => addon.entitlements.map((entitlement) => ({ entitlement, source: "addon" as const })));
 }
-
-/** Validates intent without calculating or granting effective access from it. */
-export function requestedAddonIssue(ids: readonly CommercialAddonId[], packageEntitlements: readonly CommercialEntitlementId[]): string | null {
-  if (ids.includes("novi-rsvp") && packageEntitlements.includes("whatsappRsvp")) {
-    return "RSVP Novi no es compatible con la confirmación por WhatsApp del plan solicitado. Elige un plan con RSVP Novi.";
-  }
-  return null;
-}

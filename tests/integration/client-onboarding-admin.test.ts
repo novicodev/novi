@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { createFixtureProject } from "./project-fixtures";
 import { anonClient, plainUserClient, serviceClient } from "./helpers";
 
 /**
@@ -13,37 +14,12 @@ describe("client onboarding admin + RLS regressions", () => {
     const service = serviceClient();
     const anon = anonClient();
 
-    // Create a V2 project via client RPC (requires valid package/template)
-    const { data: pkg } = await service.from("packages").select("id").limit(1).maybeSingle();
-    const { data: tmpl } = await service.from("templates").select("id").limit(1).maybeSingle();
-    expect(pkg?.id).toBeDefined();
-    expect(tmpl?.id).toBeDefined();
-    const { data: junc } = await service
-      .from("package_templates")
-      .select("package_id")
-      .eq("package_id", pkg!.id)
-      .limit(1)
-      .maybeSingle();
-    if (!junc) await service.from("package_templates").insert({ package_id: pkg!.id, template_id: tmpl!.id });
-
-    const projectId = crypto.randomUUID();
-    const hash = `admin-v2-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
-    const { error: rpcErr, data: rpcData } = await service.rpc("create_client_project", {
-      p_project_id: projectId,
-      p_customer_name: "Admin V2 Client",
-      p_customer_email: "admin-v2@novi.test",
-      p_customer_phone: null,
-      p_package_id: pkg!.id,
-      p_template_id: tmpl!.id,
-      p_form_answers: { type: "otro", celebrant: "X", date: "2030-01-01" },
-      p_brief_definition_id: "brief-v2",
-      p_brief_definition_version: 2,
-      p_brief_content: { title: "V2 Título", summary: "V2 summary para admin", visualPreferences: ["minimalista"] },
-      p_asset_paths: [],
-      p_idempotency_hash: hash,
-    } as never);
-    expect(rpcErr).toBeNull();
-    expect((rpcData as { project_id: string }).project_id).toBe(projectId);
+    // Historical briefs remain readable; new creation no longer requires them.
+    const projectId = (await createFixtureProject(service, "historical-brief")).id;
+    const inserted = await service.from("project_briefs").insert({ project_id: projectId,
+      definition_id: "brief-v2", definition_version: 2, title: "V2 Título",
+      summary: "V2 summary para admin", content: { title: "V2 Título" } });
+    expect(inserted.error).toBeNull();
 
     // Admin (service bypass) can read the brief V2 row
     const { data: brief, error: briefErr } = await service
@@ -57,8 +33,7 @@ describe("client onboarding admin + RLS regressions", () => {
     expect(brief?.title).toBe("V2 Título");
 
     // Legacy project: create a legacy row directly without brief (simulate pre-change)
-    const legacyProjectId = crypto.randomUUID();
-    await service.from("projects").insert({ id: legacyProjectId, slug: `legacy-${Date.now()}`, status: "draft" } as never);
+    const legacyProjectId = (await createFixtureProject(service, "legacy-no-brief")).id;
     const { data: legacyBrief } = await service
       .from("project_briefs")
       .select("project_id")

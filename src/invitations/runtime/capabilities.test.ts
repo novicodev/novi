@@ -35,7 +35,7 @@ describe("Shared Runtime capability resolution", () => {
   it("activates only v1 capabilities with a snapshot or explicit request-scoped source", () => {
     const result = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      packageCapabilities: ["noviRsvp", "guestManagement", "music"],
+      projectGrants: ["noviRsvp", "guestManagement", "music"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })),
       runtimeFacts: facts(),
       countdownEnabled: true,
     });
@@ -51,16 +51,16 @@ describe("Shared Runtime capability resolution", () => {
   it("omits ineligible behavior and fails closed for an unknown release", () => {
     const ineligible = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      packageCapabilities: [],
+      projectGrants: [],
       runtimeFacts: facts({ mapsCandidates: { presence: "absent", reason: "not-provided" } }),
       countdownEnabled: false,
     });
-    expect(ineligible.capabilities).toEqual([]);
+    expect(ineligible.capabilities).toEqual(["rsvp-whatsapp"]);
     expect(ineligible.omitted.every((item) => item.reason === "ineligible")).toBe(true);
 
     const unknownRelease = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 2 },
-      packageCapabilities: ["noviRsvp", "guestManagement"],
+      projectGrants: ["noviRsvp", "guestManagement"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })),
       runtimeFacts: facts(),
       countdownEnabled: true,
     });
@@ -71,8 +71,7 @@ describe("Shared Runtime capability resolution", () => {
   it("fails closed when package and project grants select incompatible RSVP channels", () => {
     const result = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      packageCapabilities: ["whatsappRsvp"],
-      projectGrants: [{ entitlement: "noviRsvp", source: "addon" }],
+      projectGrants: [{ entitlement: "whatsappRsvp", source: "manual-grant" }, { entitlement: "noviRsvp", source: "addon" }],
       runtimeFacts: facts(),
       countdownEnabled: false,
     });
@@ -87,7 +86,7 @@ describe("Shared Runtime capability resolution", () => {
   it("activates WhatsApp RSVP only with its entitlement and a normalized payload", () => {
     const enabled = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      packageCapabilities: ["whatsappRsvp"],
+      projectGrants: ["whatsappRsvp"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })),
       runtimeFacts: facts(),
       countdownEnabled: false,
     });
@@ -100,7 +99,7 @@ describe("Shared Runtime capability resolution", () => {
 
     const missingPayload = resolveSharedRuntimeCapabilityResolution({
       release: { implementationKey: "shared-runtime", version: 1 },
-      packageCapabilities: ["whatsappRsvp"],
+      projectGrants: ["whatsappRsvp"].map((entitlement) => ({ entitlement, source: "manual-grant" as const })),
       runtimeFacts: facts({
         rsvpCandidate: {
           presence: "present",

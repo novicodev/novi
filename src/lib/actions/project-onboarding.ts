@@ -64,7 +64,9 @@ async function findAccess(token: string) {
   const { data } = await supabase.from("project_onboarding_access")
     .select("id, project_id, status, revision, current_step")
     .eq("token_hash", hashOnboardingToken(token)).maybeSingle();
-  return { supabase, access: data };
+  if (!data) return { supabase, access: null };
+  const readiness = await supabase.rpc("onboarding_commercial_ready", { p_project_id: data.project_id });
+  return { supabase, access: !readiness.error && readiness.data === true ? data : null };
 }
 
 export async function getProjectOnboarding(token: string): Promise<Result<Record<string, unknown>>> {
@@ -84,7 +86,7 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
   const [{ data: project }, { data: event }, { data: brief }, { data: assets }] = await Promise.all([
-    supabase.from("projects").select("id, status, package_id, template_id, slug, catalog_design_id, packages(capabilities), templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
+    supabase.from("projects").select("id, status, package_id, template_id, slug, catalog_design_id, templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
     supabase.from("events").select("id, name, type, date, time, location, celebrant, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_assets").select("id, filename, mime_type, byte_size, storage_path, purpose, usage_consent_at, asset_intent, display_order").eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER).order("created_at"),
@@ -228,7 +230,7 @@ export async function completeProjectOnboarding(input: unknown): Promise<Result<
     return { success: false, error: "El formulario cambió; recarga la página", code: "REVISION_CONFLICT" };
   }
   const [{ data: project }, { data: event }, { data: brief }] = await Promise.all([
-    supabase.from("projects").select("id, status, packages(capabilities)").eq("id", access.project_id).maybeSingle(),
+    supabase.from("projects").select("id, status").eq("id", access.project_id).maybeSingle(),
     supabase.from("events").select("type, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
   ]);
@@ -347,12 +349,17 @@ export async function deleteProjectOnboardingAsset(input: unknown): Promise<Resu
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
   const { data: asset, error: fetchError } = await supabase.from("project_assets")
-    .select("id, storage_path, project_id")
+    .select("id, storage_path, project_id, asset_intent")
     .eq("id", parsed.data.assetId)
     .maybeSingle();
   if (fetchError || !asset || asset.project_id !== access.project_id) {
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
     return { success: false, error: "Archivo no encontrado", code: "NOT_FOUND" };
+  }
+  const commercial = await loadProjectCommercialAccess(supabase, access.project_id);
+  if ((asset.asset_intent === "gallery" && !commercial.entitlements.includes("gallery")) ||
+      (asset.asset_intent === "audio" && !commercial.entitlements.includes("music"))) {
+    return { success: false, error: "Este servicio no está habilitado", code: "VALIDATION_ERROR" };
   }
   // Contención de ruta: el path debe pertenecer al prefijo del proyecto
   const path = asset.storage_path as string;

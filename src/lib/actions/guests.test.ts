@@ -39,7 +39,7 @@ function supabaseMock(
 ) {
   const chain = chainable(handlers);
   const from = vi.fn(() => chain.proxy);
-  return { supabase: { from }, from, calls: chain.calls };
+  return { supabase: { from, rpc: vi.fn().mockResolvedValue({ data: true, error: null }) }, from, calls: chain.calls };
 }
 
 const GUEST_ROW = {
@@ -293,7 +293,7 @@ describe("updateGuestStatus", () => {
 
   it("updates the row with the parsed status and returns success when a row matches", async () => {
     const { supabase, calls } = supabaseMock({
-      maybeSingle: () => ({ data: { id: "g-1" }, error: null }),
+      maybeSingle: () => ({ data: { id: "g-1",slug: "demo" }, error: null }),
     });
     createServiceRoleClient.mockReturnValue(supabase);
 

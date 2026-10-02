@@ -54,7 +54,6 @@ function present(fact: { presence: string } | undefined): boolean {
  */
 export function resolveSharedRuntimeCapabilityResolution(input: {
   release: { implementationKey: string; version: number };
-  packageCapabilities: readonly string[];
   projectGrants?: readonly ProjectEntitlementGrant[];
   runtimeFacts: RuntimeFacts;
   countdownEnabled: boolean;
@@ -62,7 +61,6 @@ export function resolveSharedRuntimeCapabilityResolution(input: {
   const omitted: RuntimeCapabilityOmission[] = [];
   const capabilities: RuntimeCapability[] = [];
   const commercial = resolveCommercialAccess({
-    packageCapabilities: input.packageCapabilities,
     projectGrants: input.projectGrants,
   });
   const entitlement = new Set(commercial.entitlements);

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 /**
  * Task 3.2 RED: create-client-project FormData guards, re-resolution, V2 fail-closed.

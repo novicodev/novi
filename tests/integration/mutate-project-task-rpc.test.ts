@@ -54,10 +54,12 @@ async function taskRow(
 
 /** Ground-truth activity rows for a project (append-only log). */
 async function activityFor(id: string): Promise<Array<Record<string, unknown>>> {
-  const { data } = await service
+  const { data, error } = await service
     .from("project_activity")
     .select("event_type, metadata, actor_user_id")
-    .eq("project_id", id);
+    .eq("project_id", id)
+    .order("occurred_at", { ascending: true });
+  expect(error).toBeNull();
   return (data as Array<Record<string, unknown>>) ?? [];
 }
 

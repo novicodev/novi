@@ -30,6 +30,7 @@ describe("organizer_accounts guest RLS", () => {
 
   beforeAll(async () => {
     organizer = await createOrganizer(ownSlug);
+    await createOrganizer(otherSlug);
     const service = serviceClient();
     const { data, error } = await service.from("guests").insert([
       { slug: ownSlug, token: crypto.randomUUID(), name: "Invitado propio" },

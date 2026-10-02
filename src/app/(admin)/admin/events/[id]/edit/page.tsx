@@ -1,3 +1,5 @@
+import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { InvitationConfigSchema } from "@/lib/validation/invitation";
@@ -32,7 +34,7 @@ export default async function EditEventPage({
   const { data: event, error } = await supabase
     .from("events")
     .select(
-      "id, slug, name, template, status, draft_config, updated_at, project_id, type, form_answers, projects(template_id, packages(capabilities), templates(definition_ref))",
+      "id, slug, name, template, status, draft_config, updated_at, project_id, type, form_answers, projects(template_id, templates(definition_ref))",
     )
     .eq("id", id)
     .maybeSingle();
@@ -57,9 +59,9 @@ export default async function EditEventPage({
           ?.templates?.definition_ref ?? null,
     });
     const initialAnswers = (event.form_answers ?? {}) as AnswersTree;
-    const capabilities = (
-      event.projects as { packages?: { capabilities?: string[] | null } | null } | null
-    )?.packages?.capabilities ?? [];
+    let capabilities: string[];
+    try { capabilities = (await loadProjectCommercialAccess(createServiceRoleClient(), event.project_id)).onboardingCapabilities; }
+    catch { notFound(); }
     // The read-only derived display re-runs the transform at read time (same
     // pure output as the stored blob; '{}' drafts degrade to default + identity).
     const {

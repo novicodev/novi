@@ -14,7 +14,7 @@ vi.mock("./compileInvitationConfigV1", () => ({ compileInvitationConfigV1 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/commercial/project-access", async () => {
   const { resolveCommercialAccess } = await import("@/lib/commercial/entitlements");
-  return { loadProjectCommercialAccess: vi.fn(async () => ({ ...resolveCommercialAccess({ packageCapabilities: [] }), production: false, catalogDesignId: null })) };
+  return { loadProjectCommercialAccess: vi.fn(async () => ({ ...resolveCommercialAccess({ projectGrants: [], }), production: false, catalogDesignId: null })) };
 });
 
 const projectId = "11111111-1111-4111-8111-111111111111";
@@ -159,9 +159,19 @@ function sourceClient(options: {
 describe("InvitationConfigV1 actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    createServiceRoleClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: true, error: null }) });
     compileInvitationConfigV1.mockReturnValue({ ok: true, data: candidate("2026-09-25T04:05:00.000Z") });
   });
 
+  it("blocks production when current commercial payment readiness is false", async () => {
+    const { client, updatePayloads } = sourceClient({});
+    getAuthorizedClient.mockResolvedValue(client);
+    createServiceRoleClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: false,error: null }) });
+    const { generateInvitationConfigV1 } = await import("./actions");
+    expect(await generateInvitationConfigV1(projectId)).toMatchObject({ success: false,code: "ACTIVATION_REQUIRED" });
+    expect(compileInvitationConfigV1).not.toHaveBeenCalled();
+    expect(updatePayloads).toEqual([]);
+  });
   it("generates a private draft and clears prior approval without publishing", async () => {
     const { client, updatePayloads } = sourceClient({ approved: true });
     getAuthorizedClient.mockResolvedValue(client);
@@ -194,7 +204,7 @@ describe("InvitationConfigV1 actions", () => {
     const { client, updatePayloads } = sourceClient({ approved: true, persistError: new Error("database unavailable") });
     getAuthorizedClient.mockResolvedValue(client);
     const remove = vi.fn().mockResolvedValue({ error: null });
-    createServiceRoleClient.mockReturnValue({
+    createServiceRoleClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
       storage: {
         from: vi.fn().mockReturnValue({
           download: vi.fn().mockResolvedValue({ data: new Blob(["image"]), error: null }),

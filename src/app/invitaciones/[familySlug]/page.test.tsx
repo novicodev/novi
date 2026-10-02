@@ -28,7 +28,7 @@ describe("portfolio family route", () => {
       expect(html).toContain(`href="${family.demoRoute}"`);
       const requestParams = new URLSearchParams({ family: family.slug, variant: selectedVariant!.slug });
       if (family.requestEventTypes.length === 1) requestParams.set("eventType", family.requestEventTypes[0]);
-      expect(html).toContain(`href="/request?${requestParams.toString().replaceAll("&", "&amp;")}"`);
+      expect(html).toContain(`href="/invitaciones/${family.slug}/configurar?${requestParams.toString().replaceAll("&", "&amp;")}"`);
       expect(html).toContain('aria-label="Acciones del diseño"');
       expect(html).toContain("focus-visible:outline");
       expect(html).toContain("pb-[calc(8rem+env(safe-area-inset-bottom))]");
@@ -64,7 +64,7 @@ describe("portfolio family route", () => {
 
     expectThumbnailSource(html, selected.thumbnail);
     expect(html).toContain(`alt="${selected.alt}"`);
-    expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${selected.slug}&amp;eventType=xv"`);
+    expect(html).toContain(`href="/invitaciones/${family.slug}/configurar?family=${family.slug}&amp;variant=${selected.slug}&amp;eventType=xv"`);
     expect(html).toContain("Vista previa");
   });
 
@@ -78,7 +78,7 @@ describe("portfolio family route", () => {
       }));
       expectThumbnailSource(html, primary.thumbnail);
       expect(html).toContain("Vista previa");
-      expect(html).toContain(`href="/request?family=${family.slug}&amp;variant=${primary.slug}"`);
+      expect(html).toContain(`href="/invitaciones/${family.slug}/configurar?family=${family.slug}&amp;variant=${primary.slug}"`);
     }
   });
 

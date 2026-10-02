@@ -1,7 +1,5 @@
 "use server";
 
-import { requestedAddonIssue } from "@/lib/commercial/addons";
-import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
 import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
@@ -88,14 +86,6 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     return result;
   }
 
-  if (request.requestedPackageId) {
-    const { data: pkg, error } = await createServiceRoleClient().from("packages").select("id, capabilities").eq("id", request.requestedPackageId).maybeSingle();
-    if (error || !pkg) return safeFailure("VALIDATION_ERROR", requestId);
-    const packageAccess = resolveCommercialAccess({ packageCapabilities: pkg.capabilities ?? [] });
-    const selectionIssue = requestedAddonIssue(request.requestedAddons ?? [], packageAccess.entitlements);
-    if (packageAccess.issues.length || selectionIssue) return { ...safeFailure("VALIDATION_ERROR", requestId), error: selectionIssue ?? "El plan solicitado no está disponible." };
-  }
-
   const reference = `sol-${idempotencyHash.slice(0, 12)}`;
   const whatsapp = () => whatsappUrl(reference);
   let supabase;
@@ -155,8 +145,8 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     message: requestMessage(request.familySlug, request.variantSlug, request.message),
     consent_at: new Date().toISOString(),
     source: "landing",
-    ...(request.requestedPackageId ? { requested_package_id: request.requestedPackageId } : {}),
-    ...(request.requestedAddons ? { requested_addons: request.requestedAddons } : {}),
+    requested_package_id: null,
+    requested_addons: request.requestedAddons ?? [],
   });
 
   if (error) {
