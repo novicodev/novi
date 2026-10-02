@@ -24,7 +24,7 @@ La base contiene `hosts`, `dress_code`, `gifts`, `photos`, `logo`, `whatsappRsvp
 ## Operaciones administrativas
 
 1. Calificar la solicitud (`qualified`) y revisar contacto, diseño, hechos/archivos históricos.
-2. Elegir deliberadamente los addons finales; no se preseleccionan desde la solicitud. Confirmar base si no hay addons. Registrar precio y anticipo acordados (precio pendiente bloquea activar).
+2. Revisar el alcance inicial tomado de `requested_addons` y el diseño solicitado; se pueden modificar antes de confirmar, conservando la intención original. El catálogo compartido calcula el precio. “Ajustar precio” permite una excepción con motivo; pago completo, 50% o personalizado determina el umbral sin cambiar la activación. Véase [alcance administrativo y snapshot](admin-order-scope.md).
 3. **Confirmar pedido**: `confirm_base_invitation_request` bloquea la solicitud y comprueba timestamps/revisión del intake. Crea jerarquía con pedido `draft`, solicitud `converted`, proyecto Shared Runtime y paquete/template NULL. Transfiere staging y vacía su owner en la misma transacción. No escribe grants/acceso.
 4. Registrar/confirmar el pago mediante el owner existente. El umbral es anticipo o total. Los pagos corregidos/reembolsados dejan de sumar.
 5. **Habilitar onboarding**: `activate_paid_onboarding` serializa en la fila del pedido. Comprueba aceptación, precio, alcance final, revisión comercial y pago; admite excepción de 10–500 caracteres con actor/fecha en actividad. Aplica sólo los addons finales, emite un acceso y deja pedido `deposit_paid`.

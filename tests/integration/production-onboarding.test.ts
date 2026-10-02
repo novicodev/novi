@@ -1,3 +1,5 @@
+import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { serviceClient, anonClient, plainUserClient } from "./helpers";
 vi.mock("server-only", () => ({}));
@@ -28,7 +30,7 @@ beforeAll(async () => {
   if (!actor) throw new Error("Seed local admin before this suite");
   actorId = actor.id;
   const converted = await service.rpc("confirm_base_invitation_request", { p_request_id: requestId, p_event_name: "XV Ana", p_catalog_design_id: "rosa-ceremonial", p_actor_user_id: actor.id,
-    p_total: 100, p_deposit: null, p_confirmed_addons: ["music", "novi-rsvp"], p_expected_updated_at: request.data!.updated_at });
+    p_total: 100, p_deposit: 100, p_confirmed_addons: ["music", "novi-rsvp"], p_commercial_snapshot: buildOrderSnapshot({ eventName: "XV Ana", catalogDesignId: "rosa-ceremonial", confirmedAddonIds: CommercialAddonSelectionSchema.parse(["music", "novi-rsvp"]), agreedTotal: 100, adjustmentReason: "Fixture comercial" }), p_expected_updated_at: request.data!.updated_at });
   expect(converted.error).toBeNull(); projectId = converted.data.project_id;
   const project = await service.from("projects").select("order_id, customer_id").eq("id", projectId).single();
   orderId = project.data!.order_id; customerId = project.data!.customer_id;

@@ -5,6 +5,8 @@ import { getRequestIntakeSummary } from "@/lib/actions/request-intake-admin";
 import { productionDefinition } from "@/lib/onboarding/production";
 import { REQUEST_INTAKE_INPUTS } from "@/lib/onboarding/request-intake";
 import { RequestActions } from "../RequestActions";
+import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { COMMERCIAL_ADDONS } from "@/lib/commercial/addons";
 import { formatRelative } from "@/lib/human-time";
 
 export const dynamic = "force-dynamic";
@@ -46,27 +48,6 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         <h1 className="text-2xl font-semibold">{request.public_ref}</h1>
         <p className="mt-1 text-sm text-zinc-500">Solicitud recibida {formatRelative(request.created_at)} · {STATUS_LABELS[request.status] ?? request.status}</p>
       </div>
-      <dl className="grid gap-3 rounded-lg border bg-white p-4 text-sm dark:border-zinc-800 dark:bg-zinc-950">
-        <div>
-          <dt className="font-medium">Contacto</dt>
-          <dd>
-            {request.contact_name} · {request.contact_channel === "whatsapp" ? "WhatsApp" : "Correo electrónico"}: {request.contact_value}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-medium">Tipo y fecha</dt>
-          <dd>
-            {EVENT_LABELS[request.event_type] ?? request.event_type}
-            {request.event_date ? ` · ${request.event_date}` : ""}
-          </dd>
-        </div>
-        <div>
-          <dt className="font-medium">Mensaje comercial</dt>
-          <dd className="whitespace-pre-wrap">{request.message || "Sin información adicional."}</dd>
-        </div>
-      </dl>
-      {intake && <section className="space-y-4 rounded-lg border p-4"><h2 className="font-semibold">Información para producción</h2><p className="text-sm">Intake: {intake.status} · Caducidad: {intake.expiresAt.slice(0, 10)}</p><dl className="space-y-3 text-sm">{Object.entries(intake.answers).filter(([key]) => key !== "type").map(([key, value]) => <div key={key}><dt className="font-medium">{labels.get(key) ?? key}</dt><dd className="whitespace-pre-wrap break-words">{typeof value === "boolean" ? value ? "Sí" : "No" : String(value)}</dd></div>)}</dl><ul>{intake.assets.map((asset, index) => <li key={index}>{asset.url ? <a href={asset.url} className="underline">{asset.filename}</a> : asset.filename} · {asset.alt}</li>)}</ul></section>}
-      <h2 className="text-sm font-semibold">Siguiente paso</h2>
       <RequestActions
         id={id}
         status={request.status}
@@ -81,7 +62,32 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         catalogDesignId={request.catalog_design_id}
         expectedUpdatedAt={request.updated_at}
         intakeRevision={intake?.revision}
-      />
+      >
+        <dl className="grid gap-4 break-words text-sm sm:grid-cols-2">
+          <div>
+            <dt className="font-medium">Cliente y contacto</dt>
+            <dd>
+              {request.contact_name} · {request.contact_channel === "whatsapp" ? "WhatsApp" : "Correo electrónico"}: {request.contact_value}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium">Tipo y fecha</dt>
+            <dd>
+              {EVENT_LABELS[request.event_type] ?? request.event_type}
+              {request.event_date ? ` · ${request.event_date}` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium">Mensaje comercial</dt>
+            <dd className="whitespace-pre-wrap">{request.message || "Sin información adicional."}</dd>
+          </div>
+          <div><dt className="font-medium">Diseño elegido</dt><dd>{getPortfolioFamily(request.catalog_design_id ?? "")?.name ?? "Por definir"}</dd></div>
+          <div><dt className="font-medium">Extras solicitados</dt><dd>{COMMERCIAL_ADDONS.filter((addon) => request.requested_addons?.includes(addon.id)).map((addon) => addon.name).join(" · ") || "Sin extras"}</dd></div>
+          {request.internal_notes && <div className="sm:col-span-2"><dt className="font-medium">Notas internas registradas</dt><dd className="whitespace-pre-wrap">{request.internal_notes}</dd></div>}
+        </dl>
+      </RequestActions>
+      {intake && <section className="space-y-4 rounded-lg border p-4"><h2 className="font-semibold">Información para producción</h2><p className="text-sm">Intake: {intake.status} · Caducidad: {intake.expiresAt.slice(0, 10)}</p><dl className="space-y-3 text-sm">{Object.entries(intake.answers).filter(([key]) => key !== "type").map(([key, value]) => <div key={key}><dt className="font-medium">{labels.get(key) ?? key}</dt><dd className="whitespace-pre-wrap break-words">{typeof value === "boolean" ? value ? "Sí" : "No" : String(value)}</dd></div>)}</dl><ul>{intake.assets.map((asset, index) => <li key={index}>{asset.url ? <a href={asset.url} className="underline">{asset.filename}</a> : asset.filename} · {asset.alt}</li>)}</ul></section>}
+
     </div>
   );
 }

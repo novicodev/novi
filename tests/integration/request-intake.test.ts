@@ -1,3 +1,5 @@
+import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { serviceClient, anonClient, plainUserClient } from "./helpers";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
@@ -31,7 +33,7 @@ describe("legacy request intake preservation", () => {
     const assetId = crypto.randomUUID(); const path = `projects/${futureId}/assets/${assetId}.png`;
     expect((await service.from("request_intake_assets").insert({ id: assetId, request_id: requestId, storage_path: path, filename: "principal.png", mime_type: "image/png", byte_size: 100, approved_alt: "Retrato de Alma", usage_consent_at: new Date().toISOString(), status: "ready" })).error).toBeNull();
     const state = buildCorrectedEventState({ eventType: "xv", templateKey: null, answers, capabilities: resolveCommercialAccess({}).onboardingCapabilities, eventIdentity: { name: "XV Alma", slug: `evento-${futureId.replaceAll("-", "")}` } });
-    const args = { p_request_id: requestId, p_event_name: "XV Alma", p_catalog_design_id: "cielo-floral", p_total: 123000, p_deposit: null, p_confirmed_addons: ["music"], p_actor_user_id: actorId, p_expected_updated_at: request.data!.updated_at, p_intake_revision: 4, p_event_state: { ...state, form_answers: answers } };
+    const args = { p_request_id: requestId, p_event_name: "XV Alma", p_catalog_design_id: "cielo-floral", p_total: 123000, p_deposit: 123000, p_confirmed_addons: ["music"], p_commercial_snapshot: buildOrderSnapshot({ eventName: "XV Alma", catalogDesignId: "cielo-floral", confirmedAddonIds: CommercialAddonSelectionSchema.parse(["music"]), agreedTotal: 123000, adjustmentReason: "Fixture comercial" }), p_actor_user_id: actorId, p_expected_updated_at: request.data!.updated_at, p_intake_revision: 4, p_event_state: { ...state, form_answers: answers } };
     expect((await service.rpc("confirm_base_invitation_request", { ...args, p_intake_revision: 3 })).error).not.toBeNull();
     expect((await service.rpc("confirm_base_invitation_request", args)).error).toBeNull();
     expect((await service.rpc("confirm_base_invitation_request", args)).data.existing).toBe(true);
