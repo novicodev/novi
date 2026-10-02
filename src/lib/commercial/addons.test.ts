@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMMERCIAL_ADDONS, CommercialAddonSelectionSchema, grantsForConfirmedAddons } from "./addons";
+import { COMMERCIAL_ADDONS, addonSelectionTotal, formatAddonPrice, CommercialAddonSelectionSchema, grantsForConfirmedAddons } from "./addons";
 import { resolveCommercialAccess } from "./entitlements";
 
 describe("approved commercial addons", () => {
@@ -8,6 +8,14 @@ describe("approved commercial addons", () => {
     for (const id of ["giftRegistry", "whatsappRsvp", "guestManagement", "palette", "typography", "hero-variant"]) {
       expect(CommercialAddonSelectionSchema.safeParse([id]).success).toBe(false);
     }
+  });
+
+  it("calculates COP extras from validated IDs", () => {
+    expect(addonSelectionTotal([])).toBe(0);
+    expect(addonSelectionTotal(["music", "animated-envelope"])).toBe(29800);
+    expect(addonSelectionTotal(["music", "photo-gallery", "animated-envelope", "novi-rsvp"])).toBe(74600);
+    expect(formatAddonPrice(9900)).toBe("$9.900");
+    expect(() => addonSelectionTotal(["music", "music"])).toThrow();
   });
 
   it("rejects duplicate products", () => {

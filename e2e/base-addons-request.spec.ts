@@ -10,12 +10,14 @@ for (const width of [390, 1440]) {
     const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/request?design=cielo-floral");
     await expect(page).toHaveURL(/\/invitaciones\/cielo-floral\/configurar/);
-    await page.getByRole("checkbox", { name: "Añadir Música", exact: true }).check();
-    await page.getByRole("checkbox", { name: "Añadir Sobre animado", exact: true }).check();
+    await page.getByRole("checkbox", { name: "Añadir música", exact: true }).check();
+    await page.getByRole("checkbox", { name: "Añadir sobre animado", exact: true }).check();
     await page.screenshot({ path: testInfo.outputPath(`configuration-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(page).toHaveURL(/\/request\?/);
-    await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("Música · Sobre animado");
+    await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("Música");
+    await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("Sobre animado");
+    await expect(page.getByRole("region", { name: "Tu selección" })).toContainText("$29.800");
     await expect(page.getByText("No tienes que pagar todavía.", { exact: false })).toBeVisible();
     await expect(page.getByText("Plan solicitado", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("checkbox")).toHaveCount(1);
