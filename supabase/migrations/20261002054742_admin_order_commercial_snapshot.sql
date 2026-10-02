@@ -1,0 +1,124 @@
+-- Historical orders remain untouched; their original breakdown is unknown.
+-- RLS and table grants remain the existing admin-only orders contract.
+alter table public.orders add column commercial_snapshot jsonb;
+alter table public.orders add constraint orders_commercial_snapshot_object check (
+  commercial_snapshot is null or jsonb_typeof(commercial_snapshot)='object');
+
+-- Request intent only fills an unassigned project. A confirmed project may
+-- intentionally use a different final design; never overwrite it from CRM.
+create or replace function public.transfer_catalog_selection() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+  if old.project_id is null and new.project_id is not null and new.catalog_design_id is not null then
+    update public.projects set catalog_design_id=new.catalog_design_id
+      where id=new.project_id and catalog_design_id is null;
+  end if;
+  return new;
+end; $$;
+revoke all on function public.transfer_catalog_selection() from public,anon,authenticated;
+
+-- Replace the signature, leaving one PostgREST operation and the same locking.
+drop function public.confirm_base_invitation_request(uuid,text,text,numeric,numeric,text[],timestamptz,uuid,integer,jsonb);
+create function public.confirm_base_invitation_request(
+  p_request_id uuid,p_event_name text,p_catalog_design_id text,p_total numeric,p_deposit numeric,
+  p_confirmed_addons text[],p_expected_updated_at timestamptz,p_actor_user_id uuid,
+  p_intake_revision integer default null,p_event_state jsonb default null,p_commercial_snapshot jsonb default null
+) returns jsonb language plpgsql security invoker set search_path='' as $$
+declare r public.service_requests%rowtype; d public.request_intakes%rowtype;
+  cid uuid; oid uuid; pid uuid; eid uuid; v_slug text;
+begin
+  if not novi_private.is_commercial_admin(p_actor_user_id) then raise exception 'Admin required'; end if;
+  select * into r from public.service_requests where id=p_request_id for update;
+  if not found then raise exception 'Request not found'; end if;
+  if r.project_id is not null then
+    if not exists(select 1 from public.projects p join public.orders o on o.id=p.order_id
+      join public.events e on e.project_id=p.id where p.id=r.project_id
+      and p.catalog_design_id=p_catalog_design_id and e.name=p_event_name
+      and o.total is not distinct from p_total and o.deposit_amount is not distinct from p_deposit
+      and o.confirmed_addons is not distinct from p_confirmed_addons
+      and o.commercial_snapshot is not distinct from p_commercial_snapshot
+      and exists(select 1 from public.project_activity where project_id=p.id
+        and event_type='project_created_from_request' and metadata->>'expected_updated_at'=p_expected_updated_at::text))
+    then raise exception 'Commercial revision conflict'; end if;
+    return jsonb_build_object('project_id',r.project_id,'existing',true);
+  end if;
+  if p_total is not null and (p_total::text in ('NaN','Infinity','-Infinity') or p_total<0 or p_total>9999999999999 or p_total<>trunc(p_total)) then raise exception 'Invalid agreed price'; end if;
+  if p_deposit is not null and (p_deposit::text in ('NaN','Infinity','-Infinity') or p_deposit<0 or p_deposit>9999999999999 or p_deposit<>trunc(p_deposit)) then raise exception 'Invalid deposit'; end if;
+  if r.status<>'qualified' or r.updated_at is distinct from p_expected_updated_at then raise exception 'Commercial revision conflict'; end if;
+  if p_catalog_design_id is null
+    or length(btrim(p_event_name)) not between 2 and 100 or p_confirmed_addons is null then raise exception 'Invalid scope'; end if;
+  -- Metadata is built from the shared TypeScript catalog by the gated server
+  -- action, never accepted from its browser input. SQL validates consistency.
+  if p_commercial_snapshot is null or jsonb_typeof(p_commercial_snapshot)<>'object'
+    or p_commercial_snapshot->>'currency' is distinct from 'COP'
+    or p_commercial_snapshot->>'version' is distinct from '1'
+    or p_commercial_snapshot->'design'->>'id' is distinct from p_catalog_design_id
+    or (p_commercial_snapshot->>'agreedTotal')::numeric is distinct from p_total
+    or (p_commercial_snapshot->'payment'->>'amount')::numeric is distinct from p_deposit
+    or jsonb_typeof(p_commercial_snapshot->'addons') is distinct from 'array'
+    or (p_commercial_snapshot->>'basePrice')::numeric is null
+    or (p_commercial_snapshot->>'basePrice')::numeric < 0
+    or (p_commercial_snapshot->>'calculatedTotal')::numeric is null
+    or p_total is null or p_deposit is null
+    or p_commercial_snapshot->'payment'->>'mode' not in ('full','half','custom')
+  then raise exception 'Invalid commercial snapshot'; end if;
+  if (select coalesce(array_agg(item->>'id' order by item->>'id'),array[]::text[])
+      from jsonb_array_elements(p_commercial_snapshot->'addons') item)
+    is distinct from (select coalesce(array_agg(id order by id),array[]::text[]) from unnest(p_confirmed_addons) id)
+    or exists(select 1 from jsonb_array_elements(p_commercial_snapshot->'addons') item
+      where item->>'currency' is distinct from 'COP' or (item->>'price')::numeric is null
+        or (item->>'price')::numeric < 0)
+    or (p_commercial_snapshot->>'calculatedTotal')::numeric is distinct from
+      ((p_commercial_snapshot->>'basePrice')::numeric +
+        (select coalesce(sum((item->>'price')::numeric),0) from jsonb_array_elements(p_commercial_snapshot->'addons') item))
+    or (p_total is distinct from (p_commercial_snapshot->>'calculatedTotal')::numeric
+      and coalesce(length(btrim(p_commercial_snapshot->>'adjustmentReason')),0) not between 3 and 500)
+    or (p_commercial_snapshot->'payment'->>'mode'='full' and p_deposit is distinct from p_total)
+    or (p_commercial_snapshot->'payment'->>'mode'='half' and p_deposit is distinct from ceil(p_total/2))
+  then raise exception 'Inconsistent commercial snapshot'; end if;
+  select * into d from public.request_intakes where request_id=r.id for update;
+  if found then
+    if d.status not in ('active','submitted') or d.revision is distinct from p_intake_revision
+      or p_event_state->'form_answers' is distinct from d.form_answers then raise exception 'Intake revision conflict'; end if;
+    if exists(select 1 from public.request_intake_assets where request_id=r.id and status<>'ready') then raise exception 'Upload pending'; end if;
+  end if;
+  insert into public.customers(name,email,phone) values(r.contact_name,
+    case when r.contact_channel='email' then r.contact_value end,
+    case when r.contact_channel='whatsapp' then r.contact_value end) returning id into cid;
+  insert into public.orders(customer_id,package_id,total,deposit_amount,confirmed_addons,currency,status,commercial_snapshot)
+    values(cid,null,p_total,p_deposit,p_confirmed_addons,'COP','draft',p_commercial_snapshot) returning id into oid;
+  pid:=coalesce(d.future_project_id,gen_random_uuid()); v_slug:='evento-'||replace(pid::text,'-','');
+  insert into public.projects(id,customer_id,order_id,package_id,template_id,project_mode,status,slug,catalog_design_id,onboarding_flow)
+    values(pid,cid,oid,null,null,'shared-runtime','draft',v_slug,p_catalog_design_id,'catalog-production-v1');
+  insert into public.events(project_id,slug,name,type,date,time,location,celebrant,template,form_answers,invitation_config)
+    values(pid,v_slug,p_event_name,r.event_type,coalesce((p_event_state->>'date')::date,r.event_date),
+      (p_event_state->>'time')::time,p_event_state->>'location',p_event_state->>'celebrant',null,
+      coalesce(d.form_answers,jsonb_strip_nulls(jsonb_build_object('type',r.event_type))),coalesce(p_event_state->'invitation_config','{}'::jsonb)) returning id into eid;
+  if d.request_id is not null then
+    insert into public.project_assets(id,project_id,storage_path,filename,mime_type,byte_size,purpose,usage_consent_at,asset_intent,approved_alt)
+      select id,pid,storage_path,filename,mime_type,byte_size,'invitation',usage_consent_at,'hero',approved_alt from public.request_intake_assets where request_id=r.id;
+    delete from public.request_intake_assets where request_id=r.id;
+    update public.request_intakes set status='promoted',form_answers='{}',revision=revision+1 where request_id=r.id;
+  end if;
+  update public.service_requests set project_id=pid,status='converted',
+    intake_state=case when d.request_id is not null then 'promoted' else null end where id=r.id;
+  insert into public.project_activity(project_id,actor_user_id,actor_kind,event_type,metadata)
+    values(pid,p_actor_user_id,'admin','project_created_from_request',jsonb_build_object('service_request_id',r.id,'scope_confirmed',true,'expected_updated_at',p_expected_updated_at::text,'intake_promoted',d.request_id is not null));
+  return jsonb_build_object('project_id',pid,'event_id',eid,'existing',false);
+end; $$;
+revoke all on function public.confirm_base_invitation_request(uuid,text,text,numeric,numeric,text[],timestamptz,uuid,integer,jsonb,jsonb) from public,anon,authenticated;
+grant execute on function public.confirm_base_invitation_request(uuid,text,text,numeric,numeric,text[],timestamptz,uuid,integer,jsonb,jsonb) to service_role;
+
+-- Later negotiated-price operations can change orders.total but cannot rewrite
+-- the immutable evidence of this confirmation or infer it from a new catalog.
+create function public.keep_order_commercial_snapshot() returns trigger
+language plpgsql security invoker set search_path='' as $$
+begin
+  if old.commercial_snapshot is not null and new.commercial_snapshot is distinct from old.commercial_snapshot then
+    raise exception 'Confirmed commercial snapshot is immutable';
+  end if;
+  return new;
+end; $$;
+revoke all on function public.keep_order_commercial_snapshot() from public,anon,authenticated;
+create trigger keep_order_commercial_snapshot before update of commercial_snapshot on public.orders
+for each row execute function public.keep_order_commercial_snapshot();

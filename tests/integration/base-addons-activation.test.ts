@@ -1,3 +1,5 @@
+import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
 import { beforeAll, describe, expect, it } from "vitest";
 import { serviceClient, anonClient, plainUserClient } from "./helpers";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
@@ -20,7 +22,8 @@ async function confirmed(addons: string[] = [], total = 100000, deposit: number 
   expect(request.error).toBeNull();
   const converted = await service.rpc("confirm_base_invitation_request", {
     p_request_id: request.data!.id, p_event_name: "XV fixture", p_catalog_design_id: "cielo-floral",
-    p_total: total, p_deposit: deposit, p_confirmed_addons: addons,
+    p_total: total, p_deposit: deposit ?? total, p_confirmed_addons: addons,
+    p_commercial_snapshot: total === null ? null : buildOrderSnapshot({ eventName: "XV fixture", catalogDesignId: "cielo-floral", confirmedAddonIds: CommercialAddonSelectionSchema.parse(addons), agreedTotal: total, adjustmentReason: "Fixture comercial", paymentMode: deposit === null ? "full" : "custom", customDeposit: deposit }),
     p_expected_updated_at: request.data!.updated_at, p_actor_user_id: actorId,
   });
   expect(converted.error).toBeNull();
@@ -55,7 +58,8 @@ describe.sequential("paid administrative activation", () => {
   it("rejects a different scope on duplicate confirmation but accepts the identical reviewed conversion", async () => {
     const fixture = await confirmed([]);
     const params = { p_request_id: fixture.requestId,p_event_name: "XV fixture",p_catalog_design_id: "cielo-floral",
-      p_total: 100000,p_deposit: 40000,p_confirmed_addons: [],p_expected_updated_at: fixture.requestRevision,p_actor_user_id: actorId };
+      p_total: 100000,p_deposit: 40000,p_confirmed_addons: [],
+      p_commercial_snapshot: buildOrderSnapshot({ eventName: "XV fixture", catalogDesignId: "cielo-floral", confirmedAddonIds: [], agreedTotal: 100000, adjustmentReason: "Fixture comercial", paymentMode: "custom", customDeposit: 40000 }),p_expected_updated_at: fixture.requestRevision,p_actor_user_id: actorId };
     const same = await service.rpc("confirm_base_invitation_request",params);
     expect(same.error).toBeNull();
     expect(same.data).toMatchObject({ existing: true,project_id: fixture.projectId });

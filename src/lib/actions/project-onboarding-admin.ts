@@ -1,26 +1,18 @@
 "use server";
 
 import { z } from "zod";
-import { SetProjectAgreedTotalSchema } from "@/lib/validation/project-agreed-total";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
-import { portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { OrderScopeSchema, buildOrderSnapshot } from "@/lib/commercial/order";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
 
-import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
-
-const ConversionSchema = z.object({
+const ConversionSchema = OrderScopeSchema.safeExtend({
   requestId: z.uuid(),
   expectedUpdatedAt: z.iso.datetime({ offset: true }),
-  eventName: z.string().trim().min(2).max(100),
-  catalogDesignId: z.enum(portfolioFamilySlugs),
-  agreedTotal: SetProjectAgreedTotalSchema.shape.total,
-  depositAmount: SetProjectAgreedTotalSchema.shape.total,
-  confirmedAddonIds: CommercialAddonSelectionSchema,
   intakeRevision: z.number().int().nonnegative().optional(),
-}).strict().refine((value) => value.depositAmount === null || value.agreedTotal === null || value.depositAmount <= value.agreedTotal, "El anticipo no puede superar el total");
+});
 
 type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
 
@@ -48,6 +40,9 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
   const parsed = ConversionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+  const snapshot = buildOrderSnapshot({ eventName: parsed.data.eventName, catalogDesignId: parsed.data.catalogDesignId,
+    confirmedAddonIds: parsed.data.confirmedAddonIds, agreedTotal: parsed.data.agreedTotal,
+    adjustmentReason: parsed.data.adjustmentReason, paymentMode: parsed.data.paymentMode, customDeposit: parsed.data.customDeposit });
   const supabase = createServiceRoleClient();
   const { data: draft, error: draftError } = await supabase.from("request_intakes").select("revision, form_answers, future_project_id, status").eq("request_id", parsed.data.requestId).maybeSingle();
   if (draftError) return { success: false, error: "Intake no disponible", code: "DB_ERROR" };
@@ -60,7 +55,8 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   const { data, error } = await supabase.rpc("confirm_base_invitation_request", {
     p_request_id: parsed.data.requestId, p_event_name: parsed.data.eventName,
     p_catalog_design_id: parsed.data.catalogDesignId, p_actor_user_id: gate.data.user_id,
-    p_total: parsed.data.agreedTotal, p_deposit: parsed.data.depositAmount,
+    p_total: snapshot.agreedTotal, p_deposit: snapshot.payment.amount,
+    p_commercial_snapshot: snapshot,
     p_confirmed_addons: parsed.data.confirmedAddonIds, p_expected_updated_at: parsed.data.expectedUpdatedAt,
     p_intake_revision: parsed.data.intakeRevision ?? null,
     p_event_state: eventState ? { ...eventState, form_answers: draft!.form_answers } : null,

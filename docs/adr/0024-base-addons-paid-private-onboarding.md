@@ -2,6 +2,7 @@
 
 - Estado: aceptado por el propietario para #235.
 - Fecha: 2026-10-01.
+- Actualización de revisión comercial, 2026-10-02: [alcance administrativo y snapshot](../admin-order-scope.md) sustituye la reconstrucción manual de addons/precio por selección inicial editable y cálculo canónico; conserva activación por pago.
 - Sustituye las decisiones comerciales de #269 y ADR 0023, y la autoridad de paquetes de ADR 0018/0019. Conserva los contratos de ejecución del runtime de ADR 0019.
 
 ## Decisión

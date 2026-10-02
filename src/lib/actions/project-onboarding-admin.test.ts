@@ -11,7 +11,7 @@ const input = {
   requestId: "11111111-1111-4111-8111-111111111111",
   expectedUpdatedAt: "2026-10-01T00:00:00Z",
   catalogDesignId: "cielo-floral",
-  agreedTotal: 100000, depositAmount: 50000,
+  agreedTotal: 100000, adjustmentReason: "Convenio comercial", paymentMode: "half",
   confirmedAddonIds: [],
   eventName: "Evento Alma",
 };
@@ -47,9 +47,17 @@ describe("administrative addon confirmation", () => {
   it("confirms scope without grants or token issuance", async () => {
     const rpc = client();
     expect(await convertServiceRequest({ ...input, confirmedAddonIds: ["novi-rsvp"] })).toMatchObject({ success: true });
-    expect(rpc).toHaveBeenCalledWith("confirm_base_invitation_request", expect.objectContaining({ p_confirmed_addons: ["novi-rsvp"], p_total: 100000, p_deposit: 50000 }));
+    expect(rpc).toHaveBeenCalledWith("confirm_base_invitation_request", expect.objectContaining({ p_confirmed_addons: ["novi-rsvp"], p_total: 100000, p_deposit: 50000, p_commercial_snapshot: expect.objectContaining({ calculatedTotal: 89800, agreedTotal: 100000, adjustmentReason: "Convenio comercial" }) }));
     expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_token_hash");
     expect(rpc.mock.calls[0][1]).not.toHaveProperty("p_grants");
+  });
+
+  it("recalculates prices on the server and rejects client price metadata", async () => {
+    const rpc = client();
+    expect(await convertServiceRequest({ ...input, agreedTotal: null, confirmedAddonIds: ["music"] })).toMatchObject({ success: true });
+    expect(rpc).toHaveBeenCalledWith("confirm_base_invitation_request", expect.objectContaining({ p_total: 69800, p_deposit: 34900, p_commercial_snapshot: expect.objectContaining({ basePrice: 59900, calculatedTotal: 69800, agreedTotal: 69800 }) }));
+    expect(await convertServiceRequest({ ...input, calculatedTotal: 1 })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(await convertServiceRequest({ ...input, adjustmentReason: undefined })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
   });
 
   it("rejects grants labeled as addons outside the approved product allowlist", async () => {
