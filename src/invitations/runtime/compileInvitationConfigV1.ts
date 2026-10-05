@@ -193,10 +193,9 @@ export function resolveContentConfigV1(input: {
           ...(facts.hosts.presence === "present" ? { hosts: facts.hosts.value } : {}),
           venueLabel: primaryMoment.venue.name,
         },
-        invitation: {
-          paragraphs,
-          signature: facts.protagonists.value,
-        },
+        narrative: paragraphs.length ? {
+          opening: { paragraphs, attribution: facts.protagonists.value },
+        } : {},
         moments: facts.moments.value.map((moment) => ({
           ...moment,
           venue: {

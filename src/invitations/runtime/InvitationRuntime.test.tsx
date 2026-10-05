@@ -62,6 +62,39 @@ describe("InvitationRuntime", () => {
     expect(markup).not.toContain("?guest=");
   });
 
+  it("omits empty narrative wrappers in every layout, including signature-only transitional data", async () => {
+    for (const layout of SHARED_RUNTIME_LAYOUT_CATALOG) {
+      for (const narrative of [undefined, {}]) {
+        const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
+          ...sharedData,
+          layoutKey: layout.layoutKey,
+          content: { ...sharedData.content, invitation: { paragraphs: [], signature: "Firma huérfana" } },
+          narrative,
+        } }));
+        expect(markup).not.toContain("shared-runtime__invitation");
+        expect(markup).not.toContain("Firma huérfana");
+      }
+    }
+  });
+
+  it("renders authored named narrative slots without creating transition links or guest copy", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
+      ...sharedData,
+      narrative: {
+        opening: { heading: "Apertura aprobada", paragraphs: [], attribution: "Autor" },
+        reflection: { paragraphs: ["Reflexión aprobada"] },
+        transition: { paragraphs: ["Transición aprobada"], target: "gallery" },
+        closing: { paragraphs: ["Cierre aprobado"] },
+      },
+    } }));
+    expect(markup.match(/shared-runtime__invitation/g)).toHaveLength(4);
+    for (const text of ["Apertura aprobada", "Reflexión aprobada", "Transición aprobada", "Cierre aprobado", "Autor"]) {
+      expect(markup).toContain(text);
+    }
+    expect(markup).not.toContain('href="#gallery"');
+    expect(markup).not.toContain("Será una noche inolvidable.");
+  });
+
   it("omits incomplete capability UI rather than rendering a partial RSVP or music control", async () => {
     const markup = renderToStaticMarkup(await InvitationRuntime({
       data: {

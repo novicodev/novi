@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NarrativeConfigSchema } from "./narrative";
 import {
   RUNTIME_CAPABILITIES,
   SHARED_RUNTIME_COLOR_PALETTES,
@@ -18,6 +19,8 @@ import {
   NoviAssetKeySchema,
 } from "./noviAssets/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
+
+export { NarrativeConfigSchema, NarrativeRoleSchema, NarrativeTargetSchema } from "./narrative";
 
 const FingerprintSchema = z.string().regex(/^[a-f0-9]{64}$/);
 
@@ -112,13 +115,7 @@ export const ContentConfigSchema = z
         venueLabel: z.string().max(200).nullable().optional(),
       })
       .strict(),
-    invitation: z
-      .object({
-        heading: z.string().max(240).nullable().optional(),
-        paragraphs: z.array(z.string().min(1).max(1200)).max(8),
-        signature: z.string().max(200).nullable().optional(),
-      })
-      .strict(),
+    narrative: NarrativeConfigSchema,
     moments: z.array(ContentMomentSchema).min(1).max(3),
     details: z
       .object({

@@ -23,6 +23,11 @@ describe("shared runtime primitives", () => {
     expect(renderToStaticMarkup(<TextBlock paragraphs={[]} />)).toBe("");
   });
 
+  it("omits the entire section for paragraphs: [] plus a signature", () => {
+    expect(renderToStaticMarkup(<TextBlock paragraphs={[]} signature="Ana" className="padding divider" />)).toBe("");
+    expect(renderToStaticMarkup(<TextBlock heading=" " paragraphs={[" "]} signature="Ana" />)).toBe("");
+  });
+
   it("exposes date/time and venue through semantic HTML", () => {
     const date = renderToStaticMarkup(<EventDateTime startsAt="2026-10-10T23:00:00Z" timeZone="America/Bogota" />);
     expect(date).toContain("<dl");
