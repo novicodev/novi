@@ -206,6 +206,10 @@
 }
 .novi-onboarding-stage { border: 1px solid var(--border); border-radius: 1rem; background: var(--card); box-shadow: 0 1px 2px oklch(0.25 0.01 80 / .04); padding: 1.25rem; }
 .novi-onboarding .onboarding-step { max-width: 42rem; }
+.novi-onboarding .request-form [data-slot="input"],
+.novi-onboarding .request-form [data-slot="textarea"],
+.novi-onboarding .request-form .onboarding-native-select,
+.novi-onboarding .request-form .onboarding-localized-date > button { font-size: 1rem; }
 .novi-onboarding .onboarding-step-header { gap: .5rem; }
 .novi-onboarding .onboarding-step-eyebrow { font-size: .75rem; font-weight: 600; line-height: 1.4; color: var(--muted-foreground); }
 .novi-onboarding .onboarding-step-title { font-size: 1.5rem; font-weight: 600; line-height: 1.25; letter-spacing: -.02em; color: var(--foreground); }
