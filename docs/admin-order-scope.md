@@ -70,3 +70,20 @@ Stack aislado: `/tmp/novi-order-validation`, API `127.0.0.1:55381`, DB `127.0.0.
 SQL: rollback sin jerarquía parcial, doble confirmación concurrente, snapshot/total/umbral coherentes, evidencia inmutable y permisos anon/no-admin. Browser: solicitud preseleccionada, pedido base válido, cambio de diseño, monto personalizado inválido/válido, ajuste con motivo, 50%, guardado real de nota, validación de nombre, doble click, snapshot persistido, sin errores JS ni overflow horizontal.
 
 Capturas inspeccionadas: [móvil](verification/admin-order-scope/admin-scope-390.png), [escritorio](verification/admin-order-scope/admin-scope-1440.png), [ajuste móvil](verification/admin-order-scope/admin-adjusted-390.png), [ajuste escritorio](verification/admin-order-scope/admin-adjusted-1440.png). Datos ficticios locales. CI, publicación y migración de producción no ejecutados.
+
+## Continuidad en Pagos (#276, 2026-10-05)
+
+La pestaña Pagos muestra la modalidad guardada en `commercial_snapshot.payment.mode` y el umbral vigente de `orders.deposit_amount`. No reconstruye la modalidad desde el porcentaje: pedidos históricos sin snapshot muestran únicamente “Pago para iniciar” si tienen importe.
+
+Registrar un anticipo sugiere el importe para iniciar menos los pagos confirmados, con mínimo cero. Si ya se cubrió el umbral, no propone otro pago. La sugerencia se puede editar y nunca registra un pago automáticamente; comprobante, validación y confirmación manual siguen siendo obligatorios. Una edición manual se conserva al cambiar de concepto.
+
+Validación en `.worktrees/payment-option`:
+
+- `pnpm lint`: correcto, 13 warnings preexistentes.
+- `pnpm typecheck`: correcto.
+- `pnpm test`: 157 archivos, 1.249 pruebas correctas; incluye modalidades completo/50%/personalizado, legacy, umbral actualizado y anticipo cubierto.
+- `pnpm build`: correcto.
+- `pnpm test:e2e e2e/payments-journey.spec.ts --workers=1 --retries=0`: 1 recorrido correcto sobre stack local `127.0.0.1:55381`, con persistencia tras recarga, monto sugerido, edición manual, registro/corrección y comprobante privado.
+- `git diff --check`: correcto.
+
+Capturas revisadas: [móvil](verification/payment-option/payment-390.png) y [escritorio](verification/payment-option/payment-1440.png). Muestran un importe editado de $45.000 frente al anticipo acordado de $50.000. Sin migraciones ni cambios de producción.

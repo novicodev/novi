@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loginAsAdmin } from "./helpers/auth";
 import { makeRunId } from "./helpers/naming";
+import { buildOrderSnapshot } from "../src/lib/commercial/order";
 import { loadTestEnv } from "../tests/helpers/test-env";
 
 const pngReceipt = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -37,6 +38,8 @@ test.describe("admin payment journey", () => {
         customer_id: customerId,
         package_id: packageRow!.id,
         total: 100_000,
+        deposit_amount: 50_000,
+        commercial_snapshot: buildOrderSnapshot({ eventName: "Payment journey", catalogDesignId: "cielo-floral", confirmedAddonIds: [], agreedTotal: 100_000, adjustmentReason: "Prueba de precio acordado", paymentMode: "half" }),
         currency: "COP",
         status: "draft",
       }).select("id").single();
@@ -62,6 +65,21 @@ test.describe("admin payment journey", () => {
       await expect(page.getByLabel("Historial de pagos")).toContainText("Aún no hay pagos registrados");
 
       await page.getByRole("button", { name: "Registrar pago" }).click();
+      await expect(page.getByText("Anticipo del 50%", { exact: false })).toBeVisible();
+      await expect(page.locator("#payment-amount")).toHaveValue("50.000");
+      await page.locator("#payment-type").selectOption("balance");
+      await expect(page.locator("#payment-amount")).toHaveValue("100.000");
+      await page.locator("#payment-type").selectOption("deposit");
+      await expect(page.locator("#payment-amount")).toHaveValue("50.000");
+      await page.locator("#payment-amount").fill("45000");
+      await page.locator("#payment-type").selectOption("other");
+      await page.locator("#payment-type").selectOption("deposit");
+      await expect(page.locator("#payment-amount")).toHaveValue("45.000");
+      for (const width of [390, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({ path: `docs/verification/payment-option/payment-${width}.png`, fullPage: true });
+      }
       await page.locator("#payment-amount").fill("50000");
       await page.locator("#payment-receipt").setInputFiles({
         name: "receipt.png",
@@ -79,6 +97,10 @@ test.describe("admin payment journey", () => {
       await page.reload();
       await page.getByRole("button", { name: "Pagos" }).click();
       await expect(page.getByLabel("Historial de pagos")).toContainText(copAmount("50\\.000"));
+      await expect(page.getByText("Anticipo del 50%", { exact: false })).toBeVisible();
+      await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
+      await expect(page.locator("#payment-amount")).toHaveValue("");
+      await page.getByRole("button", { name: "Cerrar formulario" }).click();
       await page.getByRole("button", { name: "Corregir pago" }).click();
       await page.getByLabel("Monto").fill("60000");
       await page.getByLabel("Motivo de corrección *").fill("Se corrigió el valor recibido en el comprobante.");

@@ -14,6 +14,8 @@ import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts"
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
 import { getProjectPaymentSummary, getProjectPayments } from "@/lib/payments/queries";
 
+import { readPaymentConfiguration, type PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
+
 export const dynamic = "force-dynamic";
 
 interface Params { id: string; }
@@ -55,6 +57,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   let packageName: string | null = null;
   let effectiveCapabilities: string[] = [];
   let commercialSelection: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null } | undefined;
+  let paymentConfiguration: PaymentConfiguration | null = null;
   let xvGifts: string | null = null;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
@@ -72,7 +75,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
       const commercial = await loadProjectCommercialAccess(sb, project.id);
       effectiveCapabilities = commercial.onboardingCapabilities;
-      const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons").eq("id", projRow.order_id).maybeSingle();
+      const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons,commercial_snapshot").eq("id", projRow.order_id).maybeSingle();
+      paymentConfiguration = readPaymentConfiguration(order?.commercial_snapshot, order?.deposit_amount);
       commercialSelection = { total: order?.total, deposit: order?.deposit_amount, confirmedAddons: order?.confirmed_addons, orderUpdatedAt: order?.updated_at, production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
       const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
       templateName = td?.name ?? td?.definition_ref ?? null;
@@ -111,6 +115,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         customerName={customerName}
         packageName={packageName}
         agreedTotal={agreedTotalResult.success ? agreedTotalResult.data.total : null}
+        paymentConfiguration={paymentConfiguration}
         paymentSummary={paymentSummaryResult.success ? paymentSummaryResult.data : null}
         paymentSummaryError={paymentSummaryResult.success ? null : paymentSummaryResult.error}
         paymentHistory={paymentHistoryResult.success ? paymentHistoryResult.data : null}

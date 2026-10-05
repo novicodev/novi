@@ -9,6 +9,8 @@ import { MAX_COP_AMOUNT } from "@/lib/payments/schemas";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
 import { registerManualPayment } from "@/lib/actions/manual-payments";
 
+import { suggestedDeposit, type PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
+
 const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 const RECEIPT_EXTENSIONS: Record<string, string[]> = {
   "image/jpeg": ["jpg", "jpeg"],
@@ -85,9 +87,11 @@ function createOperationId(): string {
 
 export function RegisterManualPaymentForm({
   projectId,
+  paymentConfiguration = null,
   summary,
 }: {
   projectId: string;
+  paymentConfiguration?: PaymentConfiguration | null;
   summary: ProjectPaymentSummary | null;
 }) {
   const router = useRouter();
@@ -95,7 +99,8 @@ export function RegisterManualPaymentForm({
   const operationIdRef = useRef<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [pending, startTransition] = useTransition();
-  const [amount, setAmount] = useState("");
+  const depositSuggestion = summary ? suggestedDeposit(paymentConfiguration, summary.paidAmount) : "";
+  const [amount, setAmount] = useState(depositSuggestion);
   const [amountTouched, setAmountTouched] = useState(false);
   const [paymentType, setPaymentType] = useState("deposit");
   const [method, setMethod] = useState("nequi");
@@ -118,7 +123,7 @@ export function RegisterManualPaymentForm({
     if (value === "balance" && !amountTouched && summary?.balance !== null && summary?.balance !== undefined && summary.balance > 0) {
       setAmount(String(summary.balance));
     } else if (value !== "balance" && !amountTouched) {
-      setAmount("");
+      setAmount(value === "deposit" ? depositSuggestion : "");
     }
   }
 
@@ -202,7 +207,7 @@ export function RegisterManualPaymentForm({
           <h2 className="text-sm font-semibold">Registrar pago manual</h2>
           <p className="mt-1 text-xs text-zinc-500">El comprobante es obligatorio y queda privado para el equipo.</p>
         </div>
-        <Button type="button" onClick={() => { setExpanded((value) => !value); setError(null); }} aria-expanded={expanded}>
+        <Button type="button" onClick={() => { if (!expanded && !amountTouched && paymentType === "deposit") setAmount(depositSuggestion); setExpanded((value) => !value); setError(null); }} aria-expanded={expanded}>
           {expanded ? "Cerrar formulario" : "Registrar pago"}
         </Button>
       </div>
@@ -223,7 +228,7 @@ export function RegisterManualPaymentForm({
                 aria-describedby="payment-amount-help"
                 required
               />
-              <span id="payment-amount-help" className="mt-1 block text-xs font-normal text-zinc-500">Acepta separadores como 50.000 o 50,000.</span>
+              <span id="payment-amount-help" className="mt-1 block text-xs font-normal text-zinc-500">Acepta separadores como 50.000 o 50,000. {paymentType === "deposit" && depositSuggestion && "Monto sugerido según el pago acordado y los pagos confirmados; puedes editarlo."}</span>
             </label>
             <label className="text-sm font-medium" htmlFor="payment-type">
               Concepto *

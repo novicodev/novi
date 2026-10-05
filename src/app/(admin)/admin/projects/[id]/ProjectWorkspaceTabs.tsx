@@ -1,5 +1,7 @@
 "use client";
 
+import type { PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
+
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { User, Users, Settings } from "lucide-react";
@@ -217,6 +219,7 @@ export function ProjectWorkspaceTabs({
   targets,
   onboarding,
   commercialSelection,
+  paymentConfiguration,
   activity,
   assets,
   tasks,
@@ -251,6 +254,7 @@ export function ProjectWorkspaceTabs({
   indicators: WorkspaceIndicators;
   targets: string[];
   onboarding: ProjectOnboardingAccessRow | null;
+  paymentConfiguration?: PaymentConfiguration | null;
   commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
   activity: ActivityItem[];
   assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
@@ -546,6 +550,7 @@ export function ProjectWorkspaceTabs({
         <PaymentSection
           projectId={project.id}
           agreedTotal={agreedTotal}
+          paymentConfiguration={paymentConfiguration}
           summary={paymentSummary}
           summaryError={paymentSummaryError}
           paymentHistory={paymentHistory}
