@@ -20,7 +20,7 @@ describe("commercial request navigation", () => {
     expect(html).toContain("Volver a configurar");
     expect(html).not.toContain("Valor pendiente de confirmación");
     expect(html).not.toContain("Plan solicitado");
-    expect(html).toContain("No tienes que pagar todavía");
+    expect(html).toContain("No tienes que pagar ahora");
   });
   it("shows RSVP as a replacement and preserves reconfiguration IDs", async () => {
     const html = renderToStaticMarkup(await RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "novi-rsvp" }) }));

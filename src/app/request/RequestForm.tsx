@@ -2,7 +2,14 @@
 
 import type { CommercialAddonId } from "@/lib/commercial/addons";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { LocalizedDateInput } from "@/components/ui/localized-date-input";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ServiceRequestSchema } from "@/lib/validation/service-request";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { submitServiceRequest } from "@/lib/actions/service-requests";
 
@@ -36,7 +43,7 @@ export function RequestForm({
 }) {
   const [idempotencyKey, setIdempotencyKey] = useState("");
   const [result, setResult] = useState<Awaited<ReturnType<typeof submitServiceRequest>> | null>(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
+  const { register, control, setError, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     defaultValues: {
       requestedAddons: [...selectedAddons],
       contactChannel: "whatsapp",
@@ -45,6 +52,8 @@ export function RequestForm({
       variantSlug: selectedDesign?.variantSlug,
     },
   });
+  const channel = useWatch({ control, name: "contactChannel" });
+  const isEmail = channel === "email";
   const selectedFamily = selectedDesign ? getPortfolioFamily(selectedDesign.familySlug) : undefined;
   const selectedVariant = selectedFamily?.variants.find(({ slug }) => slug === selectedDesign?.variantSlug);
   const messageMaxLength = selectedFamily && selectedVariant
@@ -55,6 +64,22 @@ export function RequestForm({
     const key = idempotencyKey || `${globalThis.crypto.randomUUID()}${globalThis.crypto.randomUUID()}`;
     setIdempotencyKey(key);
     const input = { ...values, eventDate: values.eventDate || undefined, honeypot: values.website ?? "", idempotencyKey: key };
+    const parsed = ServiceRequestSchema.safeParse(input);
+    if (!parsed.success) {
+      const messages: Partial<Record<keyof FormValues, string>> = {
+        contactName: "Escribe tu nombre (entre 2 y 100 caracteres).",
+        contactValue: isEmail ? "Escribe un email válido, por ejemplo nombre@correo.com." : "Escribe un número de WhatsApp válido, con código de país.",
+        eventDate: "Selecciona una fecha válida.",
+        message: `Escribe un mensaje sin etiquetas HTML y de hasta ${messageMaxLength} caracteres.`,
+        consent: "Acepta que Novi te contacte para enviar la solicitud.",
+      };
+      for (const [index, issue] of parsed.error.issues.entries()) {
+        const name = issue.path[0] as keyof FormValues;
+        setError(name, { type: "validate", message: messages[name] ?? "Revisa este campo." }, { shouldFocus: index === 0 });
+      }
+      return;
+    }
+    setResult(null);
     setResult(await submitServiceRequest(input));
   }
 
@@ -70,21 +95,62 @@ export function RequestForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit)} className="request-form flex flex-col gap-7">
       <input type="hidden" {...register("familySlug")} />
       <input type="hidden" {...register("variantSlug")} />
-      <label className="flex flex-col gap-2">Tu nombre<input {...register("contactName", { required: true })} autoComplete="name" /></label>
-      <label className="flex flex-col gap-2">Canal de contacto<select aria-label="Canal de contacto" {...register("contactChannel")}><option value="whatsapp">WhatsApp</option><option value="email">Email</option></select></label>
-      <label className="flex flex-col gap-2">WhatsApp o email<input {...register("contactValue", { required: true })} /></label>
-      <label className="flex flex-col gap-2">Tipo de evento<select aria-label="Tipo de evento" {...register("eventType")}><option value="boda">Boda</option><option value="xv">15 años</option><option value="cumpleanos">Cumpleaños</option><option value="otro">Otro</option></select></label>
-      <label className="flex flex-col gap-2">Fecha aproximada<input type="date" {...register("eventDate")} /></label>
-      <label className="flex flex-col gap-2">¿Hay algo que debamos saber sobre tu invitación?<textarea placeholder="Colores, ideas, detalles especiales o cualquier cosa que quieras contarnos." {...register("message")} maxLength={messageMaxLength} rows={4} /></label>
-      <label className="flex items-start gap-3"><input type="checkbox" {...register("consent", { required: true })} />Acepto que Novi me contacte sobre esta solicitud.</label>
+      <FieldSet>
+        <FieldLegend>Tu contacto</FieldLegend>
+        <FieldDescription>Usaremos estos datos para responder a tu solicitud.</FieldDescription>
+        <FieldGroup>
+          <Field data-invalid={Boolean(errors.contactName)}>
+            <FieldLabel htmlFor="request-name">Tu nombre</FieldLabel>
+            <Input id="request-name" {...register("contactName")} autoComplete="name" placeholder="¿Cómo te llamas?" maxLength={100} aria-invalid={Boolean(errors.contactName)} aria-describedby={errors.contactName ? "request-name-error" : undefined} />
+            <FieldError id="request-name-error" errors={[errors.contactName]} />
+          </Field>
+          <Field>
+            <FieldLabel id="request-channel-label">¿Cómo prefieres que te contactemos?</FieldLabel>
+            <input type="hidden" {...register("contactChannel")} />
+            <Controller control={control} name="contactChannel" render={({ field }) => <ToggleGroup aria-labelledby="request-channel-label" variant="outline" value={[field.value]} onValueChange={(value) => { if (value[0]) field.onChange(value[0]); }} className="w-full"><ToggleGroupItem type="button" value="whatsapp" className="flex-1">WhatsApp</ToggleGroupItem><ToggleGroupItem type="button" value="email" className="flex-1">Email</ToggleGroupItem></ToggleGroup>} />
+          </Field>
+          <Field data-invalid={Boolean(errors.contactValue)}>
+            <FieldLabel htmlFor="request-contact">{isEmail ? "Tu email" : "Tu número de WhatsApp"}</FieldLabel>
+            <Input id="request-contact" {...register("contactValue")} type={isEmail ? "email" : "tel"} inputMode={isEmail ? "email" : "tel"} autoComplete={isEmail ? "email" : "tel"} placeholder={isEmail ? "nombre@correo.com" : "+57 300 123 4567"} maxLength={160} aria-invalid={Boolean(errors.contactValue)} aria-describedby={errors.contactValue ? "request-contact-error" : "request-contact-help"} />
+            <FieldDescription id="request-contact-help">{isEmail ? "Te escribiremos a este correo." : "Incluye el código de país, por ejemplo +57 para Colombia."}</FieldDescription>
+            <FieldError id="request-contact-error" errors={[errors.contactValue]} />
+          </Field>
+        </FieldGroup>
+      </FieldSet>
+      <FieldSet className="border-t border-border pt-6">
+        <FieldLegend>Sobre tu evento</FieldLegend>
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="request-event">Tipo de evento</FieldLabel>
+            <select id="request-event" aria-label="Tipo de evento" className="onboarding-native-select min-h-11 w-full rounded-lg border border-input px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" {...register("eventType")}><option value="boda">Boda</option><option value="xv">15 años</option><option value="cumpleanos">Cumpleaños</option><option value="otro">Otro</option></select>
+          </Field>
+          <Field data-invalid={Boolean(errors.eventDate)}>
+            <FieldLabel htmlFor="request-date">Fecha aproximada (opcional)</FieldLabel>
+            <input type="hidden" {...register("eventDate")} />
+            <Controller control={control} name="eventDate" render={({ field }) => <LocalizedDateInput id="request-date" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} invalid={Boolean(errors.eventDate)} />} />
+            <FieldDescription>Si todavía no la sabes, puedes dejarla pendiente.</FieldDescription>
+            <FieldError errors={[errors.eventDate]} />
+          </Field>
+          <Field data-invalid={Boolean(errors.message)}>
+            <FieldLabel htmlFor="request-message">¿Qué te gustaría contarnos? (opcional)</FieldLabel>
+            <Textarea id="request-message" placeholder="Ideas, colores o algún detalle especial de tu invitación." {...register("message")} maxLength={messageMaxLength} rows={3} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "request-message-error" : undefined} />
+            <FieldError id="request-message-error" errors={[errors.message]} />
+          </Field>
+        </FieldGroup>
+      </FieldSet>
+      <Field data-invalid={Boolean(errors.consent)}>
+        <label htmlFor="request-consent" className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm leading-6"><input id="request-consent" type="checkbox" className="mt-1 size-5 shrink-0 accent-foreground" {...register("consent")} aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "request-consent-error" : undefined} />Acepto que Novi me contacte sobre esta solicitud.</label>
+        <FieldError id="request-consent-error" errors={[errors.consent]} />
+      </Field>
       <label className="absolute -left-[9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" {...register("website")} /></label>
-      {(errors.contactName || errors.contactValue || errors.consent) && <p role="alert">Revisa los campos obligatorios.</p>}
       {result?.success === false && <p role="alert">{result.error}</p>}
-      <p>No tienes que pagar todavía. Novi revisará tu solicitud y te indicará cómo continuar con el pago.</p>
-      <button type="submit" disabled={isSubmitting} className="rounded-full bg-[var(--ink)] px-8 py-3 font-semibold uppercase tracking-[0.18em] text-[var(--ivory)] disabled:opacity-60">{isSubmitting ? "Guardando…" : "Enviar solicitud"}</button>
+      <div className="flex flex-col gap-3">
+        <p className="text-sm leading-6 text-muted-foreground">Revisaremos tu solicitud y te contactaremos. No tienes que pagar ahora.</p>
+        <Button type="submit" disabled={isSubmitting} className="w-full">{isSubmitting ? "Enviando…" : "Enviar solicitud"}</Button>
+      </div>
     </form>
   );
 }
