@@ -220,6 +220,7 @@ describe("InvitationConfigV1 schemas", () => {
           heroFocalPoint: "left",
         },
         plan: { key: "night-ceremony", revision: 1 },
+        decorations: buildConfig().design.decorations.filter((item) => item.placement !== "hero-corners"),
       },
       assets: [],
     };
@@ -230,6 +231,10 @@ describe("InvitationConfigV1 schemas", () => {
 
     expect(InvitationConfigV1DraftSchema.safeParse(compatible).success).toBe(true);
     expect(InvitationConfigV1DraftSchema.safeParse(incompatible).success).toBe(false);
+    expect(InvitationConfigV1DraftSchema.safeParse({
+      ...compatible,
+      design: { ...compatible.design, decorations: buildConfig().design.decorations },
+    }).success).toBe(false);
   });
 
   it("accepts only catalog keys at compatible semantic placements", () => {

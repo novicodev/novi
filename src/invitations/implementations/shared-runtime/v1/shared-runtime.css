@@ -46,3 +46,45 @@
 .shared-runtime__rsvp a:focus-visible, .shared-runtime__music button:focus-visible { outline: 2px solid var(--inv-on-action); outline-offset: 4px; }
 .shared-runtime__rsvp a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .shared-runtime__rsvp a:active { text-decoration: underline; text-decoration-thickness: 2px; }
+
+/* Hero safe areas are selected by the release catalog, never project CSS. */
+.shared-runtime__hero[data-hero-height="compact"] { min-height: min(44rem, 92svh); }
+.shared-runtime__hero[data-hero-height="viewport"] { min-height: 100svh; }
+.shared-runtime__hero[data-hero-height="extended"] { min-height: max(44rem, 100svh); }
+.shared-runtime__hero[data-hero-text-zone] { display: flex; align-items: flex-end; justify-content: center; padding: 1rem; box-sizing: border-box; isolation: isolate; }
+.shared-runtime__hero[data-hero-text-zone="start"] { justify-content: flex-start; align-items: center; }
+.shared-runtime__hero[data-hero-text-zone="end"] { justify-content: flex-end; align-items: center; }
+.shared-runtime__hero[data-hero-text-zone="center"] { align-items: center; }
+.shared-runtime__hero[data-hero-text-zone="top"] { align-items: flex-start; }
+.shared-runtime__hero[data-hero-text-zone="bottom"] { align-items: flex-end; }
+.shared-runtime__hero[data-hero-text-zone] .shared-runtime__hero-copy {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  width: min(100%, 40rem);
+  max-width: min(100%, 40rem);
+  margin: 0;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  color: var(--inv-text);
+  text-align: center;
+  overflow-wrap: anywhere;
+  z-index: 2;
+}
+.shared-runtime__hero[data-hero-text-alignment="start"] .shared-runtime__hero-copy { text-align: left; }
+.shared-runtime__hero[data-hero-text-zone="start"] .shared-runtime__hero-copy,
+.shared-runtime__hero[data-hero-text-zone="end"] .shared-runtime__hero-copy { width: min(50%, 36rem); }
+.shared-runtime__hero[data-hero-overlay="solid-panel"] .shared-runtime__hero-copy { background: var(--inv-bg); }
+.shared-runtime__hero[data-hero-overlay="soft-panel"] .shared-runtime__hero-copy { background: color-mix(in srgb, var(--inv-bg) 98%, transparent); }
+.shared-runtime__hero[data-hero-overlay="scrim-bottom"] .shared-runtime__hero-copy { background: linear-gradient(0deg, var(--inv-bg) 80%, color-mix(in srgb, var(--inv-bg) 98%, transparent)); }
+.shared-runtime__hero[data-hero-overlay="scrim-start"] .shared-runtime__hero-copy { background: linear-gradient(90deg, var(--inv-bg) 80%, color-mix(in srgb, var(--inv-bg) 98%, transparent)); }
+.shared-runtime__hero[data-hero-text-zone] .shared-runtime__hero-media::after { display: none; }
+.shared-runtime__hero[data-hero-text-zone] .shared-runtime__hero-image { object-fit: cover; }
+.shared-runtime__hero[data-hero-has-media="false"] .shared-runtime__hero-media { background: var(--inv-surface); }
+.shared-runtime__hero[data-hero-text-zone] h1 { font-size: clamp(2.4rem, 9vw, 5.8rem); line-height: 1.04; hyphens: auto; }
+.shared-runtime__hero[data-hero-text-zone] .shared-runtime__protagonist { font-size: clamp(2rem, 7vw, 3.6rem); line-height: 1.12; }
+.shared-runtime__hero[data-hero-text-zone] .shared-runtime__eyebrow { color: var(--inv-primary); }
+.shared-runtime__hero[data-hero-text-zone] .shared-runtime__decorations[data-decoration-placement="hero-corners"] { clip-path: inset(0 0 55% 0); z-index: 1; }
+@media (max-width: 47.99rem) {
+  .shared-runtime__hero[data-hero-text-zone="start"], .shared-runtime__hero[data-hero-text-zone="end"] { align-items: flex-end; justify-content: center; }
+  .shared-runtime__hero[data-hero-text-zone] .shared-runtime__hero-copy { width: 100%; max-width: 100%; text-align: center; }
+  .shared-runtime__hero[data-hero-text-zone] .shared-runtime__decorations[data-decoration-placement="hero-corners"] { display: none; }
+}
