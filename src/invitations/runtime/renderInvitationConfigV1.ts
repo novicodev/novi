@@ -4,6 +4,7 @@ import type {
   InvitationConfigV1Published,
 } from "./invitationConfigV1";
 import { projectNarrative } from "./narrative";
+import { deriveContentProfile } from "./composition/contentProfile";
 import { resolveSharedRuntimeTheme } from "./theme";
 import type {
   InvitationGuest,
@@ -114,6 +115,11 @@ export function renderInvitationConfigV1(input: {
       colorPalette: config.design.theme.colorPalette,
       typography: config.design.theme.typography,
       overrides: config.design.theme.overrides,
+    }),
+    compositionProfile: deriveContentProfile({
+      content: config.content,
+      capabilities: config.capabilities,
+      assets: config.assets,
     }),
   };
 }

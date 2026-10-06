@@ -42,6 +42,57 @@ const sharedData: SharedRuntimeInvitationData = {
 };
 
 describe("InvitationRuntime", () => {
+  it("renders only catalog beats in the reviewed order for every plan", async () => {
+    const expected: Record<string, string[]> = {
+      "portrait-ceremony": ["hero", "welcome", "moments", "venue", "details", "response", "footer"],
+      "garden-editorial": ["hero", "welcome", "moments", "venue", "details", "response", "footer"],
+      "night-editorial": ["hero", "welcome", "moments", "details", "venue", "response", "footer"],
+      "artwork-celebration": ["hero", "moments", "welcome", "venue", "details", "response", "footer"],
+    };
+    for (const layout of SHARED_RUNTIME_LAYOUT_CATALOG) {
+      const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
+        ...sharedData,
+        layoutKey: layout.layoutKey,
+        variants: layout.variants,
+        theme: resolveSharedRuntimeTheme({ layoutKey: layout.layoutKey }),
+      } }));
+      expect([...markup.matchAll(/data-beat="([^"]+)"/g)].map((match) => match[1])).toEqual(expected[layout.layoutKey]);
+      expect(markup).not.toContain("Nos encantará celebrar contigo");
+      expect(markup).not.toContain("¿Nos acompañas?");
+    }
+  });
+
+  it("omits empty beats and their frame, surface and decoration", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
+      ...sharedData,
+      guest: null,
+      capabilities: [],
+      rsvp: null,
+      narrative: {},
+      content: { ...sharedData.content, invitation: { paragraphs: [] }, details: [], footer: null },
+      decorations: [{ assetKey: "watercolor-wash-v1", placement: "background-texture" }],
+    } }));
+    expect([...markup.matchAll(/data-beat="([^"]+)"/g)].map((match) => match[1])).toEqual(["hero", "moments", "venue"]);
+    expect(markup).not.toContain("background-texture");
+    expect(markup).not.toContain("data-surface-role=\"contrast\"");
+  });
+
+  it("groups two moments with countdown and directions with venue facts", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
+      ...sharedData,
+      moments: [
+        { kind: "ceremony", date: "2027-10-03", time: "17:00", venue: { name: "Capilla", address: "Calle 1", map: { provider: "google-maps", href: "https://maps.google.com/?q=Capilla" } } },
+        { kind: "reception", date: "2027-10-03", time: "19:00", venue: { name: "Salón", address: "Calle 2" } },
+      ],
+    } }));
+    expect(markup.match(/data-beat="moments"/g)).toHaveLength(1);
+    expect(markup).toContain("Capilla");
+    expect(markup).toContain("Salón");
+    expect(markup).toContain("https://maps.google.com/?q=Capilla");
+    expect(markup.match(/data-beat="venue"/g)).toHaveLength(1);
+    expect(markup).toContain("shared-runtime__countdown");
+  });
+
   it("renders the cataloged hero tuple and keeps structural copy outside its content budget", async () => {
     const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
       ...sharedData,
@@ -95,11 +146,11 @@ describe("InvitationRuntime", () => {
       narrative: {
         opening: { heading: "Apertura aprobada", paragraphs: [], attribution: "Autor" },
         reflection: { paragraphs: ["Reflexión aprobada"] },
-        transition: { paragraphs: ["Transición aprobada"], target: "gallery" },
+        transition: { paragraphs: ["Transición aprobada"] },
         closing: { paragraphs: ["Cierre aprobado"] },
       },
     } }));
-    expect(markup.match(/shared-runtime__invitation/g)).toHaveLength(4);
+    expect(markup.match(/shared-runtime__narrative/g)).toHaveLength(4);
     for (const text of ["Apertura aprobada", "Reflexión aprobada", "Transición aprobada", "Cierre aprobado", "Autor"]) {
       expect(markup).toContain(text);
     }
