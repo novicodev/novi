@@ -280,6 +280,8 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
   rsvp: InvitationRsvp | null;
   music: InvitationMusic | null;
   theme: import("./theme").SharedRuntimeResolvedTheme;
+  /** Derived after canonical compilation; absent only for transitional v1 snapshots. */
+  compositionProfile?: import("./composition/contracts").ContentProfile;
 };
 
 export type RuntimeInvitationData = InvitationData | SharedRuntimeInvitationData;

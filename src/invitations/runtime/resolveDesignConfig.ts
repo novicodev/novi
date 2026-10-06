@@ -29,6 +29,8 @@ export type ResolvedDesignConfig = {
   designPreferences: DesignPreferences;
   briefDefinitionId: string;
   briefDefinitionVersion: number;
+  /** Private compiler input; never serialized into InvitationConfigV1. */
+  visualWorld?: string;
 };
 
 export type ResolveDesignConfigResult =
@@ -121,6 +123,7 @@ export function resolveDesignConfig(input: {
   }
 
   let resolved: Pick<ResolvedDesignConfig, "config" | "designPreferences">;
+  let visualWorld: string | undefined;
   if (definition.id === "brief-v1") {
     const parsed = ProjectBriefContentSchemaV1Strict.safeParse(content);
     if (!parsed.success) {
@@ -150,6 +153,7 @@ export function resolveDesignConfig(input: {
     if (!parsed.success) {
       return { ok: false, code: "INVALID_BRIEF", error: "El brief v3 es inválido." };
     }
+    visualWorld = parsed.data.world;
     const garden = parsed.data.world === "jardin_encantado";
     const mood = parsed.data.sensations.includes("delicada")
       || parsed.data.sensations.includes("intima")
@@ -175,6 +179,7 @@ export function resolveDesignConfig(input: {
       ...resolved,
       briefDefinitionId: definition.id,
       briefDefinitionVersion: definition.version,
+      ...(visualWorld ? { visualWorld } : {}),
     },
   };
 }

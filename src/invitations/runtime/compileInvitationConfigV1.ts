@@ -16,6 +16,8 @@ import {
   type PublicFactsConfig,
 } from "./invitationConfigV1";
 import { isSharedRuntimeCapabilitySupportedByLayout } from "./layouts/catalog";
+import { deriveContentProfile } from "./composition/contentProfile";
+import { isCompositionCompatible, resolveCompositionPlan } from "./composition/catalog";
 import {
   resolveDesignConfig,
   type DesignConfigBrief,
@@ -470,6 +472,21 @@ export function compileInvitationConfigV1(
         path: serializablePath(issue.path),
       })),
     };
+  }
+  const profile = deriveContentProfile({
+    content: parsed.data.content,
+    capabilities: parsed.data.capabilities,
+    assets: parsed.data.assets,
+  });
+  const plan = { key: parsed.data.design.composition.layoutKey, revision: 1 };
+  if (!isCompositionCompatible({ plan, profile }) || (
+    design.data.visualWorld && !resolveCompositionPlan({
+      visualWorld: design.data.visualWorld,
+      plan,
+      profile,
+    }).ok
+  )) {
+    return error("brief", "INVALID_BRIEF", "El mundo visual y la composición no usan una tupla aprobada.");
   }
   return { ok: true, data: parsed.data };
 }
