@@ -38,16 +38,7 @@ const sharedData: SharedRuntimeInvitationData = {
   guest: { name: "María" },
   rsvp: { channel: "whatsapp", phone: "573001112233", message: "Confirmo" },
   music: null,
-  theme: {
-    layoutKey: "portrait-ceremony",
-    colorPalette: "ivory-gold",
-    typography: "serif-sans",
-    tokens: {
-      "--inv-bg": "#fbf8f1", "--inv-surface": "#fffdfb", "--inv-text": "#2d2730",
-      "--inv-muted": "#5f5960", "--inv-primary": "#6b3f58", "--inv-accent": "#8b5e34",
-      "--inv-font-body": "sans-serif", "--inv-font-display": "serif", "--inv-font-script": "cursive",
-    },
-  },
+  theme: resolveSharedRuntimeTheme({ layoutKey: "portrait-ceremony", typography: "serif-sans" }),
 };
 
 describe("InvitationRuntime", () => {
