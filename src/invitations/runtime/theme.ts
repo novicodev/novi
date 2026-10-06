@@ -1,3 +1,6 @@
+import { contrastRatio, isHexColor } from "./contrast";
+import { buildSemanticSurfaces, isSemanticSurfacesContrastSafe, type SemanticSurfaces } from "./semanticSurfaces";
+export { contrastRatio } from "./contrast";
 import type {
   SharedRuntimeColorPalette,
   SharedRuntimeLayoutKey,
@@ -29,6 +32,7 @@ export const SHARED_RUNTIME_THEME_TOKEN_KEYS = [
   "--inv-text",
   "--inv-muted",
   "--inv-primary",
+  "--inv-on-action",
   "--inv-accent",
   "--inv-font-body",
   "--inv-font-display",
@@ -42,6 +46,7 @@ export type SharedRuntimeResolvedTheme = {
   colorPalette: SharedRuntimeColorPalette;
   typography: SharedRuntimeTypographySet;
   tokens: Record<SharedRuntimeThemeTokenKey, string>;
+  surfaces: SemanticSurfaces;
 };
 
 type PalettePreset = {
@@ -112,33 +117,14 @@ export const SHARED_RUNTIME_LAYOUT_THEME_DEFAULTS: Record<
 const COLOR_KEYS = ["background", "surface", "text", "muted", "primary", "accent"] as const;
 type ColorKey = (typeof COLOR_KEYS)[number];
 
-function isHexColor(value: string): boolean {
-  return /^#[0-9a-f]{6}$/i.test(value);
-}
-
-function hexToRgb(value: string): [number, number, number] {
-  return [1, 3, 5].map((index) => Number.parseInt(value.slice(index, index + 2), 16) / 255) as [number, number, number];
-}
-
-function relativeLuminance(value: string): number {
-  return hexToRgb(value)
-    .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
-    .reduce((sum, channel, index) => sum + channel * [0.2126, 0.7152, 0.0722][index], 0);
-}
-
-export function contrastRatio(first: string, second: string): number {
-  if (!isHexColor(first) || !isHexColor(second)) return 0;
-  const light = Math.max(relativeLuminance(first), relativeLuminance(second));
-  const dark = Math.min(relativeLuminance(first), relativeLuminance(second));
-  return (light + 0.05) / (dark + 0.05);
-}
-
 export function isSharedRuntimeThemeContrastSafe(theme: PalettePreset): boolean {
   return (
+    Boolean(theme) && COLOR_KEYS.every((key) => isHexColor(theme[key])) &&
     contrastRatio(theme.text, theme.background) >= 4.5 &&
     contrastRatio(theme.muted, theme.background) >= 4.5 &&
     contrastRatio(theme.primary, theme.background) >= 4.5 &&
-    contrastRatio(theme.accent, theme.background) >= 3
+    contrastRatio(theme.accent, theme.background) >= 4.5 &&
+    isSemanticSurfacesContrastSafe(buildSemanticSurfaces(theme))
   );
 }
 
@@ -163,16 +149,19 @@ export function resolveSharedRuntimeTheme(input: {
   if (!base || !type) throw new Error("Unknown Shared Runtime palette or typography set");
   const colors = { ...base, ...input.overrides };
   validatePalette(colors);
+  const surfaces = buildSemanticSurfaces(colors);
   return {
     layoutKey: input.layoutKey,
     colorPalette,
     typography,
+    surfaces,
     tokens: {
       "--inv-bg": colors.background,
       "--inv-surface": colors.surface,
       "--inv-text": colors.text,
       "--inv-muted": colors.muted,
       "--inv-primary": colors.primary,
+      "--inv-on-action": surfaces.canvas.action.default.foreground,
       "--inv-accent": colors.accent,
       "--inv-font-body": type.body,
       "--inv-font-display": type.display,
