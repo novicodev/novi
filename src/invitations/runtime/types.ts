@@ -275,6 +275,7 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
   }>;
   heroFocalPoint?: "center" | "top" | "right" | "bottom" | "left";
   moments?: import("./invitationConfigV1").ContentConfig["moments"];
+  narrative?: import("./narrative").NarrativeConfig;
   guest: InvitationGuest | null;
   rsvp: InvitationRsvp | null;
   music: InvitationMusic | null;

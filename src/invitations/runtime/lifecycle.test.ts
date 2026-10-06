@@ -35,7 +35,7 @@ function draft(capturedAt = "2026-09-25T04:00:00.000Z") {
     },
     content: {
       hero: { title: "XV de Ana", protagonist: "Ana", venueLabel: "Casa Loma" },
-      invitation: { paragraphs: [], signature: "Ana" },
+      narrative: {},
       moments: [{ kind: "event", date: "2027-02-20", time: "19:00", venue: { name: "Casa Loma", address: "Calle 1" } }],
       details: {},
       footer: null,

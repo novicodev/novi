@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { loginAsAdmin } from "./helpers/auth";
 import { makeRunId } from "./helpers/naming";
 import { loadTestEnv } from "../tests/helpers/test-env";
+import { hashOnboardingToken } from "../src/lib/onboarding/access";
 import { buildPublishableConfig } from "../tests/helpers/invitation-fixtures";
 
 test.describe("InvitationConfigV1 publication", () => {
@@ -17,6 +18,7 @@ test.describe("InvitationConfigV1 publication", () => {
     const sourcePath = `${projectId}/assets/${crypto.randomUUID()}.png`;
     let customerId: string | null = null;
     let orderId: string | null = null;
+    let requestId: string | null = null;
     let runtimePaths: string[] = [];
 
     const packageResult = await service.from("packages").select("id").eq("slug", "basico").single();
@@ -33,7 +35,7 @@ test.describe("InvitationConfigV1 publication", () => {
 
       const order = await service
         .from("orders")
-        .insert({ customer_id: customerId, package_id: packageResult.data!.id, total: 0 })
+        .insert({ customer_id: customerId, package_id: packageResult.data!.id, total: 100000, deposit_amount: 40000, confirmed_addons: [] })
         .select("id")
         .single();
       expect(order.error).toBeNull();
@@ -49,6 +51,38 @@ test.describe("InvitationConfigV1 publication", () => {
         slug,
         status: "approved",
       })).error).toBeNull();
+
+      const request = await service.from("service_requests").insert({
+        project_id: projectId,
+        public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
+        idempotency_hash: hashOnboardingToken(crypto.randomUUID()),
+        contact_name: `Shared Runtime ${runId}`,
+        contact_channel: "email",
+        contact_value: `${slug}@example.com`,
+        event_type: "xv",
+        consent_at: new Date().toISOString(),
+        source: "e2e",
+        status: "converted",
+      }).select("id").single();
+      expect(request.error).toBeNull();
+      requestId = request.data!.id;
+
+      // Production generation requires confirmed commercial scope and payment.
+      expect((await service.from("project_payments").insert({
+        project_id: projectId,
+        amount: 40000,
+        payment_type: "deposit",
+        method: "other",
+        status: "confirmed",
+        paid_at: new Date().toISOString(),
+        source: "gateway",
+        provider: "local-fixture",
+        external_id: runId,
+      })).error).toBeNull();
+
+      const ready = await service.rpc("onboarding_commercial_ready", { p_project_id: projectId });
+      expect(ready.error).toBeNull();
+      expect(ready.data).toBe(true);
 
       expect((await service.from("events").insert({
         project_id: projectId,
@@ -108,6 +142,7 @@ test.describe("InvitationConfigV1 publication", () => {
       const preview = await page.context().newPage();
       await preview.goto(previewHref!);
       await expect(preview.getByText("Ana", { exact: true }).first()).toBeVisible();
+      await expect(preview.locator(".shared-runtime__invitation")).toHaveCount(0);
       await preview.close();
 
       await page.getByRole("button", { name: "Aprobar esta configuración" }).click();
@@ -125,6 +160,9 @@ test.describe("InvitationConfigV1 publication", () => {
         .single();
       expect(event.error).toBeNull();
       expect(event.data?.status).toBe("published");
+      expect(event.data?.runtime_draft.content.narrative).toEqual({});
+      expect(event.data?.published_runtime.content.narrative).toEqual({});
+      expect(event.data?.published_runtime.content).not.toHaveProperty("invitation");
       expect(event.data?.runtime_draft).toMatchObject({
         provenance: { sources: { facts: {}, brief: { revision: 1 }, entitlements: {}, assets: { count: 1 } } },
         assets: [{ assetId: expect.any(String) }],
@@ -172,7 +210,9 @@ test.describe("InvitationConfigV1 publication", () => {
         await page.setViewportSize(viewport);
         await page.goto(`/${slug}`);
         await expect(page.getByText("Ana", { exact: true }).first()).toBeVisible();
+        await expect(page.locator(".shared-runtime__invitation")).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await page.screenshot({ path: `test-results/narrative-empty-${viewport.width}.png`, fullPage: true });
       }
 
       await page.goto(`/i/${slug}?invitacion=qa-token`);
@@ -202,6 +242,7 @@ test.describe("InvitationConfigV1 publication", () => {
     } finally {
       if (runtimePaths.length) await service.storage.from("runtime-assets").remove(runtimePaths);
       await service.storage.from("project-assets").remove([sourcePath]);
+      if (requestId) await service.from("service_requests").delete().eq("id", requestId);
       await service.from("projects").delete().eq("id", projectId);
       if (orderId) await service.from("orders").delete().eq("id", orderId);
       if (customerId) await service.from("customers").delete().eq("id", customerId);

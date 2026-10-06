@@ -15,6 +15,7 @@ import {
   isSharedRuntimeCapabilitySupportedByLayout,
   type SharedRuntimePrimitiveKey,
 } from "@/invitations/runtime/layouts/catalog";
+import { NARRATIVE_ROLES } from "@/invitations/runtime/narrative";
 import type { NoviDecorationReference } from "@/invitations/runtime/invitationConfigV1";
 import { getNoviAsset, type NoviDecorationPlacement } from "@/invitations/runtime/noviAssets/catalog";
 import type { SharedRuntimeInvitationData } from "@/invitations/runtime/types";
@@ -105,7 +106,16 @@ export default function SharedRuntimeInvitation({
         <strong>{data.guest.name}</strong>
       </section>
     ) : null,
-    "text-block": (
+    "text-block": data.narrative !== undefined ? NARRATIVE_ROLES.map((role) => {
+      const block = data.narrative?.[role];
+      return block ? <TextBlock
+        key={role}
+        className="shared-runtime__section shared-runtime__invitation"
+        heading={block.heading}
+        paragraphs={block.paragraphs}
+        signature={block.attribution}
+      /> : null;
+    }) : (
       <TextBlock
         className="shared-runtime__section shared-runtime__invitation"
         heading={data.content.invitation.heading}

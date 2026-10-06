@@ -31,7 +31,7 @@ describe("InvitationConfigV1 renderer boundary", () => {
       },
       content: {
         hero: { title: "XV de Ana", protagonist: "Ana", venueLabel: "Casa Loma" },
-        invitation: { paragraphs: ["Acompáñanos."], signature: "Ana" },
+        narrative: { opening: { paragraphs: ["Acompáñanos."], attribution: "Ana" } },
         moments: [{ kind: "event", date: "2027-02-20", time: "19:00", venue: { name: "Casa Loma", address: "Calle 1" } }],
         details: {
           dressCode: { code: "semi_formal", notes: "Vestido midi" },
@@ -80,6 +80,8 @@ describe("InvitationConfigV1 renderer boundary", () => {
         ],
       },
     });
+    expect(rendered.narrative).toEqual(config.content.narrative);
+    expect(rendered.content.invitation).toEqual({ paragraphs: [] });
     expect(JSON.stringify(rendered)).not.toContain("semi_formal");
     expect(JSON.stringify(rendered)).not.toContain("cash_envelopes");
   });

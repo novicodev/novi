@@ -31,7 +31,7 @@ function buildConfig() {
     },
     content: {
       hero: { title: "Valentina", protagonist: "Valentina", venueLabel: "Casa Loma" },
-      invitation: { paragraphs: ["Acompáñanos a celebrar."] },
+      narrative: { opening: { paragraphs: ["Acompáñanos a celebrar."] } },
       moments: [{
         kind: "event",
         date: "2026-12-05",
@@ -66,6 +66,15 @@ function buildConfig() {
 }
 
 describe("InvitationConfigV1 schemas", () => {
+  it("rejects the former invitation slot rather than silently migrating a saved draft", () => {
+    const config = buildConfig();
+    expect(InvitationConfigV1DraftSchema.safeParse({
+      ...config,
+      content: { ...config.content, invitation: { paragraphs: [], signature: "Valentina" } },
+      assets: [],
+    }).success).toBe(false);
+  });
+
   it("accepts a complete private draft with authorized asset IDs", () => {
     const draft = {
       ...buildConfig(),

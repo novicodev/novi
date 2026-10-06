@@ -3,6 +3,7 @@ import type {
   InvitationConfigV1Draft,
   InvitationConfigV1Published,
 } from "./invitationConfigV1";
+import { projectNarrative } from "./narrative";
 import { resolveSharedRuntimeTheme } from "./theme";
 import type {
   InvitationGuest,
@@ -88,7 +89,7 @@ export function renderInvitationConfigV1(input: {
     facts: config.publicFacts,
     content: {
       hero: config.content.hero,
-      invitation: config.content.invitation,
+      invitation: { paragraphs: [] },
       details: renderDetails(config.content.details),
       footer: config.content.footer,
     },
@@ -102,6 +103,7 @@ export function renderInvitationConfigV1(input: {
     decorations: config.design.decorations,
     heroFocalPoint: config.design.composition.heroFocalPoint,
     moments: config.content.moments,
+    narrative: projectNarrative(config.content.narrative),
     guest: input.guest ?? null,
     rsvp: config.capabilities.whatsappRsvp
       ? { channel: "whatsapp", ...config.capabilities.whatsappRsvp.payload }

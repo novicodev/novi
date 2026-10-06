@@ -89,7 +89,7 @@ describe("InvitationConfigV1 canonical compiler", () => {
             protagonist: "Valentina",
             venueLabel: "Casa Loma",
           },
-          invitation: { paragraphs: ["Acompáñanos a celebrar."], signature: "Valentina" },
+          narrative: { opening: { paragraphs: ["Acompáñanos a celebrar."], attribution: "Valentina" } },
         },
         design: {
           plan: { key: "garden-ceremony", revision: 1 },
@@ -111,6 +111,35 @@ describe("InvitationConfigV1 canonical compiler", () => {
     )).toBe(true);
     expect(JSON.stringify(result.data)).not.toContain("RuntimeFacts");
     expect(JSON.stringify(result.data)).not.toContain("Jardín íntimo");
+  });
+
+  it("omits narrative and attribution when approved wording is absent", () => {
+    const original = input();
+    const result = compileInvitationConfigV1({
+      ...original,
+      correctedAnswers: { ...original.correctedAnswers, xvTextMode: "need_help", xvWelcome: "" },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) throw new Error("expected compilation to succeed");
+    expect(result.data.content).not.toHaveProperty("invitation");
+    expect(result.data.content.narrative).toEqual({});
+    expect(result.data.content.hero.protagonist).toBe("Valentina");
+  });
+
+  it("keeps hosts, brief and capabilities outside authored narrative", () => {
+    const original = input();
+    const result = compileInvitationConfigV1({
+      ...original,
+      correctedAnswers: { ...original.correctedAnswers, xvHosts: "Familia Ruiz" },
+      brief: { ...original.brief, summary: "Una reflexión inventada" },
+      capabilityPayloads: {},
+    });
+    if (!result.ok) throw new Error("expected compilation to succeed");
+    expect(result.data.content.narrative).toEqual({
+      opening: { paragraphs: ["Acompáñanos a celebrar."], attribution: "Valentina" },
+    });
+    expect(result.data.content.hero.hosts).toBe("Familia Ruiz");
+    expect(result.data.capabilities).toEqual({});
   });
 
   it("is deterministic and fingerprints facts, brief, entitlements, and assets independently", () => {
