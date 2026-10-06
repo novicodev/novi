@@ -16,6 +16,7 @@ import {
   type SharedRuntimePrimitiveKey,
 } from "@/invitations/runtime/layouts/catalog";
 import { NARRATIVE_ROLES } from "@/invitations/runtime/narrative";
+import { resolveHeroContract } from "@/invitations/runtime/hero/catalog";
 import type { NoviDecorationReference } from "@/invitations/runtime/invitationConfigV1";
 import { getNoviAsset, type NoviDecorationPlacement } from "@/invitations/runtime/noviAssets/catalog";
 import type { SharedRuntimeInvitationData } from "@/invitations/runtime/types";
@@ -72,6 +73,12 @@ export default function SharedRuntimeInvitation({
   const venue = data.facts.event.venue;
   const moments = data.moments ?? [];
   const decorations = data.decorations ?? [];
+  const heroVenueLabel = data.content.hero.venueLabel ?? venue.name;
+  const heroContract = resolveHeroContract({
+    layoutKey: data.layoutKey,
+    mediaFocalPoint: data.heroFocalPoint ?? layout.visualPreset.heroFocalPoint,
+    hasCornerDecoration: decorations.some((item) => item.placement === "hero-corners"),
+  });
 
   /**
    * This map is intentionally literal. The catalog may choose a named slot's
@@ -84,6 +91,11 @@ export default function SharedRuntimeInvitation({
         aria-labelledby="shared-runtime-title"
         data-hero-variant={layout.variants.hero}
         data-hero-focal-point={data.heroFocalPoint ?? layout.visualPreset.heroFocalPoint}
+        data-hero-text-zone={heroContract.textZone}
+        data-hero-text-alignment={heroContract.textAlignment}
+        data-hero-overlay={heroContract.overlay}
+        data-hero-height={heroContract.height}
+        data-hero-has-media={hero ? "true" : "false"}
       >
         <HeroMedia
           asset={hero}
@@ -91,12 +103,14 @@ export default function SharedRuntimeInvitation({
           imageClassName="shared-runtime__hero-image"
           fallback={<div className="shared-runtime__hero-fallback" aria-hidden="true" />}
         />
-        <NoviDecorations decorations={decorations} placement="hero-corners" />
+        {heroContract.decorationZones.includes("corners") ? <NoviDecorations decorations={decorations} placement="hero-corners" /> : null}
         <div className="shared-runtime__hero-copy">
-          {data.content.hero.eyebrow ? <p className="shared-runtime__eyebrow">{data.content.hero.eyebrow}</p> : null}
+          {data.content.hero.eyebrow && data.content.hero.eyebrow.length <= 60 ? <p className="shared-runtime__eyebrow">{data.content.hero.eyebrow}</p> : null}
           <h1 id="shared-runtime-title">{data.content.hero.title}</h1>
-          <p className="shared-runtime__protagonist">{data.content.hero.protagonist}</p>
-          <p className="shared-runtime__venue-label">{data.content.hero.venueLabel ?? venue.name}</p>
+          {data.content.hero.protagonist.trim().toLocaleLowerCase("es") !== data.content.hero.title.trim().toLocaleLowerCase("es") ? (
+            <p className="shared-runtime__protagonist">{data.content.hero.protagonist}</p>
+          ) : null}
+          {heroVenueLabel.length <= 80 ? <p className="shared-runtime__venue-label">{heroVenueLabel}</p> : null}
         </div>
       </section>
     ),

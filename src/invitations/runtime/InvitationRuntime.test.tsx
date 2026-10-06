@@ -42,6 +42,27 @@ const sharedData: SharedRuntimeInvitationData = {
 };
 
 describe("InvitationRuntime", () => {
+  it("renders the cataloged hero tuple and keeps structural copy outside its content budget", async () => {
+    const markup = renderToStaticMarkup(await InvitationRuntime({ data: {
+      ...sharedData,
+      assets: [],
+      heroFocalPoint: "top",
+      content: {
+        ...sharedData.content,
+        hero: { title: "Ana", protagonist: "Ana", eyebrow: "E".repeat(61), venueLabel: "V".repeat(81) },
+      },
+    } }));
+    expect(markup).toContain('data-hero-text-zone="bottom"');
+    expect(markup).toContain('data-hero-overlay="solid-panel"');
+    expect(markup).toContain('data-hero-has-media="false"');
+    expect(markup).toContain('data-hero-focal-point="top"');
+    expect(markup).toContain("shared-runtime__hero-fallback");
+    expect(markup).not.toContain("E".repeat(61));
+    expect(markup).not.toContain("V".repeat(81));
+    expect(markup).not.toContain("shared-runtime__protagonist");
+    expect(markup).toContain("La Mansión");
+  });
+
   it("loads the literal shared-runtime@1 renderer with validated shared data", async () => {
     const markup = renderToStaticMarkup(await InvitationRuntime({ data: sharedData }));
 

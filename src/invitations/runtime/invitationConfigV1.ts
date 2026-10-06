@@ -19,6 +19,7 @@ import {
   NoviAssetKeySchema,
 } from "./noviAssets/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
+import { resolveHeroContract } from "./hero/catalog";
 
 export { NarrativeConfigSchema, NarrativeRoleSchema, NarrativeTargetSchema } from "./narrative";
 
@@ -345,6 +346,19 @@ function validateInvitationConfigV1(
       code: "custom",
       path: ["design", "composition", "heroFocalPoint"],
       message: "hero focal point is not compatible with the selected choreography",
+    });
+  }
+  try {
+    resolveHeroContract({
+      layoutKey: composition.layoutKey,
+      mediaFocalPoint: composition.heroFocalPoint,
+      hasCornerDecoration: value.design.decorations.some((item) => item.placement === "hero-corners"),
+    });
+  } catch (error) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["design", "decorations"],
+      message: error instanceof Error ? error.message : "Invalid hero safe area",
     });
   }
   try {
