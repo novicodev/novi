@@ -1,22 +1,28 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import LandingPage from "./page";
+import LandingPage, { metadata } from "./page";
+import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
+import { BASE_INVITATION } from "@/lib/commercial/pricing";
+import { COMMERCIAL_ADDONS, formatAddonPrice } from "@/lib/commercial/addons";
 
-/**
- * PR2 integration: HeroCollage + GalleryGrid are mounted between the
- * Wordmark header and the PR3 placeholders (StorySteps / ClosingCta).
- * Content assertions for the claim live in HeroCollage.test.tsx; here
- * we only check the components are wired into the page at all.
- */
-describe("landing page — PR2 wiring", () => {
-  const html = () => renderToStaticMarkup(<LandingPage />);
-
-  it("mounts the HeroCollage (crossfade layers present)", () => {
-    expect(html()).toContain("hero-layer-a");
-    expect(html()).toContain("hero-layer-b");
+describe("commercial landing catalog and pricing", () => {
+  const html = renderToStaticMarkup(<LandingPage />);
+  it("features three available designs with demo and design detail links", () => {
+    for (const design of availablePortfolioDemos.slice(0, 3)) {
+      expect(html).toContain(`href="${design.demoRoute}"`);
+      expect(html).toContain(`href="${design.familyRoute}"`);
+      expect(html).toContain(design.thumbnail.replaceAll("/", "%2F"));
+    }
+    for (const design of availablePortfolioDemos.slice(3)) {
+      expect(html).not.toContain(`href="${design.demoRoute}"`);
+    }
   });
-
-  it("mounts the GalleryGrid (12-col irregular grid present)", () => {
-    expect(html()).toContain("grid-cols-12");
+  it("uses canonical prices in visible copy and metadata", () => {
+    expect(html).toContain(formatAddonPrice(BASE_INVITATION.price));
+    expect(metadata.description).toContain(formatAddonPrice(BASE_INVITATION.price));
+    for (const addon of COMMERCIAL_ADDONS) {
+      expect(html).toContain(addon.name);
+      expect(html).toContain(formatAddonPrice(addon.price));
+    }
   });
 });

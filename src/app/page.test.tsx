@@ -4,15 +4,15 @@ import LandingPage, { metadata } from "./page";
 
 /**
  * Landing shell behavior (public-landing R1/R6).
- * The root div carries the `.landing` token scope (R2 contract), sections
- * expose data-reveal for the shared Reveal primitive, and the hero claim
- * stays verbatim. Styling utilities remain implementation detail.
+ * The root div carries the `.landing` token scope (R2 contract), content remains visible without JavaScript and the hero explains the product.
  */
 
 function renderText(): string {
   // Visible-text view: markup-independent so inline accents (e.g. the
-  // serif-italic span PR2 adds around "algo especial") can't hide drift.
-  return renderToStaticMarkup(<LandingPage />).replace(/<[^>]+>/g, "");
+  // serif-italic span in the hero) can't hide drift.
+  return renderToStaticMarkup(<LandingPage />)
+    .replace(/<br\s*\/?\s*>/g, " ")
+    .replace(/<[^>]+>/g, "");
 }
 
 function countOccurrences(haystack: string, needle: string): number {
@@ -43,22 +43,23 @@ describe("landing shell renders inside the scoped root (R1/R2)", () => {
 
   it("shows the verbatim hero claim", () => {
     expect(renderText()).toContain(
-      "Tu evento merece algo especial desde el principio."
+      "Invitaciones digitales que se sienten tuyas."
     );
   });
 
-  it("keeps the kicker static copy present", () => {
-    expect(renderText()).toContain("la marca permanece");
+  it("keeps the brand signoff present", () => {
+    expect(renderText()).toContain("La marca permanece");
   });
 
-  it("marks every section with data-reveal (>=4 sections)", () => {
-    expect(countOccurrences(html(), "data-reveal")).toBeGreaterThanOrEqual(4);
+  it("renders content without waiting for a reveal script", () => {
+    expect(countOccurrences(html(), "data-reveal")).toBe(0);
+    expect(html()).toContain('id="preguntas"');
   });
 });
 
 describe("static metadata overrides root for / (R1)", () => {
-  it("exports es_ES openGraph metadata", () => {
-    expect(metadata.openGraph?.locale).toBe("es_ES");
+  it("exports es_CO openGraph metadata", () => {
+    expect(metadata.openGraph?.locale).toBe("es_CO");
   });
 
   it("declares its own title and description", () => {
