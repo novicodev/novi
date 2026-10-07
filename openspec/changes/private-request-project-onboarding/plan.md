@@ -14,7 +14,8 @@ Solicitud qualified → Crear proyecto
 → customer + order + project(draft) + event(draft)
 → service_request.status = converted
 → service_request.project_id = project.id
-→ generar /start/:token
+→ registrar pago manual suficiente
+→ activación administrativa → generar /start/:token
 
 CLIENTE CONVERTIDO
 /start/:token → completa evento + brief + assets
@@ -30,7 +31,9 @@ solicitudes, clientes, órdenes, proyectos ni eventos.
 - `/request` muestra el formulario comercial `RequestForm`.
 - La landing usa un CTA principal: “Solicitar mi invitación”.
 - El envío crea únicamente `service_requests.status = new`.
-- Conserva referencia opaca, consentimiento y WhatsApp opcional.
+- Conserva referencia opaca, consentimiento y evidencia comercial persistida.
+- Tras guardar, muestra cotización original y CTA principal opt-in «Continuar por WhatsApp» cuando hay número válido; sin redirección ni contacto/notas/token en el mensaje.
+- Sin número válido conserva referencia/cotización y seguimiento por el canal elegido.
 - No crea ninguna entidad productiva.
 
 ## Conversión administrativa
@@ -40,13 +43,18 @@ solicitudes, clientes, órdenes, proyectos ni eventos.
 - El estado `converted` se agrega al contrato de solicitudes.
 - `event_id` se conserva solo para compatibilidad histórica; no se escribe en
   conversiones nuevas.
-- Una solicitud `qualified` muestra “Crear proyecto”. Solicitudes convertidas
+- Una solicitud `qualified` muestra “Confirmar pedido”. Solicitudes convertidas
   muestran “Abrir proyecto” y nunca duplican.
-- La conversión solicita únicamente cliente, paquete, plantilla e identidad
-  mínima del evento. No solicita todavía respuestas completas, brief ni assets.
+- El cierre precarga una única configuración desde el snapshot de solicitud y
+  conserva correcciones explícitas de diseño/extras/precio, con motivo de ajuste
+  y auditoría existentes. No exige paquete ni plantilla ni datos de producción.
 - El RPC administrativo crea atómicamente cliente, orden, proyecto `draft`,
-  evento `draft`, acceso privado, vínculo `project_id`, estado `converted` y
+  evento `draft`, vínculo `project_id`, estado `converted` y
   actividad.
+- Confirmar no emite acceso ni grants. Pago/anticipo suficiente permite activación
+  administrativa idempotente; correcciones de pago mantienen los gates.
+- La ficha admin muestra cotización original, contacto/evento/fecha, estado y
+  origen existente; históricos sin snapshot indican Por confirmar.
 - `service_requests.message` se muestra como referencia; no se copia
   automáticamente al brief.
 

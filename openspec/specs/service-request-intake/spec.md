@@ -56,7 +56,7 @@ La acción MUST validar server-side con Zod longitudes, contacto, tipo, fecha y 
 
 ### Requirement: Safe Retry and Optional WhatsApp Handoff
 
-La acción MUST aceptar una clave opaca de idempotencia sin duplicar ni cambiar la fila. WhatsApp MAY ofrecerse opt-in con solo la referencia opaca y nunca reemplaza el registro canónico.
+La acción MUST aceptar una clave opaca de idempotencia sin duplicar ni cambiar la fila. Después de persistir, WhatsApp MUST ser el CTA principal opt-in cuando exista un número válido. El mensaje MUST incluir referencia opaca, diseño/variante, nombres de addons y total/moneda de la evidencia guardada; MUST NOT incluir contacto, notas, archivos ni token. No hay apertura ni redirección automática y la solicitud sigue siendo el registro canónico. Sin `NEXT_PUBLIC_WHATSAPP_NUMBER` válido se omite el enlace, se conserva confirmación/referencia/cotización y se informa que el equipo contactará al cliente; el despliegue MUST documentar este requisito pendiente.
 
 La solicitud comercial configurada MUST conservar `commercial_snapshot` versión 1 con identidad/nombre de diseño y variante, base, addons individuales, moneda y total revisado. El servidor MUST calcular importes desde `pricing.ts` y comparar la evidencia revisada completa antes del insert. Si cambió MUST devolver la cotización vigente y requerir revisión explícita. Retry y carrera de insert MUST recuperar referencia y evidencia de la fila por su clave exacta, sin recalcular históricos ni aceptar cualquier constraint única como éxito. Históricos e intake legacy sin selección conservan NULL (Por confirmar), sin backfill. Véase [base-addons-activation](../base-addons-activation/spec.md).
 
@@ -68,7 +68,7 @@ La solicitud comercial configurada MUST conservar `commercial_snapshot` versión
 #### Scenario
 - GIVEN submit exitoso y usuario que no elige WhatsApp
 - WHEN finaliza el flujo
-- THEN queda completa sin redirección; si lo elige, el enlace usa la referencia opaca
+- THEN queda completa sin redirección; si lo elige, el enlace usa referencia y evidencia comercial persistidas, incluso en retry tras cambiar el catálogo
 
 ### Requirement: Internal Manual Handoff
 
@@ -110,8 +110,8 @@ La observabilidad MUST registrar únicamente `requestId`, código estable, laten
 #### Scenario: Qualified request converts atomically
 
 - GIVEN a `qualified` service_request without `project_id`
-- WHEN an admin converts with valid package/template/eventName
-- THEN the RPC creates customer→order→project(draft)→event(draft), links `project_id`, marks `converted`, creates `project_onboarding_access`, and duplicates return the existing `project_id` without duplication
+- WHEN an admin reviews the prefilled design/addons and confirms with a valid event name and agreed payment threshold
+- THEN the RPC creates customer→order→project(draft)→event(draft), links `project_id`, marks `converted` without grants/access; sufficient manual payment then permits administrative activation, and duplicates return the existing `project_id` without duplication
 
 #### Scenario: Project creation does not consume a request implicitly
 
@@ -124,3 +124,9 @@ La observabilidad MUST registrar únicamente `requestId`, código estable, laten
 - [x] Tests unitarios cubren éxito, validación, abuso, retry, aislamiento, rate limit distribuido, fail-safe y observabilidad; `pnpm test`, lint, typecheck y build pasan. Integración/E2E quedan documentadas como no disponibles porque no están instaladas.
 - [ ] Impacto: #9, #11–#15 follow-ups; #10 riesgo integración/E2E; #16 conserva landing/tokens/guards y cambia solo CTA.
 - [ ] Alineado con ADR-0004 y relacionado con ADR-0001/0002/0003 y specs `public-landing`/`event-management`.
+
+### Requirement: Minimal Commercial Request Operations
+
+Admin MUST mostrar referencia, contacto, evento/fecha, estado, origen cuando exista y diseño/variante, extras y total originales desde `commercial_snapshot`. Históricos sin evidencia MUST indicar Por confirmar, sin reconstruir precios desde el catálogo. El cierre MUST precargar una única selección desde la evidencia guardada y conservar los campos internos legacy como fallback. Admin MAY corregir diseño/extras/precio antes de confirmar mediante los patrones actuales, con motivo requerido para ajustes del total y auditoría del pedido. Si la cotización histórica difiere del precio actual, MUST mostrar la diferencia y exigir el motivo para conservar el precio anterior.
+
+`orders.total` sigue siendo el importe acordado; `orders.commercial_snapshot` documenta el cierre y `project_payments` es la fuente de pagos. Abrir proyecto da acceso al pedido, pagos y activación existentes. Calificar/confirmar es administrativo; submit no concede permisos. Pago insuficiente impide emisión, rotación y reapertura; anticipo/total suficiente permite activación idempotente, y correcciones de pago mantienen esos gates. Excepciones auditadas son operaciones internas, no ventas ni un camino público.

@@ -31,7 +31,7 @@ La evidencia se inserta con la solicitud y es inmutable. Tanto el retry previo c
 
 Un addon puede declarar una referencia pública `demoUrl`; sólo entonces se ofrece «Ver demo». El enlace abre aparte de la selección, sin cambiar el checkbox, y no acredita soporte productivo.
 
-Confirmar el pedido crea customer/order/project/event, con Shared Runtime, `package_id=NULL` y `template_id=NULL`, sin permisos adicionales ni acceso. Los addons finales son deliberados, no copiados de la solicitud. `orders.confirmed_addons=NULL` significa alcance pendiente y `[]` base confirmada. El umbral es `deposit_amount`, o `total` si el anticipo es NULL.
+Confirmar el pedido crea customer/order/project/event, con Shared Runtime, `package_id=NULL` y `template_id=NULL`, sin permisos adicionales ni acceso. El cierre precarga una única configuración desde el snapshot de solicitud; los addons finales sólo quedan acordados tras revisión y confirmación administrativa, con correcciones explícitas. `orders.confirmed_addons=NULL` significa alcance pendiente y `[]` base confirmada. El umbral es `deposit_amount`, o `total` si el anticipo es NULL.
 
 La activación bloquea el pedido, verifica aceptación, alcance, precio y suma de pagos `confirmed`; una excepción debe tener motivo, actor real y fecha auditados. Genera grants y acceso en una transacción idempotente con revisión optimista. Emisión, rotación y reapertura no eluden el pago. Corregir un pago bloquea operaciones privadas hasta regularizar o exceptuar, sin alterar una invitación publicada.
 

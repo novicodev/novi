@@ -94,7 +94,7 @@ Las constantes de marca MUST existir SOLO como custom properties scopeadas al bl
 
 ### Requirement: Public Request Boundary
 
-The landing MUST direct visitors to the public service-request intake rather than to `/admin/events`. The intake MUST expose only a validated, minimal public insert and a generic confirmation; it MUST NOT expose editor controls, draft/event data, internal request records, or an admin navigation path. WhatsApp MAY complement the canonical request submission but MUST NOT replace it, and the public endpoint MUST never grant editor access.
+The landing MUST direct visitors to the public service-request intake rather than to `/admin/events`. The intake MUST expose only a validated, minimal public insert and a confirmation with persisted reference and commercial quote; it MUST NOT expose editor controls, draft/event data, internal request records, or an admin navigation path. WhatsApp MAY complement the canonical request submission but MUST NOT replace it, and the public endpoint MUST never grant editor access.
 (Previously: la landing apuntaba al intake y prohibía editor/datos internos, pero no fijaba el contrato mínimo de insert, confirmación ni la prohibición explícita de acceso al editor.)
 
 #### Scenario: CTA does not expose editor
@@ -115,11 +115,11 @@ The landing MUST direct visitors to the public service-request intake rather tha
 - WHEN navega por la superficie pública
 - THEN solo ve contenido de marketing y, tras una invitación publicada, la ruta pública `/{slug}`; nunca `draft_config`, solicitudes ni pantallas internas
 
-#### Scenario: WhatsApp remains secondary
+#### Scenario: Persisted request continues through WhatsApp
 
 - GIVEN un submit confirmado
 - WHEN el usuario elige WhatsApp
-- THEN el enlace contiene solo una referencia opaca y la solicitud persistida sigue siendo el registro canónico
+- THEN el CTA principal contiene referencia, diseño/variante, addons y total/moneda del snapshot persistido, sin contacto, notas ni token; no se abre automáticamente y la solicitud sigue siendo el registro canónico
 
 ### Requirement: Moodboard Snapshot Then Deletion
 

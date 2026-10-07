@@ -5,8 +5,9 @@ import { getRequestIntakeSummary } from "@/lib/actions/request-intake-admin";
 import { productionDefinition } from "@/lib/onboarding/production";
 import { REQUEST_INTAKE_INPUTS } from "@/lib/onboarding/request-intake";
 import { RequestActions } from "../RequestActions";
-import { getPortfolioFamily } from "@/lib/portfolio/catalog";
-import { COMMERCIAL_ADDONS } from "@/lib/commercial/addons";
+import { RequestQuoteSchema } from "@/lib/commercial/quote";
+import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
+import { formatAddonPrice } from "@/lib/commercial/addons";
 import { formatRelative } from "@/lib/human-time";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const result = await getServiceRequest(id);
   if (!result.success) notFound();
   const request = result.data as {
+    commercial_snapshot?: unknown;
+    source?: string | null;
     public_ref: string;
     status: string;
     contact_name: string;
@@ -37,6 +40,8 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     created_at: string;
     updated_at: string;
   };
+  const parsedQuote = RequestQuoteSchema.safeParse(request.commercial_snapshot);
+  const quote = parsedQuote.success ? parsedQuote.data : null;
   const intake = await getRequestIntakeSummary(id);
   const labels = new Map(productionDefinition(request.event_type, REQUEST_INTAKE_INPUTS).sections.flatMap((section) => section.fields.map((field) => [field.id, field.label] as const)));
   return (
@@ -57,6 +62,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         contactValue={request.contact_value}
         eventType={request.event_type}
         eventDate={request.event_date}
+        quote={quote}
         requestedAddons={request.requested_addons}
         intakeState={request.intake_state}
         catalogDesignId={request.catalog_design_id}
@@ -81,8 +87,11 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
             <dt className="font-medium">Mensaje comercial</dt>
             <dd className="whitespace-pre-wrap">{request.message || "Sin información adicional."}</dd>
           </div>
-          <div><dt className="font-medium">Diseño elegido</dt><dd>{getPortfolioFamily(request.catalog_design_id ?? "")?.name ?? "Por definir"}</dd></div>
-          <div><dt className="font-medium">Extras solicitados</dt><dd>{COMMERCIAL_ADDONS.filter((addon) => request.requested_addons?.includes(addon.id)).map((addon) => addon.name).join(" · ") || "Sin extras"}</dd></div>
+          <div><dt className="font-medium">Diseño elegido</dt><dd>{quote ? `${quote.design.name} · ${quote.variant.name}` : "Por confirmar"}</dd></div>
+          <div><dt className="font-medium">Extras solicitados</dt><dd>{quote ? quote.addons.map((addon) => addon.name).join(" · ") || "Sin extras" : "Por confirmar"}</dd></div>
+          <div><dt className="font-medium">Total cotizado</dt><dd>{quote ? `${formatAddonPrice(quote.total)} ${quote.currency}` : "Por confirmar"}</dd></div>
+          {request.source && <div><dt className="font-medium">Origen</dt><dd>{request.source}</dd></div>}
+          {quote && <div className="sm:col-span-2"><h3 className="mb-3 font-medium">Cotización guardada</h3><InvitationPriceSummary addons={[]} quote={quote} /></div>}
           {request.internal_notes && <div className="sm:col-span-2"><dt className="font-medium">Notas internas registradas</dt><dd className="whitespace-pre-wrap">{request.internal_notes}</dd></div>}
         </dl>
       </RequestActions>
