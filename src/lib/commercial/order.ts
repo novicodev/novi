@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { getPortfolioFamily, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
 import { SetProjectAgreedTotalSchema } from "@/lib/validation/project-agreed-total";
-import { COMMERCIAL_ADDONS, CommercialAddonSelectionSchema } from "./addons";
-import { BASE_INVITATION, invitationSelectionPrice } from "./pricing";
+import { CommercialAddonSelectionSchema } from "./addons";
+import { BASE_INVITATION, commercialPriceEvidence, invitationSelectionPrice } from "./pricing";
 
 export const PAYMENT_MODES = ["full", "half", "custom"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
@@ -42,8 +42,7 @@ export function buildOrderSnapshot(input: z.input<typeof OrderScopeSchema>) {
     design: { id: design.slug, name: design.name },
     base: { ...BASE_INVITATION },
     basePrice: BASE_INVITATION.price,
-    addons: COMMERCIAL_ADDONS.filter((addon) => scope.confirmedAddonIds.includes(addon.id))
-      .map(({ id, name, price, currency }) => ({ id, name, price, currency })),
+    addons: commercialPriceEvidence(scope.confirmedAddonIds).addons,
     calculatedTotal,
     agreedTotal,
     adjustmentReason: agreedTotal === calculatedTotal ? null : scope.adjustmentReason!,

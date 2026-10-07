@@ -58,6 +58,8 @@ La acción MUST validar server-side con Zod longitudes, contacto, tipo, fecha y 
 
 La acción MUST aceptar una clave opaca de idempotencia sin duplicar ni cambiar la fila. WhatsApp MAY ofrecerse opt-in con solo la referencia opaca y nunca reemplaza el registro canónico.
 
+La solicitud comercial configurada MUST conservar `commercial_snapshot` versión 1 con identidad/nombre de diseño y variante, base, addons individuales, moneda y total revisado. El servidor MUST calcular importes desde `pricing.ts` y comparar la evidencia revisada completa antes del insert. Si cambió MUST devolver la cotización vigente y requerir revisión explícita. Retry y carrera de insert MUST recuperar referencia y evidencia de la fila por su clave exacta, sin recalcular históricos ni aceptar cualquier constraint única como éxito. Históricos e intake legacy sin selección conservan NULL (Por confirmar), sin backfill. Véase [base-addons-activation](../base-addons-activation/spec.md).
+
 #### Scenario
 - GIVEN el cliente reintenta con la misma clave tras timeout
 - WHEN el servidor recibe el segundo submit
