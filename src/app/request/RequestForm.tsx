@@ -1,5 +1,6 @@
 "use client";
 
+import { RequestSuccess } from "./RequestSuccess";
 import { ConfigureInvitation } from "@/app/invitaciones/[familySlug]/configurar/ConfigureInvitation";
 import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
 import { buildRequestQuote, type RequestQuote } from "@/lib/commercial/quote";
@@ -99,14 +100,7 @@ export function RequestForm({
   }
 
   if (result?.success) {
-    return (
-      <div role="status" className="flex flex-col gap-6 border-t border-[var(--line)] pt-8">
-        <h2 className="text-2xl font-medium">Recibimos tu solicitud</h2>
-        <p>Novi revisará tu solicitud y te indicará cómo continuar con el pago. Después de confirmar el pago o anticipo acordado, habilitaremos tu formulario privado para los datos de producción.</p>
-        <p className="text-sm text-[var(--muted-warm)]">Referencia: {result.data.reference}</p>
-        {result.data.whatsappUrl && <a className="font-semibold underline" href={result.data.whatsappUrl}>Continuar por WhatsApp</a>}
-      </div>
-    );
+    return <RequestSuccess {...result.data} />;
   }
 
   return (

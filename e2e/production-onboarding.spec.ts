@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadTestEnv } from "../tests/helpers/test-env";
+import { buildOrderSnapshot } from "../src/lib/commercial/order";
 import { hashOnboardingToken } from "../src/lib/onboarding/access";
 test.use({ channel: "chromium" });
 
@@ -26,6 +27,9 @@ for (const width of [390, 1440]) {
       const result = await service.rpc("confirm_base_invitation_request", { p_request_id: requestId,
         p_event_name: "XV Ana", p_catalog_design_id: "rosa-ceremonial", p_total: 100000, p_deposit: 40000,
         p_confirmed_addons: width === 1440 ? ["music", "photo-gallery", "novi-rsvp", "animated-envelope"] : [],
+        p_commercial_snapshot: buildOrderSnapshot({ eventName: "XV Ana", catalogDesignId: "rosa-ceremonial",
+          confirmedAddonIds: width === 1440 ? ["music", "photo-gallery", "novi-rsvp", "animated-envelope"] : [],
+          agreedTotal: 100000, adjustmentReason: "Precio acordado para fixture de onboarding", paymentMode: "custom", customDeposit: 40000 }),
         p_expected_updated_at: request.data!.updated_at, p_actor_user_id: admin!.id });
       expect(result.error).toBeNull(); projectId = result.data.project_id;
       const project = await service.from("projects").select("order_id, customer_id").eq("id", projectId!).single();

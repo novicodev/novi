@@ -28,6 +28,7 @@ export interface TestEnv {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: string;
   SUPABASE_SECRET_KEY: string;
   SERVICE_REQUEST_HMAC_SECRET: string;
+  NEXT_PUBLIC_WHATSAPP_NUMBER?: string;
 }
 
 const REQUIRED_KEYS: Array<keyof TestEnv> = [
@@ -130,6 +131,7 @@ export function loadTestEnv(
   for (const key of REQUIRED_KEYS) {
     env[key] = parsed[key];
   }
+  if (parsed.NEXT_PUBLIC_WHATSAPP_NUMBER !== undefined) env.NEXT_PUBLIC_WHATSAPP_NUMBER = parsed.NEXT_PUBLIC_WHATSAPP_NUMBER;
   return env;
 }
 

@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
+import { buildRequestWhatsAppUrl } from "@/lib/commercial/requestHandoff";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { buildRequestQuote, matchesReviewedQuote, RequestQuoteSchema, type RequestQuote } from "@/lib/commercial/quote";
 import {
@@ -40,12 +41,6 @@ function rateLimitConfig(): { maxRequests: number; windowSeconds: number } | nul
   const maxRequests = readPositiveInt("SERVICE_REQUEST_RATE_LIMIT_MAX", DEFAULT_RATE_LIMIT_MAX, 100);
   const windowSeconds = readPositiveInt("SERVICE_REQUEST_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_RATE_LIMIT_WINDOW_SECONDS, 86_400);
   return maxRequests === null || windowSeconds === null ? null : { maxRequests, windowSeconds };
-}
-
-function whatsappUrl(reference: string): string | undefined {
-  const number = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
-  if (!number) return undefined;
-  return `https://wa.me/${number}?text=${encodeURIComponent(`Hola, mi solicitud ${reference}`)}`;
 }
 
 function requestMessage(familySlug?: string, variantSlug?: string, message?: string): string | null {
@@ -88,14 +83,17 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   const reference = `sol-${idempotencyHash.slice(0, 12)}`;
-  const accepted = (row: { public_ref: string; commercial_snapshot?: unknown }) => ({
-    success: true as const,
-    data: {
-      reference: row.public_ref,
-      quote: row.commercial_snapshot == null ? null : RequestQuoteSchema.parse(row.commercial_snapshot),
-      whatsappUrl: whatsappUrl(row.public_ref),
-    },
-  });
+  const accepted = (row: { public_ref: string; commercial_snapshot?: unknown }) => {
+    const quote = row.commercial_snapshot == null ? null : RequestQuoteSchema.parse(row.commercial_snapshot);
+    return {
+      success: true as const,
+      data: {
+        reference: row.public_ref,
+        quote,
+        whatsappUrl: buildRequestWhatsAppUrl(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER, row.public_ref, quote),
+      },
+    };
+  };
   let supabase;
   try {
     supabase = createServiceRoleClient();
@@ -152,8 +150,9 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   let error;
+  let saved;
   try {
-    ({ error } = await supabase.from("service_requests").insert({
+    ({ data: saved, error } = await supabase.from("service_requests").insert({
       public_ref: reference,
       idempotency_hash: idempotencyHash,
       contact_name: request.contactName,
@@ -168,7 +167,8 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
       requested_package_id: null,
       requested_addons: request.requestedAddons ?? [],
       commercial_snapshot: quote,
-    }));
+    }).select("public_ref,commercial_snapshot").single());
+    if (!error && !saved) error = { code: "PERSISTENCE_ERROR" };
   } catch {
     error = { code: "PERSISTENCE_ERROR" };
   }
@@ -192,6 +192,12 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     return result;
   }
 
-  observe(requestId, "ACCEPTED", "accepted", startedAt);
-  return accepted({ public_ref: reference, commercial_snapshot: quote });
+  try {
+    const result = accepted(saved!);
+    observe(requestId, "ACCEPTED", "accepted", startedAt);
+    return result;
+  } catch {
+    observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
+    return safeFailure("PERSISTENCE_ERROR", requestId);
+  }
 }

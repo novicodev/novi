@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { insert, maybeSingle, rpc, createServiceRoleClient } = vi.hoisted(() => ({
+const { insert, savedSingle, maybeSingle, rpc, createServiceRoleClient } = vi.hoisted(() => ({
   insert: vi.fn(),
+  savedSingle: vi.fn(),
   maybeSingle: vi.fn(),
   rpc: vi.fn(),
   createServiceRoleClient: vi.fn(),
@@ -16,7 +17,11 @@ describe("submitServiceRequest", () => {
     vi.unstubAllEnvs();
     vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
     vi.stubEnv("NODE_ENV", "test");
-    insert.mockReset(); insert.mockResolvedValue({ error: null });
+    insert.mockReset(); insert.mockReturnValue({ select: vi.fn(() => ({ single: savedSingle })) });
+    savedSingle.mockReset(); savedSingle.mockImplementation(async () => ({ data: {
+      public_ref: insert.mock.calls.at(-1)![0].public_ref,
+      commercial_snapshot: insert.mock.calls.at(-1)![0].commercial_snapshot,
+    }, error: null }));
     maybeSingle.mockReset(); maybeSingle.mockResolvedValue({ data: null, error: null });
     rpc.mockReset(); rpc.mockResolvedValue({ data: true, error: null });
     createServiceRoleClient.mockClear();
@@ -123,7 +128,7 @@ describe("submitServiceRequest", () => {
     expect(insert).not.toHaveBeenCalled();
   });
   it("returns a safe persistence error without WhatsApp", async () => {
-    insert.mockResolvedValue({ error: { code: "PGRST500", message: "secret database detail" } });
+    savedSingle.mockResolvedValue({ error: { code: "PGRST500", message: "secret database detail" } });
     const result = await submitServiceRequest({ ...input, idempotencyKey: "request-key-87654321" });
     expect(result).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" }); expect(JSON.stringify(result)).not.toContain("secret database detail");
   });
@@ -136,8 +141,8 @@ describe("submitServiceRequest", () => {
   it("does not poison cooldown when persistence fails", async () => {
     vi.stubEnv("NODE_ENV", "production");
     const retryInput = { ...input, contactValue: "+54 9 11 5555-0199" };
-    insert.mockResolvedValueOnce({ error: { code: "PGRST500", message: "temporary failure" } });
-    insert.mockResolvedValueOnce({ error: null });
+    savedSingle.mockResolvedValueOnce({ error: { code: "PGRST500", message: "temporary failure" } });
+    savedSingle.mockResolvedValueOnce({ data: { public_ref: "sol-saved", commercial_snapshot: null }, error: null });
     const first = await submitServiceRequest(retryInput);
     const second = await submitServiceRequest({ ...retryInput, idempotencyKey: "request-key-87654321" });
     expect(first).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
@@ -209,22 +214,39 @@ describe("submitServiceRequest", () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ commercial_snapshot: quote }));
   });
   it("recovers the existing reference and historical quote after an insertion race", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573244196436");
     const quote = { ...buildRequestQuote("vino-editorial", "vino-tipografico", []), total: 50000 };
-    insert.mockResolvedValue({ error: { code: "23505" } });
+    savedSingle.mockResolvedValue({ error: { code: "23505" } });
     maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
-    expect(await submitServiceRequest(input)).toMatchObject({ success: true, data: { reference: "sol-123456789abc", quote } });
+    const result = await submitServiceRequest(input);
+    expect(result).toMatchObject({ success: true, data: { reference: "sol-123456789abc", quote } });
     expect(maybeSingle).toHaveBeenCalledTimes(2);
+    expect(result.success && new URL(result.data.whatsappUrl!).searchParams.get("text")).toContain("$50.000 COP");
   });
   it("does not attribute another unique constraint to an idempotent request", async () => {
-    insert.mockResolvedValue({ error: { code: "23505" } });
+    savedSingle.mockResolvedValue({ error: { code: "23505" } });
     expect(await submitServiceRequest(input)).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
   });
   it("returns historical evidence on retry despite a stale reviewed quote", async () => {
+    vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573244196436");
     const quote = { ...buildRequestQuote("vino-editorial", "vino-tipografico", []), total: 50000 };
     maybeSingle.mockResolvedValue({ data: { public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
     expect(await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico" })).toMatchObject({ success: true, data: { quote } });
     expect(insert).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
+    const result = await submitServiceRequest(input);
+    expect(result.success && new URL(result.data.whatsappUrl!).searchParams.get("text")).toContain("$50.000 COP");
+    expect(JSON.stringify(result)).not.toContain(input.contactValue);
+    expect(JSON.stringify(result)).not.toContain(input.message);
+  });
+  it("returns the row saved by the database rather than the transient submission", async () => {
+    const savedQuote = { ...buildRequestQuote("cielo-floral", "cielo-luminoso", []), total: 45000 };
+    savedSingle.mockResolvedValue({ data: { public_ref: "sol-persisted", commercial_snapshot: savedQuote }, error: null });
+    expect(await submitServiceRequest(input)).toMatchObject({ success: true, data: { reference: "sol-persisted", quote: savedQuote } });
+  });
+  it("does not confirm an insert without a returned persisted row", async () => {
+    savedSingle.mockResolvedValue({ data: null, error: null });
+    expect(await submitServiceRequest(input)).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
   });
 
 });

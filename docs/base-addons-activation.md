@@ -47,7 +47,7 @@ No hay brief creativo en onboardings nuevos. Briefs, respuestas y templates lega
 |---|---|
 | `entitlements.ts`, `project-access.ts`, `onboarding/capabilities.ts`, runtime/compiler | Base + grants; procedencia `base`; ninguna lectura de capabilities de paquetes |
 | Correcciones del evento, formulario privado, assets, invitados/organizador | Acceso efectivo resuelto en servidor / guards SQL |
-| `/request`, configuración, `RequestActions` | Sin paquetes; selección pública solicitada y final separadas |
+| `/request`, configuración, `RequestActions` | Sin paquetes; configuración única precargada y cierre administrativo auditado |
 | `WizardShell`, `ReviewScreen`, `RequestedServices`, `wizardStore`, `CreateProjectForm` | Eliminados: selectores/stores y creación pública obsoletos |
 | `create_client_project`, `create_direct_project`, `create_project_with_brief`, `create_project_draft`, conversiones antiguas | SQL histórico conservado, EXECUTE retirado de los roles de aplicación; acciones antiguas devuelven `LEGACY_FLOW_RETIRED` sin efectos |
 | Validadores de payload antiguo y `wizard.ts` lector de draft | Compatibilidad técnica / rechazo de llamadas históricas; no creación ni autoridad de permisos |
@@ -92,3 +92,17 @@ Usar únicamente el stack local 553xx indicado en `.env.test.local`. Para SQL-ba
 Para el backfill: crear un stack **aislado vacío** con las migraciones anteriores a #235 y puertos 553xx. Ejecutar `node scripts/verify-base-addons-backfill.mjs before LOCAL_WORKDIR /tmp/235-before.json`, aplicar sólo la nueva migración a ese stack, y ejecutar `node scripts/verify-base-addons-backfill.mjs after LOCAL_WORKDIR /tmp/235-before.json`. El script rechaza hosts externos y fixtures existentes. No resetear el stack compartido ni producción.
 
 Resultados completos y capturas: [evidencia de validación](verification/235-base-addons.md).
+
+## WhatsApp y operación mínima de solicitudes (#286)
+
+Después de guardar la solicitud, la confirmación muestra referencia y cotización originales. «Continuar por WhatsApp» es el CTA principal opt-in y abre una pestaña sólo al pulsarlo. Comparte únicamente referencia, diseño/variante, nombres de extras y total/moneda guardados. Retry y carrera de inserción recuperan la misma evidencia; contacto, notas, assets y token permanecen fuera del mensaje.
+
+La ficha admin muestra contacto, evento/fecha, estado y origen existente, junto al snapshot original. Sin snapshot indica **Por confirmar**. El pedido precarga diseño/extras desde esa evidencia y permite corregirlos antes de confirmar. Si cambió el precio del catálogo, se precarga el importe histórico en el ajuste existente y se exige motivo para conservarlo; el administrador puede elegir el precio actual. El pedido conserva el cierre ocurrido, sin una segunda selección pública editable. Desde «Abrir proyecto» se revisan pedido, pagos manuales y activación.
+
+### Configuración del despliegue
+
+El propietario configura `NEXT_PUBLIC_WHATSAPP_NUMBER=573244196436` (Colombia, código de país incluido). Verificar el destino comercial y desplegar una nueva versión tras cambiar la variable pública. **La configuración de producción queda a cargo del propietario; esta entrega no modifica Vercel.** Sin valor válido, el enlace se omite y la referencia/cotización siguen disponibles con seguimiento por el canal elegido. Esta condición no pierde la solicitud y debe quedar visible como requisito pendiente en la revisión del despliegue.
+
+El número admite formato internacional con `+`, espacios o separadores; se normaliza a 8–15 dígitos sin cero inicial. Esta validación comprueba formato, no titularidad ni existencia de una cuenta de WhatsApp. Ninguna prueba envía mensajes reales.
+
+No hay nueva tabla, migración, checkout, modelo de pagos ni cambio del onboarding. Pago/anticipo suficiente, activación manual idempotente y gates tras correcciones continúan en los contratos existentes.

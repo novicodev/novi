@@ -8,6 +8,7 @@ import { convertServiceRequest } from "@/lib/actions/project-onboarding-admin";
 import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
 import { BASE_INVITATION, invitationSelectionPrice } from "@/lib/commercial/pricing";
+import type { RequestQuote } from "@/lib/commercial/quote";
 import { OrderScopeSchema, paymentToStart, type PaymentMode } from "@/lib/commercial/order";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -20,11 +21,11 @@ const cardClass = "space-y-5 rounded-xl border bg-white p-5 dark:border-zinc-800
 type Props = {
   id: string; status: string; projectId?: string | null; contactName?: string;
   contactChannel?: string | null; contactValue?: string | null; eventType?: string | null; eventDate?: string | null;
-  requestedAddons?: string[]; intakeState?: string | null; catalogDesignId?: string | null;
+  quote?: RequestQuote | null; requestedAddons?: string[]; intakeState?: string | null; catalogDesignId?: string | null;
   expectedUpdatedAt: string; intakeRevision?: number; children?: ReactNode;
 };
 
-export function RequestActions({ id, status, projectId, contactName = "", requestedAddons = [], catalogDesignId,
+export function RequestActions({ id, status, projectId, contactName = "", requestedAddons = [], catalogDesignId, quote,
   expectedUpdatedAt, intakeRevision, children }: Props) {
   const [crmMessage, setCrmMessage] = useState("");
   const [orderMessage, setOrderMessage] = useState("");
@@ -34,11 +35,14 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const submitting = useRef(false);
   const [confirmed, setConfirmed] = useState(false);
   const [eventName, setEventName] = useState(contactName);
-  const [design, setDesign] = useState(catalogDesignId ?? "");
+  const initialDesign = quote?.design.id ?? catalogDesignId ?? "";
+  const initialAddons = quote?.addons.map((addon) => addon.id) ?? requestedAddons;
+  const quotedPriceChanged = quote != null && quote.total !== invitationSelectionPrice(quote.addons.map((addon) => addon.id)).total;
+  const [design, setDesign] = useState(initialDesign);
   const [addons, setAddons] = useState<CommercialAddonId[]>(() => COMMERCIAL_ADDONS
-    .filter((addon) => requestedAddons.includes(addon.id)).map((addon) => addon.id));
-  const [adjusting, setAdjusting] = useState(false);
-  const [agreedInput, setAgreedInput] = useState("");
+    .filter((addon) => initialAddons.includes(addon.id)).map((addon) => addon.id));
+  const [adjusting, setAdjusting] = useState(quotedPriceChanged);
+  const [agreedInput, setAgreedInput] = useState(quote ? String(quote.total) : "");
   const [reason, setReason] = useState("");
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("full");
   const [customDeposit, setCustomDeposit] = useState("");
@@ -97,10 +101,11 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
         });
       }}>
         <fieldset disabled={pending || confirmed} className="space-y-5">
+          {quotedPriceChanged && <p className="text-sm text-zinc-500">El precio actual difiere de la cotización guardada. Revisa el importe acordado y registra el motivo del ajuste si conservas el precio anterior.</p>}
           <label className="block space-y-2 text-sm font-medium"><span>Nombre del evento</span><input required minLength={2} maxLength={100} value={eventName} onChange={(event) => setEventName(event.target.value)} className={inputClass} /></label>
           <label className="block space-y-2 text-sm font-medium"><span>Diseño seleccionado</span><select required value={design} onChange={(event) => setDesign(event.target.value)} className={inputClass}>
             <option value="">Selecciona un diseño</option>
-            {catalogDesignId && !availablePortfolioDemos.some((item) => item.slug === catalogDesignId) && <option value={catalogDesignId}>{getPortfolioFamily(catalogDesignId)?.name ?? catalogDesignId}</option>}
+            {initialDesign && !availablePortfolioDemos.some((item) => item.slug === initialDesign) && <option value={initialDesign}>{quote?.design.name ?? getPortfolioFamily(initialDesign)?.name ?? initialDesign}</option>}
             {availablePortfolioDemos.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
           </select></label>
           <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-900"><p className="font-medium">✓ {BASE_INVITATION.name}</p><p className="mt-1 text-zinc-500">Confirmación por WhatsApp incluida.</p></div>

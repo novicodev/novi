@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { buildRequestQuote } from "@/lib/commercial/quote";
 import { RequestActions } from "./RequestActions";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
@@ -30,5 +31,20 @@ describe("admin requests UI contract", () => {
     expect(html).not.toContain("Precio acordado (COP)");
     expect(html).toContain('aria-labelledby="request-heading"');
     expect(html).toContain('aria-labelledby="order-heading"');
+  });
+  it("initializes the single order selection from saved evidence even when legacy fields differ", () => {
+    const quote = buildRequestQuote("cielo-floral", "cielo-luminoso", ["music"]);
+    const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" contactName="XV Alma" catalogDesignId="vino-editorial" requestedAddons={["novi-rsvp"]} quote={quote} expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(html).toContain('value="cielo-floral" selected=""');
+    expect(html).toContain("$69.800");
+    expect(html).not.toContain("$89.800");
+  });
+  it("requires an explicit adjustment reason when honoring an older quoted price", () => {
+    const quote = { ...buildRequestQuote("cielo-floral", "cielo-luminoso", []), total: 45000 };
+    const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" contactName="XV Alma" quote={quote} expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(html).toContain('value="45000"');
+    expect(html).toContain("Motivo del ajuste");
+    expect(html).toContain("El precio actual difiere");
+    expect(html).toMatch(/<button disabled=""[^>]*>Confirmar pedido/);
   });
 });
