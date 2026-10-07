@@ -13,7 +13,9 @@ describe("commercial request navigation", () => {
     const html = renderToStaticMarkup(page);
     expect(html).toContain("Música");
     expect(html).toContain("Sobre animado");
-    expect(html).toContain("$29.800");
+    expect(html).toContain("$9.900");
+    expect(html).toContain("$19.900");
+    expect(html.indexOf("Resumen de tu solicitud")).toBeLessThan(html.indexOf("Enviar solicitud"));
     expect(html).toContain("$59.900");
     expect(html).toContain("$89.700");
     expect(html).toContain("Confirmación por WhatsApp incluida.");
@@ -26,7 +28,7 @@ describe("commercial request navigation", () => {
     const html = renderToStaticMarkup(await RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "novi-rsvp" }) }));
     expect(html).toContain("RSVP Novi sustituye la confirmación por WhatsApp.");
     expect(html).not.toContain("Confirmación por WhatsApp incluida.");
-    expect(html).toContain("addons=novi-rsvp");
+    expect(html).toContain("Volver a configurar");
     expect(html).toContain("$29.900");
     expect(html).toContain("$89.800");
   });

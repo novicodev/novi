@@ -4,14 +4,15 @@ import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { buildRequestQuote, matchesReviewedQuote, RequestQuoteSchema, type RequestQuote } from "@/lib/commercial/quote";
 import {
   normalizeServiceRequest,
   ServiceRequestSchema,
 } from "@/lib/validation/service-request";
 
 export type ServiceRequestResult =
-  | { success: true; data: { reference: string; whatsappUrl?: string } }
-  | { success: false; code: string; error: string; requestId: string };
+  | { success: true; data: { reference: string; quote: RequestQuote | null; whatsappUrl?: string } }
+  | { success: false; code: string; error: string; requestId: string; quote?: RequestQuote };
 
 const DEFAULT_RATE_LIMIT_MAX = 3;
 const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 600;
@@ -87,18 +88,25 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   const reference = `sol-${idempotencyHash.slice(0, 12)}`;
-  const whatsapp = () => whatsappUrl(reference);
+  const accepted = (row: { public_ref: string; commercial_snapshot?: unknown }) => ({
+    success: true as const,
+    data: {
+      reference: row.public_ref,
+      quote: row.commercial_snapshot == null ? null : RequestQuoteSchema.parse(row.commercial_snapshot),
+      whatsappUrl: whatsappUrl(row.public_ref),
+    },
+  });
   let supabase;
   try {
     supabase = createServiceRoleClient();
     const { data: existing, error: lookupError } = await supabase
       .from("service_requests")
-      .select("public_ref")
+      .select("public_ref,commercial_snapshot")
       .eq("idempotency_hash", idempotencyHash)
       .maybeSingle();
     if (lookupError) throw lookupError;
     if (existing) {
-      const result = { success: true as const, data: { reference: existing.public_ref, whatsappUrl: whatsapp() } };
+      const result = accepted(existing);
       observe(requestId, "IDEMPOTENT_RETRY", "accepted", startedAt);
       return result;
     }
@@ -106,6 +114,16 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     const result = safeFailure("PERSISTENCE_ERROR", requestId);
     observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
     return result;
+  }
+
+  const quote = request.familySlug && request.variantSlug
+    ? buildRequestQuote(request.familySlug, request.variantSlug, request.requestedAddons ?? []) : null;
+  if (quote && !matchesReviewedQuote(request.reviewedQuote, quote)) {
+    observe(requestId, "QUOTE_REVIEW_REQUIRED", "rejected", startedAt);
+    return {
+      success: false, code: "QUOTE_REVIEW_REQUIRED", requestId, quote,
+      error: "La cotización cambió. Revisa el desglose y acepta el nuevo total antes de enviar.",
+    };
   }
 
   const fingerprint = hashRequestValue(`${request.contactChannel}:${request.contactValue}`);
@@ -133,29 +151,41 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     return result;
   }
 
-  const { error } = await supabase.from("service_requests").insert({
-    public_ref: reference,
-    idempotency_hash: idempotencyHash,
-    contact_name: request.contactName,
-    contact_channel: request.contactChannel,
-    contact_value: request.contactValue,
-    event_type: request.eventType,
-    event_date: request.eventDate ?? null,
-    catalog_design_id: request.familySlug ?? null,
-    message: requestMessage(request.familySlug, request.variantSlug, request.message),
-    consent_at: new Date().toISOString(),
-    source: "landing",
-    requested_package_id: null,
-    requested_addons: request.requestedAddons ?? [],
-  });
+  let error;
+  try {
+    ({ error } = await supabase.from("service_requests").insert({
+      public_ref: reference,
+      idempotency_hash: idempotencyHash,
+      contact_name: request.contactName,
+      contact_channel: request.contactChannel,
+      contact_value: request.contactValue,
+      event_type: request.eventType,
+      event_date: request.eventDate ?? null,
+      catalog_design_id: request.familySlug ?? null,
+      message: requestMessage(request.familySlug, request.variantSlug, request.message),
+      consent_at: new Date().toISOString(),
+      source: "landing",
+      requested_package_id: null,
+      requested_addons: request.requestedAddons ?? [],
+      commercial_snapshot: quote,
+    }));
+  } catch {
+    error = { code: "PERSISTENCE_ERROR" };
+  }
 
   if (error) {
     if (error.code === "23505") {
-      observe(requestId, "IDEMPOTENT_RETRY", "accepted", startedAt);
-      return {
-        success: true,
-        data: { reference, whatsappUrl: whatsapp() },
-      };
+      // A unique violation alone proves nothing: recover only this exact key.
+      try {
+        const { data: existing, error: lookupError } = await supabase.from("service_requests")
+          .select("public_ref,commercial_snapshot").eq("idempotency_hash", idempotencyHash).maybeSingle();
+        if (lookupError || !existing) throw lookupError ?? new Error("No matching retry");
+        const result = accepted(existing);
+        observe(requestId, "IDEMPOTENT_RETRY", "accepted", startedAt);
+        return result;
+      } catch {
+        // Fall through to the same safe persistence error as other failures.
+      }
     }
     const result = safeFailure("PERSISTENCE_ERROR", requestId);
     observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
@@ -163,5 +193,5 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   observe(requestId, "ACCEPTED", "accepted", startedAt);
-  return { success: true, data: { reference, whatsappUrl: whatsapp() } };
+  return accepted({ public_ref: reference, commercial_snapshot: quote });
 }

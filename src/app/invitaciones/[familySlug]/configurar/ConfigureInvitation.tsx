@@ -8,13 +8,15 @@ import { configurationParams } from "@/lib/commercial/configuration";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FieldSet, FieldLegend } from "@/components/ui/field";
-export function ConfigureInvitation({ familySlug, variantSlug, eventType, initialAddons }: {
+export function ConfigureInvitation({ familySlug, variantSlug, eventType, initialAddons, onConfigured }: {
   familySlug: string; variantSlug: string; eventType?: string; initialAddons: CommercialAddonId[];
+  onConfigured?: (addons: CommercialAddonId[]) => void;
 }) {
   const [addons, setAddons] = useState(initialAddons);
   const router = useRouter();
   return <form className="novi-onboarding flex flex-col gap-6" onSubmit={(event) => {
     event.preventDefault();
+    if (onConfigured) { onConfigured(addons); return; }
     const params = configurationParams(variantSlug, addons, eventType);
     params.set("family", familySlug);
     params.set("configured", "1");
@@ -22,14 +24,17 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
   }}>
     <Card><CardHeader><CardTitle>Invitación base incluida</CardTitle><CardDescription>Datos de tu evento, celebración, contenido, foto principal y confirmación por WhatsApp.</CardDescription></CardHeader></Card>
     <FieldSet><FieldLegend>Servicios adicionales</FieldLegend><div className="grid gap-3 sm:grid-cols-2">
-      {COMMERCIAL_ADDONS.map((addon) => <label key={addon.id}
+      {COMMERCIAL_ADDONS.map((addon) => <div key={addon.id}
         className={`flex cursor-pointer flex-col gap-3 rounded-xl border p-5 transition-colors hover:border-ring focus-within:ring-2 focus-within:ring-ring/50 ${addons.includes(addon.id) ? "border-ring bg-muted/40" : "border-border bg-card"}`}
-        onClick={(event) => { if (window.getSelection()?.toString()) event.preventDefault(); }}>
+        >
+        <label className="flex cursor-pointer flex-col gap-3" onClick={(event) => { if (window.getSelection()?.toString()) event.preventDefault(); }}>
         <span className="flex items-start justify-between gap-3"><span className="font-medium">{addon.name}</span><span className="shrink-0 text-sm font-medium text-muted-foreground">+{formatAddonPrice(addon.price)}</span></span>
         <span id={`${addon.id}-description`} className="text-sm text-muted-foreground">{addon.shortDescription}</span>
         {addon.id === "novi-rsvp" && <span className="text-xs text-muted-foreground">Reemplaza la confirmación por WhatsApp.</span>}
         <span className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-[var(--ink)]" aria-label={`Añadir ${addon.name.toLocaleLowerCase("es-CO")}`} aria-describedby={`${addon.id}-description`} checked={addons.includes(addon.id)} onChange={(event) => setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id))} />Añadir {addon.name.toLocaleLowerCase("es-CO")}</span>
-      </label>)}
+        </label>
+        {addon.demoUrl && <a href={addon.demoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Ver demo de ${addon.name} (abre en otra pestaña)`} className="py-2 text-sm underline">Ver demo</a>}
+      </div>)}
     </div></FieldSet>
     <div className="border-t border-border pt-4">
       <InvitationPriceSummary addons={addons} />

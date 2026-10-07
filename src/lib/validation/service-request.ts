@@ -6,6 +6,7 @@ import {
 } from "@/lib/portfolio/catalog";
 
 import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
+import { RequestQuoteSchema } from "@/lib/commercial/quote";
 
 const CONTACT_NAME_MAX = 100;
 const CONTACT_VALUE_MAX = 160;
@@ -31,6 +32,7 @@ export const ServiceRequestSchema = z
       .optional(),
     message: z.string().trim().max(MESSAGE_MAX).refine(noMarkup, "Texto inválido").optional(),
     requestedAddons: CommercialAddonSelectionSchema.optional(),
+    reviewedQuote: RequestQuoteSchema.optional(),
     consent: z.literal(true),
     honeypot: z.string().max(200).optional(),
     idempotencyKey: z.string().regex(IDempotencyKey, "Clave inválida"),

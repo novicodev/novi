@@ -7,11 +7,13 @@ const { insert, maybeSingle, rpc, createServiceRoleClient } = vi.hoisted(() => (
 }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 import { submitServiceRequest } from "./service-requests";
+import { buildRequestQuote } from "@/lib/commercial/quote";
 import { createRequestReference } from "@/lib/service-requests";
 
 const input = { contactName: "Ana Pérez", contactChannel: "whatsapp", contactValue: "+54 9 11 5555-0101", eventType: "boda", eventDate: "2030-06-15", message: "Celebración íntima", consent: true, honeypot: "", idempotencyKey: "request-key-12345678" };
 describe("submitServiceRequest", () => {
   beforeEach(() => {
+    vi.unstubAllEnvs();
     vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
     vi.stubEnv("NODE_ENV", "test");
     insert.mockReset(); insert.mockResolvedValue({ error: null });
@@ -38,7 +40,7 @@ describe("submitServiceRequest", () => {
   it("inserts only public fields and confirms", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const result = await submitServiceRequest(input);
-    expect(result).toEqual({ success: true, data: { reference: createRequestReference(input.idempotencyKey) } });
+    expect(result).toEqual({ success: true, data: { reference: createRequestReference(input.idempotencyKey), quote: null } });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ contact_name: "Ana Pérez", source: "landing" }));
     expect(createServiceRoleClient).toHaveBeenCalled();
     expect(insert.mock.calls[0][0]).not.toHaveProperty("status");
@@ -55,7 +57,7 @@ describe("submitServiceRequest", () => {
   it("resolves a legacy family selection to the catalog primary variant", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
 
-    await submitServiceRequest({ ...input, designSlug: "vino-editorial" });
+    await submitServiceRequest({ ...input, designSlug: "vino-editorial", reviewedQuote: buildRequestQuote("vino-editorial", "vino-tipografico", []) });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       catalog_design_id: "vino-editorial",
@@ -70,6 +72,7 @@ describe("submitServiceRequest", () => {
       ...input,
       familySlug: "jardin-encantado",
       variantSlug: "atardecer",
+      reviewedQuote: buildRequestQuote("jardin-encantado", "atardecer", []),
       eventType: "xv",
     });
 
@@ -113,6 +116,7 @@ describe("submitServiceRequest", () => {
       success: true,
       data: {
         reference: createRequestReference(input.idempotencyKey),
+        quote: null,
         whatsappUrl: expect.stringContaining("https://wa.me/5491155550101"),
       },
     });
@@ -192,4 +196,35 @@ describe("submitServiceRequest", () => {
     expect(rpc).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
   });
+  it("requires reviewing changed prices before consuming rate limit or inserting", async () => {
+    const quote = buildRequestQuote("vino-editorial", "vino-tipografico", ["music"]);
+    const result = await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico", requestedAddons: ["music"], reviewedQuote: { ...quote, total: 1 } });
+    expect(result).toMatchObject({ success: false, code: "QUOTE_REVIEW_REQUIRED", quote });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+  it("persists and returns exactly the reviewed canonical evidence", async () => {
+    const quote = buildRequestQuote("vino-editorial", "vino-tipografico", ["music"]);
+    expect(await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico", requestedAddons: ["music"], reviewedQuote: quote })).toMatchObject({ success: true, data: { quote } });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ commercial_snapshot: quote }));
+  });
+  it("recovers the existing reference and historical quote after an insertion race", async () => {
+    const quote = { ...buildRequestQuote("vino-editorial", "vino-tipografico", []), total: 50000 };
+    insert.mockResolvedValue({ error: { code: "23505" } });
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
+    expect(await submitServiceRequest(input)).toMatchObject({ success: true, data: { reference: "sol-123456789abc", quote } });
+    expect(maybeSingle).toHaveBeenCalledTimes(2);
+  });
+  it("does not attribute another unique constraint to an idempotent request", async () => {
+    insert.mockResolvedValue({ error: { code: "23505" } });
+    expect(await submitServiceRequest(input)).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
+  });
+  it("returns historical evidence on retry despite a stale reviewed quote", async () => {
+    const quote = { ...buildRequestQuote("vino-editorial", "vino-tipografico", []), total: 50000 };
+    maybeSingle.mockResolvedValue({ data: { public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
+    expect(await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico" })).toMatchObject({ success: true, data: { quote } });
+    expect(insert).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
 });

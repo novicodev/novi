@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { COMMERCIAL_ADDONS, formatAddonPrice } from "@/lib/commercial/addons";
-import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
+import { buildRequestQuote } from "@/lib/commercial/quote";
 import { readConfiguration, configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
 import { RequestForm } from "./RequestForm";
 
@@ -22,12 +21,9 @@ export default async function RequestPage({ searchParams }: { searchParams?: Pro
     <section aria-label="Tu selección" className="flex gap-5 rounded-xl border border-[var(--line)] p-4">
       <Image src={selection.variant.thumbnail} alt={selection.variant.alt} width={90} height={160} className="h-40 w-24 rounded-lg object-cover" />
       <div className="flex min-w-0 flex-1 flex-col gap-3"><h2 className="text-xl font-medium">{selection.family.name}</h2>
-        <div><p className="text-sm font-medium">Invitación base incluida</p><p className="mt-1 text-sm text-muted-foreground">{selection.addons.includes("novi-rsvp") ? "RSVP Novi sustituye la confirmación por WhatsApp." : "Confirmación por WhatsApp incluida."}</p></div>
-        <div><h3 className="mb-2 text-sm font-medium">Extras</h3><ul className="flex flex-col gap-2 text-sm">{COMMERCIAL_ADDONS.filter((addon) => selection.addons.includes(addon.id)).map((addon) => <li key={addon.id} className="flex justify-between gap-3"><span>{addon.name}</span><span className="shrink-0 text-muted-foreground">+{formatAddonPrice(addon.price)}</span></li>)}</ul>{!selection.addons.length && <p className="text-sm text-muted-foreground">Sin servicios adicionales</p>}</div>
-        <div className="border-t border-[var(--line)] pt-3"><InvitationPriceSummary addons={selection.addons} /></div>
-        <Link href={configureHref} className="py-2 text-sm underline">Volver a configurar</Link>
+        <p className="text-sm text-muted-foreground">{selection.variant.name}</p>
       </div>
     </section>
-    <div className="novi-onboarding rounded-xl border border-border bg-card p-5 sm:p-8"><RequestForm selectedDesign={{ familySlug: selection.family.slug, variantSlug: selection.variant.slug }} selectedAddons={selection.addons} selectedEventType={selection.eventType as "boda" | "xv" | "cumpleanos" | "otro" | undefined} /></div>
+    <div className="novi-onboarding rounded-xl border border-border bg-card p-5 sm:p-8"><RequestForm initialQuote={buildRequestQuote(selection.family.slug, selection.variant.slug, selection.addons)} selectedDesign={{ familySlug: selection.family.slug, variantSlug: selection.variant.slug }} selectedAddons={selection.addons} selectedEventType={selection.eventType as "boda" | "xv" | "cumpleanos" | "otro" | undefined} /></div>
   </div></main>;
 }

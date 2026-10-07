@@ -6,6 +6,14 @@ This contract implements #235 and ADR 0024. It supersedes the commercial acquisi
 
 The public visitor MUST configure a stable catalog design, existing variant and zero to four approved addons before submitting a minimum contact request. The server MUST validate all selection identifiers, preserve consent/rate limiting/idempotency, and write only `service_requests`. Requested addons and navigation markers MUST NOT authorize private fields, uploads, guests or runtime behavior.
 
+## Requirement: Reviewed public commercial evidence
+
+The approved base price MUST be 59,900 COP, with addon prices from the canonical commercial catalog. Immediately before submitting, the visitor MUST see design/variant, base, individual addon lines, currency, total and current event type/date. Returning to the existing configurator MUST preserve contact, note, consent, event type and date in memory. Optional addon demo links MUST exist only for curated destinations and MUST NOT toggle selection.
+
+The server MUST calculate the quote from validated selection IDs and persist versioned immutable evidence in `service_requests.commercial_snapshot`. Request and order snapshots MUST share canonical price evidence without using the administrative order schema for intake. A missing or changed reviewed quote for a selected design MUST return the current evidence for explicit review, without insertion or accepting arbitrary client amounts. The next submit MUST compare the reviewed evidence again.
+
+Both initial retries and insertion races MUST return the existing row's reference and snapshot by exact idempotency hash. An unrelated unique violation MUST fail safely. Historical rows and legacy intake without a selection MUST remain NULL (Por confirmar), with no invented backfill. Old links MUST retain variant selection without requiring a template. Public requests MUST NOT create projects, assets, grants, tokens or private onboarding access.
+
 ## Requirement: Base plus explicit grants
 
 The canonical resolver MUST include hosts, dress code, gifts, main photo, logo and WhatsApp. It MUST ignore package arrays. Music, gallery, envelope motion and Novi RSVP require persisted grants. Novi RSVP MUST replace base WhatsApp; explicit contradictory grants MUST fail closed. Guest management MUST require Novi RSVP. Internal grants MUST remain a separate audited administrative surface.

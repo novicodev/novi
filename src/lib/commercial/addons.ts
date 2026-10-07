@@ -13,6 +13,8 @@ export const COMMERCIAL_ADDONS: readonly {
   price: number;
   currency: "COP";
   entitlements: readonly CommercialEntitlementId[];
+  /** A curated public reference, omitted until a valid demo is available. */
+  demoUrl?: string;
 }[] = [
   { id: "music", label: "Música", name: "Música", shortDescription: "Una canción para acompañar tu invitación.", price: 9900, currency: "COP", entitlements: ["music"] },
   { id: "photo-gallery", label: "Galería de fotos", name: "Galería de fotos", shortDescription: "Más fotografías para compartir tu historia.", price: 14900, currency: "COP", entitlements: ["gallery"] },
