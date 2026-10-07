@@ -2,39 +2,42 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import LandingPage from "./page";
 
-/**
- * PR3 integration: full landing section order is
- * Wordmark > HeroCollage > StorySteps > GalleryGrid > ClosingCta (R5).
- * Content assertions for individual components live in their own test
- * files; here we verify the complete page composition.
- */
-describe("landing page - PR3 full wiring (R5)", () => {
-  const html = () => renderToStaticMarkup(<LandingPage />);
-
-  it("mounts StorySteps with the three editorial steps", () => {
-    const out = html();
-    expect(out).toContain("Cu\u00e9ntanos");
-    expect(out).toContain("Creamos");
-    expect(out).toContain("Comp\u00e1rtela");
+describe("commercial landing journey", () => {
+  const html = renderToStaticMarkup(<LandingPage />);
+  it("explains choosing, requesting, personalizing and sharing", () => {
+    for (const text of ["Elige", "Personaliza", "Comparte", "envía la solicitud", "Tras confirmar el pedido"]) {
+      expect(html).toContain(text);
+    }
+  });
+  it("leads hero and closing to the catalog", () => {
+    const hero = html.slice(html.indexOf('id="landing-title"'), html.indexOf('id="designs-title"'));
+    const closing = html.slice(html.indexOf('id="closing-title"'));
+    for (const section of [hero, closing]) expect(section).toContain('href="/invitaciones"');
+    expect(html).not.toContain('href="/request"');
+    expect(html).not.toContain('href="/admin');
+  });
+  it("provides seven native FAQs and makes unsettled policies explicit", () => {
+    expect(html.match(/<details>/g)).toHaveLength(7);
+    expect(html).toContain("El plazo de entrega está por confirmar");
+    expect(html).toContain("rondas de revisión");
+    expect(html).toContain("Sustituye la confirmación básica por WhatsApp");
+  });
+  it("embeds one lazy public demo with a full-screen fallback", () => {
+    expect(html.match(/<iframe /g)).toHaveLength(1);
+    expect(html).toContain('title="Demo interactiva de Jardín verde"');
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain('src="https://invitanovi.com/invitaciones/jardin-encantado/demo"');
+    expect(html).toContain("Abrir en pantalla completa");
+    expect(html).toContain('aria-label="Diseños destacados; desliza para explorar"');
   });
 
-   it("mounts ClosingCta with the public request link", () => {
-     const out = html();
-     expect(out).toContain('href="/request"');
-     expect(out).toContain("Solicitar mi invitaci\u00f3n");
-  });
-
-  it("respects the R5 section order: Wordmark > Hero > Steps > Gallery > CTA", () => {
-    const out = html();
-    const wordmark = out.indexOf(">NOVI<");
-    const hero = out.indexOf("hero-layer-a");
-    const steps = out.indexOf("Cu\u00e9ntanos");
-    const gallery = out.indexOf("grid-cols-12");
-    const cta = out.indexOf('href="/request"');
-    expect(wordmark).toBeGreaterThan(-1);
-    expect(hero).toBeGreaterThan(wordmark);
-    expect(steps).toBeGreaterThan(hero);
-    expect(gallery).toBeGreaterThan(steps);
-    expect(cta).toBeGreaterThan(gallery);
+  it("shows product and pricing before the FAQ", () => {
+    const ids = ["landing-title", "designs-title", "steps-title", "includes-title", "extras-title", "product-title", "rsvp-title", "faq-title", "closing-title"];
+    let previous = -1;
+    for (const id of ids) {
+      const position = html.indexOf(`id="${id}"`);
+      expect(position).toBeGreaterThan(previous);
+      previous = position;
+    }
   });
 });

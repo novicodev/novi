@@ -2,37 +2,45 @@
 
 ## Purpose
 
-Superficie pública de marca en `/`: landing editorial monocromática (marfil/tinta, Instrument Sans + itálicas puntuales de Instrument Serif) que presenta a Novi como servicio de invitaciones por encargo y conduce a un intake de solicitudes. Creada por `novi-landing-editorial` (2026-08-22); reemplaza el redirect de 5 líneas a `/admin/events`. Estática y cacheable (RSC sin lecturas DB), cero JS de cliente salvo el primitivo compartido `<Reveal />`. La landing MUST NOT exponer el editor, rutas admin ni datos internos. Los tokens de marca viven confinados al bloque `.landing` de globals.css — categoría "named non-template surface scope" documentada en ADR-0003, hermana del wrapper-injection de ADR-0002; jamás tocan `:root`.
+La ruta `/` es la superficie pública comercial de Novi. Mantiene los límites de publicación, privacidad, tokens y tipografía de esta especificación, y presenta el catálogo y las invitaciones digitales como producto. La dirección visual combina aproximadamente 60% producto digital y 40% sensibilidad editorial.
 
-## Requirements
+## Commercial landing requirements
 
-### Requirement: Root Route Serves the Editorial Landing
+### Product and primary action
 
-La ruta `/` MUST renderizar la landing editorial como página estática server-rendered (RSC sin lecturas DB ⇒ cacheable), reemplazando el redirect actual a `/admin/events`. MUST exportar `metadata` estático (title/description/openGraph es_ES) que sobrescribe el metadata root solo para `/`. El documento MUST declarar `<html lang="es">`. Admin MUST permanecer alcanzable e intacto; el link "Inicio" del header admin MUST aterrizar en la landing real.
+El hero MUST explicar que Novi vende invitaciones digitales, mostrar el precio base desde la fuente canónica y ofrecer `Ver diseños` hacia `/invitaciones`. La acción secundaria abre una demo disponible. El CTA final vuelve al catálogo. No promete creación autónoma en minutos ni diseño desde cero.
 
-#### Scenario: Landing replaces redirect
+### Catalog reuse
 
-- GIVEN `GET /`
-- WHEN la página resuelve
-- THEN sirve el HTML de la landing editorial (Wordmark→Hero→Steps→Galería→CTA) y NO redirige a `/admin/events`
+La landing MUST consumir `availablePortfolioDemos` y mostrar aproximadamente tres diseños disponibles, sus imágenes reales, demo y detalle existentes, desde donde se puede elegir y configurar. En móvil usa scroll horizontal nativo con scroll-snap y foco por teclado; en escritorio, una composición asimétrica. No crea otro catálogo. Los datos de ejemplo y posibles extras de las demos MUST identificarse. No presenta demos como testimonios o eventos reales de clientes.
 
-#### Scenario: Static metadata overrides root for /
+### Commercial accuracy
 
-- GIVEN la ruta `/`
-- WHEN resuelve metadata
-- THEN title/description/openGraph es_ES propios sobrescriben los del root layout; cero queries ⇒ salida estática/cacheable
+El precio base proviene de `BASE_INVITATION`; nombres, descripciones y precios de extras provienen de `COMMERCIAL_ADDONS`. Se reutiliza `formatAddonPrice`. No se duplican importes ni se crea un segundo sistema de pricing.
 
-#### Scenario: Document language Spanish
+La base y sus contenidos siguen ADR 0024. WhatsApp es la confirmación básica incluida. Gestión de invitados es opcional y sustituye ese canal por confirmaciones y cupos desde Novi.
 
-- GIVEN el root layout
-- WHEN renderiza el documento
-- THEN `<html lang="es">` (antes `en`)
+El recorrido se explica como elegir → personalizar → compartir, indicando solicitud y confirmación del pedido antes de completar los datos privados. No se cambia el configurador, la revisión humana, el pago/anticipo, el onboarding ni la autorización.
 
-#### Scenario: Admin intact and Inicio lands on landing
+### Composition
 
-- GIVEN usuario en `/admin/events`
-- WHEN usa el link "Inicio" del header admin
-- THEN llega a la landing real (ya no loop de redirect); admin visualmente intacto
+Orden: header breve → hero y precio → diseños destacados → proceso → base incluida → extras → muestra visual y confianza basada en demos → RSVP → FAQ → CTA final.
+
+La navegación contiene Diseños, Cómo funciona y FAQ. La FAQ resuelve proceso, demo, cambios, base, confirmaciones, plazo y entrega. Los plazos y rondas de cambios no confirmados se identifican expresamente; no se inventan métricas, testimonios, soporte ni políticas.
+
+### Rendering and accessibility
+
+Página estática RSC sin consultas a base de datos, nuevas dependencias o estado cliente propio. Una única demo pública existente se muestra en iframe con carga diferida, título accesible, sandbox y enlace externo de respaldo. La interacción y el scroll son manuales; la landing no reproduce audio ni anima el contenido automáticamente. Metadata comercial con locale es_CO. Los tokens siguen confinados a `.landing`; estilos particulares en CSS Module. No cambia fuentes ni variables globales.
+
+El contenido MUST ser visible sin JavaScript. FAQ nativa mediante details/summary; navegación por anclas; foco visible; enlace para saltar al contenido; alt en imágenes. La página mantiene un único scroll documental, sin overflow horizontal en móvil. La portada usa carga prioritaria; otras imágenes y el iframe usan carga diferida. Las superficies oscuras reutilizan tinta; no se toma el verde de una invitación como token global de marca. La serif se reserva para hero y cierre.
+
+### Verification
+
+Proteger precio canónico, selección de demos disponibles, destinos de catálogo/configuración, copy de proceso, preview diferido y políticas pendientes mediante pruebas de la página. Mantener guardas de aislamiento de tokens, fuentes, registro de templates y ausencia de datos privados. Revisar visualmente 390 y 1440 px y comprobar anchuras intermedias, FAQ, enlaces y funcionamiento sin JavaScript.
+
+Los componentes de la landing editorial anterior permanecen disponibles pero ya no se montan en `/`; sus pruebas de componente no definen el contenido actual de la página.
+
+## Existing platform safeguards
 
 ### Requirement: Scoped Brand Token Contract
 
@@ -84,34 +92,6 @@ Las constantes de marca MUST existir SOLO como custom properties scopeadas al bl
 - WHEN inspecciona imports de fuentes
 - THEN sin `Geist` ni `DM_Sans`; `Geist_Mono` presente y `--font-mono` resuelve
 
-### Requirement: Hero Collage Crossfade (Pure CSS)
-
-El hero MUST ciclar dos capas estáticas de collage (`hero-layer-a/b`) de universos distintos mediante crossfade CSS puro: keyframes prefijados `landing-swap`/`landing-swap-back` (los keyframes son document-globales; prohibidos nombres genéricos tipo moodboard `swap`), loop ~7s ease-in-out infinite, funcionando ANTES de hidratación (zero JS). El claim principal MUST ser exactamente **"Tu evento merece algo especial desde el principio."** con acento serif itálico en "algo especial"; el kicker ("la marca permanece, los eventos cambian") MUST permanecer estático — v1 SIN captions por estado (upgrade con timer client queda fuera de alcance). Bajo `prefers-reduced-motion: reduce` MUST mostrarse un único estado estático: ocultar layer-b, congelar layer-a. El grid colapsa ≤860px (breakpoint moodboard) con guards anti-overflow.
-
-#### Scenario: Crossfade runs without JavaScript
-
-- GIVEN HTML SSR + CSS keyframes
-- WHEN JS está deshabilitado o aún no hidrata
-- THEN las capas alternan por opacity en loop ~7s ease-in-out; cero timers/islas cliente
-
-#### Scenario: Reduced motion shows one state
-
-- GIVEN `prefers-reduced-motion: reduce`
-- WHEN renderiza el hero
-- THEN layer-b oculta y layer-a sin animación (un único estado estático visible)
-
-#### Scenario: Claim verbatim and static kicker
-
-- GIVEN HeroCollage
-- WHEN inspecciona textos
-- THEN el claim coincide carácter a carácter con "Tu evento merece algo especial desde el principio."; acento serif itálico en "algo especial"; el kicker no cambia entre estados del ciclo
-
-#### Scenario: No horizontal overflow on mobile
-
-- GIVEN viewport ≤860px
-- WHEN renderiza el hero con minis rotadas/absolutas
-- THEN grid colapsa según breakpoint moodboard y no hay overflow horizontal (overflow-hidden/inset guards)
-
 ### Requirement: Public Request Boundary
 
 The landing MUST direct visitors to the public service-request intake rather than to `/admin/events`. The intake MUST expose only a validated, minimal public insert and a generic confirmation; it MUST NOT expose editor controls, draft/event data, internal request records, or an admin navigation path. WhatsApp MAY complement the canonical request submission but MUST NOT replace it, and the public endpoint MUST never grant editor access.
@@ -140,62 +120,6 @@ The landing MUST direct visitors to the public service-request intake rather tha
 - GIVEN un submit confirmado
 - WHEN el usuario elige WhatsApp
 - THEN el enlace contiene solo una referencia opaca y la solicitud persistida sigue siendo el registro canónico
-
-### Requirement: Section Composition
-
-Dentro de `<div className="landing overflow-x-hidden">` la landing MUST componer en orden: Wordmark → HeroCollage → StorySteps → GalleryGrid → ClosingCta. Wordmark: "NOVI" mayúsculas espaciadas estilo masthead (tracking ≈0.42em, peso 700, sin ícono). StorySteps: pasos 01/02/03 en layout editorial alternado — Cuéntanos → Creamos → Compártela — con numerales outlined (text-stroke), sin cards ni cajas con borde. GalleryGrid: grilla 12 columnas irregular con spans desparejos que colapsan a ancho completo ≤720px; las celdas MUST colorearse SOLO con gradientes monocromos derivados de las cuatro vars (los fills rosa/naranja/oliva del moodboard quedan sustituidos por el veredicto sin-acento). ClosingCta: pill tinta navegando al intake público de solicitudes + línea de cierre (label copy se confirma en apply). Los minis del collage MUST ser composiciones JSX presentacionales propias (hand-built), sin importar `src/templates/**` ni acoplarse a `InvitationConfig`.
-
-#### Scenario: Section order respected
-
-- GIVEN page.tsx compone la landing
-- WHEN renderiza
-- THEN las secciones aparecen en orden exacto Wordmark→HeroCollage→StorySteps→GalleryGrid→ClosingCta
-
-#### Scenario: Wordmark spaced caps
-
-- GIVEN el header Wordmark
-- WHEN inspecciona copy/estilos
-- THEN muestra "NOVI" uppercase con letter-spacing amplio (~0.42em), peso 700, sin ícono
-
-#### Scenario: Story steps editorial layout
-
-- GIVEN StorySteps
-- WHEN renderiza
-- THEN tres pasos numerados 01/02/03 con alineación alternada, numerales outlined y copy Cuéntanos/Creamos/Compártela; sin cards/bordes-caja
-
-#### Scenario: Irregular gallery collapses gracefully
-
-- GIVEN viewport ≤720px
-- WHEN renderiza GalleryGrid
-- THEN los spans desparejos colapsan a ancho completo sin overflow horizontal; colores de celda ⊂ gradientes de {--ivory, --ink, --muted-warm, --line}
-
-#### Scenario: Closing CTA targets public intake
-
-- GIVEN ClosingCta
-- WHEN usuario activa el CTA
-- THEN navega al intake público de solicitudes, acompañado de línea de cierre
-
-### Requirement: Zero Client JS Beyond Shared Reveal
-
-Todo componente bajo `src/components/landing/**` MUST ser Server Component (cero directivas `"use client"`). El único import cliente permitido es el primitivo compartido `<Reveal />` montado UNA vez, con `data-reveal` esparcido por sección. La landing MUST NOT añadir jamás `js-ready`: globals.css convierte esa clase en lock global de scroll y pertenece al Hero editorial exclusivamente. Postura progressive-enhancement aceptada (patrón global existente): `[data-reveal]` inicia `opacity:0` hasta que corre JS; bajo reduced-motion el contenido se muestra inmediato.
-
-#### Scenario: Server-only components
-
-- GIVEN `src/components/landing/**` y page.tsx
-- WHEN grep `"use client"`
-- THEN cero coincidencias; único módulo cliente referenciado es `<Reveal />`
-
-#### Scenario: Never js-ready on landing
-
-- GIVEN las fuentes de la landing
-- WHEN busca la clase `js-ready`
-- THEN ausente; la página scrollea completa con o sin JS (sin lock global)
-
-#### Scenario: Reveals reuse shared primitive
-
-- GIVEN secciones marcadas `data-reveal` y un `<Reveal />` montado
-- WHEN un nodo entra al viewport
-- THEN se añade `.is-visible`; bajo `prefers-reduced-motion: reduce` todo se ve inmediato sin transición
 
 ### Requirement: Moodboard Snapshot Then Deletion
 

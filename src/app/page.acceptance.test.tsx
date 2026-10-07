@@ -1,3 +1,5 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import LandingPage from "./page";
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -71,8 +73,8 @@ describe("acceptance — single document scroll (landing double-scrollbar fix)",
   });
 
   it("the .landing wrapper drops overflow-x-hidden", () => {
-    const page = readRepo("src/app/page.tsx");
-    const wrapper = page.match(/<div className="([^"]*)"/)?.[1] ?? "";
+    const page = renderToStaticMarkup(<LandingPage />);
+    const wrapper = page.match(/<div class="([^"]*)"/)?.[1] ?? "";
     expect(wrapper).toContain("landing");
     expect(wrapper).not.toContain("overflow-x-hidden");
   });
