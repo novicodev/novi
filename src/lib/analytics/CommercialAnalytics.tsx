@@ -1,11 +1,19 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { advertisingChoice, subscribeAdvertising } from "./advertising-choice";
+import { publicAnalyticsPath } from "./AdvertisingConsent";
+import { revokePixelConsent, trackPageView } from "./pixel";
 import { browserAttribution, flushPublicEvents, trackPublicEvent } from "./browser";
 
 export function CommercialAnalytics() {
   const pathname = usePathname();
+  const consent = useSyncExternalStore(subscribeAdvertising, advertisingChoice, () => null);
+  useEffect(() => {
+    if (consent === "denied") revokePixelConsent();
+    if (consent === "granted" && publicAnalyticsPath(pathname)) trackPageView();
+  }, [pathname, consent]);
   const lastPath = useRef<string | null>(null);
   useEffect(() => {
     if (lastPath.current === pathname || pathname.startsWith("/admin") || pathname.startsWith("/start")) return;

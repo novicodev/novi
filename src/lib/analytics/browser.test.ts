@@ -27,6 +27,14 @@ describe("first available campaign and interaction recovery", () => {
     document.cookie = "";
     expect(browserAttribution()).toEqual({ utm_source: "meta" });
   });
+  it("captures the browser ID created after consent without rewriting first campaign or adopting a later click", () => {
+    expect(browserAttribution()).toEqual({ utm_campaign: "first", utm_source: "meta" });
+    document.cookie = "novi_ads_consent=granted; _fbp=fb.1.1791403200000.456; _fbc=fb.1.1791403200000.later";
+    location.search = "?utm_campaign=second&fbclid=later";
+    expect(browserAttribution()).toEqual({ utm_campaign: "first", utm_source: "meta", advertising_consent: true, _fbp: "fb.1.1791403200000.456" });
+    document.cookie = "novi_ads_consent=denied";
+    expect(browserAttribution()).toEqual({ utm_campaign: "first", utm_source: "meta" });
+  });
   it("retries a failed occurrence using the original ID and clears it on success", async () => {
     const request = vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
     const occurrenceId = crypto.randomUUID();
