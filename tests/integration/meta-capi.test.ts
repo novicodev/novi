@@ -11,9 +11,33 @@ async function fixture() {
   expect(error).toBeNull(); return { db, request: data! };
 }
 describe("private durable CAPI delivery", () => {
+  it("targets a new event despite backlog and shares leases with cron", async () => {
+    const old = await fixture(); const fresh = await fixture(); const target = `123:test:${crypto.randomUUID()}`;
+    const send = vi.fn().mockResolvedValue(Response.json({ events_received: 1 }));
+    expect((await deliverCapi(fresh.db, cfg(target), send, fresh.request.analytics_lead_id)).sent).toBe(1);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(send.mock.calls[0][1].body).data[0].event_id).toBe(fresh.request.analytics_lead_id);
+    expect((await fresh.db.from("meta_capi_deliveries").select().eq("target", target).eq("event_id", old.request.analytics_lead_id)).data).toEqual([]);
+    await deliverCapi(fresh.db, cfg(target), send, fresh.request.analytics_lead_id);
+    expect(send).toHaveBeenCalledTimes(1);
+    // Make this owned pending fixture due before unrelated local backlog.
+    expect((await fresh.db.from("meta_capi_deliveries").insert({ target, event_id: old.request.analytics_lead_id, next_attempt_at: "2000-01-01" })).error).toBeNull();
+    await deliverCapi(fresh.db, cfg(target), send);
+    const ids = send.mock.calls.map(call => JSON.parse(call[1].body).data[0].event_id);
+    expect(ids.filter(id => id === fresh.request.analytics_lead_id)).toHaveLength(1);
+    expect(ids).toContain(old.request.analytics_lead_id);
+    const leased = await fixture(); const t2 = `${target}-concurrent`;
+    const claims = await Promise.all([
+      fresh.db.rpc("claim_meta_capi_event", { p_target: t2, p_event_id: leased.request.analytics_lead_id }),
+      fresh.db.rpc("claim_meta_capi", { p_target: t2, p_limit: 20 }),
+    ]);
+    for (const claim of claims) expect(claim.error).toBeNull();
+    expect(claims.flatMap(c => c.data as CapiJob[]).filter(j => j.event_id === leased.request.analytics_lead_id)).toHaveLength(1);
+    await fresh.db.from("meta_capi_deliveries").delete().in("target", [target, t2]);
+  });
   it("claims disjoint leases concurrently and retries with the original identity after failure", async () => {
     const f = await fixture(); const target = `123:test:${crypto.randomUUID()}`;
-    const claims = await Promise.all([f.db.rpc("claim_meta_capi", { p_target: target, p_limit: 20 }), f.db.rpc("claim_meta_capi", { p_target: target, p_limit: 20 })]);
+    const claims = await Promise.all([f.db.rpc("claim_meta_capi_event", { p_target: target, p_event_id: f.request.analytics_lead_id }), f.db.rpc("claim_meta_capi_event", { p_target: target, p_event_id: f.request.analytics_lead_id })]);
     for (const result of claims) expect(result.error).toBeNull();
     const jobs = claims.flatMap((result) => result.data as CapiJob[]);
     expect(jobs.filter((job) => job.event_id === f.request.analytics_lead_id)).toHaveLength(1);
@@ -21,7 +45,7 @@ describe("private durable CAPI delivery", () => {
     const original = jobs.find((j) => j.event_id === f.request.analytics_lead_id)!;
     // Expired leases recover a worker crash; retry time and ID remain canonical.
     expect((await f.db.from("meta_capi_deliveries").update({ lease_until: "2000-01-01" }).eq("target", target)).error).toBeNull();
-    const reclaimed = await f.db.rpc("claim_meta_capi", { p_target: target, p_limit: 20 });
+    const reclaimed = await f.db.rpc("claim_meta_capi_event", { p_target: target, p_event_id: f.request.analytics_lead_id });
     expect(reclaimed.error).toBeNull();
     const retry = (reclaimed.data as CapiJob[]).find((j) => j.event_id === original.event_id)!;
     expect(retry.lease_id).not.toBe(original.lease_id); expect(retry.attempts).toBe(2);
@@ -35,17 +59,17 @@ describe("private durable CAPI delivery", () => {
     await deliverCapi(f.db, cfg(target), async (_url, options) => {
       sent.push(JSON.parse(options!.body as string).data[0].event_id);
       return Response.json({ events_received: 1 });
-    });
+    }, f.request.analytics_lead_id);
     expect(sent).toContain(f.request.analytics_lead_id);
     const row = await f.db.from("meta_capi_deliveries").select("status,sent_at").eq("target", target).eq("event_id", f.request.analytics_lead_id).single();
     expect(row.data).toMatchObject({ status: "sent", sent_at: expect.any(String) });
-    const again: string[] = []; await deliverCapi(f.db, cfg(target), async (_url, options) => { again.push(JSON.parse(options!.body as string).data[0].event_id); return Response.json({ events_received: 1 }); });
+    const again: string[] = []; await deliverCapi(f.db, cfg(target), async (_url, options) => { again.push(JSON.parse(options!.body as string).data[0].event_id); return Response.json({ events_received: 1 }); }, f.request.analytics_lead_id);
     expect(again).not.toContain(f.request.analytics_lead_id);
     // Queued but no longer consented evidence must never be transmitted.
-    const t2 = `${target}-revoked`; const claim = await f.db.rpc("claim_meta_capi", { p_target: t2 }); expect(claim.error).toBeNull();
+    const t2 = `${target}-revoked`; const claim = await f.db.rpc("claim_meta_capi_event", { p_target: t2, p_event_id: f.request.analytics_lead_id }); expect(claim.error).toBeNull();
     await f.db.from("service_requests").update({ attribution: null, analytics_user_agent: null }).eq("id", f.request.id);
     await f.db.from("meta_capi_deliveries").update({ lease_until: "2000-01-01" }).eq("target", t2);
-    const revoked: string[] = []; await deliverCapi(f.db, cfg(t2), async (_url, options) => { revoked.push(JSON.parse(options!.body as string).data[0].event_id); return Response.json({ events_received: 1 }); });
+    const revoked: string[] = []; await deliverCapi(f.db, cfg(t2), async (_url, options) => { revoked.push(JSON.parse(options!.body as string).data[0].event_id); return Response.json({ events_received: 1 }); }, f.request.analytics_lead_id);
     expect(revoked).not.toContain(f.request.analytics_lead_id);
     expect((await f.db.from("meta_capi_deliveries").select("status").eq("target", t2).eq("event_id", f.request.analytics_lead_id).single()).data?.status).toBe("skipped");
     await f.db.from("meta_capi_deliveries").delete().in("target", [target, t2]);
@@ -59,7 +83,7 @@ describe("private durable CAPI delivery", () => {
     const conversion = await f.db.from("commercial_analytics_events").select("id,payload").eq("name", "OrderConverted").eq("order_id", orderId).single();
     expect(conversion.error).toBeNull();
     const target = `123:test:${crypto.randomUUID()}`; const events: Record<string, unknown>[] = [];
-    await deliverCapi(f.db, cfg(target), async (_url, options) => { events.push(JSON.parse(options!.body as string).data[0]); return Response.json({ events_received: 1 }); });
+    await deliverCapi(f.db, cfg(target), async (_url, options) => { events.push(JSON.parse(options!.body as string).data[0]); return Response.json({ events_received: 1 }); }, conversion.data!.id);
     expect(events.filter((event) => event.event_id === conversion.data!.id)).toEqual([expect.objectContaining({ event_name: "Purchase", custom_data: { currency: "COP", value: 55000 } })]);
     await f.db.from("meta_capi_deliveries").delete().eq("target", target);
   });
@@ -67,6 +91,8 @@ describe("private durable CAPI delivery", () => {
     for (const db of [anonClient(), await plainUserClient()]) {
       expect((await db.from("meta_capi_deliveries").select("event_id")).error).not.toBeNull();
       expect((await db.rpc("claim_meta_capi", { p_target: "123:live" })).error).not.toBeNull();
+      expect((await db.rpc("claim_meta_capi_event", { p_target: "123:live", p_event_id: crypto.randomUUID() })).error).not.toBeNull();
+      expect((await db.rpc("claim_meta_capi_scoped", { p_target: "123:live", p_limit: 1, p_event_id: null })).error).not.toBeNull();
     }
   });
 });

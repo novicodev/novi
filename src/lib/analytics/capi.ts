@@ -45,8 +45,10 @@ export function capiEvent(job: CapiJob, config: CapiConfig, now = Date.now()) {
     custom_data: { currency: purchase.currency, value: purchase.value } };
 }
 
-export async function deliverCapi(db: SupabaseClient, config: CapiConfig, send: typeof fetch = fetch) {
-  const { data, error } = await db.rpc("claim_meta_capi", { p_target: config.target, p_limit: 20 });
+export async function deliverCapi(db: SupabaseClient, config: CapiConfig, send: typeof fetch = fetch, eventId?: string) {
+  const { data, error } = eventId
+    ? await db.rpc("claim_meta_capi_event", { p_target: config.target, p_event_id: z.uuid().parse(eventId) })
+    : await db.rpc("claim_meta_capi", { p_target: config.target, p_limit: 20 });
   if (error) throw new Error("queue_unavailable");
   const counts = { sent: 0, retry: 0, failed: 0, skipped: 0 };
   for (const job of (data ?? []) as CapiJob[]) {

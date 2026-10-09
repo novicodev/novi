@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleCapiPurchase } from "@/lib/analytics/capi-immediate";
 import { createHash, randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
@@ -122,7 +123,7 @@ export async function registerManualPayment(formData: FormData): Promise<Payment
 
   const existing = await findExistingPayment(supabase, input.operationId, hash);
   if (!existing.success) return existing;
-  if (existing.data) return { success: true, data: existing.data };
+  if (existing.data) { scheduleCapiPurchase(input.projectId); return { success: true, data: existing.data }; }
 
   const bucket = supabase.storage.from(PROJECT_ASSETS_BUCKET);
   const { error: uploadError } = await bucket.upload(storagePath, bytes, {
@@ -133,7 +134,7 @@ export async function registerManualPayment(formData: FormData): Promise<Payment
     // A prior request may have committed after this retry started. Check the
     // operation again, rather than treating an existing object as success.
     const replay = await findExistingPayment(supabase, input.operationId, hash);
-    if (replay.success && replay.data) return { success: true, data: replay.data };
+    if (replay.success && replay.data) { scheduleCapiPurchase(input.projectId); return { success: true, data: replay.data }; }
     if (!replay.success) return replay;
     return actionError("STORAGE_ERROR", uploadError.message);
   }
@@ -166,6 +167,7 @@ export async function registerManualPayment(formData: FormData): Promise<Payment
   }
 
   const row = data as { payment_id: string; receipt_asset_id: string; was_existing: boolean };
+  scheduleCapiPurchase(input.projectId);
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${input.projectId}`);
   return {
@@ -239,6 +241,7 @@ export async function updateManualPayment(formData: FormData): Promise<PaymentRe
       if (metadataError) cleanupWarning = "La corrección se guardó, pero el metadata del comprobante anterior requiere limpieza manual.";
     }
   }
+  scheduleCapiPurchase(input.projectId);
   revalidatePath("/admin/projects");
   revalidatePath(`/admin/projects/${input.projectId}`);
   return { success: true, data: { paymentId: row.payment_id, revision: row.revision, cleanupWarning } };

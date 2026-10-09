@@ -7,8 +7,10 @@ const { insert, savedSingle, maybeSingle, rpc, createServiceRoleClient, cookieSt
   rpc: vi.fn(),
   createServiceRoleClient: vi.fn(),
 }));
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiEvent: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: cookieStore, headers: headerStore }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
+import { scheduleCapiEvent } from "@/lib/analytics/capi-immediate";
 import { submitServiceRequest } from "./service-requests";
 import { buildRequestQuote } from "@/lib/commercial/quote";
 import { createRequestReference } from "@/lib/service-requests";
@@ -17,6 +19,7 @@ const leadEventId = "41111111-1111-4111-8111-111111111111";
 const input = { contactName: "Ana Pérez", contactChannel: "whatsapp", contactValue: "+54 9 11 5555-0101", eventType: "boda", eventDate: "2030-06-15", message: "Celebración íntima", consent: true, honeypot: "", idempotencyKey: "request-key-12345678" };
 describe("submitServiceRequest", () => {
   beforeEach(() => {
+    vi.mocked(scheduleCapiEvent).mockClear();
     vi.unstubAllEnvs();
     vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
     vi.stubEnv("NODE_ENV", "test");
@@ -38,6 +41,17 @@ describe("submitServiceRequest", () => {
       })),
       rpc,
     });
+  });
+  it("schedules only a persisted Lead, including an idempotent retry", async () => {
+    expect(await submitServiceRequest(input)).toMatchObject({ success: true });
+    expect(scheduleCapiEvent).toHaveBeenCalledWith(leadEventId);
+    vi.mocked(scheduleCapiEvent).mockClear();
+    maybeSingle.mockResolvedValue({ data: { public_ref: "sol-saved", analytics_lead_id: leadEventId }, error: null });
+    expect(await submitServiceRequest(input)).toMatchObject({ success: true });
+    expect(scheduleCapiEvent).toHaveBeenCalledWith(leadEventId);
+    vi.mocked(scheduleCapiEvent).mockClear();
+    expect(await submitServiceRequest({ ...input, consent: false })).toMatchObject({ success: false });
+    expect(scheduleCapiEvent).not.toHaveBeenCalled();
   });
   it("captures server browser metadata only with separate advertising consent", async () => {
     cookieStore.mockResolvedValue({ get: () => ({ value: "granted" }) });

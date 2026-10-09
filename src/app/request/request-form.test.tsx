@@ -36,3 +36,5 @@ describe("RequestForm", () => {
     expect(html).toContain('name="message"');
   });
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiEvent: vi.fn() }));

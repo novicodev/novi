@@ -23,3 +23,5 @@ describe("manual payment amount input", () => {
     expect(todayInBogota()).toBe("2026-09-10");
   });
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiPurchase: vi.fn() }));

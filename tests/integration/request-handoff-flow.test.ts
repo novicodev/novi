@@ -93,3 +93,5 @@ describe("saved request → reviewed order → manual payment → private activa
   });
 
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiEvent: vi.fn() }));
