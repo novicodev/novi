@@ -10,6 +10,7 @@ vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 vi.mock("next/cache", () => ({ revalidatePath }));
 
+import { scheduleCapiPurchase } from "@/lib/analytics/capi-immediate";
 const projectId = "11111111-1111-4111-8111-111111111111";
 const operationId = "22222222-2222-4222-8222-222222222222";
 
@@ -52,6 +53,7 @@ describe("registerManualPayment", () => {
     const result = await registerManualPayment(form());
     expect(result).toMatchObject({ success: false, code: "UNAUTHORIZED" });
     expect(createServiceRoleClient).not.toHaveBeenCalled();
+    expect(scheduleCapiPurchase).not.toHaveBeenCalled();
   });
 
   it("uploads, registers atomically, and revalidates only admin routes", async () => {
@@ -62,6 +64,7 @@ describe("registerManualPayment", () => {
     expect(result).toEqual({ success: true, data: { paymentId: "payment-1", receiptAssetId: "asset-1", idempotent: false } });
     expect(mocks.upload).toHaveBeenCalledWith(`${projectId}/payment-receipts/${operationId}.png`, expect.any(Uint8Array), { contentType: "image/png", upsert: false });
     expect(mocks.rpc).toHaveBeenCalledWith("register_manual_project_payment", expect.objectContaining({ p_project_id: projectId, p_actor_user_id: "admin-1", p_mime_type: "image/png" }));
+    expect(scheduleCapiPurchase).toHaveBeenCalledWith(projectId);
     expect(revalidatePath).toHaveBeenCalledWith("/admin/projects");
     expect(revalidatePath).toHaveBeenCalledWith(`/admin/projects/${projectId}`);
   });
@@ -72,6 +75,7 @@ describe("registerManualPayment", () => {
     const { registerManualPayment } = await import("./manual-payments");
     const result = await registerManualPayment(form());
     expect(result).toMatchObject({ success: false, code: "DB_ERROR" });
+    expect(scheduleCapiPurchase).not.toHaveBeenCalled();
     expect(mocks.remove).toHaveBeenCalledWith([`${projectId}/payment-receipts/${operationId}.png`]);
   });
 
@@ -107,3 +111,5 @@ describe("registerManualPayment", () => {
     }));
   });
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiPurchase: vi.fn() }));

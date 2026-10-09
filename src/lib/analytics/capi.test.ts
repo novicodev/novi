@@ -20,6 +20,11 @@ describe("Meta CAPI delivery", () => {
     vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "456"); expect(capiConfig()).toBeNull();
     vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "123"); vi.stubEnv("META_CAPI_LEAD_SOURCE_URL", "https://novi.test/request?email=secret"); expect(capiConfig()).toBeNull();
   });
+  it("claims only the persisted event for immediate delivery", async () => {
+    const { db } = database([]);
+    await deliverCapi(db, config, vi.fn(), job.event_id);
+    expect(db.rpc).toHaveBeenCalledWith("claim_meta_capi_event", { p_target: config.target, p_event_id: job.event_id });
+  });
   it("shares Pixel Lead ID, original time and canonical URL without contact data", () => {
     expect(capiEvent(job, config)).toMatchObject({ event_name: "Lead", event_id: job.event_id, action_source: "website", event_source_url: config.sourceUrl, user_data: { fbp: "fb.1.1700000000000.123", client_user_agent: "Test browser" } });
     expect(() => capiEvent({ ...job, attribution: null }, config)).toThrow("ineligible");

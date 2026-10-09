@@ -49,3 +49,5 @@ describe("public request commercial evidence", () => {
     expect((await serviceClient().from("service_requests").select("commercial_snapshot").eq("contact_value", request.contactValue).single()).data).toEqual({ commercial_snapshot: null });
   });
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiEvent: vi.fn() }));

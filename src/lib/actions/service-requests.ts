@@ -1,5 +1,6 @@
 "use server";
 
+import { scheduleCapiEvent } from "@/lib/analytics/capi-immediate";
 import { cookies, headers } from "next/headers";
 import { withoutAdvertisingIds } from "@/lib/analytics/consent";
 import { randomUUID } from "node:crypto";
@@ -97,6 +98,7 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   const reference = `sol-${idempotencyHash.slice(0, 12)}`;
   const accepted = (row: { public_ref: string; analytics_lead_id?: string; commercial_snapshot?: unknown }) => {
     const quote = row.commercial_snapshot == null ? null : RequestQuoteSchema.parse(row.commercial_snapshot);
+    scheduleCapiEvent(row.analytics_lead_id);
     return {
       success: true as const,
       data: {

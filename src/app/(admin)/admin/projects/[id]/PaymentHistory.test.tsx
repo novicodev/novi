@@ -76,3 +76,5 @@ describe("PaymentHistory", () => {
     expect(html).not.toContain("Ver comprobante");
   });
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiPurchase: vi.fn() }));

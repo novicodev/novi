@@ -129,3 +129,5 @@ describe("canonical payment/conversion evidence and atomic sink", () => {
     }
   });
 });
+
+vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiEvent: vi.fn() }));
