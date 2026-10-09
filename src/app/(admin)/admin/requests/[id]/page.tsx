@@ -1,3 +1,4 @@
+import { AttributionSchema, ATTRIBUTION_KEYS } from "@/lib/analytics/contracts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getServiceRequest } from "@/lib/actions/service-request-admin";
@@ -20,6 +21,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const result = await getServiceRequest(id);
   if (!result.success) notFound();
   const request = result.data as {
+    attribution?: unknown;
     commercial_snapshot?: unknown;
     source?: string | null;
     public_ref: string;
@@ -40,6 +42,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
     created_at: string;
     updated_at: string;
   };
+  const attribution = AttributionSchema.safeParse(request.attribution);
   const parsedQuote = RequestQuoteSchema.safeParse(request.commercial_snapshot);
   const quote = parsedQuote.success ? parsedQuote.data : null;
   const intake = await getRequestIntakeSummary(id);
@@ -91,6 +94,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
           <div><dt className="font-medium">Extras solicitados</dt><dd>{quote ? quote.addons.map((addon) => addon.name).join(" · ") || "Sin extras" : "Por confirmar"}</dd></div>
           <div><dt className="font-medium">Total cotizado</dt><dd>{quote ? `${formatAddonPrice(quote.total)} ${quote.currency}` : "Por confirmar"}</dd></div>
           {request.source && <div><dt className="font-medium">Origen</dt><dd>{request.source}</dd></div>}
+          {attribution.success && ATTRIBUTION_KEYS.map((key) => attribution.data[key] && <div key={key}><dt className="font-medium">{key}</dt><dd>{attribution.data[key]}</dd></div>)}
           {quote && <div className="sm:col-span-2"><h3 className="mb-3 font-medium">Cotización guardada</h3><InvitationPriceSummary addons={[]} quote={quote} /></div>}
           {request.internal_notes && <div className="sm:col-span-2"><dt className="font-medium">Notas internas registradas</dt><dd className="whitespace-pre-wrap">{request.internal_notes}</dd></div>}
         </dl>

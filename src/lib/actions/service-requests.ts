@@ -1,5 +1,7 @@
 "use server";
 
+import { cookies, headers } from "next/headers";
+import { withoutAdvertisingIds } from "@/lib/analytics/consent";
 import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
@@ -12,7 +14,7 @@ import {
 } from "@/lib/validation/service-request";
 
 export type ServiceRequestResult =
-  | { success: true; data: { reference: string; quote: RequestQuote | null; whatsappUrl?: string } }
+  | { success: true; data: { reference: string; quote: RequestQuote | null; leadEventId?: string; whatsappUrl?: string } }
   | { success: false; code: string; error: string; requestId: string; quote?: RequestQuote };
 
 const DEFAULT_RATE_LIMIT_MAX = 3;
@@ -62,6 +64,16 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   const request = normalizeServiceRequest(parsed.data);
+  let advertisingConsent = false;
+  try { advertisingConsent = (await cookies()).get("novi_ads_consent")?.value === "granted"; } catch { /* No request context: no advertising IDs. */ }
+  let analyticsUserAgent: string | null = null;
+  if (advertisingConsent) {
+    try {
+      const value = (await headers()).get("user-agent");
+      if (value && value.length <= 512 && !/[\r\n\x00]/.test(value)) analyticsUserAgent = value;
+    } catch { /* Optional browser metadata never blocks a request. */ }
+  }
+  request.attribution = withoutAdvertisingIds(request.attribution ?? null, advertisingConsent);
   if (request.honeypot) {
     const result = safeFailure("ABUSE_REJECTED", requestId);
     observe(requestId, "ABUSE_REJECTED", "rejected", startedAt);
@@ -83,12 +95,13 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   const reference = `sol-${idempotencyHash.slice(0, 12)}`;
-  const accepted = (row: { public_ref: string; commercial_snapshot?: unknown }) => {
+  const accepted = (row: { public_ref: string; analytics_lead_id?: string; commercial_snapshot?: unknown }) => {
     const quote = row.commercial_snapshot == null ? null : RequestQuoteSchema.parse(row.commercial_snapshot);
     return {
       success: true as const,
       data: {
         reference: row.public_ref,
+        leadEventId: row.analytics_lead_id,
         quote,
         whatsappUrl: buildRequestWhatsAppUrl(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER, row.public_ref, quote),
       },
@@ -99,7 +112,7 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     supabase = createServiceRoleClient();
     const { data: existing, error: lookupError } = await supabase
       .from("service_requests")
-      .select("public_ref,commercial_snapshot")
+      .select("public_ref,commercial_snapshot,analytics_lead_id")
       .eq("idempotency_hash", idempotencyHash)
       .maybeSingle();
     if (lookupError) throw lookupError;
@@ -167,7 +180,9 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
       requested_package_id: null,
       requested_addons: request.requestedAddons ?? [],
       commercial_snapshot: quote,
-    }).select("public_ref,commercial_snapshot").single());
+      attribution: request.attribution ?? null,
+      analytics_user_agent: analyticsUserAgent,
+    }).select("public_ref,commercial_snapshot,analytics_lead_id").single());
     if (!error && !saved) error = { code: "PERSISTENCE_ERROR" };
   } catch {
     error = { code: "PERSISTENCE_ERROR" };
@@ -178,7 +193,7 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
       // A unique violation alone proves nothing: recover only this exact key.
       try {
         const { data: existing, error: lookupError } = await supabase.from("service_requests")
-          .select("public_ref,commercial_snapshot").eq("idempotency_hash", idempotencyHash).maybeSingle();
+          .select("public_ref,commercial_snapshot,analytics_lead_id").eq("idempotency_hash", idempotencyHash).maybeSingle();
         if (lookupError || !existing) throw lookupError ?? new Error("No matching retry");
         const result = accepted(existing);
         observe(requestId, "IDEMPOTENT_RETRY", "accepted", startedAt);

@@ -1,5 +1,6 @@
 "use client";
 
+import { browserAttribution } from "@/lib/analytics/browser";
 import { RequestSuccess } from "./RequestSuccess";
 import { ConfigureInvitation } from "@/app/invitaciones/[familySlug]/configurar/ConfigureInvitation";
 import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
@@ -74,7 +75,7 @@ export function RequestForm({
   async function onSubmit(values: FormValues) {
     const key = idempotencyKey || `${globalThis.crypto.randomUUID()}${globalThis.crypto.randomUUID()}`;
     setIdempotencyKey(key);
-    const input = { ...values, eventDate: values.eventDate || undefined, honeypot: values.website ?? "", idempotencyKey: key, reviewedQuote: quote };
+    const input = { ...values, eventDate: values.eventDate || undefined, honeypot: values.website ?? "", idempotencyKey: key, reviewedQuote: quote, attribution: browserAttribution() };
     const parsed = ServiceRequestSchema.safeParse(input);
     if (!parsed.success) {
       const messages: Partial<Record<keyof FormValues, string>> = {

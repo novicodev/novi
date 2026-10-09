@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { browserAttribution, trackPublicEvent } from "@/lib/analytics/browser";
+import { PublicEventSchema } from "@/lib/analytics/contracts";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
 import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
@@ -14,6 +16,13 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
 }) {
   const [addons, setAddons] = useState(initialAddons);
   const router = useRouter();
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const event = PublicEventSchema.safeParse({ name: "StartConfiguration", occurrenceId: crypto.randomUUID(), payload: { designId: familySlug }, attribution: browserAttribution() });
+    if (event.success) trackPublicEvent(event.data);
+  }, [familySlug]);
   return <form className="novi-onboarding flex flex-col gap-6" onSubmit={(event) => {
     event.preventDefault();
     if (onConfigured) { onConfigured(addons); return; }
@@ -31,7 +40,12 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
         <span className="flex items-start justify-between gap-3"><span className="font-medium">{addon.name}</span><span className="shrink-0 text-sm font-medium text-muted-foreground">+{formatAddonPrice(addon.price)}</span></span>
         <span id={`${addon.id}-description`} className="text-sm text-muted-foreground">{addon.shortDescription}</span>
         {addon.id === "novi-rsvp" && <span className="text-xs text-muted-foreground">Reemplaza la confirmación por WhatsApp.</span>}
-        <span className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-[var(--ink)]" aria-label={`Añadir ${addon.name.toLocaleLowerCase("es-CO")}`} aria-describedby={`${addon.id}-description`} checked={addons.includes(addon.id)} onChange={(event) => setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id))} />Añadir {addon.name.toLocaleLowerCase("es-CO")}</span>
+        <span className="flex items-center gap-3 text-sm"><input type="checkbox" className="size-4 accent-[var(--ink)]" aria-label={`Añadir ${addon.name.toLocaleLowerCase("es-CO")}`} aria-describedby={`${addon.id}-description`} checked={addons.includes(addon.id)} onChange={(event) => {
+          const selected = event.target.checked;
+          setAddons((current) => selected ? [...current, addon.id] : current.filter((id) => id !== addon.id));
+          const tracked = PublicEventSchema.safeParse({ name: "AddonSelected", occurrenceId: crypto.randomUUID(), payload: { designId: familySlug, addonId: addon.id, selected } });
+          if (tracked.success) trackPublicEvent(tracked.data);
+        }} />Añadir {addon.name.toLocaleLowerCase("es-CO")}</span>
         </label>
         {addon.demoUrl && <a href={addon.demoUrl} target="_blank" rel="noopener noreferrer" aria-label={`Ver demo de ${addon.name} (abre en otra pestaña)`} className="py-2 text-sm underline">Ver demo</a>}
       </div>)}

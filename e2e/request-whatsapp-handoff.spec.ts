@@ -70,9 +70,22 @@ for (const width of [390, 1440]) {
     await page.getByRole("button", { name: "Pagos", exact: true }).click();
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
     await expect(page.locator("#payment-amount")).toHaveValue("34.900");
+    await page.locator("#payment-amount").fill("10.000");
     await page.locator("#payment-receipt").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
     await page.getByRole("button", { name: "Guardar pago", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Pago registrado correctamente" })).toBeVisible();
+    const project = await service.from("projects").select("order_id").eq("id", projectId).single();
+    const orderId = project.data!.order_id;
+    expect((await service.from("commercial_analytics_events").select("id").eq("name", "PaymentConfirmed").eq("order_id", orderId)).data).toHaveLength(1);
+    expect((await service.from("commercial_analytics_events").select("id").eq("name", "OrderConverted").eq("order_id", orderId)).data).toEqual([]);
+    await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
+    await page.locator("#payment-amount").fill("24.900");
+    await page.locator("#payment-receipt").setInputFiles({ name: "receipt-second.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
+    await page.getByRole("button", { name: "Guardar pago", exact: true }).click();
+    await expect.poll(async () => (await service.from("commercial_analytics_events").select("id").eq("name", "PaymentConfirmed").eq("order_id", orderId)).data?.length).toBe(2);
+    const conversion = await service.from("commercial_analytics_events").select("payload").eq("name", "OrderConverted").eq("order_id", orderId).single();
+    expect(conversion.data!.payload).toMatchObject({ conversion_value: 34900, amount_paid: 34900, order_total: 69800, quoted_total: 69800 });
+
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`payment-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Resumen", exact: true }).click();
