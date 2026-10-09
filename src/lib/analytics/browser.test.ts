@@ -1,0 +1,41 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { browserAttribution, flushPublicEvents, trackPublicEvent } from "./browser";
+
+beforeEach(() => {
+  const map = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => map.set(key, value) });
+  vi.stubGlobal("location", { search: "?utm_campaign=first&utm_source=meta&token=private&fbclid=abc" });
+  vi.stubGlobal("document", { cookie: "" });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 204 }));
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("first available campaign and interaction recovery", () => {
+  it("retains first contact through Novi navigation/configuration", () => {
+    expect(browserAttribution()).toEqual({ utm_campaign: "first", utm_source: "meta" });
+    location.search = "?utm_campaign=second";
+    expect(browserAttribution()).toEqual({ utm_campaign: "first", utm_source: "meta" });
+    location.search = "?family=cielo-floral&configured=1";
+    expect(browserAttribution()).toEqual({ utm_campaign: "first", utm_source: "meta" });
+    expect(sessionStorage.getItem("novi:commercial-attribution:v1")).not.toContain("private");
+  });
+  it("preserves direct absence and drops advertising IDs when consent is revoked", () => {
+    location.search = ""; expect(browserAttribution()).toBeNull();
+    document.cookie = "novi_ads_consent=granted; _fbp=fb.1.1791403200000.456";
+    location.search = "?utm_source=meta&fbclid=abc";
+    expect(browserAttribution()).toMatchObject({ fbclid: "abc", _fbp: "fb.1.1791403200000.456", advertising_consent: true });
+    document.cookie = "";
+    expect(browserAttribution()).toEqual({ utm_source: "meta" });
+  });
+  it("retries a failed occurrence using the original ID and clears it on success", async () => {
+    const request = vi.mocked(fetch).mockRejectedValueOnce(new Error("offline"));
+    const occurrenceId = crypto.randomUUID();
+    trackPublicEvent({ name: "ViewCatalog", occurrenceId, payload: {} });
+    await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+    await flushPublicEvents();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(request.mock.calls[0][1]!.body as string).occurrenceId).toBe(occurrenceId);
+    expect(request.mock.calls[1][1]!.body).toBe(request.mock.calls[0][1]!.body);
+    expect(sessionStorage.getItem("novi:commercial-events:v1")).toBe("[]");
+  });
+});

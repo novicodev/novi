@@ -42,3 +42,7 @@ Los onboardings nuevos mantienen Datos → Celebración → Contenido → Assets
 Los accesos privados que existan al aplicar la migración quedan identificados en actividad como preexistentes, sin pagos inventados. Invitados/cuentas de organizador justifican preservar Novi RSVP y gestión de invitados mediante grants internos. Los cuatro casos auditados son Catalina, Sara, Mary y Kelly; Martha y dos proyectos de prueba conservan datos/accesos sin addons no acreditados. `maria-jose` mantiene su organizador independiente.
 
 La identidad y equivalencia reales se deben contrastar con un snapshot de producción antes de desplegar, incluyendo las migraciones anteriores pendientes que alteran capabilities. Véase [runbook](../base-addons-activation.md). No se aplican migraciones de producción en esta implementación.
+
+## Medición de venta (#236, decisión 2026-10-07)
+
+El propietario aprobó expresamente usar el umbral acordado del pedido también para reconocer una venta: alcance confirmado, pedido no cancelado y suma de pagos reales `confirmed` positiva que alcance `deposit_amount`, o `total` si no existe anticipo. Se documenta como `agreed-payment-v1`, sin inferirlo de acceso/activación ni cambiar estados comerciales. Excepciones administrativas y cobro cero no convierten. `OrderConverted` conserva una sola evidencia por pedido y congela el cobro acumulado; `Purchase` es externo/opcional y usa ese valor, separado de precio contractual. Véase [contrato de analytics](../commercial-analytics.md).

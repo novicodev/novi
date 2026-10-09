@@ -1,24 +1,30 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-const { insert, savedSingle, maybeSingle, rpc, createServiceRoleClient } = vi.hoisted(() => ({
+const { insert, savedSingle, maybeSingle, rpc, createServiceRoleClient, cookieStore, headerStore } = vi.hoisted(() => ({
+  cookieStore: vi.fn(), headerStore: vi.fn(),
   insert: vi.fn(),
   savedSingle: vi.fn(),
   maybeSingle: vi.fn(),
   rpc: vi.fn(),
   createServiceRoleClient: vi.fn(),
 }));
+vi.mock("next/headers", () => ({ cookies: cookieStore, headers: headerStore }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 import { submitServiceRequest } from "./service-requests";
 import { buildRequestQuote } from "@/lib/commercial/quote";
 import { createRequestReference } from "@/lib/service-requests";
 
+const leadEventId = "41111111-1111-4111-8111-111111111111";
 const input = { contactName: "Ana Pérez", contactChannel: "whatsapp", contactValue: "+54 9 11 5555-0101", eventType: "boda", eventDate: "2030-06-15", message: "Celebración íntima", consent: true, honeypot: "", idempotencyKey: "request-key-12345678" };
 describe("submitServiceRequest", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
     vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
     vi.stubEnv("NODE_ENV", "test");
+    cookieStore.mockReset(); cookieStore.mockResolvedValue({ get: () => undefined });
+    headerStore.mockReset(); headerStore.mockResolvedValue(new Headers({ "user-agent": "Synthetic browser" }));
     insert.mockReset(); insert.mockReturnValue({ select: vi.fn(() => ({ single: savedSingle })) });
     savedSingle.mockReset(); savedSingle.mockImplementation(async () => ({ data: {
+      analytics_lead_id: leadEventId,
       public_ref: insert.mock.calls.at(-1)![0].public_ref,
       commercial_snapshot: insert.mock.calls.at(-1)![0].commercial_snapshot,
     }, error: null }));
@@ -33,6 +39,16 @@ describe("submitServiceRequest", () => {
       rpc,
     });
   });
+  it("captures server browser metadata only with separate advertising consent", async () => {
+    cookieStore.mockResolvedValue({ get: () => ({ value: "granted" }) });
+    await submitServiceRequest({ ...input, attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" } });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ analytics_user_agent: "Synthetic browser", attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" } }));
+  });
+  it("strips client advertising claims and browser metadata without server consent", async () => {
+    await submitServiceRequest({ ...input, attribution: { utm_campaign: "first", advertising_consent: true, _fbp: "fb.1.1700000000000.123" } });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ analytics_user_agent: null, attribution: { utm_campaign: "first" } }));
+    expect(headerStore).not.toHaveBeenCalled();
+  });
   it("persists approved commercial intent without calling grant or project RPCs", async () => {
     expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", requestedAddons: ["music", "photo-gallery"] })).toMatchObject({ success: true });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ requested_addons: ["music", "photo-gallery"], requested_package_id: null }));
@@ -45,7 +61,8 @@ describe("submitServiceRequest", () => {
   it("inserts only public fields and confirms", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
     const result = await submitServiceRequest(input);
-    expect(result).toEqual({ success: true, data: { reference: createRequestReference(input.idempotencyKey), quote: null } });
+    expect(result).toEqual({ success: true, data: { reference: createRequestReference(input.idempotencyKey),
+        leadEventId, quote: null } });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ contact_name: "Ana Pérez", source: "landing" }));
     expect(createServiceRoleClient).toHaveBeenCalled();
     expect(insert.mock.calls[0][0]).not.toHaveProperty("status");
@@ -115,12 +132,13 @@ describe("submitServiceRequest", () => {
   });
   it("confirms an idempotent retry before cooldown and preserves configured WhatsApp", async () => {
     vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "5491155550101");
-    maybeSingle.mockResolvedValue({ data: { public_ref: createRequestReference(input.idempotencyKey) }, error: null });
+    maybeSingle.mockResolvedValue({ data: { analytics_lead_id: leadEventId, public_ref: createRequestReference(input.idempotencyKey) }, error: null });
     const result = await submitServiceRequest(input);
     expect(result).toEqual({
       success: true,
       data: {
         reference: createRequestReference(input.idempotencyKey),
+        leadEventId,
         quote: null,
         whatsappUrl: expect.stringContaining("https://wa.me/5491155550101"),
       },
@@ -142,7 +160,7 @@ describe("submitServiceRequest", () => {
     vi.stubEnv("NODE_ENV", "production");
     const retryInput = { ...input, contactValue: "+54 9 11 5555-0199" };
     savedSingle.mockResolvedValueOnce({ error: { code: "PGRST500", message: "temporary failure" } });
-    savedSingle.mockResolvedValueOnce({ data: { public_ref: "sol-saved", commercial_snapshot: null }, error: null });
+    savedSingle.mockResolvedValueOnce({ data: { analytics_lead_id: leadEventId, public_ref: "sol-saved", commercial_snapshot: null }, error: null });
     const first = await submitServiceRequest(retryInput);
     const second = await submitServiceRequest({ ...retryInput, idempotencyKey: "request-key-87654321" });
     expect(first).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
@@ -217,7 +235,7 @@ describe("submitServiceRequest", () => {
     vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573244196436");
     const quote = { ...buildRequestQuote("vino-editorial", "vino-tipografico", []), total: 50000 };
     savedSingle.mockResolvedValue({ error: { code: "23505" } });
-    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
+    maybeSingle.mockResolvedValueOnce({ data: null, error: null }).mockResolvedValueOnce({ data: { analytics_lead_id: leadEventId, public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
     const result = await submitServiceRequest(input);
     expect(result).toMatchObject({ success: true, data: { reference: "sol-123456789abc", quote } });
     expect(maybeSingle).toHaveBeenCalledTimes(2);
@@ -230,7 +248,7 @@ describe("submitServiceRequest", () => {
   it("returns historical evidence on retry despite a stale reviewed quote", async () => {
     vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573244196436");
     const quote = { ...buildRequestQuote("vino-editorial", "vino-tipografico", []), total: 50000 };
-    maybeSingle.mockResolvedValue({ data: { public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
+    maybeSingle.mockResolvedValue({ data: { analytics_lead_id: leadEventId, public_ref: "sol-123456789abc", commercial_snapshot: quote }, error: null });
     expect(await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico" })).toMatchObject({ success: true, data: { quote } });
     expect(insert).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
@@ -241,7 +259,7 @@ describe("submitServiceRequest", () => {
   });
   it("returns the row saved by the database rather than the transient submission", async () => {
     const savedQuote = { ...buildRequestQuote("cielo-floral", "cielo-luminoso", []), total: 45000 };
-    savedSingle.mockResolvedValue({ data: { public_ref: "sol-persisted", commercial_snapshot: savedQuote }, error: null });
+    savedSingle.mockResolvedValue({ data: { analytics_lead_id: leadEventId, public_ref: "sol-persisted", commercial_snapshot: savedQuote }, error: null });
     expect(await submitServiceRequest(input)).toMatchObject({ success: true, data: { reference: "sol-persisted", quote: savedQuote } });
   });
   it("does not confirm an insert without a returned persisted row", async () => {

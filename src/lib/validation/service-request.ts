@@ -1,3 +1,4 @@
+import { AttributionSchema } from "@/lib/analytics/contracts";
 import { z } from "zod";
 import {
   getPortfolioFamily,
@@ -32,6 +33,7 @@ export const ServiceRequestSchema = z
       .optional(),
     message: z.string().trim().max(MESSAGE_MAX).refine(noMarkup, "Texto inválido").optional(),
     requestedAddons: CommercialAddonSelectionSchema.optional(),
+    attribution: AttributionSchema.nullable().optional(),
     reviewedQuote: RequestQuoteSchema.optional(),
     consent: z.literal(true),
     honeypot: z.string().max(200).optional(),
