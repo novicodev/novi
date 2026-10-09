@@ -1,0 +1,50 @@
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { loadTestEnv } from "../tests/helpers/test-env";
+test.use({ channel: "chromium" });
+test("explicit consent starts Pixel, captures post-choice browser ID, and revocation stops events", async ({ page, context }, testInfo) => {
+  const env = loadTestEnv(); const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const calls: unknown[][] = []; let installed = 0;
+  await page.exposeFunction("recordPixel", (...args: unknown[]) => calls.push(args));
+  await page.route("https://connect.facebook.net/**", async route => {
+    installed++;
+    await route.fulfill({ contentType: "application/javascript", body: `document.cookie='_fbp=fb.1.1791403200000.123456; Path=/; SameSite=Lax'; const q=window.fbq.queue.slice(); window.fbq.callMethod=(...args)=>window.recordPixel(...args); q.forEach(args=>window.recordPixel(...args));` });
+  });
+  const campaign = `consent-${crypto.randomUUID()}`; const contact = `${crypto.randomUUID()}@novi.test`;
+  await page.goto(`/invitaciones/cielo-floral/configurar?variant=cielo-luminoso&eventType=xv&utm_source=meta&utm_campaign=${campaign}`);
+  await expect(page.getByRole("button", { name: "Permitir medición", exact: true })).toBeVisible();
+  expect(installed).toBe(0);
+  await page.getByRole("button", { name: "Solo necesarias", exact: true }).click();
+  expect(installed).toBe(0);
+  await page.getByRole("button", { name: "Preferencias de privacidad", exact: true }).click();
+  await page.getByRole("button", { name: "Permitir medición", exact: true }).click();
+  await expect.poll(() => installed).toBe(1);
+  await expect.poll(() => calls.filter(call => call[1] === "PageView").length).toBe(1);
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await expect.poll(() => calls.filter(call => call[1] === "PageView").length).toBe(2);
+  await page.getByLabel("Tu nombre", { exact: true }).fill("Consent fixture");
+  await page.getByRole("button", { name: "Email", exact: true }).click();
+  await page.getByLabel("Tu email", { exact: true }).fill(contact);
+  await page.getByLabel("Acepto que Novi me contacte sobre esta solicitud.").check();
+  await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Recibimos tu solicitud" })).toBeVisible();
+  const saved = await db.from("service_requests").select("analytics_lead_id,attribution,analytics_user_agent").eq("contact_value", contact).single();
+  expect(saved.error).toBeNull();
+  expect(saved.data!.attribution).toEqual({ utm_source: "meta", utm_campaign: campaign, advertising_consent: true, _fbp: "fb.1.1791403200000.123456" });
+  expect(saved.data!.analytics_user_agent).toBeTruthy();
+  await expect.poll(() => calls.filter(call => call[1] === "Lead")).toEqual([["track", "Lead", {}, { eventID: saved.data!.analytics_lead_id }]]);
+  await page.getByRole("button", { name: "Preferencias de privacidad", exact: true }).click();
+  await page.getByRole("button", { name: "Solo necesarias", exact: true }).click();
+  await expect.poll(() => calls.some(call => call[0] === "consent" && call[1] === "revoke")).toBe(true);
+  expect((await context.cookies()).some(cookie => cookie.name === "_fbp")).toBe(false);
+  const count = calls.filter(call => call[0] === "track").length;
+  await page.goto("/invitaciones");
+  expect(calls.filter(call => call[0] === "track")).toHaveLength(count);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.getByRole("button", { name: "Preferencias de privacidad", exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`consent-${width}.png`), fullPage: true });
+    await page.getByRole("button", { name: "Solo necesarias", exact: true }).click();
+  }
+});

@@ -1,3 +1,4 @@
+import { AdvertisingConsent } from "@/lib/analytics/AdvertisingConsent";
 import { CommercialAnalytics } from "@/lib/analytics/CommercialAnalytics";
 import type { Metadata } from "next";
 import {
@@ -54,7 +55,7 @@ export default function RootLayout({
       lang="es"
       className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} ${playfair.variable} antialiased`}
     >
-      <body className="flex min-h-screen flex-col antialiased"><CommercialAnalytics />{children}</body>
+      <body className="flex min-h-screen flex-col antialiased"><CommercialAnalytics /><AdvertisingConsent />{children}</body>
     </html>
   );
 }

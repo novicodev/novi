@@ -17,7 +17,13 @@ export function browserAttribution(): Attribution | null {
       const value = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${key}=`))?.slice(key.length + 1);
       if (value) params.set(key, value);
     }
-    const value = firstAttribution(saved, params, consent);
+    let value = firstAttribution(saved, params, consent);
+    // Pixel can create its browser ID after an explicit choice made on this page.
+    // Add only browser identity; never attach a later click/campaign to first contact.
+    if (consent && value && !value._fbp && params.get("_fbp")) {
+      const enriched = AttributionSchema.safeParse({ ...value, _fbp: params.get("_fbp"), advertising_consent: true });
+      if (enriched.success) value = enriched.data;
+    }
     if (value) {
       if (!consent) { delete value.fbclid; delete value._fbc; delete value._fbp; delete value.advertising_consent; }
       sessionStorage.setItem(storageKey, JSON.stringify({ value, at: saved ? raw.at : Date.now() }));
