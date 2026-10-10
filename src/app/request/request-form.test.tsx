@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RequestForm } from "./RequestForm";

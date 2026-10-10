@@ -10,6 +10,8 @@ const { insert, savedSingle, maybeSingle, rpc, createServiceRoleClient, cookieSt
 vi.mock("@/lib/analytics/capi-immediate", () => ({ scheduleCapiEvent: vi.fn() }));
 vi.mock("next/headers", () => ({ cookies: cookieStore, headers: headerStore }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
+vi.mock("@/lib/analytics/server-consent", () => ({ serverConsent: vi.fn().mockResolvedValue(null) }));
+import { serverConsent } from "@/lib/analytics/server-consent";
 import { scheduleCapiEvent } from "@/lib/analytics/capi-immediate";
 import { submitServiceRequest } from "./service-requests";
 import { buildRequestQuote } from "@/lib/commercial/quote";
@@ -23,6 +25,7 @@ describe("submitServiceRequest", () => {
     vi.unstubAllEnvs();
     vi.stubEnv("SERVICE_REQUEST_HMAC_SECRET", "test-only-secret-with-enough-entropy");
     vi.stubEnv("NODE_ENV", "test");
+    vi.mocked(serverConsent).mockResolvedValue(null);
     cookieStore.mockReset(); cookieStore.mockResolvedValue({ get: () => undefined });
     headerStore.mockReset(); headerStore.mockResolvedValue(new Headers({ "user-agent": "Synthetic browser" }));
     insert.mockReset(); insert.mockReturnValue({ select: vi.fn(() => ({ single: savedSingle })) });
@@ -54,6 +57,7 @@ describe("submitServiceRequest", () => {
     expect(scheduleCapiEvent).not.toHaveBeenCalled();
   });
   it("captures server browser metadata only with separate advertising consent", async () => {
+    vi.mocked(serverConsent).mockResolvedValue({ id: crypto.randomUUID(), state: "granted", version: 1, revision: 1, expires_at: new Date(Date.now() + 86400000).toISOString() });
     cookieStore.mockResolvedValue({ get: () => ({ value: "granted" }) });
     await submitServiceRequest({ ...input, attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" } });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ analytics_user_agent: "Synthetic browser", attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" } }));

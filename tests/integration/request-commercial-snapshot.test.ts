@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { serviceClient, anonClient, adminClient, plainUserClient, testEnv } from "./helpers";
 import { buildRequestQuote } from "@/lib/commercial/quote";

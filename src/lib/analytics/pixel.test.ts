@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+vi.mock("./advertising-choice", () => ({ advertisingChoice: vi.fn() }));
+import { advertisingChoice } from "./advertising-choice";
 import { revokePixelConsent, trackPageView, trackPersistedLead } from "./pixel";
 beforeEach(() => {
+  vi.mocked(advertisingChoice).mockReturnValue("granted");
   vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "12345");
   vi.stubGlobal("window", { fbq: vi.fn() });
   vi.stubGlobal("document", { cookie: "novi_ads_consent=granted" });
@@ -18,7 +21,7 @@ describe("optional consented Pixel", () => {
   it("tracks consented page views and stops tracking after refusal", () => {
     trackPageView();
     expect(window.fbq).toHaveBeenCalledWith("track", "PageView");
-    document.cookie = "novi_ads_consent=denied";
+    vi.mocked(advertisingChoice).mockReturnValue("denied");
     revokePixelConsent();
     const tracked = vi.mocked(window.fbq!).mock.calls.filter((call) => call[0] === "track").length;
     trackPageView(); trackPersistedLead(crypto.randomUUID());
@@ -26,9 +29,9 @@ describe("optional consented Pixel", () => {
     expect(vi.mocked(window.fbq!).mock.calls.filter((call) => call[0] === "track")).toHaveLength(tracked);
   });
   it("requires both environment configuration and advertising consent", () => {
-    document.cookie = ""; trackPersistedLead(crypto.randomUUID());
+    vi.mocked(advertisingChoice).mockReturnValue(null); trackPersistedLead(crypto.randomUUID());
     expect(window.fbq).not.toHaveBeenCalled();
-    document.cookie = "novi_ads_consent=granted";
+    vi.mocked(advertisingChoice).mockReturnValue("granted");
     vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", ""); trackPersistedLead(crypto.randomUUID());
     expect(window.fbq).not.toHaveBeenCalled();
   });

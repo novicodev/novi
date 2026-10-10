@@ -7,7 +7,8 @@ import { createFixtureProject } from "./project-fixtures";
 const cfg = (target: string): CapiConfig => ({ target, dataset: "123", token: "mock-secret", version: "v25.0", sourceUrl: "https://novi.test/request" });
 async function fixture() {
   const db = serviceClient(); const id = crypto.randomUUID();
-  const { data, error } = await db.from("service_requests").insert({ public_ref: `sol-${id.replaceAll("-", "").slice(0, 12)}`, idempotency_hash: createHash("sha256").update(id).digest("hex"), contact_name: "CAPI synthetic fixture", contact_channel: "email", contact_value: `${id}@novi.test`, event_type: "xv", consent_at: new Date().toISOString(), source: "landing", attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" }, analytics_user_agent: "Synthetic browser" }).select("id,analytics_lead_id").single();
+  expect((await db.rpc("set_advertising_consent", { p_id: id, p_state: "granted", p_version: 1 })).error).toBeNull();
+  const { data, error } = await db.from("service_requests").insert({ public_ref: `sol-${id.replaceAll("-", "").slice(0, 12)}`, idempotency_hash: createHash("sha256").update(id).digest("hex"), contact_name: "CAPI synthetic fixture", contact_channel: "email", contact_value: `${id}@novi.test`, event_type: "xv", consent_at: new Date().toISOString(), source: "landing", advertising_consent_id: id, advertising_consent_revision: 1, attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" }, analytics_user_agent: "Synthetic browser" }).select("id,analytics_lead_id").single();
   expect(error).toBeNull(); return { db, request: data! };
 }
 describe("private durable CAPI delivery", () => {

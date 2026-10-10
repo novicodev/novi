@@ -1,5 +1,6 @@
+vi.mock("./advertising-choice", () => ({ advertisingChoice: () => document.cookie.split("; ").includes("novi_ads_consent=granted") ? "granted" : null }));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { browserAttribution, flushPublicEvents, trackPublicEvent } from "./browser";
+import { clearAdvertisingAttribution, browserAttribution, flushPublicEvents, trackPublicEvent } from "./browser";
 
 beforeEach(() => {
   const map = new Map<string, string>();
@@ -46,4 +47,14 @@ describe("first available campaign and interaction recovery", () => {
     expect(request.mock.calls[1][1]!.body).toBe(request.mock.calls[0][1]!.body);
     expect(sessionStorage.getItem("novi:commercial-events:v1")).toBe("[]");
   });
+});
+
+it("removes advertising identifiers from local retries while preserving operational event identity", () => {
+  const occurrenceId = crypto.randomUUID();
+  sessionStorage.setItem("novi:commercial-events:v1", JSON.stringify([{ at: Date.now(), event: { name: "ViewCatalog", occurrenceId, payload: {}, attribution: { _fbp: "fb.1.1700000000000.123", fbclid: "old", advertising_consent: true, utm_source: "meta" } } }]));
+  document.cookie = "novi_ads_consent=denied";
+  clearAdvertisingAttribution();
+  expect(JSON.parse(sessionStorage.getItem("novi:commercial-events:v1")!)[0].event).toMatchObject({ occurrenceId, attribution: { utm_source: "meta" } });
+  expect(sessionStorage.getItem("novi:commercial-events:v1")).not.toContain("_fbp");
+  expect(sessionStorage.getItem("novi:commercial-events:v1")).not.toContain("fbclid");
 });

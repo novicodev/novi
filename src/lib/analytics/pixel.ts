@@ -24,7 +24,10 @@ export function trackPageView() {
   try { consentedPixel()?.("track", "PageView"); } catch { /* Optional provider. */ }
 }
 export function revokePixelConsent() {
-  try { window.fbq?.("consent", "revoke"); } catch { /* Optional provider. */ }
+  try {
+    if (window.fbq?.queue) window.fbq.queue = window.fbq.queue.filter((entry) => !["track", "trackCustom"].includes(String(entry[0])));
+    window.fbq?.("consent", "revoke");
+  } catch { /* Optional provider. */ }
 }
 /** Only persisted requests can call this; Purchase is never a browser event. */
 export function trackPersistedLead(eventId: string) {

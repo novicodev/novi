@@ -1,5 +1,7 @@
 "use server";
 
+import { serverConsent } from "@/lib/analytics/server-consent";
+import { CONSENT_COOKIE } from "@/lib/analytics/consent-contract";
 import { scheduleCapiEvent } from "@/lib/analytics/capi-immediate";
 import { cookies, headers } from "next/headers";
 import { withoutAdvertisingIds } from "@/lib/analytics/consent";
@@ -65,8 +67,9 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   }
 
   const request = normalizeServiceRequest(parsed.data);
-  let advertisingConsent = false;
-  try { advertisingConsent = (await cookies()).get("novi_ads_consent")?.value === "granted"; } catch { /* No request context: no advertising IDs. */ }
+  let consent: Awaited<ReturnType<typeof serverConsent>> = null;
+  try { consent = await serverConsent((await cookies()).get(CONSENT_COOKIE)?.value); } catch { /* Fail closed without blocking the commercial request. */ }
+  const advertisingConsent = consent?.state === "granted";
   let analyticsUserAgent: string | null = null;
   if (advertisingConsent) {
     try {
@@ -184,6 +187,8 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
       commercial_snapshot: quote,
       attribution: request.attribution ?? null,
       analytics_user_agent: analyticsUserAgent,
+      advertising_consent_id: consent?.id ?? null,
+      advertising_consent_revision: consent?.revision ?? null,
     }).select("public_ref,commercial_snapshot,analytics_lead_id").single());
     if (!error && !saved) error = { code: "PERSISTENCE_ERROR" };
   } catch {
