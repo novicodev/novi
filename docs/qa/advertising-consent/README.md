@@ -94,3 +94,7 @@ Guía operativa pendiente de asignar a una persona/área, sin crear un sistema a
 Plazos y procedimiento basados en los artículos 14–16 de la Ley 1581 enlazada arriba. Este registro y la operación de atención aún requieren asignación y aprobación; los enlaces de contacto por sí solos no acreditan su funcionamiento.
 
 Revalidación tras incorporar los canales: lint (0 errores, 13 advertencias previas), typecheck y 1.415 unitarias pasan. La primera ejecución E2E agotó el tiempo de arranque de 180 segundos; se repitió sin cambios del harness. La suite de integración de 190 pruebas corresponde a la validación previa del mismo esquema y lógica de servidor; estos ajustes posteriores afectaron cliente, texto y documentación.
+
+## Ocultación temporal de bloques
+
+Por solicitud expresa del usuario, el aviso inicial de borrador y el apartado “Quién responde por tus datos” quedan comentados en JSX. El contenido se conserva en el código y no se renderiza. Esto no resuelve los pendientes legales documentados ni constituye aprobación legal. La página mantiene noindex.

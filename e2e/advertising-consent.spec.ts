@@ -50,7 +50,8 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await page.screenshot({ path: path.join("docs/qa/advertising-consent", `panel-${viewport.width}.png`), fullPage: false });
     await panel(page).getByRole("link", { name: "Más información sobre tus datos" }).click();
     await expect(page).toHaveURL(/\/privacidad$/); await expect(page.getByRole("heading", { level: 1 })).toContainText("Política");
-    await expect(page.getByText("Borrador · Pendiente de confirmación legal")).toBeVisible();
+    await expect(page.getByText("Borrador · Pendiente de confirmación legal")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Quién responde por tus datos" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "privacidad@invitanovi.com" })).toHaveAttribute("href", "mailto:privacidad@invitanovi.com");
     await expect(page.getByRole("link", { name: "324 4196436" })).toHaveAttribute("href", "tel:+573244196436");
     await panel(page).getByRole("button", { name: "Rechazar", exact: true }).click();
