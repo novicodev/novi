@@ -7,10 +7,16 @@ const time = new Date().toISOString();
 const job: CapiJob = { event_id: "41111111-1111-4111-8111-111111111111", lease_id: crypto.randomUUID(), attempts: 1, name: "SubmitRequest", occurred_at: time, request_created_at: time, payload: {}, attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" }, user_agent: "Test browser" };
 afterEach(() => vi.unstubAllEnvs());
 function database(jobs = [job]) {
-  const select = vi.fn().mockResolvedValue({ data: [{ event_id: job.event_id }], error: null });
-  const eq = vi.fn(); eq.mockReturnValue({ eq, select });
-  const update = vi.fn().mockReturnValue({ eq });
-  return { db: { rpc: vi.fn().mockResolvedValue({ data: jobs, error: null }), from: vi.fn().mockReturnValue({ update }) } as unknown as SupabaseClient, update };
+  const update = vi.fn().mockResolvedValue({ data: "sent", error: null });
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+    if (name === "begin_meta_capi_send") return { data: true, error: null };
+    if (name === "finish_meta_capi_send") {
+      update(args);
+      return { data: args.p_status, error: null };
+    }
+    return { data: jobs, error: null };
+  });
+  return { db: { rpc } as unknown as SupabaseClient, update };
 }
 describe("Meta CAPI delivery", () => {
   it("is disabled by default and rejects mismatched dataset, unversioned API and unsafe source URLs", () => {
@@ -41,21 +47,43 @@ describe("Meta CAPI delivery", () => {
     expect(await deliverCapi(db, { ...config, testCode: "TEST123" }, send)).toEqual({ sent: 1, retry: 0, failed: 0, skipped: 0 });
     expect(send.mock.calls[0][0]).toBe("https://graph.facebook.com/v25.0/123/events");
     expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({ test_event_code: "TEST123", data: [{ event_id: job.event_id }] });
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ status: "sent", lease_id: null }));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ p_status: "sent" }));
   });
   it.each([429, 500])("retries provider %i with backoff without replacing event ID/time", async (status) => {
     const { db, update } = database(); const send = vi.fn().mockResolvedValue(Response.json({ error: {} }, { status }));
     expect((await deliverCapi(db, config, send)).retry).toBe(1);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ status: "pending", last_error: "provider" }));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ p_status: "pending", p_reason: "provider" }));
   });
   it("retries an ambiguous successful HTTP response without treating it as acknowledged", async () => {
     const { db, update } = database();
     expect((await deliverCapi(db, config, vi.fn().mockResolvedValue(Response.json({})))).retry).toBe(1);
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ status: "pending" }));
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ p_status: "pending" }));
   });
   it("isolates network failures and terminal rejection; never sends expired/ineligible events", async () => {
     let f = database(); expect((await deliverCapi(f.db, config, vi.fn().mockRejectedValue(new Error("token")))).retry).toBe(1);
     f = database(); expect((await deliverCapi(f.db, config, vi.fn().mockResolvedValue(Response.json({ error: {} }, { status: 400 })))).failed).toBe(1);
     f = database([{ ...job, attribution: null }]); const send = vi.fn(); expect((await deliverCapi(f.db, config, send)).skipped).toBe(1); expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("CAPI current authorization", () => {
+  it("does not send a leased event if consent was revoked before dispatch", async () => {
+    const { db } = database();
+    vi.mocked(db.rpc).mockImplementation(((name: string) => Promise.resolve( ({ data: name === "claim_meta_capi" ? [job] : false, error: null })) as unknown) as typeof db.rpc);
+    const send = vi.fn();
+    expect((await deliverCapi(db, config, send)).skipped).toBe(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("fails closed when the authorization lookup is unavailable", async () => {
+    const { db } = database();
+    vi.mocked(db.rpc).mockImplementation(((name: string) => Promise.resolve( ({ data: name === "claim_meta_capi" ? [job] : null, error: name === "begin_meta_capi_send" ? { message: "offline" } : null })) as unknown) as typeof db.rpc);
+    const send = vi.fn();
+    await expect(deliverCapi(db, config, send)).rejects.toThrow("queue_unavailable");
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("reports a cancelled retry when revocation occurs during a failed send", async () => {
+    const { db } = database();
+    vi.mocked(db.rpc).mockImplementation(((name: string) => Promise.resolve( ({ data: name === "claim_meta_capi" ? [job] : name === "begin_meta_capi_send" ? true : "skipped", error: null })) as unknown) as typeof db.rpc);
+    expect(await deliverCapi(db, config, vi.fn().mockRejectedValue(new Error("network")))).toEqual({ sent: 0, retry: 0, failed: 0, skipped: 1 });
   });
 });

@@ -1,3 +1,5 @@
+import { serverConsent } from "@/lib/analytics/server-consent";
+import { CONSENT_COOKIE } from "@/lib/analytics/consent-contract";
 import { hashRequestValue } from "@/lib/service-requests";
 import { withoutAdvertisingIds } from "@/lib/analytics/consent";
 import { PublicEventSchema } from "@/lib/analytics/contracts";
@@ -37,13 +39,15 @@ export async function POST(request: Request) {
     if (limit.error) return new Response(null, { status: 503 });
     if (!limit.data) return new Response(null, { status: 429 });
     let requestId: string | null = null;
-    let attribution = withoutAdvertisingIds(event.attribution ?? null, (request.headers.get("cookie") ?? "").split("; ").includes("novi_ads_consent=granted"));
+    const id = (request.headers.get("cookie") ?? "").split(/;\s*/).find((part) => part.startsWith(`${CONSENT_COOKIE}=`))?.slice(CONSENT_COOKIE.length + 1);
+    const consent = await serverConsent(id);
+    let attribution = withoutAdvertisingIds(event.attribution ?? null, consent?.state === "granted");
     let payload: object = event.payload;
     if (event.name === "WhatsAppClick") {
       const { data, error } = await db.from("service_requests").select("id,attribution").eq("public_ref", event.payload.reference).maybeSingle();
       if (error || !data) return new Response(null, { status: 400 });
       requestId = data.id;
-      attribution = data.attribution;
+      attribution = withoutAdvertisingIds(data.attribution, consent?.state === "granted");
       payload = {}; // Reference is only a lookup; canonical relation is server-owned.
     }
     const { error } = await db.from("commercial_analytics_events").upsert({ name: event.name,

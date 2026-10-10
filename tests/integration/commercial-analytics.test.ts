@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { execFileSync } from "node:child_process";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { serviceClient, anonClient, adminClient, plainUserClient, testEnv } from "./helpers";

@@ -1,10 +1,11 @@
 "use client";
+import { advertisingChoice } from "./advertising-choice";
 import { AttributionSchema, PublicEventSchema, firstAttribution, type Attribution, type PublicEvent } from "./contracts";
 
 const storageKey = "novi:commercial-attribution:v1";
 const maxAge = 24 * 60 * 60 * 1000;
 export function advertisingConsent() {
-  return document.cookie.split("; ").includes("novi_ads_consent=granted");
+  return advertisingChoice() === "granted";
 }
 export function browserAttribution(): Attribution | null {
   try {
@@ -30,6 +31,22 @@ export function browserAttribution(): Attribution | null {
     }
     return value;
   } catch { return null; }
+}
+
+/** Clear advertising identity from retryable local evidence without removing occurrences. */
+export function clearAdvertisingAttribution() {
+  browserAttribution();
+  try {
+    const queue = JSON.parse(sessionStorage.getItem(queueKey) ?? "[]") as { event: PublicEvent }[];
+    for (const item of queue) {
+      if (!item.event?.attribution) continue;
+      delete item.event.attribution.fbclid;
+      delete item.event.attribution._fbc;
+      delete item.event.attribution._fbp;
+      delete item.event.attribution.advertising_consent;
+    }
+    sessionStorage.setItem(queueKey, JSON.stringify(queue));
+  } catch { /* Optional storage cannot block a refusal. */ }
 }
 
 export function trackPublicEvent(event: Omit<PublicEvent, "attribution">) {

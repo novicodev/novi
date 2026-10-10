@@ -61,6 +61,9 @@ export async function deliverCapi(db: SupabaseClient, config: CapiConfig, send: 
       status = "skipped";
     }
     if (event) {
+      const authorization = await db.rpc("begin_meta_capi_send", { p_event_id: job.event_id, p_target: config.target, p_lease_id: job.lease_id });
+      if (authorization.error) throw new Error("queue_unavailable");
+      if (authorization.data !== true) { counts.skipped++; continue; }
       try {
         const response = await send(`https://graph.facebook.com/${config.version}/${config.dataset}/events`, {
           method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.token}` },
@@ -73,13 +76,14 @@ export async function deliverCapi(db: SupabaseClient, config: CapiConfig, send: 
       } catch { reason = "network"; }
     }
     // Lease token prevents a late worker from acknowledging another worker's attempt.
-    const { data: acknowledged, error: updateError } = await db.from("meta_capi_deliveries").update({
-      status, last_error: reason, lease_id: null, lease_until: null,
-      next_attempt_at: new Date(Date.now() + Math.min(3600, 60 * 2 ** Math.min(job.attempts, 6)) * 1000).toISOString(),
-      sent_at: status === "sent" ? new Date().toISOString() : null,
-    }).eq("event_id", job.event_id).eq("target", config.target).eq("lease_id", job.lease_id).select("event_id");
-    if (updateError || acknowledged?.length !== 1) throw new Error("queue_unavailable");
-    counts[status === "pending" ? "retry" : status]++;
+    const { data: acknowledged, error: updateError } = await db.rpc("finish_meta_capi_send", {
+      p_event_id: job.event_id, p_target: config.target, p_lease_id: job.lease_id,
+      p_status: status, p_reason: reason, p_delay: Math.min(3600, 60 * 2 ** Math.min(job.attempts, 6)),
+    });
+    // Revocation may have already cancelled a leased, not dispatched job.
+    if (updateError) throw new Error("queue_unavailable");
+    if (!["sent", "pending", "failed", "skipped"].includes(acknowledged)) { counts.skipped++; continue; }
+    counts[acknowledged === "pending" ? "retry" : acknowledged as "sent" | "failed" | "skipped"]++;
   }
   return counts;
 }

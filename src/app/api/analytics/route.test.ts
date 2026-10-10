@@ -1,3 +1,4 @@
+vi.mock("@/lib/analytics/server-consent", () => ({ serverConsent: vi.fn().mockResolvedValue(null) }));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const { sink, lookup, limiter, client } = vi.hoisted(() => ({ sink: vi.fn(), lookup: vi.fn(), limiter: vi.fn(), client: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient: client }));

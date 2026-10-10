@@ -1,3 +1,4 @@
+import { PrivacyPreferences } from "@/lib/analytics/AdvertisingConsent";
 import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "./Wordmark";
@@ -109,7 +110,7 @@ export function CommercialLanding() {
         <section id="preguntas" className={styles.faqSurface} aria-labelledby="faq-title"><div className={`${styles.container} ${styles.faq}`}><h2 id="faq-title">Preguntas<br />frecuentes.</h2><div>{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></div></section>
         <section className={`${styles.dark} ${styles.closing}`} aria-labelledby="closing-title"><div className={styles.container}><h2 id="closing-title">Encuentra el diseño<br /><em>que se sienta tuyo.</em></h2><Link href="/invitaciones" className={styles.button}>Ver diseños ↗</Link></div></section>
       </main>
-      <footer className={`${styles.container} ${styles.footer}`}><Wordmark /><p>Invitaciones digitales · Colombia</p><span>La marca permanece, los eventos cambian.</span></footer>
+      <footer className={`${styles.container} ${styles.footer}`}><Wordmark /><p>Invitaciones digitales · Colombia</p><span>La marca permanece, los eventos cambian.</span><Link href="/privacidad" className={styles.textLink}>Privacidad</Link><PrivacyPreferences /></footer>
     </div>
   );
 }

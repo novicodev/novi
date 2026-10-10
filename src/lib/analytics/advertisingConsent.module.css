@@ -1,0 +1,25 @@
+.panel {
+  position: fixed;
+  z-index: 50;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  padding: 14px;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px));
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--ink) 7%, transparent);
+  animation: consent-enter 180ms ease-out;
+}
+.panel h2 { margin: 0; font-size: 18px; line-height: 1.22; font-weight: 500; letter-spacing: -.025em; }
+.panel p { margin: 8px 0 0; font-size: 14px; line-height: 1.42; }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+.links { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 0; font-size: 13px; }
+.links a, .links button, .preferences { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.preferences { font: inherit; font-size: 14px; cursor: pointer; }
+.panel a:focus-visible, .panel button:focus-visible, .preferences:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.panel h2:focus { outline: none; }
+@media (min-width: 640px) { .panel { width: 410px; left: auto; right: max(24px, env(safe-area-inset-right, 0px)); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); padding: 22px; } }
+@keyframes consent-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
