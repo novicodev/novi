@@ -6,4 +6,4 @@
 - [x] Move shell-owned layout and surfaces into composition CSS.
 - [x] Validate visual-world/layout compatibility during V1 compilation.
 - [x] Cover beat order, empty slots, grouping, source boundaries, contrast and responsive frames.
-- [ ] Verify generate/preview/approve/publish/public route against a current local database.
+- [x] Verify generate/preview/approve/publish/public route against a current local database (2026-10-13, isolated `novi-217-validation`; see `docs/qa/issue-217/README.md`).
