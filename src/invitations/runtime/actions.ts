@@ -9,14 +9,11 @@ import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import type { SemanticRuntimeAsset } from "./compileInvitationConfigV1";
 import {
-  compileInvitationConfigV1,
-  type SemanticRuntimeAsset,
-} from "./compileInvitationConfigV1";
-import {
-  InvitationConfigV1DraftSchema,
-  type InvitationConfigV1Draft,
-} from "./invitationConfigV1";
+  AuthoredRuntimeDraftSchema,
+  type AuthoredRuntimeDraft,
+} from "./authoredConfig";
 import {
   fingerprintInvitationConfigDraft,
   isSameInvitationConfigCandidate,
@@ -25,6 +22,8 @@ import {
 import type { RuntimeSourceAsset } from "./publishAssets";
 import { publishInvitationConfigV1Snapshot } from "./publishOperation";
 import { hasRuntimeRelease } from "./registry";
+
+import { compileRuntimeConfig } from "./compileRuntimeConfig";
 
 const ProjectIdSchema = z.uuid();
 
@@ -39,7 +38,7 @@ type RuntimeEventState = {
 type RuntimeBuildContext = {
   eventId: string;
   publicSlug: string;
-  candidate: InvitationConfigV1Draft;
+  candidate: AuthoredRuntimeDraft;
   sourceAssets: RuntimeSourceAsset[];
   stored: RuntimeEventState;
 };
@@ -153,7 +152,7 @@ async function resolveProjectRuntimeBuild(
       ? 0
       : (asset.display_order ?? 0) + (hasHero ? 1 : 0),
   }));
-  const candidate = compileInvitationConfigV1({
+  const candidate = compileRuntimeConfig({ release: { implementationKey: "shared-runtime", version: 1 }, sources: {
     projectId,
     factsRevision: 1,
     correctedAnswers,
@@ -180,7 +179,7 @@ async function resolveProjectRuntimeBuild(
     },
     assets: semanticAssets,
     capturedAt: new Date().toISOString(),
-  });
+  } });
   if (!candidate.ok) {
     return {
       success: false,
@@ -244,7 +243,7 @@ export async function generateInvitationConfigV1(
   }
   return {
     success: true,
-    data: { release: "shared-runtime@1", generatedAt: built.data.candidate.provenance.capturedAt },
+    data: { release: `${built.data.candidate.release.implementationKey}@${built.data.candidate.release.version}`, generatedAt: built.data.candidate.provenance.capturedAt },
   };
 }
 
@@ -261,7 +260,7 @@ export async function approveInvitationConfigV1(
   const built = await resolveProjectRuntimeBuild(supabase, projectId);
   if (!built.success) return built;
 
-  const draft = InvitationConfigV1DraftSchema.safeParse(built.data.stored.runtime_draft);
+  const draft = AuthoredRuntimeDraftSchema.safeParse(built.data.stored.runtime_draft);
   const storedFingerprint = built.data.stored.runtime_draft_fingerprint;
   if (!draft.success || !storedFingerprint) {
     return { success: false, error: "Genera una configuración antes de aprobarla.", code: "VALIDATION_ERROR" };
@@ -306,7 +305,7 @@ export async function publishApprovedInvitationConfigV1(
   const built = await resolveProjectRuntimeBuild(supabase, projectId);
   if (!built.success) return built;
 
-  const draft = InvitationConfigV1DraftSchema.safeParse(built.data.stored.runtime_draft);
+  const draft = AuthoredRuntimeDraftSchema.safeParse(built.data.stored.runtime_draft);
   const storedFingerprint = built.data.stored.runtime_draft_fingerprint;
   if (!draft.success || !storedFingerprint) {
     return { success: false, error: "Genera y aprueba una configuración antes de publicar.", code: "VALIDATION_ERROR" };
@@ -378,7 +377,7 @@ export async function publishApprovedInvitationConfigV1(
   return {
     success: true,
     data: {
-      release: "shared-runtime@1",
+      release: `${built.data.candidate.release.implementationKey}@${built.data.candidate.release.version}`,
       publicPath: `/${built.data.publicSlug}`,
       publishedAt,
     },

@@ -1,0 +1,298 @@
+[
+  {
+    "fixture": "a",
+    "width": 320,
+    "headings": [
+      "Lucía",
+      "Una nochepara florecer.",
+      "sábado16",
+      "Una nochepara celebrar.",
+      "Ceremonia",
+      "La celebración",
+      "Jardín de los Encuentros",
+      "Para estaocasión.",
+      "Regalos",
+      "¿Nosacompañas?"
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "a",
+    "width": 390,
+    "headings": [
+      "Lucía",
+      "Una nochepara florecer.",
+      "sábado16",
+      "Una nochepara celebrar.",
+      "Ceremonia",
+      "La celebración",
+      "Jardín de los Encuentros",
+      "Para estaocasión.",
+      "Regalos",
+      "¿Nosacompañas?"
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "a",
+    "width": 768,
+    "headings": [
+      "Lucía",
+      "Una nochepara florecer.",
+      "sábado16",
+      "Una nochepara celebrar.",
+      "Ceremonia",
+      "La celebración",
+      "Jardín de los Encuentros",
+      "Para estaocasión.",
+      "Regalos",
+      "¿Nosacompañas?"
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "a",
+    "width": 1440,
+    "headings": [
+      "Lucía",
+      "Una nochepara florecer.",
+      "sábado16",
+      "Una nochepara celebrar.",
+      "Ceremonia",
+      "La celebración",
+      "Jardín de los Encuentros",
+      "Para estaocasión.",
+      "Regalos",
+      "¿Nosacompañas?"
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "b",
+    "width": 320,
+    "headings": [
+      "María Alejandra de los Ángeles",
+      "sábado20",
+      "Una nochepara celebrar.",
+      "La celebración",
+      "Salón del Bosque",
+      "Una nochepara recordar."
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "parisienne.ttf",
+        "bytes": 57588
+      },
+      {
+        "file": "cormorantgaramond.ttf",
+        "bytes": 290236
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "b",
+    "width": 390,
+    "headings": [
+      "María Alejandra de los Ángeles",
+      "sábado20",
+      "Una nochepara celebrar.",
+      "La celebración",
+      "Salón del Bosque",
+      "Una nochepara recordar."
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "parisienne.ttf",
+        "bytes": 57588
+      },
+      {
+        "file": "cormorantgaramond.ttf",
+        "bytes": 290236
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "b",
+    "width": 768,
+    "headings": [
+      "María Alejandra de los Ángeles",
+      "sábado20",
+      "Una nochepara celebrar.",
+      "La celebración",
+      "Salón del Bosque",
+      "Una nochepara recordar."
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "parisienne.ttf",
+        "bytes": 57588
+      },
+      {
+        "file": "cormorantgaramond.ttf",
+        "bytes": 290236
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  },
+  {
+    "fixture": "b",
+    "width": 1440,
+    "headings": [
+      "María Alejandra de los Ángeles",
+      "sábado20",
+      "Una nochepara celebrar.",
+      "La celebración",
+      "Salón del Bosque",
+      "Una nochepara recordar."
+    ],
+    "overflow": false,
+    "releaseResources": [
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "parisienne.ttf",
+        "bytes": 57588
+      },
+      {
+        "file": "cormorantgaramond.ttf",
+        "bytes": 290236
+      },
+      {
+        "file": "rosa-tul.svg",
+        "bytes": 0
+      }
+    ]
+  }
+]

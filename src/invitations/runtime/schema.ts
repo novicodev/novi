@@ -1,3 +1,4 @@
+import { RosaDraftSchema, RosaPublishedSchema } from "../implementations/rosa-ceremonial/v1/schema";
 import { z } from "zod";
 import {
   RUNTIME_CAPABILITIES,
@@ -36,7 +37,7 @@ const SharedRuntimeRsvpSchema = z
   .strict();
 
 export const LegacyPublishedInvitationDataSchema = z.object({
-  release: RuntimeReleaseSchema,
+  release: RuntimeReleaseSchema.refine((release) => release.implementationKey !== "rosa-ceremonial", "Rosa requires its exact authored document schema"),
   theme: z
     .object({
       background: z.string().min(1).max(200).optional(),
@@ -370,6 +371,7 @@ export const RuntimeDraftDocumentSchema = z.union([
   LegacyPublishedInvitationDataSchema,
   SharedRuntimeDraftDocumentSchema,
   InvitationConfigV1DraftSchema,
+  RosaDraftSchema,
 ]);
 
 /**
@@ -380,6 +382,7 @@ export const PublishedInvitationDataSchema = z.union([
   LegacyPublishedInvitationDataSchema,
   SharedRuntimePublishedDocumentSchema,
   InvitationConfigV1PublishedSchema,
+  RosaPublishedSchema,
 ]);
 
 export const RuntimeDocumentSchema = PublishedInvitationDataSchema;

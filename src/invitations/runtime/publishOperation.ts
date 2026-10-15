@@ -8,11 +8,11 @@ import {
 } from "./publishAssets";
 import type { SharedRuntimeDraftDocument, SharedRuntimePublishedDocument } from "./types";
 import {
-  InvitationConfigV1DraftSchema,
-  InvitationConfigV1PublishedSchema,
-  type InvitationConfigV1Draft,
-  type InvitationConfigV1Published,
-} from "./invitationConfigV1";
+  AuthoredRuntimeDraftSchema,
+  AuthoredRuntimePublishedSchema,
+  type AuthoredRuntimeDraft,
+  type AuthoredRuntimePublished,
+} from "./authoredConfig";
 
 export type PersistSharedRuntimeSnapshot = (
   draft: SharedRuntimeDraftDocument,
@@ -45,19 +45,19 @@ export async function publishSharedRuntimeSnapshot(input: {
 }
 
 export type PersistInvitationConfigV1Snapshot = (
-  draft: InvitationConfigV1Draft,
-  published: InvitationConfigV1Published,
+  draft: AuthoredRuntimeDraft,
+  published: AuthoredRuntimePublished,
 ) => Promise<{ error: Error | null }>;
 
 export async function publishInvitationConfigV1Snapshot(input: {
-  draft: InvitationConfigV1Draft;
+  draft: AuthoredRuntimeDraft;
   sources: RuntimeSourceAsset[];
   storage: RuntimeStorageAdapter;
   persist: PersistInvitationConfigV1Snapshot;
-}): Promise<InvitationConfigV1Published> {
-  const draft = InvitationConfigV1DraftSchema.parse(input.draft);
+}): Promise<AuthoredRuntimePublished> {
+  const draft = AuthoredRuntimeDraftSchema.parse(input.draft);
   const published = await publishInvitationConfigV1Assets(draft, input.sources, input.storage);
-  const validated = InvitationConfigV1PublishedSchema.safeParse(published);
+  const validated = AuthoredRuntimePublishedSchema.safeParse(published);
   const copiedPaths = published.assets.map((asset) => asset.path);
 
   if (!validated.success) {
@@ -65,10 +65,12 @@ export async function publishInvitationConfigV1Snapshot(input: {
     throw new Error("Invalid published InvitationConfigV1 document");
   }
 
-  const { error } = await input.persist(draft, validated.data);
-  if (error) {
+  try {
+    const { error } = await input.persist(draft, validated.data);
+    if (error) throw error;
+    return validated.data;
+  } catch (error) {
     if (copiedPaths.length) await input.storage.remove(RUNTIME_ASSETS_BUCKET, copiedPaths);
     throw error;
   }
-  return validated.data;
 }

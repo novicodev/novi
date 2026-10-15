@@ -1,9 +1,9 @@
 import { randomUUID } from "crypto";
 import type { SharedRuntimeDraftDocument, SharedRuntimePublishedDocument } from "./types";
 import type {
-  InvitationConfigV1Draft,
-  InvitationConfigV1Published,
-} from "./invitationConfigV1";
+  AuthoredRuntimeDraft,
+  AuthoredRuntimePublished,
+} from "./authoredConfig";
 
 export const RUNTIME_ASSETS_BUCKET = "runtime-assets" as const;
 
@@ -62,10 +62,10 @@ export async function publishSharedRuntimeAssets(
 }
 
 export async function publishInvitationConfigV1Assets(
-  draft: InvitationConfigV1Draft,
+  draft: AuthoredRuntimeDraft,
   sources: RuntimeSourceAsset[],
   storage: RuntimeStorageAdapter,
-): Promise<InvitationConfigV1Published> {
+): Promise<AuthoredRuntimePublished> {
   const sourceById = new Map(sources.map((asset) => [asset.id, asset]));
   const copiedPaths: string[] = [];
 

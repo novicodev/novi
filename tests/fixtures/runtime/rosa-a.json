@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "release": {
+    "implementationKey": "rosa-ceremonial",
+    "version": 1
+  },
+  "provenance": {
+    "source": "event-form-answers",
+    "sourceRevision": 1,
+    "capturedAt": "2026-10-14T12:00:00-05:00",
+    "sources": {
+      "facts": {
+        "fingerprint": "83cf9296a3fb215f4165d984dbab2f45f0041cd326de7dca2f6a886bb5bf1602"
+      },
+      "settings": {
+        "revision": 1,
+        "fingerprint": "8a9a9fe24388df3dfcd5fdeae3045db5ca8b02f7a7523ed1220918d05be0a335"
+      },
+      "entitlements": {
+        "fingerprint": "242b80c8caa79ab2ea121f79310376f1224dd9bedd1b6ff85400f1f744d7b867"
+      },
+      "assets": {
+        "count": 1,
+        "fingerprint": "8c32c6cf64158e26e7c930ed5b64e12be58b8b0450d7907d8c95eb427bcbd81f"
+      }
+    }
+  },
+  "publicFacts": {
+    "event": {
+      "slug": "rosa-sintetica-a",
+      "name": "Los XV de Lucía",
+      "type": "xv",
+      "startsAt": "2027-10-16T18:00:00-05:00",
+      "timeZone": "America/Bogota",
+      "venue": {
+        "name": "Capilla de las Flores",
+        "address": "Calle de muestra 10, Medellín"
+      }
+    }
+  },
+  "content": {
+    "hero": {
+      "title": "Los XV de Lucía",
+      "protagonist": "Lucía",
+      "hosts": "Familia de muestra",
+      "venueLabel": "Capilla de las Flores"
+    },
+    "narrative": {
+      "opening": {
+        "paragraphs": [
+          "Será una alegría compartir contigo esta noche y el inicio de una nueva etapa."
+        ],
+        "attribution": "Lucía"
+      }
+    },
+    "moments": [
+      {
+        "kind": "ceremony",
+        "date": "2027-10-16",
+        "time": "18:00",
+        "venue": {
+          "name": "Capilla de las Flores",
+          "address": "Calle de muestra 10, Medellín"
+        }
+      },
+      {
+        "kind": "reception",
+        "date": "2027-10-16",
+        "time": "19:00",
+        "venue": {
+          "name": "Jardín de los Encuentros",
+          "address": "Avenida de muestra 12, Medellín",
+          "map": {
+            "provider": "google-maps",
+            "href": "https://maps.google.com/?q=Medellin"
+          }
+        }
+      }
+    ],
+    "details": {
+      "gifts": {
+        "mode": "cash_envelopes",
+        "details": "Tu presencia es el mejor regalo."
+      }
+    },
+    "footer": null
+  },
+  "design": {
+    "variant": "tul-floral",
+    "palette": "rosa-malva",
+    "typography": "italianno-playfair",
+    "heroFocalPoint": "center",
+    "artwork": "rosa-tul-v1",
+    "sequence": "ceremonial"
+  },
+  "capabilities": {
+    "countdown": {
+      "payload": {
+        "target": "event-start"
+      },
+      "fallback": "omit"
+    },
+    "whatsappRsvp": {
+      "payload": {
+        "phone": "573000000000",
+        "message": "Quiero confirmar mi asistencia a Los XV de Lucía.",
+        "deadline": "2027-10-01"
+      },
+      "fallback": "omit"
+    }
+  },
+  "assets": [
+    {
+      "assetId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "role": "hero",
+      "alt": "Arte floral original Novi"
+    }
+  ]
+}

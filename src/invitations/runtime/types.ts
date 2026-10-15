@@ -284,34 +284,42 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
   compositionProfile?: import("./composition/contracts").ContentProfile;
 };
 
-export type RuntimeInvitationData = InvitationData | SharedRuntimeInvitationData;
+export type RuntimeInvitationData = InvitationData | SharedRuntimeInvitationData | import("../implementations/rosa-ceremonial/v1/project").RosaInvitationData;
 
 /** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
 export type RuntimePublishedDocument =
   | PublishedInvitationData
   | SharedRuntimePublishedDocument
-  | import("./invitationConfigV1").InvitationConfigV1Published;
+  | import("./invitationConfigV1").InvitationConfigV1Published
+  | import("../implementations/rosa-ceremonial/v1/schema").RosaPublished;
 export type RuntimeDraftDocument =
   | PublishedInvitationData
   | SharedRuntimeDraftDocument
-  | import("./invitationConfigV1").InvitationConfigV1Draft;
+  | import("./invitationConfigV1").InvitationConfigV1Draft
+  | import("../implementations/rosa-ceremonial/v1/schema").RosaDraft;
 
 export function isLegacyRuntimeDocument(
-  document: RuntimePublishedDocument | RuntimeDraftDocument,
+  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
 ): document is PublishedInvitationData {
   return !("schemaVersion" in document);
 }
 
 export function isSharedRuntimeDocument(
-  document: RuntimePublishedDocument | RuntimeDraftDocument,
+  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
 ): document is SharedRuntimePublishedDocument | SharedRuntimeDraftDocument {
-  return "schemaVersion" in document && "facts" in document;
+  return document.release.implementationKey === "shared-runtime" && document.release.version === 1 && "schemaVersion" in document && "facts" in document;
 }
 
 export function isInvitationConfigV1(
-  document: RuntimePublishedDocument | RuntimeDraftDocument,
+  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
 ): document is
   | import("./invitationConfigV1").InvitationConfigV1Draft
   | import("./invitationConfigV1").InvitationConfigV1Published {
-  return "schemaVersion" in document && "publicFacts" in document;
+  return document.release.implementationKey === "shared-runtime" && document.release.version === 1 && "schemaVersion" in document && "publicFacts" in document;
+}
+
+export function isRosaDocument(
+  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
+): document is import("../implementations/rosa-ceremonial/v1/schema").RosaDraft | import("../implementations/rosa-ceremonial/v1/schema").RosaPublished | import("../implementations/rosa-ceremonial/v1/project").RosaInvitationData {
+  return document.release.implementationKey === "rosa-ceremonial" && document.release.version === 1 && "publicFacts" in document;
 }

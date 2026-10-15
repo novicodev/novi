@@ -1,0 +1,54 @@
+{
+  "fonts/cormorantgaramond-OFL.txt": {
+    "bytes": 4386,
+    "sha256": "6f5a41d57400577a50aae88475b11f292f3d7de78ee7d5113c69577331d8ad31"
+  },
+  "fonts/cormorantgaramond.ttf": {
+    "bytes": 290236,
+    "sha256": "6d37a86241a25d63f8fe6018b4c083449886b7165c1acb15edd0f574f690ecf7"
+  },
+  "fonts/dmmono-OFL.txt": {
+    "bytes": 4390,
+    "sha256": "f5898de81851415b71431c1a8ea527c88a4e79caeb23936483428d2e911af40c"
+  },
+  "fonts/dmmono.ttf": {
+    "bytes": 44784,
+    "sha256": "c97fcd822f825e9e731867b650a39ee678b609bead29385e320171b573ec0910"
+  },
+  "fonts/dmsans-OFL.txt": {
+    "bytes": 4388,
+    "sha256": "7ec15e79c59bc14b86436a17e5eb7926b46cbcaeb08e1a7e6c110b415e6eb2a2"
+  },
+  "fonts/dmsans.ttf": {
+    "bytes": 48280,
+    "sha256": "b0ae3e89a7d3ef2b1838bb4b1ceb0b17cc3435af061eee809d76aa623ff116e9"
+  },
+  "fonts/italianno-OFL.txt": {
+    "bytes": 4390,
+    "sha256": "f1c098231e508863572a5297a090f3eb8cdcbe9cb9366dcf4f7d6fc36a110132"
+  },
+  "fonts/italianno.ttf": {
+    "bytes": 124852,
+    "sha256": "8b9f528dfeccad7f1572ee10d50823cae5105b8ed69f71b124684c834b940a07"
+  },
+  "fonts/parisienne-OFL.txt": {
+    "bytes": 4432,
+    "sha256": "3846ff6704a5b9210b1671a7f4d87a7142b4e627f0945c05184924bfff085eb1"
+  },
+  "fonts/parisienne.ttf": {
+    "bytes": 57588,
+    "sha256": "c392ecb4825fe6eaf091f69927c732379dd63b794b37f64e5ecc2745a729841e"
+  },
+  "fonts/playfairdisplay-OFL.txt": {
+    "bytes": 4448,
+    "sha256": "0bb2b43ffd21233963b5d0c0eb6f1abffa776ec53c56131b5818708f2730ffd6"
+  },
+  "fonts/playfairdisplay.ttf": {
+    "bytes": 123240,
+    "sha256": "1609a54fa3ad1abc8d0037132f73700333241ea0b65672079998e352f151dea7"
+  },
+  "rosa-tul.svg": {
+    "bytes": 36790,
+    "sha256": "0e673b5f177442d8c5a9eabdb7515e93c516180a886473e81d364fe89ebb74ed"
+  }
+}

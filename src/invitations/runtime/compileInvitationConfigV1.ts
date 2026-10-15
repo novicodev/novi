@@ -46,7 +46,7 @@ export type CompilerError = {
   path?: Array<string | number>;
 };
 
-type CompilerResult<T> =
+export type CompilerResult<T> =
   | { ok: true; data: T }
   | { ok: false; errors: CompilerError[] };
 
@@ -216,7 +216,8 @@ export function resolveCapabilityConfigV1(input: {
   commercialAccess: ResolvedCommercialAccess;
   payloads: CapabilityPayloadCandidates;
   whatsappRsvp?: ReturnType<typeof resolveWhatsAppRsvpPayload>;
-  layoutKey: SharedRuntimeLayoutKey;
+  layoutKey?: SharedRuntimeLayoutKey;
+  supportedCapabilities?: readonly string[];
 }): CompilerResult<CapabilityConfig> {
   if (
     input.commercialAccess.issues.length > 0
@@ -243,12 +244,12 @@ export function resolveCapabilityConfigV1(input: {
     };
   }
 
+  const supports = (capability: "countdown" | "guest-personalization" | "rsvp-whatsapp") => input.supportedCapabilities
+    ? input.supportedCapabilities.includes(capability)
+    : Boolean(input.layoutKey && isSharedRuntimeCapabilitySupportedByLayout({ layoutKey: input.layoutKey, capability }));
   const config: CapabilityConfig = {};
   if (payloads.data.countdown) {
-    if (!isSharedRuntimeCapabilitySupportedByLayout({
-      layoutKey: input.layoutKey,
-      capability: "countdown",
-    })) {
+    if (!supports("countdown")) {
       return error(
         "entitlements",
         "UNSUPPORTED_LAYOUT_CAPABILITY",
@@ -260,10 +261,7 @@ export function resolveCapabilityConfigV1(input: {
 
   const guestEntitled = input.commercialAccess.behaviorCapabilities.includes("guest-personalization");
   if (guestEntitled && payloads.data.guestPersonalization) {
-    if (!isSharedRuntimeCapabilitySupportedByLayout({
-      layoutKey: input.layoutKey,
-      capability: "guest-personalization",
-    })) {
+    if (!supports("guest-personalization")) {
       return error(
         "entitlements",
         "UNSUPPORTED_LAYOUT_CAPABILITY",
@@ -278,10 +276,7 @@ export function resolveCapabilityConfigV1(input: {
 
   const whatsappEntitled = input.commercialAccess.behaviorCapabilities.includes("rsvp-whatsapp");
   if (whatsappEntitled && input.whatsappRsvp) {
-    if (!isSharedRuntimeCapabilitySupportedByLayout({
-      layoutKey: input.layoutKey,
-      capability: "rsvp-whatsapp",
-    })) {
+    if (!supports("rsvp-whatsapp")) {
       return error(
         "entitlements",
         "UNSUPPORTED_LAYOUT_CAPABILITY",
@@ -375,9 +370,10 @@ export function resolveSemanticRuntimeAssets(input: {
   };
 }
 
-export function compileInvitationConfigV1(
-  input: CompileInvitationConfigV1Input,
-): CompilerResult<InvitationConfigV1Draft> {
+/** Shared nonvisual source boundary, also used by authored release compilers. */
+export function validateCanonicalRuntimeInput(
+  input: Pick<CompileInvitationConfigV1Input, "projectId" | "factsRevision" | "event">,
+): CompilerResult<null> {
   if (!z.uuid().safeParse(input.projectId).success) {
     return error("facts", "INVALID_SOURCE", "El proyecto es inválido.", ["projectId"]);
   }
@@ -390,6 +386,15 @@ export function compileInvitationConfigV1(
   if (input.event.timeZone !== "America/Bogota") {
     return error("facts", "INVALID_SOURCE", "La zona horaria no pertenece al catálogo de release.", ["event", "timeZone"]);
   }
+
+  return { ok: true, data: null };
+}
+
+export function compileInvitationConfigV1(
+  input: CompileInvitationConfigV1Input,
+): CompilerResult<InvitationConfigV1Draft> {
+  const sourceCheck = validateCanonicalRuntimeInput(input);
+  if (!sourceCheck.ok) return sourceCheck;
 
   const facts = resolveRuntimeFacts({
     answers: input.correctedAnswers,

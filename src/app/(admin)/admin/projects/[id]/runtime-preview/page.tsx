@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
-import { InvitationConfigV1DraftSchema } from "@/invitations/runtime/invitationConfigV1";
+import { AuthoredRuntimeDraftSchema } from "@/invitations/runtime/authoredConfig";
 import { hasRuntimeRelease } from "@/invitations/runtime/registry";
-import { renderInvitationConfigV1 } from "@/invitations/runtime/renderInvitationConfigV1";
+import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 
 type Params = { id: string };
 
@@ -20,7 +20,7 @@ export default async function RuntimePreviewPage({ params }: { params: Promise<P
     .maybeSingle();
   if (error || !event) notFound();
 
-  const parsed = InvitationConfigV1DraftSchema.safeParse(event.runtime_draft);
+  const parsed = AuthoredRuntimeDraftSchema.safeParse(event.runtime_draft);
   if (!parsed.success || !hasRuntimeRelease(parsed.data.release)) notFound();
 
   const assetIds = parsed.data.assets.map((asset) => asset.assetId);
@@ -53,7 +53,7 @@ export default async function RuntimePreviewPage({ params }: { params: Promise<P
     || signed?.some((asset) => !asset.signedUrl)
   ) notFound();
 
-  const data = renderInvitationConfigV1({
+  const data = renderRuntimeConfig({
     config: parsed.data,
     assets: parsed.data.assets.map((asset, index) => ({
       path: `preview:${asset.assetId}`,
