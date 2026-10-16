@@ -9,3 +9,6 @@
 - Entrega de tracking SHALL NOT revertir operaciones comerciales. Evidencia persistida SHALL permitir recuperación idempotente con el mismo ID y valor. No se crea dashboard ni sistema paralelo de estados.
 - Correcciones financieras SHALL seguir la fuente canónica; cobros posteriores o volver a cumplir un umbral SHALL NOT reemitir conversión/Purchase.
 - Consulta/métricas SHALL diferenciar cotización, precio contractual, cobro, pago individual y valor al convertir; costo/CAC/ROAS SHALL declarar necesidad de gasto externo.
+
+- El clic explícito en «Continuar por WhatsApp» después de persistir la solicitud SHALL conservar el evento interno WhatsAppClick y, con consentimiento publicitario, emitir Contact externo por Pixel y CAPI con el mismo UUID. Contact acredita el clic y no confirma el envío de un mensaje.
+- Contact SHALL reutilizar el sink, entrega inmediata y recuperación de CAPI existentes, mantener su identidad en reintentos y excluir clics históricos sin revisión de consentimiento registrada. La autorización de servidor SHALL coincidir con la capacidad y revisión de consentimiento de la solicitud.

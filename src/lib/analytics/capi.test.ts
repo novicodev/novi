@@ -19,6 +19,14 @@ function database(jobs = [job]) {
   return { db: { rpc } as unknown as SupabaseClient, update };
 }
 describe("Meta CAPI delivery", () => {
+  it("maps an explicit WhatsApp click to Contact using the shared browser ID without money or contact details", () => {
+    const event = capiEvent({ ...job, name: "WhatsAppClick" }, config);
+    expect(event).toEqual({ event_name: "Contact", event_id: job.event_id,
+      event_time: Math.floor(Date.parse(time) / 1000), action_source: "website",
+      event_source_url: config.sourceUrl, user_data: { fbp: "fb.1.1700000000000.123", client_user_agent: "Test browser" } });
+    expect(() => capiEvent({ ...job, name: "WhatsAppClick", user_agent: null }, config)).toThrow("ineligible");
+    expect(() => capiEvent({ ...job, name: "WhatsAppClick", attribution: null }, config)).toThrow("ineligible");
+  });
   it("is disabled by default and rejects mismatched dataset, unversioned API and unsafe source URLs", () => {
     expect(capiConfig()).toBeNull();
     vi.stubEnv("META_CAPI_ENABLED", "true"); vi.stubEnv("META_CAPI_DATASET_ID", "123"); vi.stubEnv("META_CAPI_ACCESS_TOKEN", "secret"); vi.stubEnv("META_CAPI_GRAPH_VERSION", "v25.0"); vi.stubEnv("META_CAPI_LEAD_SOURCE_URL", "https://novi.test/request");

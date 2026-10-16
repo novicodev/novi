@@ -1,3 +1,4 @@
+import { scheduleCapiEvent } from "@/lib/analytics/capi-immediate";
 import { serverConsent } from "@/lib/analytics/server-consent";
 import { CONSENT_COOKIE } from "@/lib/analytics/consent-contract";
 import { hashRequestValue } from "@/lib/service-requests";
@@ -39,20 +40,26 @@ export async function POST(request: Request) {
     if (limit.error) return new Response(null, { status: 503 });
     if (!limit.data) return new Response(null, { status: 429 });
     let requestId: string | null = null;
+    let contactConsentRevision: number | null = null;
     const id = (request.headers.get("cookie") ?? "").split(/;\s*/).find((part) => part.startsWith(`${CONSENT_COOKIE}=`))?.slice(CONSENT_COOKIE.length + 1);
     const consent = await serverConsent(id);
     let attribution = withoutAdvertisingIds(event.attribution ?? null, consent?.state === "granted");
     let payload: object = event.payload;
     if (event.name === "WhatsAppClick") {
-      const { data, error } = await db.from("service_requests").select("id,attribution").eq("public_ref", event.payload.reference).maybeSingle();
+      const { data, error } = await db.from("service_requests").select("id,attribution,advertising_consent_id,advertising_consent_revision").eq("public_ref", event.payload.reference).maybeSingle();
       if (error || !data) return new Response(null, { status: 400 });
       requestId = data.id;
-      attribution = withoutAdvertisingIds(data.attribution, consent?.state === "granted");
+      const contactAllowed = consent?.state === "granted" && consent.id === data.advertising_consent_id &&
+        consent.revision === data.advertising_consent_revision;
+      contactConsentRevision = contactAllowed ? consent.revision : null;
+      attribution = withoutAdvertisingIds(data.attribution, contactAllowed);
       payload = {}; // Reference is only a lookup; canonical relation is server-owned.
     }
-    const { error } = await db.from("commercial_analytics_events").upsert({ name: event.name,
+    const { error } = await db.from("commercial_analytics_events").upsert({ id: event.occurrenceId, name: event.name,
+      advertising_consent_revision: contactConsentRevision,
       dedupe_key: `interaction:${event.occurrenceId}`, request_id: requestId, payload, attribution },
     { onConflict: "dedupe_key", ignoreDuplicates: true });
+    if (!error && event.name === "WhatsAppClick" && contactConsentRevision !== null) scheduleCapiEvent(event.occurrenceId);
     return new Response(null, { status: error ? 503 : 204 });
   } catch { return new Response(null, { status: 503 }); }
 }
