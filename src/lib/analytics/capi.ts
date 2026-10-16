@@ -33,10 +33,10 @@ export function capiEvent(job: CapiJob, config: CapiConfig, now = Date.now()) {
   else if (a.fbclid) user_data.fbc = `fb.1.${Date.parse(job.request_created_at)}.${a.fbclid}`;
   if (a._fbp) user_data.fbp = a._fbp;
   if (!Object.keys(user_data).length) throw new Error("ineligible");
-  if (job.name === "SubmitRequest") {
+  if (job.name === "SubmitRequest" || job.name === "WhatsAppClick") {
     if (!job.user_agent || job.user_agent.length > 512 || /[\r\n\x00]/.test(job.user_agent)) throw new Error("ineligible");
     user_data.client_user_agent = job.user_agent;
-    return { event_name: "Lead", event_id: eventId, event_time: eventTime, action_source: "website", event_source_url: config.sourceUrl, user_data };
+    return { event_name: job.name === "WhatsAppClick" ? "Contact" : "Lead", event_id: eventId, event_time: eventTime, action_source: "website", event_source_url: config.sourceUrl, user_data };
   }
   if (job.name !== "OrderConverted") throw new Error("invalid");
   const purchase = metaPurchase(eventId, job.payload);

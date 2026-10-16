@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("./advertising-choice", () => ({ advertisingChoice: vi.fn() }));
 import { advertisingChoice } from "./advertising-choice";
-import { revokePixelConsent, trackPageView, trackPersistedLead } from "./pixel";
+import { revokePixelConsent, trackPageView, trackPersistedLead, trackContact } from "./pixel";
 beforeEach(() => {
   vi.mocked(advertisingChoice).mockReturnValue("granted");
   vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "12345");
@@ -10,6 +10,15 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 describe("optional consented Pixel", () => {
+  it("tracks Contact once per click ID, separately from Lead, with consent only", () => {
+    const eventId = crypto.randomUUID();
+    trackContact(eventId); trackContact(eventId);
+    expect(window.fbq).toHaveBeenCalledWith("track", "Contact", {}, { eventID: eventId });
+    expect(vi.mocked(window.fbq!).mock.calls.filter((call) => call[1] === "Contact")).toHaveLength(1);
+    vi.mocked(advertisingChoice).mockReturnValue("denied");
+    trackContact(crypto.randomUUID());
+    expect(vi.mocked(window.fbq!).mock.calls.filter((call) => call[1] === "Contact")).toHaveLength(1);
+  });
   it("reuses the installed provider and stable Lead identity without Purchase", () => {
     const eventId = crypto.randomUUID();
     trackPersistedLead(eventId); trackPersistedLead(eventId);

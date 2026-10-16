@@ -39,3 +39,15 @@ export function trackPersistedLead(eventId: string) {
     delivered.add(eventId);
   } catch { /* Optional provider never blocks the saved-request screen. */ }
 }
+
+/** Explicit post-request WhatsApp click; ID is shared with the internal/CAPI event. */
+export function trackContact(eventId: string) {
+  try {
+    const key = `Contact:${eventId}`;
+    if (delivered.has(key)) return;
+    const pixel = consentedPixel();
+    if (!pixel) return;
+    pixel("track", "Contact", {}, { eventID: eventId });
+    delivered.add(key);
+  } catch { /* Optional provider never blocks opening WhatsApp. */ }
+}
