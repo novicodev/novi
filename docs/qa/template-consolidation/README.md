@@ -1,8 +1,9 @@
 # Consolidación de templates: validación local
 
 2026-10-18 · `codex/296-template-consolidation`, derivada de PR #297
-(`4e02687`) con `origin/main` (`9a3f2bf`) incorporado. La rama de #297
-permanece sin cambios y en draft. El delta en src/ elimina 1.011 líneas netas
+(`4e02687`) con `origin/main` (`9a3f2bf`) incorporado. La consolidación se
+entrega para revisión dentro del PR #297 existente; el gate visual conserva
+su estado pendiente hasta una decisión explícita. El delta en src/ elimina 1.011 líneas netas
 (incluye pruebas); la mayoría de archivos afectados son movimientos. No hay publicación ni despliegue productivo.
 
 ## Resultados finales

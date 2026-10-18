@@ -1,7 +1,8 @@
 # Auditoría de consolidación de invitaciones — 2026-10-18
 
 Base: `origin/main` 9a3f2bf y PR #297 4e02687. Rama aislada
-`codex/296-template-consolidation`; no se modifica el checkout principal ni #297.
+`codex/296-template-consolidation`; el checkout principal se conserva. La entrega
+para revisión se incorpora al PR #297 existente mediante fast-forward, sin merge.
 
 ## Evidencia persistida
 

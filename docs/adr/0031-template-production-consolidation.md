@@ -51,7 +51,8 @@ No se migran snapshots, columnas, RLS ni contratos JSON. No se tocan demos Astro
 assets versionados ni deployments. El pipeline público continúa gobernado por
 `project_mode` y el snapshot validado; un runtime inválido nunca cae a legacy.
 
-El trabajo deriva de #297, no modifica su rama ni declara aceptado su diseño.
+La consolidación parte de #297 y se entrega dentro de ese mismo PR. Su revisión
+técnica y la aceptación visual del diseño permanecen como gates separados.
 #278 mantiene selección comercial confiable, settings revisionados y el journey
 del operador. No se habilita Rosa operativamente solo por mover sus archivos.
 La aceptación visual y el piloto productivo siguen pendientes; esta entrega se
