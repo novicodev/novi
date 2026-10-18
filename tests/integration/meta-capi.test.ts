@@ -9,9 +9,53 @@ async function fixture() {
   const db = serviceClient(); const id = crypto.randomUUID();
   expect((await db.rpc("set_advertising_consent", { p_id: id, p_state: "granted", p_version: 1 })).error).toBeNull();
   const { data, error } = await db.from("service_requests").insert({ public_ref: `sol-${id.replaceAll("-", "").slice(0, 12)}`, idempotency_hash: createHash("sha256").update(id).digest("hex"), contact_name: "CAPI synthetic fixture", contact_channel: "email", contact_value: `${id}@novi.test`, event_type: "xv", consent_at: new Date().toISOString(), source: "landing", advertising_consent_id: id, advertising_consent_revision: 1, attribution: { advertising_consent: true, _fbp: "fb.1.1700000000000.123" }, analytics_user_agent: "Synthetic browser" }).select("id,analytics_lead_id").single();
-  expect(error).toBeNull(); return { db, request: data! };
+  expect(error).toBeNull(); return { db, request: data!, consentId: id };
 }
 describe("private durable CAPI delivery", () => {
+
+  it("delivers new consented Contact with the click ID once, excluding legacy/unconsented clicks and revocations", async () => {
+    const f = await fixture();
+    const target = `123:test:${crypto.randomUUID()}`;
+    const clickId = crypto.randomUUID();
+    const legacyId = crypto.randomUUID();
+    const deniedId = crypto.randomUUID();
+    const attribution = { advertising_consent: true, _fbp: "fb.1.1700000000000.123" };
+    const rows = [
+      { id: clickId, advertising_consent_revision: 1, attribution },
+      { id: legacyId, advertising_consent_revision: null, attribution },
+      { id: deniedId, advertising_consent_revision: null, attribution: null },
+    ].map(row => ({ ...row, name: "WhatsAppClick", request_id: f.request.id, payload: {}, dedupe_key: `interaction:${row.id}` }));
+    expect((await f.db.from("commercial_analytics_events").upsert(rows, { onConflict: "dedupe_key", ignoreDuplicates: true })).error).toBeNull();
+    expect((await f.db.from("commercial_analytics_events").upsert(rows, { onConflict: "dedupe_key", ignoreDuplicates: true })).error).toBeNull();
+    const send = vi.fn().mockResolvedValue(Response.json({ events_received: 1 }));
+    expect((await deliverCapi(f.db, cfg(target), send, clickId)).sent).toBe(1);
+    const event = JSON.parse(send.mock.calls[0][1].body).data[0];
+    expect(event).toMatchObject({ event_name: "Contact", event_id: clickId, action_source: "website" });
+    expect(event).not.toHaveProperty("custom_data");
+    await deliverCapi(f.db, cfg(target), send, clickId);
+    for (const id of [legacyId, deniedId]) await deliverCapi(f.db, cfg(target), send, id);
+    expect(send).toHaveBeenCalledTimes(1);
+    // Recovery uses the same event identity and skips a Contact already sent immediately.
+    const recoveryId = crypto.randomUUID();
+    expect((await f.db.from("commercial_analytics_events").insert({ id: recoveryId, name: "WhatsAppClick", request_id: f.request.id,
+      payload: {}, attribution, advertising_consent_revision: 1, dedupe_key: `interaction:${recoveryId}` })).error).toBeNull();
+    expect((await f.db.from("meta_capi_deliveries").insert({ event_id: recoveryId, target, next_attempt_at: "2000-01-01" })).error).toBeNull();
+    await deliverCapi(f.db, cfg(target), send);
+    const deliveredIds = send.mock.calls.map(call => JSON.parse(call[1].body).data[0].event_id);
+    expect(deliveredIds.filter(id => id === clickId)).toHaveLength(1);
+    expect(deliveredIds.filter(id => id === recoveryId)).toHaveLength(1);
+    expect(deliveredIds).not.toContain(legacyId);
+    expect(deliveredIds).not.toContain(deniedId);
+    const sentBeforeRevocation = send.mock.calls.length;
+    const revokeTarget = `${target}-revoke`;
+    expect((await f.db.rpc("claim_meta_capi_event", { p_target: revokeTarget, p_event_id: clickId })).data).toHaveLength(1);
+    expect((await f.db.rpc("set_advertising_consent", { p_id: f.consentId, p_state: "denied", p_version: 1 })).error).toBeNull();
+    await deliverCapi(f.db, cfg(revokeTarget), send, clickId);
+    expect(send).toHaveBeenCalledTimes(sentBeforeRevocation);
+    expect((await f.db.from("meta_capi_deliveries").select("status").eq("target", revokeTarget).eq("event_id", clickId).single()).data?.status).toBe("skipped");
+    await f.db.from("meta_capi_deliveries").delete().in("target", [target, revokeTarget]);
+  });
+
   it("targets a new event despite backlog and shares leases with cron", async () => {
     const old = await fixture(); const fresh = await fixture(); const target = `123:test:${crypto.randomUUID()}`;
     const send = vi.fn().mockResolvedValue(Response.json({ events_received: 1 }));
