@@ -3,7 +3,7 @@ import {
   parsePublishedInvitationConfig,
   resolvePublicInvitationPipeline,
 } from "@/lib/public-invitation";
-import { defaultConfig as basicDefault } from "@/templates/basic-event-v1/config";
+import { defaultConfig as basicDefault } from "@/invitations/legacy/templates/basic-event-v1/config";
 
 /**
  * WU-6 public routing (sprint1-sales-machine): the published_invitations

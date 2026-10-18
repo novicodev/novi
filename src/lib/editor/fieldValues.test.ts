@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import type { FieldDefinition } from "@/lib/editor/definitions";
-import { basicEventV1Definitions } from "@/templates/basic-event-v1/definitions";
-import { editorialCalidaV1Definitions } from "@/templates/editorial-calida-v1/definitions";
+import { basicEventV1Definitions } from "@/invitations/legacy/templates/basic-event-v1/definitions";
+import { editorialCalidaV1Definitions } from "@/invitations/legacy/templates/editorial-calida-v1/definitions";
 
 /**
  * Field value semantics (spec: schema-driven-editor — Field Value Semantics).
@@ -347,9 +347,9 @@ describe("CONTROL_BEHAVIOR", () => {
 describe("definition fields resolve/commit against a real config shape", () => {
   it("every definition field path resolves without throwing on both templates' default configs", async () => {
     const { resolveFieldValue, commitFieldValue } = await loadFieldValues();
-    const { defaultConfig: basicDefault } = await import("@/templates/basic-event-v1/config");
+    const { defaultConfig: basicDefault } = await import("@/invitations/legacy/templates/basic-event-v1/config");
     const { defaultConfig: editorialDefault } = await import(
-      "@/templates/editorial-calida-v1/config"
+      "@/invitations/legacy/templates/editorial-calida-v1/config"
     );
     for (const [defs, config] of [
       [basicEventV1Definitions, basicDefault],

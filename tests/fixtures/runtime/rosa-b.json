@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "release": {
+    "implementationKey": "rosa-ceremonial",
+    "version": 1
+  },
+  "provenance": {
+    "source": "event-form-answers",
+    "sourceRevision": 1,
+    "capturedAt": "2026-10-14T12:00:00-05:00",
+    "sources": {
+      "facts": {
+        "fingerprint": "b50a46faf3c0ae309d14d27987c7bc922c824644c7f90a165f48bef0b0b8acbd"
+      },
+      "settings": {
+        "revision": 1,
+        "fingerprint": "9ba7974fb060cde2e7ebcbafadddfa3684b480811cd252131a813d08f42bea4f"
+      },
+      "entitlements": {
+        "fingerprint": "242b80c8caa79ab2ea121f79310376f1224dd9bedd1b6ff85400f1f744d7b867"
+      },
+      "assets": {
+        "count": 1,
+        "fingerprint": "92efc3eabbef47a33c65820ca5a73f72bd863ee8f51bbe8c599bd19dadd00862"
+      }
+    }
+  },
+  "publicFacts": {
+    "event": {
+      "slug": "rosa-sintetica-b",
+      "name": "Los XV de María Alejandra",
+      "type": "xv",
+      "startsAt": "2027-11-20T17:30:00-05:00",
+      "timeZone": "America/Bogota",
+      "venue": {
+        "name": "Salón del Bosque",
+        "address": "Carrera de muestra 20, Bogotá"
+      }
+    }
+  },
+  "content": {
+    "hero": {
+      "title": "Los XV de María Alejandra",
+      "protagonist": "María Alejandra de los Ángeles",
+      "venueLabel": "Salón del Bosque"
+    },
+    "narrative": {},
+    "moments": [
+      {
+        "kind": "reception",
+        "date": "2027-11-20",
+        "time": "17:30",
+        "venue": {
+          "name": "Salón del Bosque",
+          "address": "Carrera de muestra 20, Bogotá"
+        }
+      }
+    ],
+    "details": {},
+    "footer": null
+  },
+  "design": {
+    "variant": "tul-floral",
+    "palette": "marfil-ciruela",
+    "typography": "parisienne-cormorant",
+    "heroFocalPoint": "center",
+    "artwork": "rosa-tul-v1",
+    "sequence": "compact"
+  },
+  "capabilities": {
+    "countdown": {
+      "payload": {
+        "target": "event-start"
+      },
+      "fallback": "omit"
+    }
+  },
+  "assets": [
+    {
+      "assetId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      "role": "hero",
+      "alt": "Estudio de color sintético Novi"
+    }
+  ]
+}

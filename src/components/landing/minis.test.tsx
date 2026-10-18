@@ -13,7 +13,7 @@ import {
  * Mini invitation compositions (public-landing R5 minis constraint).
  * Each universe is an individual component so a crossfade layer can hold
  * ONE mini per slot (moodboard geometry) instead of a stacked column.
- * Zero imports from src/templates/** and zero coupling to InvitationConfig.
+ * Zero imports from src/invitations/legacy/templates/** and zero coupling to InvitationConfig.
  */
 function text(html: string): string {
   return html.replace(/<[^>]+>/g, "");

@@ -1,0 +1,104 @@
+# Templates de invitación de Novi
+
+Novi publica diseños React reutilizables por release exacta. El template compone
+la invitación; el runtime controla datos autorizados, validación y publicación.
+
+```text
+src/invitations/
+  templates/
+    rosa-ceremonial/v1/
+      components/Countdown.tsx
+      Invitation.tsx + Invitation.module.css
+      manifest.ts + schema.ts
+      compile.ts + project.ts
+      fixtures.ts + pruebas
+    shared-runtime/v1/
+      Invitation.tsx + shared-runtime.css
+      compile.ts + pruebas
+  kit/
+    primitives/           # vistas funcionales existentes; layout del template
+    countdown/           # un solo hook y cálculo temporal
+    guest/               # contexto, formato y sanitización
+    rsvp/ + music/       # comportamiento común
+    motion/              # mejora progresiva con reduced motion
+    assets/              # helpers de media
+  runtime/
+    registry.ts          # allowlist, imports literales y versión exacta
+    compiler/canonical.ts # facts, contenido, capabilities y media autorizada
+    compileRuntimeConfig.ts + authoredConfig.ts + renderRuntimeConfig.ts
+    lifecycle.ts + actions.ts
+    publishOperation.ts + publishAssets.ts + publicAssets.ts
+    loadInvitationData.ts + InvitationRuntime.tsx
+    ...                  # contratos/resolución Shared conservados
+  legacy/
+    InvitationRenderer.tsx
+    templates/           # Basic y Editorial con consumidores comprobados
+  library/catalog.ts     # inventario, nunca otro registro de releases
+```
+
+No se crea un nivel de carpetas por concepto si no mejora el código existente.
+Las vistas exclusivas, animaciones y decoraciones con un solo consumidor quedan
+locales. Una extracción al Kit requiere reutilización comprobada. No se crean
+props por cliente, plugins, layouts arbitrarios ni generación de JSX/CSS.
+
+## Recorrido de producción
+
+Fuentes canónicas y assets consentidos → selección confiable de release →
+compiler de ese template → schema estricto → runtime_draft → preview autenticado
+→ aprobación del artefacto/fingerprint → publicación compensada de assets opacos
+→ published_runtime → vista pública → loader validado → project → renderer.
+
+El runtime comprueba project scope, permisos, entitlements/payloads, release y
+frescura. Editar o generar no cambia el snapshot público. No hay fallback a
+legacy ni a otra versión cuando falla la validación.
+
+**Estado operativo:** el workspace actual genera Shared. #278 debe conectar
+RosaProductionSettingsSchema a selección comercial y persistencia revisionada;
+el draft no es la fuente editable de settings. #297 sigue pendiente de aceptación
+visual. Esta refactorización no declara terminado ese journey.
+
+## Crear un nuevo template
+
+1. Acordar el diseño reutilizable, contrato de hechos, opciones y capacidades.
+   Seguir la skill local de invitaciones; no copiar identidad/assets de un cliente.
+2. Crear `<id>/v1/Invitation.tsx` y `Invitation.module.css`, con composición local,
+   omisión atómica de bloques opcionales y responsive. Usar hooks/primitives del
+   Kit cuando encajen; conservar una vista local cuando impongan otro diseño.
+3. Añadir `manifest.ts` serializable: identidad, presets, defaults, capacidades
+   realmente ejecutables y referencias locales de assets. No importar compiler ni
+   código server-only desde metadata. No duplicar hechos en ese manifest.
+4. Definir `schema.ts` estricto para settings, draft y publicado. No aceptar CSS,
+   JSX, URLs privadas, paths configurables o claves desconocidas. Fijar release
+   y distinguir referencias privadas por assetId de paths públicos opacos.
+5. Implementar `compile.ts` server-only con `CanonicalRuntimeInput` y los helpers
+   comunes. Validar settings propios, intersectar capacidades admitidas con
+   entitlement + payload, y producir provenance/fingerprints. No importar el
+   compiler ni defaults de otro template. El brief solo se requiere si ese diseño
+   lo usa, sin inventar fuentes factual/editorial/comercial alternativas.
+6. Implementar `project.ts` como proyección de datos validados a props. No leer
+   otra invitación, consultar DB desde la vista o resolver medios por orden/nombre.
+7. Registrar el import literal y release exacta en `runtime/registry.ts`. Ampliar
+   de forma explícita los unions de schemas/tipos, compileRuntimeConfig,
+   renderRuntimeConfig, guards y InvitationRuntime para esa release concreta.
+   Revisar loader, preview, metadata y publicación con pruebas. Una entrada en el
+   registro por sí sola no añade soporte. No crear una URL/lifecycle alternativos.
+8. Conectar selección comercial y settings confiables en el flujo existente de
+   #278. Un segundo cliente del mismo diseño requiere únicamente datos, settings
+   y assets autorizados, sin archivos, registro o despliegue por cliente.
+9. Probar fixtures abundante/reducido y dos proyectos: determinismo, release
+   desconocida, opciones inválidas, cruce de assets/datos, stale approval,
+   preview/publicación exacta, CSS aislado y snapshot público durante edición.
+   Ejecutar lint/types/unit/build, integración y E2E según la frontera afectada;
+   inspeccionar 320/390/768/1440, foco, contraste, motion y fallbacks con media real.
+
+Los assets de release están en `public/invitation-releases/<id>/vN/`, con licencia
+y procedencia. Una versión incluye JSX/CSS, fuentes, artwork y semántica de
+presets. Un rediseño incompatible crea v2: conservar v1 para snapshots existentes.
+Los arreglos compatibles necesitan regresiones; JSON versionado no congela todos
+los píxeles del navegador.
+
+Shared conserva CompositionPlan/SectionFrame y sus catálogos como contrato
+específico. Los diseños nuevos no deben ampliar ese motor para poder existir.
+Basic/Editorial permanecen por referencias reales, sin nuevos diseños legacy.
+Ver [ADR-0031](adr/0031-template-production-consolidation.md) y
+[auditoría de retirada](audits/invitation-template-consolidation.md).

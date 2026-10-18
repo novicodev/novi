@@ -1,8 +1,8 @@
 import {
-  InvitationConfigV1DraftSchema,
-  InvitationConfigV1PublishedSchema,
-  type InvitationConfigV1Draft,
-} from "./invitationConfigV1";
+  AuthoredRuntimeDraftSchema,
+  AuthoredRuntimePublishedSchema,
+  type AuthoredRuntimeDraft,
+} from "./authoredConfig";
 import { fingerprintRuntimeSource } from "./sourceFingerprint";
 
 export const RUNTIME_APPROVAL_POLICY = "manual" as const;
@@ -14,17 +14,16 @@ export type RuntimeLifecycleState =
   | "stale"
   | "published";
 
-export function fingerprintInvitationConfigDraft(draft: InvitationConfigV1Draft): string {
-  return fingerprintRuntimeSource(InvitationConfigV1DraftSchema.parse(draft));
+export function fingerprintInvitationConfigDraft(draft: AuthoredRuntimeDraft): string {
+  return fingerprintRuntimeSource(AuthoredRuntimeDraftSchema.parse(draft));
 }
 
-function withoutCaptureTime(draft: InvitationConfigV1Draft) {
+function withoutCaptureTime(draft: AuthoredRuntimeDraft) {
   return {
     ...draft,
     provenance: {
-      source: draft.provenance.source,
-      sourceRevision: draft.provenance.sourceRevision,
-      sources: draft.provenance.sources,
+      ...draft.provenance,
+      capturedAt: undefined,
     },
   };
 }
@@ -34,8 +33,8 @@ function withoutCaptureTime(draft: InvitationConfigV1Draft) {
  * fingerprint and every renderable decision must otherwise remain identical.
  */
 export function isSameInvitationConfigCandidate(
-  approved: InvitationConfigV1Draft,
-  current: InvitationConfigV1Draft,
+  approved: AuthoredRuntimeDraft,
+  current: AuthoredRuntimeDraft,
 ): boolean {
   return fingerprintRuntimeSource(withoutCaptureTime(approved))
     === fingerprintRuntimeSource(withoutCaptureTime(current));
@@ -50,12 +49,12 @@ export function resolveRuntimeLifecycleState(input: {
   publishedRuntime: unknown;
   eventStatus: string;
 }): RuntimeLifecycleState {
-  const draft = InvitationConfigV1DraftSchema.safeParse(input.draft);
+  const draft = AuthoredRuntimeDraftSchema.safeParse(input.draft);
   if (!draft.success || !input.draftFingerprint) return "empty";
   if (fingerprintInvitationConfigDraft(draft.data) !== input.draftFingerprint) return "stale";
   if (input.draftStale) return "stale";
 
-  const published = InvitationConfigV1PublishedSchema.safeParse(input.publishedRuntime);
+  const published = AuthoredRuntimePublishedSchema.safeParse(input.publishedRuntime);
   if (
     input.eventStatus === "published"
     && published.success

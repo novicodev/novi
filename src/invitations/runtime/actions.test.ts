@@ -10,7 +10,7 @@ const { getAuthorizedClient, createServiceRoleClient, compileInvitationConfigV1 
 
 vi.mock("@/lib/auth/authorization", () => ({ getAuthorizedClient }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
-vi.mock("./compileInvitationConfigV1", () => ({ compileInvitationConfigV1 }));
+vi.mock("../templates/shared-runtime/v1/compile", () => ({ compileInvitationConfigV1 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/commercial/project-access", async () => {
   const { resolveCommercialAccess } = await import("@/lib/commercial/entitlements");

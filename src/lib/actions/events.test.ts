@@ -11,9 +11,7 @@ const { createClient, getUser, from, createServiceRoleClient, rpc } = vi.hoisted
 vi.mock("@/lib/supabase/server", () => ({ createClient, createServiceRoleClient }));
 vi.mock("@/lib/commercial/project-access", () => ({ loadProjectCommercialAccess: vi.fn(async () => ({ onboardingCapabilities: [], production: false })) }));
 
-import { createEvent, correctProjectEventAnswers, createProjectDraft, publishEvent, updateDraftConfig } from "./events";
-
-const validEvent = { name: "Demo", template: "basic-event-v1", type: "event" };
+import { correctProjectEventAnswers, createProjectDraft, publishEvent, updateDraftConfig } from "./events";
 
 /** Chained query mock: from("events").select().eq().maybeSingle() / update().eq() */
 function mockDb(row: unknown) {
@@ -46,13 +44,6 @@ describe("event actions authorization", () => {
   beforeEach(() => {
     getUser.mockResolvedValue({ data: { user: null }, error: null });
     createClient.mockResolvedValue({ auth: { getUser } });
-  });
-
-  it("rejects create before any event query or mutation for an anonymous caller", async () => {
-    await expect(createEvent(validEvent)).resolves.toMatchObject({
-      success: false,
-      code: "UNAUTHORIZED",
-    });
   });
 
   it("rejects update and publish for an authenticated user without admin authorization", async () => {

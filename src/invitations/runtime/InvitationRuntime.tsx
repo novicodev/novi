@@ -4,6 +4,7 @@ import { getRuntimeImplementation } from "./registry";
 import { ThemeProvider } from "./ThemeProvider";
 import {
   isSharedRuntimeDocument,
+  isRosaDocument,
   type InvitationData,
   type RuntimeInvitationData,
   type SharedRuntimeInvitationData,
@@ -11,9 +12,13 @@ import {
 
 export async function InvitationRuntime({ data }: { data: RuntimeInvitationData }) {
   const entry = getRuntimeImplementation(data.release);
-  if (!entry) return null;
+  if (!entry || (entry.release.implementationKey === "rosa-ceremonial" && !isRosaDocument(data))) return null;
 
   const implementationModule = await entry.load();
+  if (isRosaDocument(data)) {
+    const RosaImplementation = implementationModule.default as ComponentType<{ data: import("../templates/rosa-ceremonial/v1/project").RosaInvitationData }>;
+    return <RosaImplementation data={data} />;
+  }
   if (isSharedRuntimeDocument(data)) {
     const SharedImplementation = implementationModule.default as ComponentType<{
       data: SharedRuntimeInvitationData;

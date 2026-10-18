@@ -1,5 +1,7 @@
 # Novi — Digital Invitations Platform
 
+Arquitectura de producción y guía de nuevos diseños: [templates React versionados](docs/invitation-architecture.md).
+
 > Private-first service: the public landing captures a request; the team creates, edits, and publishes the invitation (`draft` → `published`) before exposing only `/{slug}`.
 
 ## Stack
@@ -48,7 +50,7 @@ events(
   date date,
   time time,
   location text,
-  template text,                       -- registry key (basic-event-v1, editorial-calida-v1, elegante-v1, noche-estrellada-v1)
+  template text,                       -- legacy key; SQL also retains retired values pending reviewed cleanup
   status text,                         -- 'draft' | 'published'
   draft_config jsonb NOT NULL DEFAULT '{}',      -- legacy editor (hasta backfill)
   invitation_config jsonb NOT NULL DEFAULT '{}', -- blob derivado del onboarding privado
@@ -97,15 +99,16 @@ app/
 - `lib/slug.ts` — generation, validation, and blocklist.
 - `lib/storage/paths.ts` — single source for Storage prefixes (`events/{id}/gallery|hero/{uuid}.{ext}`).
 - `lib/storage/upload.ts` — upload validators (12 / 5 MB / MIME `image/*`).
-- `lib/actions/events.ts` — `createEvent`, `updateDraftConfig`, `publishEvent` (atomic `published_config = draft_config`).
+- `lib/actions/events.ts` — `updateDraftConfig`, `publishEvent` (atomic `published_config = draft_config`).
 - `lib/actions/guests.ts` — admin guest actions: `createGuests` (bulk mint), `listGuests` (rows + counts), `updateGuestStatus` (toggle). `lib/validation/guests.ts` — `resolveSiteUrl` (NEXT_PUBLIC_SITE_URL fallback localhost:3000), `countGuestStatuses`.
 - `lib/guest-rsvp/` — pure framework-agnostic core (types, Zod schemas, token gen/validate, bulk parse, `getGuestByToken`, `buildRsvpLink`); `SupabaseClient` injected.
 - `lib/actions/service-requests.ts` — public intake action: server-side Zod validation and minimal `service_requests` insert.
 - `lib/actions/service-request-admin.ts` — admin-only request list/detail, status, notes, and event association; never writes `draft_config`.
 - `lib/actions/storage.ts` — `uploadGalleryImage(eventId, FormData)` → `{ path, publicUrl }` with `GALLERY_LIMIT` / `FILE_TOO_LARGE` / `INVALID_MIME_TYPE`.
 - `lib/validation/*` — shared Zod schemas (client + server). Single source of truth; inferred `InvitationConfig` type.
-- `templates/registry.ts` — typed `Record<TemplateId, TemplateDefinition>`; registry-driven (new templates ship a pre-rows CHECK migration).
-- `invitations/renderer/InvitationRenderer.tsx` — shared renderer factory (`getRenderer`), no queries (receives data).
+- `invitations/runtime/registry.ts` — versioned production releases, literal imports and no implicit latest.
+- `invitations/legacy/templates/registry.ts` — retained Basic/Editorial entries; new designs use versioned React templates.
+- `invitations/legacy/InvitationRenderer.tsx` — shared renderer factory (`getRenderer`), no queries (receives data).
 
 ## Flows
 
@@ -177,7 +180,7 @@ CHAR-002 resuelto en fix-char002-draft-leak (2026-08-24); aserciones invertidas 
 
 ### Selector contract (E2E)
 
-Prefer roles and visible text. Exactly two reserved `data-testid`s (flat kebab-case): `editor-shell` (editor root — async-mount waits without coupling to internal copy) and `toast-message` (self-destructing toast container — assert text inside it to avoid races). `CreateEventButton` intentionally has none (accessible name suffices).
+Prefer roles and visible text. Exactly two reserved `data-testid`s (flat kebab-case): `editor-shell` (editor root — async-mount waits without coupling to internal copy) and `toast-message` (self-destructing toast container — assert text inside it to avoid races).
 
 ## Getting Started
 

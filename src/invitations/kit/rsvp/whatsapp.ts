@@ -1,4 +1,4 @@
-import { sanitizeGuest } from "@/invitations/shared/utils/guest";
+import { sanitizeGuest } from "@/invitations/kit/guest/sanitize";
 import { normalizeWhatsAppPhone } from "@/invitations/runtime/whatsappRsvp";
 
 export function buildWhatsAppRsvpUrl({

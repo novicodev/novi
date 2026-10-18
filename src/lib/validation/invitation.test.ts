@@ -5,7 +5,7 @@ import {
   publishableSchema,
   themeSchema,
 } from "./invitation";
-import { defaultConfig } from "@/templates/basic-event-v1/config";
+import { defaultConfig } from "@/invitations/legacy/templates/basic-event-v1/config";
 
 const validBase = {
   ...defaultConfig,

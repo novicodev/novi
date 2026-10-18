@@ -10,11 +10,12 @@ import { resolvePublishedRuntimeAssets } from "./publicAssets";
 import { resolveSharedRuntimeTheme } from "./theme";
 import {
   isInvitationConfigV1,
+  isRosaDocument,
   isLegacyRuntimeDocument,
   type RuntimeInvitationData,
 } from "./types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
-import { renderInvitationConfigV1 } from "./renderInvitationConfigV1";
+import { renderRuntimeConfig } from "./renderRuntimeConfig";
 
 type RuntimePublishedRow = {
   slug: string;
@@ -55,7 +56,7 @@ export const loadInvitationData = cache(
     const publicSlug = resolvePublicInvitationSlug(
       isLegacyRuntimeDocument(runtime)
         ? runtime.event.slug
-        : isInvitationConfigV1(runtime)
+        : (isInvitationConfigV1(runtime) || isRosaDocument(runtime))
           ? runtime.publicFacts.event.slug
           : runtime.facts.event.slug,
       row.project_id ? row.slug : null,
@@ -65,7 +66,7 @@ export const loadInvitationData = cache(
 
     let guest: RuntimeInvitationData["guest"] = null;
     if (
-      (isInvitationConfigV1(runtime)
+      ((isInvitationConfigV1(runtime) || isRosaDocument(runtime))
         ? Boolean(runtime.capabilities.guestPersonalization)
         : runtime.capabilities.includes("guest-personalization")) &&
       typeof invitationToken === "string" &&
@@ -82,8 +83,8 @@ export const loadInvitationData = cache(
 
     if (isLegacyRuntimeDocument(runtime)) return { ...runtime, guest };
 
-    if (isInvitationConfigV1(runtime)) {
-      return renderInvitationConfigV1({
+    if (isInvitationConfigV1(runtime) || isRosaDocument(runtime)) {
+      return renderRuntimeConfig({
         config: runtime,
         assets: resolvePublishedRuntimeAssets(runtime.assets),
         guest,

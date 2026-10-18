@@ -1,0 +1,50 @@
+[
+  {
+    "foreground": "#62485d",
+    "background": "#fffaf5",
+    "ratio": 7.77,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#62485d",
+    "background": "#f1e2eb",
+    "ratio": 6.46,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#62485d",
+    "background": "#d5bfd4",
+    "ratio": 4.7,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#563e50",
+    "background": "#fffaf0",
+    "ratio": 9.17,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#563e50",
+    "background": "#ece0df",
+    "ratio": 7.4,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#fffaf8",
+    "background": "#82647b",
+    "ratio": 5.0,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#fffaf8",
+    "background": "#72566e",
+    "ratio": 6.2,
+    "AA_normal_text": true
+  },
+  {
+    "foreground": "#fffaf8",
+    "background": "#624454",
+    "ratio": 8.2,
+    "AA_normal_text": true
+  }
+]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { basicEventV1Definitions } from "@/templates/basic-event-v1/definitions";
-import { editorialCalidaV1Definitions } from "@/templates/editorial-calida-v1/definitions";
+import { basicEventV1Definitions } from "@/invitations/legacy/templates/basic-event-v1/definitions";
+import { editorialCalidaV1Definitions } from "@/invitations/legacy/templates/editorial-calida-v1/definitions";
 import type { ComponentDefinition } from "@/lib/editor/definitions";
 
 /**
