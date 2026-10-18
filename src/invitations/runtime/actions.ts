@@ -9,7 +9,7 @@ import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import type { SemanticRuntimeAsset } from "./compileInvitationConfigV1";
+import type { SemanticRuntimeAsset } from "./compiler/canonical";
 import {
   AuthoredRuntimeDraftSchema,
   type AuthoredRuntimeDraft,

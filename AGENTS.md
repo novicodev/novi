@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Novi is a Next.js App Router application written in TypeScript. Route handlers and pages live in `src/app/`; reusable UI is in `src/components/`, with shared invitation rendering in `src/invitations/`. Business logic belongs under `src/lib/` (actions, validation, auth, storage, and Supabase clients), while client state lives in `src/stores/`. Invitation templates are self-contained under `src/templates/<template-id>/`.
+Novi is a Next.js App Router application written in TypeScript. Route handlers and pages live in `src/app/`; reusable UI is in `src/components/`, with shared invitation rendering in `src/invitations/`. Business logic belongs under `src/lib/` (actions, validation, auth, storage, and Supabase clients), while client state lives in `src/stores/`. Versioned React templates live under `src/invitations/templates/<template-id>/vN/`; reusable behavior lives in `src/invitations/kit/`, and production boundaries in `src/invitations/runtime/`. Existing legacy consumers are isolated in `src/invitations/legacy/`; do not add new designs there. See `docs/invitation-architecture.md`.
 
 Keep unit tests beside their source as `*.test.ts` or `*.test.tsx`. Repository-wide helpers are in `tests/helpers/`; database-backed integration suites are in `tests/integration/`; browser journeys are in `e2e/`. Database changes are append-only SQL migrations in `supabase/migrations/`. Record feature requirements and decisions in `openspec/` and `docs/adr/`.
 

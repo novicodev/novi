@@ -3,59 +3,37 @@ import { join, relative } from "node:path";
 import vm from "node:vm";
 
 const buildRoot = join(process.cwd(), ".next");
-const manifestPath = join(
-  buildRoot,
-  "server/app/i/[slug]/page_client-reference-manifest.js",
-);
 
-if (!existsSync(manifestPath)) {
-  throw new Error("Runtime route client-reference manifest was not generated");
+function clientModules(route) {
+  const path = join(buildRoot, "server/app", route, "page_client-reference-manifest.js");
+  if (!existsSync(path)) throw new Error(`Missing client-reference manifest: ${route}`);
+  const context = { globalThis: {} };
+  vm.runInNewContext(readFileSync(path, "utf8"), context);
+  const manifest = context.globalThis.__RSC_MANIFEST?.[`/${route}/page`];
+  if (!manifest) throw new Error(`Could not parse manifest: ${route}`);
+  return Object.keys(manifest.clientModules);
 }
 
-const manifestSource = readFileSync(manifestPath, "utf8");
-const context = { globalThis: {} };
-vm.runInNewContext(manifestSource, context);
-const manifest = context.globalThis.__RSC_MANIFEST?.["/i/[slug]/page"];
-if (!manifest) throw new Error("Runtime route manifest could not be parsed");
-
-const clientModules = Object.entries(manifest.clientModules);
-const requiredClientModules = [
-  "Countdown",
-  "Gallery",
-  "Music",
-  "Rsvp",
+// /i/[slug] is a redirect, not the invitation renderer. The public canonical
+// route intentionally serves both persisted pipelines; it may reference legacy.
+const publicModules = clientModules("[slug]");
+const previewModules = clientModules("(admin)/admin/projects/[id]/runtime-preview");
+const requiredIslands = [
+  "/invitations/kit/primitives/Countdown.tsx",
+  "/invitations/kit/primitives/Gallery.tsx",
+  "/invitations/kit/primitives/Music.tsx",
+  "/invitations/templates/rosa-ceremonial/v1/components/Countdown.tsx",
 ];
-const forbiddenLegacyModules = [
-  "templates/basic-event-v1",
-  "templates/editorial-calida-v1",
-  "templates/elegante-v1",
-  "components/invitations/sections",
-];
-
-const runtimeChunks = new Set();
-for (const name of requiredClientModules) {
-  const matches = clientModules.filter(([modulePath]) => modulePath.includes(name));
-  if (matches.length === 0) throw new Error(`Runtime client manifest is missing ${name}`);
-  for (const [, reference] of matches) {
-    for (const chunk of reference.chunks ?? []) {
-      if (typeof chunk === "string" && chunk.endsWith(".js")) runtimeChunks.add(chunk);
+for (const island of requiredIslands) {
+  for (const [route, modules] of [["public", publicModules], ["preview", previewModules]]) {
+    if (!modules.some((path) => path.endsWith(island))) {
+      throw new Error(`Missing ${route} runtime island: ${island}`);
     }
   }
 }
-
-if (runtimeChunks.size === 0) throw new Error("Runtime client modules have no emitted chunks");
-
-for (const name of forbiddenLegacyModules) {
-  for (const [modulePath, reference] of clientModules) {
-    if (!modulePath.includes(name)) continue;
-    const shared = (reference.chunks ?? []).filter(
-      (chunk) => typeof chunk === "string" && runtimeChunks.has(chunk),
-    );
-    if (shared.length > 0) {
-      throw new Error(`Runtime client chunk imports legacy module: ${name}`);
-    }
-  }
-}
+// Inspect the runtime-only graph, not shared vendor chunks in the mixed route.
+const legacyPreviewModules = previewModules.filter((path) => path.includes("/invitations/legacy/"));
+if (legacyPreviewModules.length) throw new Error(`Runtime preview imports legacy: ${legacyPreviewModules.join(", ")}`);
 
 function filesUnder(dir) {
   if (!existsSync(dir)) return [];
@@ -64,30 +42,16 @@ function filesUnder(dir) {
     return statSync(path).isDirectory() ? filesUnder(path) : [path];
   });
 }
-
-const serverFiles = filesUnder(join(buildRoot, "server")).filter((path) => path.endsWith(".js"));
-const implementationFiles = serverFiles.filter((path) =>
-  readFileSync(path, "utf8").includes("data-runtime-release"),
+const implementationFiles = filesUnder(join(buildRoot, "server")).filter((path) =>
+  path.endsWith(".js") && readFileSync(path, "utf8").includes("data-runtime-release"),
 );
-if (implementationFiles.length === 0) {
-  throw new Error("Shared Runtime implementation was not found in a compiled server chunk");
-}
+if (!implementationFiles.length) throw new Error("Shared implementation was not emitted in a server chunk");
 
-const pageEntry = join(buildRoot, "server/app/i/[slug]/page.js");
-if (existsSync(pageEntry) && readFileSync(pageEntry, "utf8").includes("data-runtime-release")) {
-  throw new Error("Shared Runtime implementation was inlined into the runtime route entry");
-}
-
-console.log(
-  JSON.stringify(
-    {
-      route: "/i/[slug]",
-      clientIsolation: "passed",
-      clientChunks: [...runtimeChunks],
-      implementationChunks: implementationFiles.map((path) => relative(buildRoot, path)),
-      legacyClientModules: 0,
-    },
-    null,
-    2,
-  ),
-);
+console.log(JSON.stringify({
+  route: "/[slug]",
+  runtimeIslands: requiredIslands,
+  previewLegacyModules: 0,
+  publicLegacyModules: publicModules.filter((path) => path.includes("/invitations/legacy/")).length,
+  implementationChunks: implementationFiles.map((path) => relative(buildRoot, path)),
+  // A manifest check does not measure per-request network loading or byte cost.
+}, null, 2));

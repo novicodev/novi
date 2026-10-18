@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultConfig } from "@/templates/basic-event-v1/config";
+import { defaultConfig } from "@/invitations/legacy/templates/basic-event-v1/config";
 import { buildSharedRuntimeDraft, resolveSharedRuntimeCapabilities } from "./buildInvitationData";
 import type { ResolvedDesignPlan } from "./resolveDesignPlan";
 import type { RuntimeFacts } from "./runtimeFacts";

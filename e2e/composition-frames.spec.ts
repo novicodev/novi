@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { resolveSharedRuntimeTheme } from "../src/invitations/runtime/theme";
 import { resolveSurfaceTokens } from "../src/invitations/runtime/semanticSurfaces";
 
-const stylesheet = readFileSync("src/invitations/implementations/shared-runtime/v1/shared-runtime.css", "utf8");
+const stylesheet = readFileSync("src/invitations/templates/shared-runtime/v1/shared-runtime.css", "utf8");
 const output = "docs/qa/issue-217";
 
 function tokens(values: Record<string, string>): string {

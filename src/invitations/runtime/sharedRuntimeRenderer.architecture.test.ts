@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const rendererPath = fileURLToPath(new URL("../implementations/shared-runtime/v1/Invitation.tsx", import.meta.url));
+const rendererPath = fileURLToPath(new URL("../templates/shared-runtime/v1/Invitation.tsx", import.meta.url));
 
 describe("Shared Runtime renderer boundaries", () => {
   it("does not branch on project identity, world, slug, or fixture names", () => {

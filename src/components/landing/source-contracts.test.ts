@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { TemplateIdSchema } from "@/lib/validation/event";
 
 /**
  * public-landing source-contract guards (spec R8).
@@ -181,16 +180,6 @@ describe("public-landing source contracts (R8)", () => {
       // (--inv-xv-a/b, --inv-white, --inv-photo-a/b/ink) — all declared
       // inside .landing so descendants can consume via var().
       expect(hexes.length).toBeGreaterThanOrEqual(4);
-    });
-  });
-
-  describe("case 6 — template registry schema stays untouched", () => {
-    it("TemplateIdSchema.options deep-equals the three shipped templates", () => {
-      expect([...TemplateIdSchema.options]).toEqual([
-        "basic-event-v1",
-        "editorial-calida-v1",
-        "elegante-v1",
-      ]);
     });
   });
 

@@ -1,5 +1,5 @@
-import { rosaCeremonialManifest } from "../implementations/rosa-ceremonial/v1/manifest";
-import type { RosaInvitationData } from "../implementations/rosa-ceremonial/v1/project";
+import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
+import type { RosaInvitationData } from "../templates/rosa-ceremonial/v1/project";
 import type { ComponentType } from "react";
 import type { InvitationData, RuntimeRelease, SharedRuntimeInvitationData } from "./types";
 import type { InvitationTheme } from "./theme";
@@ -36,7 +36,7 @@ export const runtimeRegistry = {
       colors: { background: "#fbf8f1", surface: "#fffdfb", text: "#2d2730", muted: "#5f5960", primary: "#6b3f58", accent: "#8b5e34" },
       typography: { body: "DM Sans, ui-sans-serif, sans-serif", display: "Playfair Display, ui-serif, serif", script: "Parisienne, cursive" },
     },
-    load: () => import("@/invitations/implementations/shared-runtime/v1/Invitation"),
+    load: () => import("@/invitations/templates/shared-runtime/v1/Invitation"),
   },
   "rosa-ceremonial@1": {
     release: rosaCeremonialManifest.release,
@@ -46,7 +46,7 @@ export const runtimeRegistry = {
       colors: { background: "#fffaf5", surface: "#fffaf5", text: "#62485d", muted: "#62485d", primary: "#72566e", accent: "#72566e" },
       typography: { body: "Arial, sans-serif", display: "Georgia, serif", script: "cursive" },
     },
-    load: () => import("@/invitations/implementations/rosa-ceremonial/v1/Invitation"),
+    load: () => import("@/invitations/templates/rosa-ceremonial/v1/Invitation"),
   },
 } as const satisfies Record<string, RuntimeRegistryEntry>;
 

@@ -5,7 +5,7 @@ import type { InvitationConfig } from "@/lib/validation/invitation";
  *
  * Pure-data contract per ADR-0002 rule 1: this module exports only types and
  * the runtime CONTROL_TYPES vocabulary — no components, no functions. Template
- * definition data (src/templates/[id]/definitions.ts) imports these types and
+ * definition data (src/invitations/legacy/templates/[id]/definitions.ts) imports these types and
  * flows through the registry entry untouched; the editor (PR-2) consumes it
  * generically from the registry with zero template-id literals.
  */

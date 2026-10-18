@@ -7,7 +7,7 @@ import {
   resolveServerOnboardingAnswers,
   resolveProjectEventTemplateKey,
 } from "./correction";
-import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
+import { defaultConfig as basicDefaultConfig } from "@/invitations/legacy/templates/basic-event-v1/config";
 import type { AnswersTree } from "./types";
 import type { EventFormDefinition } from "./types";
 
@@ -140,9 +140,9 @@ describe("resolveProjectEventTemplateKey (events.template with join fallback)", 
     expect(
       resolveProjectEventTemplateKey({
         eventTemplate: null,
-        projectTemplateRef: "elegante-v1",
+        projectTemplateRef: "basic-event-v1",
       }),
-    ).toBe("elegante-v1");
+    ).toBe("basic-event-v1");
   });
 
   it("returns null when neither key resolves (caller falls back to the default config)", () => {

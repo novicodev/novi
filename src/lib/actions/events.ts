@@ -1,14 +1,10 @@
 "use server";
 
-import { CreateEventInputSchema } from "@/lib/validation/event";
 import {
   InvitationConfigSchema,
   publishableSchema,
 } from "@/lib/validation/invitation";
 import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
-import { generateSlug, isBlockedSlug } from "@/lib/slug";
-import { getTemplate } from "@/templates/registry";
-import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
@@ -51,76 +47,6 @@ function allIssues(error: { issues: { path: (string | number | symbol)[]; messag
     path: issue.path.map(String).join("."),
     message: issue.message,
   }));
-}
-
-/**
- * Create a new event as draft.
- * Validates via Zod, checks blocklist, handles UNIQUE violation as SLUG_TAKEN.
- */
-export async function createEvent(
-  input: unknown
-): Promise<ActionResult<{ id: string; slug: string }>> {
-  const supabase = await getAuthorizedClient();
-  if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" };
-
-  const parsed = CreateEventInputSchema.safeParse(input);
-  if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
-  }
-
-  const { name, type, template } = parsed.data;
-  let slug = parsed.data.slug;
-
-  if (!slug) {
-    slug = generateSlug(name);
-  }
-
-  if (isBlockedSlug(slug)) {
-    return { success: false, error: "Slug is reserved", code: "BLOCKED_SLUG" };
-  }
-
-  // Merge template-specific defaultConfig with event identity; keep Zod single source
-  const baseConfig = getTemplate(template)?.defaultConfig ?? basicDefaultConfig;
-  const draftConfig = {
-    ...baseConfig,
-    event: {
-      ...baseConfig.event,
-      name,
-      slug,
-      type,
-    },
-  };
-
-  const configParsed = InvitationConfigSchema.safeParse(draftConfig);
-  if (!configParsed.success) {
-    return { success: false, error: configParsed.error.issues[0].message, code: "VALIDATION_ERROR" };
-  }
-
-  const { data, error } = await supabase
-    .from("events")
-    .insert({
-      name,
-      slug,
-      type,
-      template,
-      status: "draft",
-      draft_config: configParsed.data,
-    })
-    .select("id, slug")
-    .single();
-
-  if (error) {
-    // PostgreSQL unique_violation = 23505
-    if (error.code === "23505" || error.message.includes("duplicate") || error.message.includes("unique")) {
-      return { success: false, error: "Slug already taken", code: "SLUG_TAKEN" };
-    }
-    if (error.message.includes("CHECK") || error.message.includes("template")) {
-      return { success: false, error: "Invalid template", code: "VALIDATION_ERROR" };
-    }
-    return { success: false, error: error.message, code: "DB_ERROR" };
-  }
-
-  return { success: true, data: { id: data.id, slug: data.slug } };
 }
 
 /**

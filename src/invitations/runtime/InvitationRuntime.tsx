@@ -16,7 +16,7 @@ export async function InvitationRuntime({ data }: { data: RuntimeInvitationData 
 
   const implementationModule = await entry.load();
   if (isRosaDocument(data)) {
-    const RosaImplementation = implementationModule.default as ComponentType<{ data: import("../implementations/rosa-ceremonial/v1/project").RosaInvitationData }>;
+    const RosaImplementation = implementationModule.default as ComponentType<{ data: import("../templates/rosa-ceremonial/v1/project").RosaInvitationData }>;
     return <RosaImplementation data={data} />;
   }
   if (isSharedRuntimeDocument(data)) {

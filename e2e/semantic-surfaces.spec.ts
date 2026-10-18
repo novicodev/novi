@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { contrastRatio, resolveSharedRuntimeTheme } from "../src/invitations/runtime/theme";
 import { resolveSurfaceTokens } from "../src/invitations/runtime/semanticSurfaces";
 
-const path = "src/invitations/implementations/shared-runtime/v1/shared-runtime.css";
+const path = "src/invitations/templates/shared-runtime/v1/shared-runtime.css";
 const css = readFileSync(path, "utf8");
 // Frozen pre-change CSS from origin/main 387adc1; works in shallow CI checkouts.
 const before = readFileSync("tests/browser/fixtures/shared-runtime-before-215.css", "utf8");

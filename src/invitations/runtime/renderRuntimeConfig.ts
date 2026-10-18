@@ -1,6 +1,6 @@
 import type { AuthoredRuntimeDraft, AuthoredRuntimePublished } from "./authoredConfig";
 import { renderInvitationConfigV1 } from "./renderInvitationConfigV1";
-import { projectRosa } from "../implementations/rosa-ceremonial/v1/project";
+import { projectRosa } from "../templates/rosa-ceremonial/v1/project";
 import { isInvitationConfigV1, isRosaDocument, type InvitationGuest, type RuntimeInvitationData, type SharedRuntimeResolvedAsset } from "./types";
 
 export function renderRuntimeConfig(input: {

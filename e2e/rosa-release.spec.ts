@@ -3,7 +3,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { loadTestEnv } from "../tests/helpers/test-env";
 import { loginAsAdmin } from "./helpers/auth";
-import { RosaDraftSchema } from "../src/invitations/implementations/rosa-ceremonial/v1/schema";
+import { RosaDraftSchema } from "../src/invitations/templates/rosa-ceremonial/v1/schema";
 import { fingerprintInvitationConfigDraft } from "../src/invitations/runtime/lifecycle";
 import { publishInvitationConfigV1Snapshot } from "../src/invitations/runtime/publishOperation";
 import { buildPublishableConfig } from "../tests/helpers/invitation-fixtures";
@@ -16,7 +16,7 @@ test("Rosa A/B share preview/public renderer, scoped media and canonical URL", a
   const records: Array<{ projectId: string; customerId: string; orderId: string; sourcePath: string; publicPaths: string[]; slug: string }> = [];
   const packageResult = await service.from("packages").select("id").eq("slug", "basico").single();
   expect(packageResult.error).toBeNull();
-  const evidence = "docs/qa/issue-296";
+  const evidence = test.info().outputPath("rosa-release-qa");
   mkdirSync(evidence, { recursive: true });
   const measurements: unknown[] = [];
   try {
@@ -70,6 +70,22 @@ test("Rosa A/B share preview/public renderer, scoped media and canonical URL", a
       await expect(page.getByRole("link", { name: "Cómo llegar", exact: false })).toHaveCount(reduced ? 0 : 1);
       if (reduced) await expect(page.locator('[data-beat="welcome"], [data-beat="details"]')).toHaveCount(0);
       await expect(page.locator("[aria-live=polite], [role=timer]")).toHaveCount(0);
+      // A different template's ordinary classes and typography must not pick up Rosa CSS.
+      expect(await page.evaluate(() => {
+        const probe = document.createElement("div");
+        probe.innerHTML = '<section class="hero welcome footer"><h1>Outside Rosa</h1><p>Independent content</p></section><section><h1>Outside Rosa</h1><p>Independent content</p></section>';
+        document.body.append(probe);
+        const [styled, reference] = Array.from(probe.children);
+        const properties = ["color", "backgroundColor", "backgroundImage", "padding", "fontFamily", "fontSize"] as const;
+        const equivalent = [styled, styled.querySelector("h1")!, styled.querySelector("p")!].every((element, index) => {
+          const baseline = [reference, reference.querySelector("h1")!, reference.querySelector("p")!][index];
+          return properties.every((property) => getComputedStyle(element)[property] === getComputedStyle(baseline)[property]);
+        });
+        const tokensStayLocal = getComputedStyle(styled).getPropertyValue("--rosa-paper") === ""
+          && getComputedStyle(document.documentElement).getPropertyValue("--rosa-paper") === "";
+        probe.remove();
+        return equivalent && tokensStayLocal;
+      })).toBe(true);
       await page.emulateMedia({ reducedMotion: "reduce" });
       for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: width === 768 ? 1024 : 900 });

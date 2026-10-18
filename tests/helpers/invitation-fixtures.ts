@@ -1,5 +1,5 @@
 import type { InvitationConfig } from "../../src/lib/validation/invitation";
-import { defaultConfig as basicDefault } from "../../src/templates/basic-event-v1/config";
+import { defaultConfig as basicDefault } from "../../src/invitations/legacy/templates/basic-event-v1/config";
 import { generateSlug } from "../../src/lib/slug";
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };

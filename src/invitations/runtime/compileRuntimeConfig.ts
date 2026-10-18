@@ -1,6 +1,7 @@
 import "server-only";
-import { compileInvitationConfigV1, type CompileInvitationConfigV1Input, type CompilerResult } from "./compileInvitationConfigV1";
-import { compileRosa, type CompileRosaInput } from "../implementations/rosa-ceremonial/v1/compile";
+import type { CompilerResult } from "./compiler/canonical";
+import { compileInvitationConfigV1, type CompileInvitationConfigV1Input } from "../templates/shared-runtime/v1/compile";
+import { compileRosa, type CompileRosaInput } from "../templates/rosa-ceremonial/v1/compile";
 import type { AuthoredRuntimeDraft } from "./authoredConfig";
 
 /** Trusted recipe selection belongs to #278, never inferred from brief/world/slug. */

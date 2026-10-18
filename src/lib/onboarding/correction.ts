@@ -1,7 +1,7 @@
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { hydrateEventConfig } from "@/lib/validation/project";
-import { getTemplate, isValidTemplateId } from "@/templates/registry";
-import { defaultConfig as basicDefaultConfig } from "@/templates/basic-event-v1/config";
+import { getTemplate, isValidTemplateId } from "@/invitations/legacy/templates/registry";
+import { defaultConfig as basicDefaultConfig } from "@/invitations/legacy/templates/basic-event-v1/config";
 import { dropSupersededAnswers, resolveFormDefinition } from "./filter";
 import { evaluateRoute, sanitizeReachableAnswers } from "./graph";
 import { answersToEventColumns, answersToInvitationConfig, normalizeAnswers } from "./transforms";

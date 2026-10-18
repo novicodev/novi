@@ -1,4 +1,4 @@
-import { RosaDraftSchema, RosaPublishedSchema } from "../implementations/rosa-ceremonial/v1/schema";
+import { RosaDraftSchema, RosaPublishedSchema } from "../templates/rosa-ceremonial/v1/schema";
 import { z } from "zod";
 import {
   RUNTIME_CAPABILITIES,

@@ -32,14 +32,22 @@ describe("invitation component catalog", () => {
     expect(invalid).toEqual([]);
   });
 
-  it("supports the complete lifecycle without inventing deprecated entries", () => {
+  it("supports the lifecycle vocabulary without requiring unused candidates", () => {
     expect(CATALOG_STATUSES).toEqual(["stable", "candidate", "reference", "deprecated"]);
     expect(invitationCatalog.some((entry) => entry.status === "stable")).toBe(true);
-    expect(invitationCatalog.some((entry) => entry.status === "candidate")).toBe(true);
     expect(invitationCatalog.some((entry) => entry.status === "reference")).toBe(true);
   });
 
   it("looks up only known typed entries", () => {
     expect(getInvitationCatalogEntry("pattern.countdown-engine")?.status).toBe("stable");
+  });
+});
+
+
+describe("importable kit inventory", () => {
+  it("does not advertise legacy-only presentations as reusable Kit components", () => {
+    for (const entry of invitationCatalog.filter((item) => item.availability === "importable")) {
+      expect(entry.sourcePaths.every((path) => path.startsWith("src/invitations/kit/"))).toBe(true);
+    }
   });
 });

@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 import { resolveHeroContract } from "../src/invitations/runtime/hero/catalog";
 import { resolveSharedRuntimeTheme } from "../src/invitations/runtime/theme";
 
-const css = readFileSync("src/invitations/implementations/shared-runtime/v1/shared-runtime.css", "utf8");
+const css = readFileSync("src/invitations/templates/shared-runtime/v1/shared-runtime.css", "utf8");
 const corners = readFileSync("public/novi-assets/v1/gardenia-corners.png").toString("base64");
 const output = "docs/qa/issue-216";
 
