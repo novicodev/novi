@@ -27,6 +27,11 @@ para administración local); authenticated admin conserva lectura bajo RLS.
 Antes de producción: revisión humana de SQL, backup, preflight del esquema y
 permisos reales, y autorización explícita para ese entorno. No se ejecutó en DB alojada.
 
+Orden de rollout: aplicar primero la migración revisada/autorizada y después desplegar
+la aplicación. Una preview contra un esquema anterior no valida este flujo: las
+lecturas de columnas nuevas fallan cerrado. La creación del PR puede activar
+previews automáticas de Vercel; no aplica la migración alojada.
+
 Rollback requiere retirar primero la UI/acciones que leen settings/runtime_revision.
 Revisar proyectos fijados y conservar un respaldo de settings antes de retirar
 persistencia; no borrar ni reinterpretar snapshots publicados. Después:
