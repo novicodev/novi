@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InvitationConfigV1DraftSchema } from "./invitationConfigV1";
+import { defaultRosaSettings } from "./productionSettings";
+import { rosaFixtureInput } from "../templates/rosa-ceremonial/v1/fixtures";
 import { fingerprintInvitationConfigDraft } from "./lifecycle";
 
 const { getAuthorizedClient, createServiceRoleClient, compileInvitationConfigV1 } = vi.hoisted(() => ({
@@ -74,16 +76,22 @@ function sourceClient(options: {
   stale?: boolean;
   approved?: boolean;
   persistError?: Error;
+  rosa?: boolean;
+  noBrief?: boolean;
+  catalogDesignId?: string;
+  conflict?: boolean;
 } = {}) {
   const draft = options.storedDraft === undefined ? candidate() : options.storedDraft;
   const fingerprint = draft ? fingerprintInvitationConfigDraft(draft) : null;
   const updatePayloads: Record<string, unknown>[] = [];
+  const updateFilters: Array<[string, unknown]> = [];
   const event = {
     id: eventId,
     slug: "internal-event",
     name: "XV de Ana",
     type: "xv",
-    form_answers: {},
+    form_answers: options.rosa ? rosaFixtureInput().correctedAnswers : {},
+    runtime_revision: 4,
     runtime_draft: draft,
     runtime_draft_fingerprint: fingerprint,
     runtime_draft_stale: options.stale ?? false,
@@ -101,11 +109,11 @@ function sourceClient(options: {
       maybeSingle: vi.fn().mockResolvedValue(
         payload.published_runtime && options.persistError
           ? { data: null, error: options.persistError }
-          : { data: { id: eventId }, error: null },
+          : { data: options.conflict ? null : { id: eventId }, error: null },
       ),
     };
     const chain: Record<string, unknown> = {};
-    chain.eq = vi.fn(() => chain);
+    chain.eq = vi.fn((column, value) => { updateFilters.push([column, value]); return chain; });
     chain.select = vi.fn(() => terminal);
     return chain;
   };
@@ -146,14 +154,15 @@ function sourceClient(options: {
   const client = {
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "44444444-4444-4444-8444-444444444444" } }, error: null }) },
     from: vi.fn((table: string) => {
-      if (table === "projects") return selectOne({ id: projectId, slug: "ana-xv", project_mode: "shared-runtime", packages: { capabilities: [] } });
+      if (table === "projects") return selectOne({ id: projectId, slug: "ana-xv", project_mode: "shared-runtime", catalog_design_id: options.catalogDesignId ?? (options.rosa ? "rosa-ceremonial" : null), production_settings: options.rosa ? defaultRosaSettings() : null, order_id: "order", packages: { capabilities: [] } });
+      if (table === "orders") return selectOne({ commercial_snapshot: { design: { id: "rosa-ceremonial" } } });
       if (table === "events") return events;
-      if (table === "project_briefs") return selectOne({ definition_id: "brief-v3", definition_version: 3, revision: 2, title: "Ana", summary: null, content: { world: "jardin_encantado", sensations: ["intima"] } });
+      if (table === "project_briefs") return selectOne(options.noBrief ? null : { definition_id: "brief-v3", definition_version: 3, revision: 2, title: "Ana", summary: null, content: { world: "jardin_encantado", sensations: ["intima"] } });
       if (table === "project_assets") return assets;
       throw new Error(`Unexpected table ${table}`);
     }),
   };
-  return { client, updatePayloads, fingerprint };
+  return { client, updatePayloads, updateFilters, fingerprint };
 }
 
 describe("InvitationConfigV1 actions", () => {
@@ -161,6 +170,43 @@ describe("InvitationConfigV1 actions", () => {
     vi.clearAllMocks();
     createServiceRoleClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: true, error: null }) });
     compileInvitationConfigV1.mockReturnValue({ ok: true, data: candidate("2026-09-25T04:05:00.000Z") });
+  });
+
+
+
+  it("guards generation and approval with the source revision read before compilation", async () => {
+    const { client, updateFilters } = sourceClient();
+    getAuthorizedClient.mockResolvedValue(client);
+    const { generateInvitationConfigV1, approveInvitationConfigV1 } = await import("./actions");
+    expect(await generateInvitationConfigV1(projectId)).toMatchObject({ success: true });
+    expect(updateFilters).toContainEqual(["runtime_revision", 4]);
+    updateFilters.length = 0;
+    expect(await approveInvitationConfigV1(projectId)).toMatchObject({ success: true });
+    expect(updateFilters).toContainEqual(["runtime_revision", 4]);
+  });
+  it("rejects a generation that lost its CAS instead of declaring a fresh draft", async () => {
+    const { client } = sourceClient({ conflict: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { generateInvitationConfigV1 } = await import("./actions");
+    expect(await generateInvitationConfigV1(projectId)).toMatchObject({ success: false, code: "CONFLICT" });
+  });
+
+  it("generates Rosa from confirmed private settings without reading or inventing a brief", async () => {
+    const { client, updatePayloads } = sourceClient({ rosa: true, noBrief: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { generateInvitationConfigV1 } = await import("./actions");
+    expect(await generateInvitationConfigV1(projectId)).toMatchObject({ success: true, data: { release: "rosa-ceremonial@1" } });
+    expect(client.from).not.toHaveBeenCalledWith("project_briefs");
+    expect(compileInvitationConfigV1).not.toHaveBeenCalled();
+    expect(updatePayloads.at(-1)?.runtime_draft).toMatchObject({ assets: [], release: { implementationKey: "rosa-ceremonial", version: 1 }, provenance: { sources: { settings: { revision: 1 } } } });
+  });
+  it("rejects unadapted commercial designs instead of selecting Shared", async () => {
+    const { client, updatePayloads } = sourceClient({ catalogDesignId: "vino-editorial" });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { generateInvitationConfigV1 } = await import("./actions");
+    expect(await generateInvitationConfigV1(projectId)).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(updatePayloads).toEqual([]);
+    expect(compileInvitationConfigV1).not.toHaveBeenCalled();
   });
 
   it("blocks production when current commercial payment readiness is false", async () => {

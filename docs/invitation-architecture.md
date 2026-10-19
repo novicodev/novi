@@ -102,3 +102,17 @@ específico. Los diseños nuevos no deben ampliar ese motor para poder existir.
 Basic/Editorial permanecen por referencias reales, sin nuevos diseños legacy.
 Ver [ADR-0031](adr/0031-template-production-consolidation.md) y
 [auditoría de retirada](audits/invitation-template-consolidation.md).
+
+## Selección operativa de Rosa (#278)
+
+El workspace confirma Tul floral y guarda `projects.production_settings` mediante
+un RPC privado con revisión esperada. El pedido confirmado y
+`projects.catalog_design_id` gobiernan la selección; el snapshot de solicitud no
+es autorización. Rosa genera sin brief creativo, desde facts/assets autorizados
+más settings persistidos. Otra familia comercial sin adaptación se rechaza; los
+proyectos históricos sin selección conservan Shared.
+
+Generación, aprobación y publicación comparan la revisión del evento leída antes
+de compilar. Los cambios de settings y fuentes invalidan aprobación sin reemplazar
+la invitación pública anterior. Ver [ADR-0032](adr/0032-confirmed-production-settings.md)
+y [operación, migración y evidencia local](qa/issue-278/README.md).
