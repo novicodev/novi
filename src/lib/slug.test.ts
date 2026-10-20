@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   BLOCKED_SLUGS,
   generateSlug,
+  suggestEventSlug,
   generateUniqueProjectSlug,
   isBlockedSlug,
   isValidSlug,
@@ -149,5 +150,20 @@ describe("slug — generateUniqueProjectSlug", () => {
     const slug = await generateUniqueProjectSlug("salome-port", existsFn);
     expect(slug).toBe("salome-port-3");
     expect(calls).toEqual(["salome-port", "salome-port-2", "salome-port-3"]);
+  });
+});
+
+describe("slug — natural event identity", () => {
+  it("suggests a bounded, valid slug from the confirmed event name", () => {
+    expect(suggestEventSlug("Boda de Miléidy Vázquez")).toBe("boda-de-mileidy-vazquez");
+    for (const name of ["Á", "💐", "---", "a".repeat(100), "a".repeat(59) + " fiesta"]) {
+      expect(validateSlug(suggestEventSlug(name))).toEqual({ valid: true });
+    }
+  });
+  it("keeps application routes unavailable for invitation identities", () => {
+    for (const route of ["organizer", "request", "start", "i", "privacidad", "invitaciones", "robots", "sitemap"]) {
+      expect(isBlockedSlug(route)).toBe(true);
+      expect(suggestEventSlug(route)).toBe(`evento-${route}`);
+    }
   });
 });

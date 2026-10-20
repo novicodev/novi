@@ -13,6 +13,14 @@ export const BLOCKED_SLUGS = [
   "static",
   "public",
   "assets",
+  "organizer",
+  "request",
+  "start",
+  "i",
+  "privacidad",
+  "invitaciones",
+  "robots",
+  "sitemap",
 ] as const;
 
 export type BlockedSlug = (typeof BLOCKED_SLUGS)[number];
@@ -92,4 +100,11 @@ export async function generateUniqueProjectSlug(
     suffix++;
   }
   return candidate;
+}
+
+/** Readable suggestion only; the conversion transaction allocates uniqueness. */
+export function suggestEventSlug(eventName: string): string {
+  let slug = generateSlug(eventName).slice(0, 60).replace(/-+$/, "");
+  if (isBlockedSlug(slug) || slug.length < 3) slug = `evento-${slug}`;
+  return slug;
 }

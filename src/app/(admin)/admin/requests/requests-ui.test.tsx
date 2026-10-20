@@ -12,6 +12,8 @@ describe("admin requests UI contract", () => {
     expect(html).toContain("Nota interna");
     expect(html).toContain("Confirmar pedido");
     expect(html).toContain("Nombre del evento");
+    expect(html).toContain("Dirección de la invitación");
+    expect(html).toContain("Si ya existe");
     expect(html).toContain("Pago para iniciar");
     expect(html).not.toContain("Elige un estilo");
     expect(html).not.toContain("Asociar evento existente");
@@ -19,6 +21,7 @@ describe("admin requests UI contract", () => {
   });
   it("preselects requested addons and shows their canonical total and commercial names", () => {
     const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" contactName="XV Alma" catalogDesignId="cielo-floral" requestedAddons={["novi-rsvp"]} expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(html).toContain('value="xv-alma"');
     expect(html).toContain('checked=""');
     expect(html).toContain("Gestión de invitados");
     expect(html).toContain("$89.800");

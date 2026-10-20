@@ -39,7 +39,11 @@ describe("legacy request intake preservation", () => {
     expect((await service.rpc("confirm_base_invitation_request", args)).data.existing).toBe(true);
     expect((await service.from("project_entitlement_grants").select("*").eq("project_id", futureId)).data).toEqual([]);
     expect((await service.from("project_onboarding_access").select("*").eq("project_id", futureId)).data).toEqual([]);
-    expect((await service.from("events").select("form_answers").eq("project_id", futureId).single()).data?.form_answers).toEqual(answers);
+    const promotedEvent = await service.from("events").select("form_answers,slug,invitation_config").eq("project_id", futureId).single();
+    expect(promotedEvent.data?.form_answers).toEqual(answers);
+    expect(promotedEvent.data?.slug).toMatch(/^xv-alma(?:-[0-9]+)?$/);
+    expect(promotedEvent.data?.invitation_config.event.slug).toBe(promotedEvent.data?.slug);
+    expect((await service.from("projects").select("slug").eq("id", futureId).single()).data?.slug).toBe(promotedEvent.data?.slug);
     expect((await service.from("project_assets").select("storage_path,approved_alt").eq("id", assetId).single()).data).toEqual({ storage_path: path, approved_alt: "Retrato de Alma" });
     expect((await getProjectOnboarding(token)).success).toBe(false);
     const project = await service.from("projects").select("order_id").eq("id", futureId).single();

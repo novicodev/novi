@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { suggestEventSlug } from "@/lib/slug";
+import { EventSlugSchema } from "@/lib/validation/event-slug";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
@@ -10,6 +12,7 @@ import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
 
 const ConversionSchema = OrderScopeSchema.safeExtend({
   requestId: z.uuid(),
+  eventSlug: EventSlugSchema.optional(),
   expectedUpdatedAt: z.iso.datetime({ offset: true }),
   intakeRevision: z.number().int().nonnegative().optional(),
 });
@@ -35,11 +38,12 @@ export async function getProjectOnboardingAccess(projectId: string): Promise<Res
   return error ? { success: false, error: error.message, code: "DB_ERROR" } : { success: true, data: data as ProjectOnboardingAccessRow | null };
 }
 
-export async function convertServiceRequest(input: unknown): Promise<Result<{ projectId: string; onboardingPath?: string; existing: boolean }>> {
+export async function convertServiceRequest(input: unknown): Promise<Result<{ projectId: string; slug?: string; onboardingPath?: string; existing: boolean }>> {
   const gate = await requireAdminGate();
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
   const parsed = ConversionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
+  const eventSlug = parsed.data.eventSlug ?? suggestEventSlug(parsed.data.eventName);
   const snapshot = buildOrderSnapshot({ eventName: parsed.data.eventName, catalogDesignId: parsed.data.catalogDesignId,
     confirmedAddonIds: parsed.data.confirmedAddonIds, agreedTotal: parsed.data.agreedTotal,
     adjustmentReason: parsed.data.adjustmentReason, paymentMode: parsed.data.paymentMode, customDeposit: parsed.data.customDeposit });
@@ -50,10 +54,10 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   const eventState = draft && draft.status !== "promoted" ? buildCorrectedEventState({
     eventType: String(draft.form_answers.type), templateKey: null,
     answers: draft.form_answers, capabilities: resolveCommercialAccess({}).onboardingCapabilities,
-    eventIdentity: { name: parsed.data.eventName, slug: `evento-${draft.future_project_id.replaceAll("-", "")}` },
+    eventIdentity: { name: parsed.data.eventName, slug: eventSlug },
   }) : null;
   const { data, error } = await supabase.rpc("confirm_base_invitation_request", {
-    p_request_id: parsed.data.requestId, p_event_name: parsed.data.eventName,
+    p_request_id: parsed.data.requestId, p_event_name: parsed.data.eventName, p_slug: eventSlug,
     p_catalog_design_id: parsed.data.catalogDesignId, p_actor_user_id: gate.data.user_id,
     p_total: snapshot.agreedTotal, p_deposit: snapshot.payment.amount,
     p_commercial_snapshot: snapshot,
@@ -62,7 +66,7 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
     p_event_state: eventState ? { ...eventState, form_answers: draft!.form_answers } : null,
   });
   if (error) return { success: false, error: "No pudimos confirmar el pedido. Recarga y revisa su estado", code: "DB_ERROR" };
-  return { success: true, data: { projectId: data.project_id, existing: Boolean(data.existing) } };
+  return { success: true, data: { projectId: data.project_id, slug: data.slug, existing: Boolean(data.existing) } };
 }
 
 export async function activateProjectOnboarding(input: unknown): Promise<Result<{ path?: string; revision: number }>> {
