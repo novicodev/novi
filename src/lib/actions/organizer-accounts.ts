@@ -23,6 +23,7 @@ export interface OrganizerAccountRow {
 
 export interface OrganizerRsvpLinkConfig {
   slug: string;
+  eventName?: string | null;
   deploymentRef: string | null;
   routeRef: string | null;
   fallbackSiteUrl: string;
@@ -162,8 +163,14 @@ export async function getOrganizerRsvpLinkConfig(): Promise<OrganizerRsvpLinkCon
           .maybeSingle()).data
       : null;
 
+    const eventQuery = service.from("events").select("name");
+    const event = await (account.project_id
+      ? eventQuery.eq("project_id", account.project_id)
+      : eventQuery.eq("slug", account.slug)).limit(1).maybeSingle();
+
     return {
       slug: account.slug,
+      eventName: event.data?.name ?? null,
       deploymentRef: implementation?.deployment_ref ?? null,
       routeRef: implementation?.route_ref ?? null,
       fallbackSiteUrl: process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://localhost:3000",
