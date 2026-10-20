@@ -284,19 +284,21 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
   compositionProfile?: import("./composition/contracts").ContentProfile;
 };
 
-export type RuntimeInvitationData = InvitationData | SharedRuntimeInvitationData | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData;
+export type RuntimeInvitationData = import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData | InvitationData | SharedRuntimeInvitationData | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData;
 
 /** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
 export type RuntimePublishedDocument =
   | PublishedInvitationData
   | SharedRuntimePublishedDocument
   | import("./invitationConfigV1").InvitationConfigV1Published
-  | import("../templates/rosa-ceremonial/v1/schema").RosaPublished;
+  | import("../templates/rosa-ceremonial/v1/schema").RosaPublished
+  | import("../templates/xv-romantico/v1/schema").XvRomanticoPublished;
 export type RuntimeDraftDocument =
   | PublishedInvitationData
   | SharedRuntimeDraftDocument
   | import("./invitationConfigV1").InvitationConfigV1Draft
-  | import("../templates/rosa-ceremonial/v1/schema").RosaDraft;
+  | import("../templates/rosa-ceremonial/v1/schema").RosaDraft
+  | import("../templates/xv-romantico/v1/schema").XvRomanticoDraft;
 
 export function isLegacyRuntimeDocument(
   document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
@@ -322,4 +324,10 @@ export function isRosaDocument(
   document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
 ): document is import("../templates/rosa-ceremonial/v1/schema").RosaDraft | import("../templates/rosa-ceremonial/v1/schema").RosaPublished | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData {
   return document.release.implementationKey === "rosa-ceremonial" && document.release.version === 1 && "publicFacts" in document;
+}
+
+export function isXvRomanticoDocument(
+  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
+): document is import("../templates/xv-romantico/v1/schema").XvRomanticoDraft | import("../templates/xv-romantico/v1/schema").XvRomanticoPublished | import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData {
+  return document.release.implementationKey === "xv-romantico" && document.release.version === 1 && "publicFacts" in document;
 }

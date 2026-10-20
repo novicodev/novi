@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { adminClient, anonClient, plainUserClient, serviceClient } from "./helpers";
-import { defaultRosaSettings } from "@/invitations/runtime/productionSettings";
+import { defaultXvRomanticoSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { buildOrderSnapshot } from "@/lib/commercial/order";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 
@@ -176,4 +176,27 @@ describe.sequential("private pinned production settings", () => {
     expect((await f.save(0, { heroAssetId: id })).error).toBeNull();
   });
 
+});
+
+describe.sequential("XV romántico production boundary", () => {
+  it("pins only the confirmed matching family/release and rejects forged presets", async () => {
+    const f = await fixture("xv-romantico");
+    expect((await f.save(0, defaultXvRomanticoSettings())).error).toBeNull();
+    expect((await f.save(1, { ...defaultXvRomanticoSettings(), revision: 2, palette: "rosa-malva" })).error).not.toBeNull();
+    expect((await f.save(1, { ...defaultRosaSettings(), revision: 2 })).error).not.toBeNull();
+    expect((await (await fixture()).save(0, defaultXvRomanticoSettings())).error).not.toBeNull();
+    expect((await (await fixture("xv-romantico", false)).save(0, defaultXvRomanticoSettings())).error?.message).toContain("Confirmed scope");
+  });
+  it("preserves snapshots and isolates transport corrections between projects", async () => {
+    const a = await fixture("xv-romantico"); const b = await fixture("xv-romantico");
+    expect((await a.save(0, defaultXvRomanticoSettings())).error).toBeNull();
+    expect((await b.save(0, defaultXvRomanticoSettings())).error).toBeNull();
+    const snapshot = { synthetic: "published-romantico" };
+    const id = (await a.event()).data!.id;
+    expect((await service.from("events").update({ published_runtime: snapshot, runtime_draft_stale: false }).eq("id", id)).error).toBeNull();
+    const beforeB = (await b.event()).data;
+    expect((await service.from("events").update({ form_answers: { type: "xv", hasOrganizedTransport: "yes", transportMeetingPoint: "Plaza de prueba" } }).eq("id", id)).error).toBeNull();
+    expect((await a.event()).data).toMatchObject({ published_runtime: snapshot, runtime_draft_stale: true });
+    expect((await b.event()).data).toEqual(beforeB);
+  });
 });

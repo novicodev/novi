@@ -1,11 +1,15 @@
 import { z } from "zod";
+import { XvRomanticoProductionSettingsSchema } from "../templates/xv-romantico/v1/schema";
+import { xvRomanticoManifest } from "../templates/xv-romantico/v1/manifest";
 import { RosaProductionSettingsSchema } from "../templates/rosa-ceremonial/v1/schema";
 import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
 
 /** Private project input; the compiler receives the release settings and scoped media separately. */
-export const PrivateProductionSettingsSchema = RosaProductionSettingsSchema.extend({
-  heroAssetId: z.uuid().nullable(),
-}).strict();
+export const ReleaseProductionSettingsSchema = z.union([RosaProductionSettingsSchema, XvRomanticoProductionSettingsSchema]);
+export const PrivateProductionSettingsSchema = z.union([
+  RosaProductionSettingsSchema.extend({ heroAssetId: z.uuid().nullable() }).strict(),
+  XvRomanticoProductionSettingsSchema.extend({ heroAssetId: z.uuid().nullable() }).strict(),
+]);
 export type PrivateProductionSettings = z.infer<typeof PrivateProductionSettingsSchema>;
 
 export function defaultRosaSettings(): PrivateProductionSettings {
@@ -13,15 +17,20 @@ export function defaultRosaSettings(): PrivateProductionSettings {
     ...rosaCeremonialManifest.defaults, heroAssetId: null };
 }
 
+export function defaultXvRomanticoSettings(): PrivateProductionSettings {
+  return { revision: 1, release: xvRomanticoManifest.release, variant: xvRomanticoManifest.variant, ...xvRomanticoManifest.defaults, heroAssetId: null };
+}
+
 export type ProductionRecipe =
-  | { status: "shared" | "pending" | "confirmation-required" | "invalid" }
+  | { status: "shared" | "pending" | "invalid" }
+  | { status: "confirmation-required"; settings?: PrivateProductionSettings }
   | { status: "ready"; settings: PrivateProductionSettings };
 
 /** A commercial family never implicitly falls back to the historical Shared adapter. */
 export function resolveProductionRecipe(catalogDesignId: string | null, stored: unknown): ProductionRecipe {
   if (!catalogDesignId) return { status: stored == null ? "shared" : "invalid" };
-  if (catalogDesignId !== "rosa-ceremonial") return { status: "pending" };
-  if (stored == null) return { status: "confirmation-required" };
+  if (!["rosa-ceremonial", "xv-romantico"].includes(catalogDesignId)) return { status: "pending" };
+  if (stored == null) return catalogDesignId === "rosa-ceremonial" ? { status: "confirmation-required" } : { status: "confirmation-required", settings: defaultXvRomanticoSettings() };
   const parsed = PrivateProductionSettingsSchema.safeParse(stored);
-  return parsed.success ? { status: "ready", settings: parsed.data } : { status: "invalid" };
+  return parsed.success && parsed.data.release.implementationKey === catalogDesignId ? { status: "ready", settings: parsed.data } : { status: "invalid" };
 }

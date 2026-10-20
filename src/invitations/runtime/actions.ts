@@ -26,7 +26,9 @@ import { hasRuntimeRelease } from "./registry";
 
 import { isProductionSchemaMissing, PRODUCTION_UNAVAILABLE } from "./productionSchema";
 import { resolveProductionRecipe } from "./productionSettings";
-import { RosaProductionSettingsSchema } from "../templates/rosa-ceremonial/v1/schema";
+import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
+import { xvRomanticoManifest } from "../templates/xv-romantico/v1/manifest";
+import { ReleaseProductionSettingsSchema } from "./productionSettings";
 
 import { compileRuntimeConfig } from "./compileRuntimeConfig";
 
@@ -208,12 +210,20 @@ async function resolveProjectRuntimeBuild(
     assets: semanticAssets,
     capturedAt: new Date().toISOString(),
   };
-  const releaseSettings = recipe.status === "ready" ? RosaProductionSettingsSchema.parse({
+  if (recipe.status === "ready") {
+    if (recipe.settings.release.implementationKey !== "xv-romantico" && correctedAnswers.hasOrganizedTransport === "yes") return { success: false, error: "El diseño confirmado no muestra transporte organizado. Revisa el diseño o los datos antes de entregar.", code: "VALIDATION_ERROR" };
+    const manifest = recipe.settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
+    const unsupported = commercialAccess.behaviorCapabilities.filter((capability) => !(manifest.supportedCapabilities as readonly string[]).includes(capability));
+    if (unsupported.length) return { success: false, error: `El diseño no ejecuta estos servicios contratados: ${unsupported.join(", ")}. Requiere revisión del alcance antes de entregar.`, code: "VALIDATION_ERROR" };
+  }
+  const releaseSettings = recipe.status === "ready" ? ReleaseProductionSettingsSchema.parse({
     revision: recipe.settings.revision, release: recipe.settings.release, variant: recipe.settings.variant,
     palette: recipe.settings.palette, typography: recipe.settings.typography, heroFocalPoint: recipe.settings.heroFocalPoint,
   }) : null;
   const candidate = recipe.status === "ready"
-    ? compileRuntimeConfig({ release: recipe.settings.release, sources: { ...sources, settings: releaseSettings! } })
+    ? (releaseSettings!.release.implementationKey === "xv-romantico"
+      ? compileRuntimeConfig({ release: { implementationKey: "xv-romantico", version: 1 }, sources: { ...sources, settings: releaseSettings as import("../templates/xv-romantico/v1/schema").XvRomanticoProductionSettings } })
+      : compileRuntimeConfig({ release: { implementationKey: "rosa-ceremonial", version: 1 }, sources: { ...sources, settings: releaseSettings as import("../templates/rosa-ceremonial/v1/schema").RosaProductionSettings } }))
     : compileRuntimeConfig({ release: { implementationKey: "shared-runtime", version: 1 }, sources: { ...sources,
       brief: {
         definitionId: briefResult.data!.definition_id,

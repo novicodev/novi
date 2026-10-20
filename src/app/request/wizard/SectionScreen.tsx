@@ -104,6 +104,7 @@ export function SectionScreen({
   const ceremonyDecision = renderedFields.filter((field) => field.id === "hasReligiousCeremony");
   const ceremonyFields = renderedFields.filter((field) => field.id.startsWith("ceremony") && field.id !== "ceremonyInfo");
   const receptionFields = renderedFields.filter((field) => field.id.startsWith("reception"));
+  const transportFields = renderedFields.filter((field) => field.id === "hasOrganizedTransport" || field.id.startsWith("transport"));
   const isXvCelebration = eventType === "xv" && sectionId === "xv-celebration";
 
   async function onSubmit(values: SectionValues) {
@@ -156,6 +157,9 @@ export function SectionScreen({
           <OnboardingFormSection title="Recepción" description="Comparte el lugar, la dirección, la hora y el enlace de Maps de la recepción.">
             <FieldGroup>{receptionFields.map(renderField)}</FieldGroup>
           </OnboardingFormSection>
+          {transportFields.length > 0 && <OnboardingFormSection title="Transporte organizado" description="El punto de encuentro y la salida son distintos del lugar de celebración.">
+            <FieldGroup>{transportFields.map(renderField)}</FieldGroup>
+          </OnboardingFormSection>}
         </div>
       ) : (
       <FieldGroup>

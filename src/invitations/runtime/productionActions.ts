@@ -33,7 +33,7 @@ export async function saveProjectProductionSettings(projectId: string, expectedR
   });
   if (isProductionSchemaMissing(error)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
   if (error?.message.includes("Release owns visual presets")) return { success: false, error: "El diseño define su paleta y tipografía. Recarga los ajustes antes de guardar.", code: "VALIDATION_ERROR" };
-  if (error?.message.includes("Confirmed variant incompatible")) return { success: false, error: "La variante confirmada en el pedido no está adaptada a Rosa v1. El diseño no se cambió.", code: "VALIDATION_ERROR" };
+  if (error?.message.includes("Confirmed variant incompatible")) return { success: false, error: "La variante confirmada en el pedido no coincide con la release de producción. El diseño no se cambió.", code: "VALIDATION_ERROR" };
   if (error?.message.includes("Confirmed scope")) return { success: false, error: "Confirma el alcance y el pago del pedido antes de guardar los ajustes.", code: "ACTIVATION_REQUIRED" };
   if (error?.message.includes("Unauthorized hero asset")) return { success: false, error: "La fotografía ya no está autorizada para este proyecto. Selecciona otra o utiliza el arte del diseño.", code: "VALIDATION_ERROR" };
   if (error?.message.includes("Admin required")) return { success: false, error: "Necesitas una sesión de administrador vigente para guardar los ajustes.", code: "UNAUTHORIZED" };

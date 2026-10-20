@@ -200,6 +200,19 @@ describe("InvitationConfigV1 actions", () => {
     expect(compileInvitationConfigV1).not.toHaveBeenCalled();
     expect(updatePayloads.at(-1)?.runtime_draft).toMatchObject({ assets: [], release: { implementationKey: "rosa-ceremonial", version: 1 }, provenance: { sources: { settings: { revision: 1 } } } });
   });
+  it("blocks generation, approval and publication when Rosa cannot execute a contracted addon", async () => {
+    const { client, updatePayloads } = sourceClient({ rosa: true, noBrief: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { loadProjectCommercialAccess } = await import("@/lib/commercial/project-access");
+    const { resolveCommercialAccess } = await import("@/lib/commercial/entitlements");
+    const access = { ...resolveCommercialAccess({ projectGrants: [{ entitlement: "music", source: "addon" }] }), production: true, catalogDesignId: "rosa-ceremonial" };
+    const actions = await import("./actions");
+    for (const operation of [actions.generateInvitationConfigV1, actions.approveInvitationConfigV1, actions.publishApprovedInvitationConfigV1]) {
+      vi.mocked(loadProjectCommercialAccess).mockResolvedValueOnce(access);
+      expect(await operation(projectId)).toMatchObject({ success: false, code: "VALIDATION_ERROR", error: expect.stringContaining("music") });
+    }
+    expect(updatePayloads).toEqual([]);
+  });
   it("rejects unadapted commercial designs instead of selecting Shared", async () => {
     const { client, updatePayloads } = sourceClient({ catalogDesignId: "vino-editorial" });
     getAuthorizedClient.mockResolvedValue(client);

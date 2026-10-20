@@ -1,3 +1,5 @@
+import { xvRomanticoManifest } from "../templates/xv-romantico/v1/manifest";
+import type { XvRomanticoInvitationData } from "../templates/xv-romantico/v1/project";
 import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
 import type { RosaInvitationData } from "../templates/rosa-ceremonial/v1/project";
 import type { ComponentType } from "react";
@@ -8,7 +10,8 @@ export type RuntimeImplementationModule = {
   default:
     | ComponentType<{ data: InvitationData }>
     | ComponentType<{ data: SharedRuntimeInvitationData }>
-    | ComponentType<{ data: RosaInvitationData }>;
+    | ComponentType<{ data: RosaInvitationData }>
+    | ComponentType<{ data: XvRomanticoInvitationData }>;
 };
 
 export type RuntimeRegistryEntry = {
@@ -37,6 +40,11 @@ export const runtimeRegistry = {
       typography: { body: "DM Sans, ui-sans-serif, sans-serif", display: "Playfair Display, ui-serif, serif", script: "Parisienne, cursive" },
     },
     load: () => import("@/invitations/templates/shared-runtime/v1/Invitation"),
+  },
+  "xv-romantico@1": {
+    release: xvRomanticoManifest.release, label: xvRomanticoManifest.label,
+    theme: { className: "xv-romantico-theme", colors: { background: "#fffafd", surface: "#fffafd", text: "#62485d", muted: "#62485d", primary: "#765a72", accent: "#765a72" }, typography: { body: "Arial, sans-serif", display: "Georgia, serif", script: "cursive" } },
+    load: () => import("@/invitations/templates/xv-romantico/v1/Invitation"),
   },
   "rosa-ceremonial@1": {
     release: rosaCeremonialManifest.release,

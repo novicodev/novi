@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { getProjectProductionSettings, saveProjectProductionSettings } from "@/invitations/runtime/productionActions";
 import { defaultRosaSettings, type PrivateProductionSettings } from "@/invitations/runtime/productionSettings";
+import { xvRomanticoManifest } from "@/invitations/templates/xv-romantico/v1/manifest";
 import { rosaCeremonialManifest } from "@/invitations/templates/rosa-ceremonial/v1/manifest";
 import { COMMERCIAL_ENTITLEMENT_LABELS } from "@/lib/commercial/entitlements";
 
@@ -38,9 +39,9 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
       if (!active) return;
       if (!result.success) { setStatus("error"); setMessage(result.error); return; }
       setStatus(result.data.status);
-      if (result.data.status === "ready") {
-        setSettings(result.data.settings);
-        setMedia({ heroAssetId: result.data.settings.heroAssetId, heroFocalPoint: result.data.settings.heroFocalPoint });
+      if (result.data.status === "ready" || (result.data.status === "confirmation-required" && result.data.settings)) {
+        setSettings(result.data.settings!);
+        setMedia({ heroAssetId: result.data.settings!.heroAssetId, heroFocalPoint: result.data.settings!.heroFocalPoint });
       }
     }).catch(() => { if (active) { setStatus("error"); setMessage("No pudimos cargar el diseño. Recarga el proyecto para reintentar."); } });
     return () => { active = false; };
@@ -48,12 +49,14 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
   if (status === "shared" || status === "legacy") return null;
   if (status === "loading") return <p className="text-sm">Cargando diseño…</p>;
   if (status !== "ready" && status !== "confirmation-required") return <p role="status" className="text-sm text-muted-foreground">{message || (status === "pending" ? "Diseño pendiente de adaptación. No hay una versión compatible para producirlo." : "El diseño guardado no está disponible. Requiere revisión del equipo.")}</p>;
+  const manifest = settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
+  const variantLabel = settings.variant === "jardin-floral" ? "Jardín floral" : "Tul floral";
   const heroes = assets.filter((asset) => asset.purpose === "invitation" && asset.usage_consent_at && asset.asset_intent === "hero" && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(asset.mime_type));
   const unsupported = (["music", "gallery", "envelopeMotion", "noviRsvp", "guestManagement", "giftRegistry"] as const)
     .filter((id) => capabilities.includes(id)).map((id) => COMMERCIAL_ENTITLEMENT_LABELS[id]);
   return <FieldSet className="my-3 rounded-lg border p-3" disabled={pending}>
-    <FieldLegend variant="label" className="px-1">{rosaCeremonialManifest.label}</FieldLegend>
-    <p className="text-sm">{revision ? "Diseño confirmado. Su presentación está definida por el template." : "Confirma que Tul floral es la variante acordada antes de producir."}</p>
+    <FieldLegend variant="label" className="px-1">{manifest.label}</FieldLegend>
+    <p className="text-sm">{revision ? "Diseño confirmado. Su presentación está definida por el template." : `Confirma que ${variantLabel} es la variante acordada antes de producir.`}</p>
     <FieldGroup className="grid gap-3 sm:grid-cols-2">
       <Field data-disabled={pending}>
         <FieldLabel htmlFor={`${fieldId}-hero`}>Fotografía</FieldLabel>
@@ -72,7 +75,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
     </FieldGroup>
     {!revision ? <Field orientation="horizontal" data-disabled={pending}>
       <Checkbox id={`${fieldId}-confirm`} checked={confirmed} disabled={pending} onCheckedChange={(checked) => setConfirmed(checked === true)} />
-      <FieldLabel htmlFor={`${fieldId}-confirm`}>Confirmo que Tul floral es la variante acordada del pedido.</FieldLabel>
+      <FieldLabel htmlFor={`${fieldId}-confirm`}>Confirmo que {variantLabel} es la variante acordada del pedido.</FieldLabel>
     </Field> : null}
     {unsupported.length ? <p className="text-sm text-muted-foreground">Servicios contratados que esta versión no ejecuta: {unsupported.join(", ")}. Requieren revisión antes de la entrega.</p> : null}
     {dirty ? <p className="text-sm">Guarda la fotografía y su foco antes de generar o aprobar.</p> : null}

@@ -1,0 +1,62 @@
+# Capacidades de templates
+
+Inventario de código y contratos inspeccionados para #181, sobre #297 y #299.
+El manifest de cada release es la fuente técnica de capabilities ejecutables;
+este documento describe alcance, datos y límites, sin otro registro de ejecución.
+Un componente del Kit, una preferencia del brief o un addon vendido no son prueba
+de que una release lo compile y publique.
+
+## Releases actuales
+
+| Template / release | Secciones informativas | Funcionalidades ejecutables | Kit compartido / infraestructura | Datos y límites |
+| --- | --- | --- | --- | --- |
+| `rosa-ceremonial@1` | Portada; bienvenida/hosts/mensaje aprobado opcionales; fecha; recepción y ceremonia opcional; lugar y enlace Maps permitido; vestuario, colores reservados, regalos y recomendaciones; cierre | Countdown y RSVP WhatsApp con teléfono/payload válidos. Proyección por token existente; entrega de gestión contratada bloqueada hasta #172 | `useCountdown`, helper WhatsApp; RuntimeFacts/compiler canónico, narrativa y detalles; media scoped, lifecycle y loader comunes | Solo XV / America/Bogota; 1–2 momentos cerrados; máximo 1 hero consentido; sin transporte estructurado. Settings confirmados de Tul floral; presets históricos fijados. [Manifest](../src/invitations/templates/rosa-ceremonial/v1/manifest.ts) |
+| `xv-romantico@1` | Portada floral; bienvenida opcional; fecha monumental; retrato opcional; celebración/ceremonia; transporte organizado opcional; vestuario, regalos, colores/notas en pausas independientes; despedida | Countdown y RSVP WhatsApp. Proyección por token soportada por schema/renderer; no habilita gestión ni RSVP interno | `useCountdown`, `Reveal`, helper WhatsApp; schemas de contenido/assets/capabilities, compiler canónico, narrativa/detalles y mismo lifecycle | Solo XV / America/Bogota; 1–2 momentos; máximo 1 fotografía consentida. Transporte requiere encuentro, dirección, Maps https validado y fecha/hora de salida; instrucciones opcionales. Arte/fuentes fijados; sin editor. Familia nueva confirmada; demo comercial permanece `preparing` hasta revisión. [Manifest](../src/invitations/templates/xv-romantico/v1/manifest.ts) |
+| `shared-runtime@1` | Hero/narrativa; fecha y momentos; lugar/mapa seguro; vestuario/regalos/notas; cierre, según su composición cerrada histórica | Countdown, WhatsApp y personalización cuando gates/payload/layout coinciden | Primitivas y helpers del Kit; renderer `SectionFrame`/`CompositionPlan` propio de Shared; runtime común | Brief registrado requerido para el adapter histórico; El renderer histórico sí monta `Gallery` con assets de ese rol, pero no tiene un gate comercial completo por capability: es soporte parcial, no addon entregable. Sin transporte. Aún no tiene manifest independiente: sus reglas técnicas viven en compiler, schema, capabilities y catálogo de layouts. No se amplía su composición para diseños nuevos. |
+
+Las secciones de fecha, vestuario, regalos e instrucciones son contenido. Un enlace
+de Maps navega a un destino validado: no promete mapa embebido ni transporte como
+servicio de reserva. Un sobre decorativo estático no activa `envelope-motion`.
+WhatsApp abre una intención de mensaje; no acredita envío ni almacena RSVP.
+
+## Producción, onboarding y entitlements
+
+`projects.catalog_design_id` y el `orders.commercial_snapshot` confirmado son
+la autoridad comercial. La solicitud es intención, no autorización. Onboarding
+`catalog-production-v1` recoge facts y fotografía consentida sin brief creativo
+obligatorio para Rosa/XV romántico. Corrección usa los mismos IDs/schemas.
+Las respuestas históricas sin transporte siguen válidas; la rama desactivada
+no revive datos viejos. El template omite transporte ausente; si está activado e
+incompleto, captura y compilación fallan con error explícito.
+
+El panel fija identidad/defaults de release, confirma la variante y permite solo
+hero autorizado/foco. El manifest limita lo ejecutable. Generar, aprobar y publicar
+revalidan alcance, fuentes y CAS; las recipes Rosa/XV romántico bloquean servicios
+contratados que no ejecutan. Se conserva la omisión histórica de capabilities sin
+payload al leer/compilar snapshots antiguos de Shared; no se reinterpretan.
+
+La proyección de personalización por token existe, pero el alcance que incluye
+RSVP Novi/gestión se bloquea en estas recipes hasta #172: no se ofrece como addon
+operativo independiente ni se acredita su journey en la segunda release.
+
+La segunda recipe requiere la migración aditiva de #181 después de las dos de
+#299. Cambiar el frontend sin ese esquema no habilita el diseño en DB. Preview es
+privada; publicación copia media a paths opacos y conserva el documento aprobado.
+Editar invalida aprobación/draft sin reemplazar el snapshot público vigente.
+
+## Existente parcial y siguiente trabajo
+
+| Necesidad | Qué se puede reutilizar | Qué falta para release ejecutable | Prioridad propuesta |
+| --- | --- | --- | --- |
+| RSVP interno [#172](https://github.com/novicodev/novi/issues/172) | RPC/servicios `guest-rsvp`, token+slug, organizador y vista `legacy/.../NoviRsvp`; `GuestProvider`, sanitización y formato | Payload request-scoped de cupos/estado, integración declarada por release y compiler, UI del Kit extraída de consumidor real, gates exclusivos de canal y pruebas token válido/ausente/ajeno. No copiar tokens/PII al snapshot | Primero si el siguiente pedido contrata gestión; el comportamiento legacy existe pero aún no es capability de las releases nuevas |
+| Galería [#178](https://github.com/novicodev/novi/issues/178) | Assets con intent/order, consentimiento y copia pública; `kit/primitives/Gallery` ya montado por Shared cuando hay media | Gate comercial explícito del renderer Shared y contrato/soporte por release; lightbox actual solo cierra con Escape/click: faltan focus trap/return, navegación y touch verificados | Siguiente necesidad visual; empezar con un consumidor y un layout |
+| Música [#171](https://github.com/novicodev/novi/issues/171) | `useMusicPlayback` usado por Editorial, control opt-in sin autoplay; primitiva `Music` | Archivo de audio con licencia/consentimiento y publicación segura, MIME/payload/versionado, cleanup y fallback; URL/preferencia heredada no autoriza audio | Según pedido con audio autorizado |
+| Sobre animado [#163](https://github.com/novicodev/novi/issues/163) | Reveal y soporte reduced-motion; no se encontró una apertura de sobre reutilizable vigente | Apertura accesible y no bloqueante, contrato de capability, estado y fallback sin JS; composición local con consumidor real | Después; el caso actual no necesita una pantalla de entrada |
+
+Basic/Editorial siguen en `invitations/legacy` con consumidores reales y contratos
+publicados propios. Sus vistas de galería, RSVP y música son evidencia aprovechable,
+no soporte automático de estas features en Rosa, Shared o XV romántico. No se
+habilita ninguno de estos addons en esta entrega.
+
+Decisión/diseño: [#181](qa/issue-181/decision.md). Pruebas y límites:
+[QA](qa/issue-181/README.md). No se crean epic, plugins ni framework documental.

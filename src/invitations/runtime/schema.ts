@@ -1,3 +1,4 @@
+import { XvRomanticoDraftSchema, XvRomanticoPublishedSchema } from "../templates/xv-romantico/v1/schema";
 import { RosaDraftSchema, RosaPublishedSchema } from "../templates/rosa-ceremonial/v1/schema";
 import { z } from "zod";
 import {
@@ -37,7 +38,7 @@ const SharedRuntimeRsvpSchema = z
   .strict();
 
 export const LegacyPublishedInvitationDataSchema = z.object({
-  release: RuntimeReleaseSchema.refine((release) => release.implementationKey !== "rosa-ceremonial", "Rosa requires its exact authored document schema"),
+  release: RuntimeReleaseSchema.refine((release) => !["rosa-ceremonial", "xv-romantico"].includes(release.implementationKey), "Rosa requires its exact authored document schema"),
   theme: z
     .object({
       background: z.string().min(1).max(200).optional(),
@@ -372,6 +373,7 @@ export const RuntimeDraftDocumentSchema = z.union([
   SharedRuntimeDraftDocumentSchema,
   InvitationConfigV1DraftSchema,
   RosaDraftSchema,
+  XvRomanticoDraftSchema,
 ]);
 
 /**
@@ -383,6 +385,7 @@ export const PublishedInvitationDataSchema = z.union([
   SharedRuntimePublishedDocumentSchema,
   InvitationConfigV1PublishedSchema,
   RosaPublishedSchema,
+  XvRomanticoPublishedSchema,
 ]);
 
 export const RuntimeDocumentSchema = PublishedInvitationDataSchema;

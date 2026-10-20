@@ -35,7 +35,7 @@ export function ProductionOnboardingForm({ token, initial }: { token: string; in
   const deleteAsset = deleteProjectOnboardingAsset;
   const eventType = (initial.event.form_answers?.type ?? initial.event.type ?? "otro") as EventType;
   const capabilities = useMemo(() => initial.capabilities ?? [], [initial.capabilities]);
-  const definition = useMemo(() => productionDefinition(eventType, capabilities), [eventType, capabilities]);
+  const definition = useMemo(() => productionDefinition(eventType, capabilities, initial.catalogDesignId), [eventType, capabilities, initial.catalogDesignId]);
   const [answers, setAnswers] = useState<AnswersTree>(() => migrateLegacyOnboardingAnswers(eventType, initial.event.form_answers ?? {}));
   const [revision, setRevision] = useState(initial.access.revision);
   const [index, setIndex] = useState(() => Math.max(0, productionSteps.indexOf(initial.access.current_step ?? "")));
@@ -47,7 +47,7 @@ export function ProductionOnboardingForm({ token, initial }: { token: string; in
   const [consent, setConsent] = useState(false);
   const [intent, setIntent] = useState<"hero" | "gallery">("hero");
   const step = productionSteps[index];
-  const issues = validateProductionAnswers(eventType, capabilities, answers);
+  const issues = validateProductionAnswers(eventType, capabilities, answers, initial.catalogDesignId);
   const design = initial.catalogDesignId ? getPortfolioFamily(initial.catalogDesignId) : undefined;
   const label = definition.sections.find((section) => section.id === step)?.label ?? (step === "assets" ? "Fotos" : "Revisión");
   const gallery = hasCapability(capabilities, "gallery");
