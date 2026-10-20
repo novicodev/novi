@@ -7,11 +7,11 @@ export const productionSteps = ["xv-essentials", "xv-celebration", "xv-content",
 
 /** A capture view over existing answer IDs, never a second persisted config. */
 export function productionDefinition(eventType: string, capabilities: readonly string[], catalogDesignId?: string | null): EventFormDefinition {
-  const original = wizardDefinition(eventType, capabilities);
+  const original = wizardDefinition(eventType, capabilities, catalogDesignId);
   const fields = new Map(original.sections.flatMap((section) => section.fields.map((field) => [field.id, field] as const)));
   const pick = (ids: string[], required: string[] = []): FormField[] => ids.flatMap((id) => {
     const field = fields.get(id);
-    return field && !(catalogDesignId && catalogDesignId !== "xv-romantico" && (id === "hasOrganizedTransport" || id.startsWith("transport"))) ? [{ ...field, required: required.includes(id) || field.required }] : [];
+    return field ? [{ ...field, required: required.includes(id) || field.required }] : [];
   });
   if (eventType === "xv") {
     const content = pick(["xvHosts", "xvWelcome", "xvDressCode", "xvDressCodeNotes", "xvHasReservedColors", "xvReservedColors", "xvReservedColorsOther", "xvGifts", "xvGiftDetails", "xvGuestInstructions", "xvMusicInfo", "xvRsvpPhone"]);

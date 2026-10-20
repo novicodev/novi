@@ -35,7 +35,53 @@ Después se aplicó **solo en ese stack local**, sin reset, la migración aditiv
 #181 con `supabase migration up --local --workdir .../novi-299-verification`.
 No se ejecutó SQL alojado ni se alteraron invitaciones de clientes.
 
-## Validación
+## Revisión final del PR #300 — 2026-10-20
+
+El filtro existente de definiciones recibe el diseño confirmado desde el servidor:
+solo `xv-romantico` incorpora transporte en captura y corrección administrativa.
+Rosa, el wizard legacy y la captura sin diseño confirmado omiten la rama completa.
+El registro y los schemas conservan los IDs históricos; no hay otra fuente de
+respuestas. Generar, aprobar y publicar Rosa siguen rechazando transporte activo
+en respuestas históricas, incluso aunque el formulario lo filtre.
+
+El contrato mínimo requiere nombre del encuentro, Maps https validado y fecha/hora
+de salida. Dirección escrita e instrucciones son opcionales. La dirección vacía
+se normaliza a ausencia y el JSX omite su párrafo; se conserva la dirección válida
+existente. No cambian CSS, assets, identidad visual, schema de respuestas ni SQL.
+
+La cobertura nueva recorre captura con/sin dirección, Maps inválido, checkpoint y
+recuperación, corrección que añade/elimina dirección, preview, aprobación,
+publicación y regeneración tras desactivar transporte. Comprueba que la rama
+inactiva desaparece del documento, que el snapshot publicado sobrevive a la
+edición y que B permanece aislado. Incluye datos históricos y el wizard legacy.
+
+Validación de esta revisión (la tabla posterior corresponde a la entrega inicial):
+
+| Comando | Resultado |
+| --- | --- |
+| `pnpm lint` | 0 errores; 13 warnings existentes |
+| `pnpm typecheck` | Pass |
+| `pnpm test --maxWorkers=2` | 185 archivos / 1.474 pruebas pass |
+| `NOVI_TEST_SUPABASE_WORKDIR=/home/emflocar/Data/worktrees/novi-299-verification pnpm test:integration --maxWorkers=2` | 35 archivos / 205 pruebas pass; solo loopback |
+| `pnpm test:runtime-bundle` | Pass |
+| Preflight `issue_181_preflight.sql` | Pass, lectura local; sin reaplicar migraciones |
+| `pnpm test:e2e e2e/production-settings.spec.ts e2e/rosa-release.spec.ts e2e/legacy-edit-publish.spec.ts e2e/shared-runtime-publication.spec.ts --workers=1 --output=/tmp/novi-300-e2e-verified` | 9 pass, sin reintentos; build de producción (`pnpm build`) aprobado por webServer con env local |
+| `git diff --check` | Pass |
+
+Las primeras ejecuciones de los E2E nuevos detectaron consultas antes de terminar
+el checkpoint y la regeneración. Se espera ahora la pantalla de contenido guardada
+y la configuración lista para aprobar antes de leer el documento; se conservan
+las comprobaciones de datos y ausencia de transporte, sin relajar expectativas.
+
+[Transporte sin dirección, 390 px](transport-without-address-390.png): captura
+sintética inspeccionada, sin párrafo vacío ni dirección inventada. Los E2E
+conservan comprobaciones responsive a 320/390/768/1440 px, foco y reduced-motion.
+
+Sigue pendiente aceptación visual humana y despliegue/piloto autorizado. Esta
+corrección no añade migraciones ni ejecuta SQL alojado, no toca clientes y no
+acredita aceptación visual comercial.
+
+## Validación inicial
 
 | Comando | Resultado |
 | --- | --- |

@@ -49,8 +49,9 @@ export type WizardStepId = (typeof WIZARD_STEPS)[number]["id"];
 export function wizardDefinition(
   eventType: string,
   capabilities: readonly string[],
+  catalogDesignId?: string | null,
 ): EventFormDefinition {
-  return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities);
+  return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities, catalogDesignId);
 }
 
 /** Resolve the route from trusted definition data; client metadata is never an input. */
@@ -191,8 +192,9 @@ export function validateWizardTree(
   eventType: string,
   capabilities: readonly string[],
   answers: AnswersTree,
+  catalogDesignId?: string | null,
 ): SectionValidationIssue[] {
-  const def = wizardDefinition(eventType, capabilities);
+  const def = wizardDefinition(eventType, capabilities, catalogDesignId);
   const route = evaluateRoute(def, answers);
   const reachableSections = new Set(
     route.path.map((nodeId) => def.graph?.nodes.find((node) => node.id === nodeId)?.sectionId ?? nodeId),

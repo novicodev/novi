@@ -347,7 +347,7 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
 
           { id: "hasOrganizedTransport", label: "¿Habrá transporte organizado?", control: "segmented", options: [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }] },
           { id: "transportMeetingPoint", label: "Nombre del punto de encuentro", control: "text", required: true, maxLength: 200, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
-          { id: "transportAddress", label: "Dirección del punto de encuentro", control: "text", required: true, maxLength: 300, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
+          { id: "transportAddress", label: "Dirección del punto de encuentro (opcional)", control: "text", maxLength: 300, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
           { id: "transportMapsUrl", label: "Google Maps del punto de encuentro", control: "text", required: true, maxLength: 500, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
           { id: "transportDepartureDate", label: "Fecha de salida del transporte", control: "date", required: true, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
           { id: "transportDepartureTime", label: "Hora de salida del transporte", control: "time", required: true, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },

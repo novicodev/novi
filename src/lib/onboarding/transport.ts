@@ -12,7 +12,7 @@ export function isGoogleMapsUrl(value: string): boolean {
 }
 const text = (max: number) => z.string().trim().min(1).max(max).refine((value) => !/[<>]/.test(value));
 export const OrganizedTransportSchema = z.object({
-  meetingPoint: z.object({ name: text(200), address: text(300), mapsUrl: z.string().max(500).refine(isGoogleMapsUrl, "Usa un enlace de Google Maps https válido") }).strict(),
+  meetingPoint: z.object({ name: text(200), address: text(300).optional(), mapsUrl: z.string().max(500).refine(isGoogleMapsUrl, "Usa un enlace de Google Maps https válido") }).strict(),
   departureAt: z.iso.datetime({ offset: true }),
   instructions: text(500).optional(),
 }).strict();
@@ -24,7 +24,7 @@ export function resolveOrganizedTransport(answers: AnswersTree) {
   const date = z.iso.date().safeParse(answers.transportDepartureDate);
   const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).safeParse(answers.transportDepartureTime);
   const parsed = OrganizedTransportSchema.safeParse({
-    meetingPoint: { name: answers.transportMeetingPoint, address: answers.transportAddress, mapsUrl: answers.transportMapsUrl },
+    meetingPoint: { name: answers.transportMeetingPoint, address: typeof answers.transportAddress === "string" && !answers.transportAddress.trim() ? undefined : answers.transportAddress, mapsUrl: answers.transportMapsUrl },
     departureAt: date.success && time.success ? `${date.data}T${time.data}:00-05:00` : "",
     ...(answers.transportInstructions ? { instructions: answers.transportInstructions } : {}),
   });

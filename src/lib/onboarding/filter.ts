@@ -18,6 +18,7 @@ import { normalizeCapabilities } from "./capabilities";
 export function filterFormDefinition(
   def: EventFormDefinition,
   capabilities: readonly string[],
+  catalogDesignId?: string | null,
 ): EventFormDefinition {
   // Unknown, incompatible and non-onboarding values fail closed upstream.
   const effective = new Set(normalizeCapabilities(capabilities));
@@ -26,6 +27,9 @@ export function filterFormDefinition(
     ...section,
     fields: section.fields
       .filter((field) => !field.capability || effective.has(field.capability))
+      // Only this confirmed production design can represent organized transport.
+      // Legacy/public wizards provide no design context and omit the whole branch.
+      .filter((field) => catalogDesignId === "xv-romantico" || !(field.id === "hasOrganizedTransport" || field.id.startsWith("transport")))
       .map((field) => ({
         ...field,
         options: field.options?.filter((option) => !option.capability || effective.has(option.capability)),
@@ -36,8 +40,8 @@ export function filterFormDefinition(
 }
 
 /** Resolve the registry definition in the same order used by the evaluator. */
-export function resolveFormDefinition(eventType: string, capabilities: readonly string[]): EventFormDefinition {
-  return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities);
+export function resolveFormDefinition(eventType: string, capabilities: readonly string[], catalogDesignId?: string | null): EventFormDefinition {
+  return filterFormDefinition(dropSupersededFields(getEventFormDefinition(eventType)), capabilities, catalogDesignId);
 }
 
 /**

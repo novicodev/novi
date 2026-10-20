@@ -130,6 +130,7 @@ async function resolveProjectRuntimeBuild(
       answers: (event.form_answers ?? {}) as AnswersTree,
       eventIdentity: { name: event.name, slug: event.slug },
       capabilities: commercialAccess.onboardingCapabilities,
+      catalogDesignId: recipe.status === "ready" ? recipe.settings.release.implementationKey : null,
     }).form_answers;
   } catch {
     return {
@@ -211,7 +212,7 @@ async function resolveProjectRuntimeBuild(
     capturedAt: new Date().toISOString(),
   };
   if (recipe.status === "ready") {
-    if (recipe.settings.release.implementationKey !== "xv-romantico" && correctedAnswers.hasOrganizedTransport === "yes") return { success: false, error: "El diseño confirmado no muestra transporte organizado. Revisa el diseño o los datos antes de entregar.", code: "VALIDATION_ERROR" };
+    if (recipe.settings.release.implementationKey !== "xv-romantico" && (event.form_answers as AnswersTree | null)?.hasOrganizedTransport === "yes") return { success: false, error: "El diseño confirmado no muestra transporte organizado. Revisa el diseño o los datos antes de entregar.", code: "VALIDATION_ERROR" };
     const manifest = recipe.settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
     const unsupported = commercialAccess.behaviorCapabilities.filter((capability) => !(manifest.supportedCapabilities as readonly string[]).includes(capability));
     if (unsupported.length) return { success: false, error: `El diseño no ejecuta estos servicios contratados: ${unsupported.join(", ")}. Requiere revisión del alcance antes de entregar.`, code: "VALIDATION_ERROR" };

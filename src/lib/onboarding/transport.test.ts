@@ -22,7 +22,7 @@ describe("organized transport capture and public contract", () => {
   });
   it("requires complete departure data only for the selected branch", () => {
     expect(resolveOrganizedTransport({ ...answers, transportDepartureDate: "2027-02-30" }).ok).toBe(false);
-    expect(validateProductionAnswers("xv", [], { hasOrganizedTransport: "yes" }).map((issue) => issue.path)).toContain("transportDepartureTime");
-    expect(validateProductionAnswers("xv", [], { hasOrganizedTransport: "no" }).map((issue) => issue.path)).not.toContain("transportDepartureTime");
+    expect(validateProductionAnswers("xv", [], { hasOrganizedTransport: "yes" }, "xv-romantico").map((issue) => issue.path)).toContain("transportDepartureTime");
+    expect(validateProductionAnswers("xv", [], { hasOrganizedTransport: "no" }, "xv-romantico").map((issue) => issue.path)).not.toContain("transportDepartureTime");
   });
 });

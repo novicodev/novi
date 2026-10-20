@@ -295,7 +295,8 @@ export async function correctProjectEventAnswers(
   try { commercial = await loadProjectCommercialAccess(createServiceRoleClient(), event.project_id); }
   catch { return { success: false, error: "No pudimos verificar los servicios contratados.", code: "DB_ERROR" }; }
   const capabilities = commercial.onboardingCapabilities;
-  const requiredIssues = validateWizardTree(eventType, capabilities, canonicalAnswers);
+  const catalogDesignId = commercial.production ? commercial.catalogDesignId : null;
+  const requiredIssues = validateWizardTree(eventType, capabilities, canonicalAnswers, catalogDesignId);
   if (requiredIssues.length > 0) {
     return {
       success: false,
@@ -306,7 +307,7 @@ export async function correctProjectEventAnswers(
 
   try {
     const resolved = resolveServerOnboardingAnswers({
-      definition: resolveFormDefinition(eventType, capabilities),
+      definition: resolveFormDefinition(eventType, capabilities, catalogDesignId),
       answers: canonicalAnswers,
     });
     Object.assign(canonicalAnswers, resolved.answers);
@@ -333,6 +334,7 @@ export async function correctProjectEventAnswers(
     eventType,
     templateKey,
     answers: canonicalAnswers,
+    catalogDesignId,
     eventIdentity: { name: event.name, slug: event.slug },
     capabilities,
   });

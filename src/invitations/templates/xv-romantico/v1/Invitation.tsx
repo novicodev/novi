@@ -58,7 +58,7 @@ export default function Invitation({ data }: { data: XvRomanticoInvitationData }
     {transport && <section className={styles.transport} data-beat="transport" data-reveal aria-labelledby="romantico-transport">
       <p className={styles.eyebrow}>Transporte</p><h2 id="romantico-transport">Viajemos <i>juntos</i></h2>
       <ol className={styles.route}>
-        <li><span aria-hidden="true">♡</span><div><p className={styles.eyebrow}>Punto de encuentro</p><h3>{transport.meetingPoint.name}</h3><p>{transport.meetingPoint.address}</p><a href={transport.meetingPoint.mapsUrl} target="_blank" rel="noopener noreferrer">Ver punto en Google Maps <span aria-hidden="true">↗</span></a></div></li>
+        <li><span aria-hidden="true">♡</span><div><p className={styles.eyebrow}>Punto de encuentro</p><h3>{transport.meetingPoint.name}</h3>{transport.meetingPoint.address && <p>{transport.meetingPoint.address}</p>}<a href={transport.meetingPoint.mapsUrl} target="_blank" rel="noopener noreferrer">Ver punto en Google Maps <span aria-hidden="true">↗</span></a></div></li>
         <li><span aria-hidden="true">↓</span><div><p className={styles.eyebrow}>Salida</p><time dateTime={transport.departureAt}>{datePart(transport.departureAt, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}</time></div></li>
         <li><span aria-hidden="true">♡</span><div><p className={styles.eyebrow}>Destino</p><h3>{reception.venue.name}</h3></div></li>
       </ol>{transport.instructions && <p className={styles.transportNote}>{transport.instructions}</p>}

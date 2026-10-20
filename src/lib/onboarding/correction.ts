@@ -212,6 +212,8 @@ export function buildCorrectedEventState(input: {
   answers: AnswersTree;
   eventIdentity: { name: string; slug: string };
   capabilities?: readonly string[];
+  /** Trusted production family; absent for legacy callers. */
+  catalogDesignId?: string | null;
 }): CorrectedEventState {
   const template = input.templateKey ? getTemplate(input.templateKey) : null;
   const defaultConfig = template?.defaultConfig ?? basicDefaultConfig;
@@ -223,7 +225,7 @@ export function buildCorrectedEventState(input: {
   );
   const resolved = resolveServerOnboardingAnswers({
     definition: {
-      ...resolveFormDefinition(input.eventType, caps),
+      ...resolveFormDefinition(input.eventType, caps, input.catalogDesignId),
     },
     answers: canonical,
   });

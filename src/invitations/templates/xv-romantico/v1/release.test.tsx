@@ -28,6 +28,17 @@ describe("XV romántico release rendering and persistence boundary", () => {
     expect(html(a)).not.toContain("Must not leak");
     expect(html(b)).toContain("María Alejandra de los Ángeles");
   });
+  it("omits the optional address without empty paragraphs or invented content", () => {
+    const input = xvRomanticoFixtureInput();
+    delete input.correctedAnswers.transportAddress;
+    const compiled = compileXvRomantico(input);
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.errors));
+    const html = renderToStaticMarkup(<Invitation data={projectXvRomantico({ config: compiled.data, assets: [] })} />);
+    expect(html).toContain("Plaza de las Acacias");
+    expect(html).toContain("Ver punto en Google Maps");
+    expect(html).not.toContain("Calle de muestra 5");
+    expect(html).not.toContain("<p></p>");
+  });
   it("validates exact draft/public schemas and rejects unknown releases or private paths", () => {
     const draft = fixture();
     expect(RuntimeDraftDocumentSchema.safeParse(draft).success).toBe(true);

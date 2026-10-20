@@ -174,7 +174,7 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     // correction/transforms run (the private flow has no client store cleanup).
     const route = evaluateRoute(definition, answers.data);
     const reachableAnswers = commercial.production ? answers.data : sanitizeReachableAnswers(answers.data, [...route.reachableFieldIds, "type"]);
-    const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
+    const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps, catalogDesignId: commercial.production ? commercial.catalogDesignId : null });
     // Keep historical input outside the new capture view. Runtime correction
     // still filters it by its existing reachability/capability contracts.
     eventState = commercial.production ? { ...state, form_answers: replaced } : state;
