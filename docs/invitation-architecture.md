@@ -52,10 +52,10 @@ El runtime comprueba project scope, permisos, entitlements/payloads, release y
 frescura. Editar o generar no cambia el snapshot público. No hay fallback a
 legacy ni a otra versión cuando falla la validación.
 
-**Estado operativo:** el workspace actual genera Shared. #278 debe conectar
-RosaProductionSettingsSchema a selección comercial y persistencia revisionada;
-el draft no es la fuente editable de settings. #297 sigue pendiente de aceptación
-visual. Esta refactorización no declara terminado ese journey.
+**Estado operativo:** #278 / PR #299 conecta Rosa a la selección comercial y
+persistencia revisionada del workspace. El draft no es una fuente editable.
+La aceptación visual humana de Rosa y el piloto en el entorno objetivo siguen
+pendientes; la evidencia técnica local se registra por separado.
 
 ## Crear un nuevo template
 
@@ -106,13 +106,18 @@ Ver [ADR-0031](adr/0031-template-production-consolidation.md) y
 ## Selección operativa de Rosa (#278)
 
 El workspace confirma Tul floral y guarda `projects.production_settings` mediante
-un RPC privado con revisión esperada. El pedido confirmado y
+un RPC privado con revisión esperada. La presentación pertenece al template: los
+nuevos proyectos usan sus defaults y el operador solo elige fotografía autorizada
+y foco. Presets previamente fijados permanecen compatibles, sin selector visual.
+El pedido confirmado y
 `projects.catalog_design_id` gobiernan la selección; el snapshot de solicitud no
 es autorización. Rosa genera sin brief creativo, desde facts/assets autorizados
 más settings persistidos. Otra familia comercial sin adaptación se rechaza; los
 proyectos históricos sin selección conservan Shared.
 
 Generación, aprobación y publicación comparan la revisión del evento leída antes
-de compilar. Los cambios de settings y fuentes invalidan aprobación sin reemplazar
+de compilar. Los cambios relevantes de settings, contenido, permisos o pago
+efectivo invalidan
+aprobación; los metadatos administrativos no. Las invalidaciones no reemplazan
 la invitación pública anterior. Ver [ADR-0032](adr/0032-confirmed-production-settings.md)
 y [operación, migración y evidencia local](qa/issue-278/README.md).

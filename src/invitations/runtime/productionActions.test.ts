@@ -31,4 +31,30 @@ describe("production settings server boundary", () => {
     expect(await saveProjectProductionSettings(projectId, 0, defaultRosaSettings())).toMatchObject({ code: "CONFLICT" });
     expect(rpc).toHaveBeenCalledTimes(1);
   });
+  it("reports an unavailable schema without exposing SQL or offering a fallback", async () => {
+    const client = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: { code: "42703", message: "production_settings missing" } }) }) }) }) };
+    authorized.mockResolvedValue(client);
+    const { getProjectProductionSettings } = await import("./productionActions");
+    const result = await getProjectProductionSettings(projectId);
+    expect(result).toMatchObject({ success: false, code: "CONFIGURATION_ERROR" });
+    expect(JSON.stringify(result)).not.toContain("production_settings");
+  });
+  it("keeps legacy projects out of the production recipe panel", async () => {
+    authorized.mockResolvedValue({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { project_mode: "legacy-template" }, error: null }) }) }) }) });
+    const { getProjectProductionSettings } = await import("./productionActions");
+    expect(await getProjectProductionSettings(projectId)).toEqual({ success: true, data: { status: "legacy" } });
+  });
+  it("explains an incompatible confirmed variant", async () => {
+    authorized.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: "actor" } }, error: null }) } });
+    rpc.mockResolvedValue({ data: null, error: { message: "Confirmed variant incompatible" } });
+    const { saveProjectProductionSettings } = await import("./productionActions");
+    expect(await saveProjectProductionSettings(projectId, 0, defaultRosaSettings())).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+  });
+  it.each([["Admin required", "UNAUTHORIZED"], ["connection unavailable", "DB_ERROR"]])("distinguishes %s from a stale revision", async (message, code) => {
+    authorized.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: "actor" } }, error: null }) } });
+    rpc.mockResolvedValue({ data: null, error: { message } });
+    const { saveProjectProductionSettings } = await import("./productionActions");
+    expect(await saveProjectProductionSettings(projectId, 0, defaultRosaSettings())).toMatchObject({ success: false, code });
+  });
+
 });

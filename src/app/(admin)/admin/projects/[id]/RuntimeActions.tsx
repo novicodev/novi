@@ -19,6 +19,7 @@ const labels: Record<RuntimeLifecycleState, string> = {
 
 export function RuntimeActions({
   projectId,
+  productionBlocked = false,
   publicSlug,
   hasRuntimeDraft,
   hasPublishedRuntime,
@@ -26,6 +27,7 @@ export function RuntimeActions({
   lifecycle,
 }: {
   projectId: string;
+  productionBlocked?: boolean;
   publicSlug: string;
   hasRuntimeDraft: boolean;
   hasPublishedRuntime: boolean;
@@ -54,7 +56,7 @@ export function RuntimeActions({
         </span>
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || productionBlocked}
           onClick={() => run(
             () => generateInvitationConfigV1(projectId),
             "Configuración generada. Revísala antes de aprobar.",
@@ -71,7 +73,7 @@ export function RuntimeActions({
         {lifecycle === "generated" ? (
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || productionBlocked}
             onClick={() => run(
               () => approveInvitationConfigV1(projectId),
               "Configuración aprobada. Ya puede publicarse.",
@@ -84,7 +86,7 @@ export function RuntimeActions({
         {lifecycle === "approved" ? (
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || productionBlocked}
             onClick={() => run(
               () => publishApprovedInvitationConfigV1(projectId),
               "La configuración aprobada quedó publicada.",

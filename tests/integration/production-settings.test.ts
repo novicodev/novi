@@ -7,13 +7,13 @@ import { hashOnboardingToken } from "@/lib/onboarding/access";
 const service = serviceClient();
 let actorId: string;
 beforeAll(async () => { actorId = (await (await adminClient()).auth.getUser()).data.user!.id; });
-async function fixture(design = "rosa-ceremonial", paid = true) {
+async function fixture(design = "rosa-ceremonial", paid = true, variant?: string) {
   const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
     idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Synthetic recipe",
     contact_channel: "email", contact_value: "recipe@novi.test", event_type: "xv", consent_at: new Date().toISOString(),
     source: "integration", status: "qualified", catalog_design_id: design }).select("id,updated_at").single();
   expect(request.error).toBeNull();
-  const snapshot = buildOrderSnapshot({ eventName: "Synthetic XV", catalogDesignId: design as "rosa-ceremonial", confirmedAddonIds: [], paymentMode: "full" });
+  const snapshot = { ...buildOrderSnapshot({ eventName: "Synthetic XV", catalogDesignId: design as "rosa-ceremonial", confirmedAddonIds: [], paymentMode: "full" }), ...(variant ? { variant: { id: variant } } : {}) };
   const result = await service.rpc("confirm_base_invitation_request", { p_request_id: request.data!.id,
     p_event_name: "Synthetic XV", p_catalog_design_id: design, p_total: snapshot.agreedTotal,
     p_deposit: snapshot.payment.amount, p_confirmed_addons: [], p_expected_updated_at: request.data!.updated_at,
@@ -37,11 +37,12 @@ describe.sequential("private pinned production settings", () => {
     expect((await service.from("projects").select("production_settings").eq("id", f.projectId).single()).data?.production_settings).toBeNull();
     expect((await f.save()).error).toBeNull();
     expect((await f.save()).error?.message).toContain("revision conflict");
-    expect((await f.save(1, { palette: "marfil-ciruela" })).error).toBeNull();
+    expect((await f.save(1, { palette: "marfil-ciruela" })).error?.message).toContain("Release owns visual presets");
+    expect((await f.save(1, { heroFocalPoint: "top" })).error).toBeNull();
   });
   it("serializes two settings submissions and rejects forged media/release", async () => {
     const f = await fixture();
-    const results = await Promise.all([f.save(), f.save(0, { palette: "marfil-ciruela" })]);
+    const results = await Promise.all([f.save(), f.save(0, { heroFocalPoint: "top" })]);
     expect(results.filter((r) => !r.error)).toHaveLength(1);
     expect(results.filter((r) => r.error)).toHaveLength(1);
     expect((await f.save(1, { heroAssetId: crypto.randomUUID() })).error).not.toBeNull();
@@ -73,7 +74,7 @@ describe.sequential("private pinned production settings", () => {
       purpose: "invitation", asset_intent: "hero", usage_consent_at: new Date().toISOString(), approved_alt: "Synthetic" })).error).toBeNull();
     expect((await a.save(0, { heroAssetId: id })).error).toBeNull();
     expect((await b.save(0, { heroAssetId: id })).error?.message).toContain("Unauthorized hero asset");
-    expect((await b.save(0, { palette: "marfil-ciruela" })).error).toBeNull();
+    expect((await b.save(0, { heroFocalPoint: "bottom" })).error).toBeNull();
     const stored = await service.from("projects").select("id,production_settings").in("id", [a.projectId, b.projectId]);
     expect(stored.data!.find((p) => p.id === a.projectId)!.production_settings.heroAssetId).toBe(id);
     expect(stored.data!.find((p) => p.id === b.projectId)!.production_settings.heroAssetId).toBeNull();
@@ -99,4 +100,80 @@ describe.sequential("private pinned production settings", () => {
     expect((await (await adminClient()).from("projects").update({ production_settings: { ...defaultRosaSettings(), revision: 2 } }).eq("id", f.projectId)).error).not.toBeNull();
     expect((await anonClient().from("published_invitations").select("production_settings")).error).not.toBeNull();
   });
+  it("rejects incompatible authoritative variants rather than guessing a replacement", async () => {
+    expect((await (await fixture("rosa-ceremonial", true, "retrato-suave")).save()).error?.message).toContain("Confirmed variant incompatible");
+    expect((await (await fixture("rosa-ceremonial", true, "tul-floral")).save()).error).toBeNull();
+  });
+  it("does not expose alternate visual presets as per-project choices", async () => {
+    const f = await fixture();
+    expect((await f.save(0, { palette: "marfil-ciruela", typography: "parisienne-cormorant" })).error?.message).toContain("Release owns visual presets");
+    expect((await f.save()).error).toBeNull();
+    expect((await f.save(1, { typography: "parisienne-cormorant" })).error?.message).toContain("Release owns visual presets");
+  });
+  it("keeps approval and CAS stable for administrative metadata and equivalent commercial states", async () => {
+    const f = await fixture(); await f.save();
+    const first = (await f.event()).data!;
+    expect((await service.from("events").update({ runtime_draft_stale: false, runtime_approved_fingerprint: "a".repeat(64),
+      runtime_approved_at: new Date().toISOString(), runtime_approved_by: actorId, runtime_approval_policy: "manual" }).eq("id", first.id)).error).toBeNull();
+    const before = (await f.event()).data!;
+    const project = (await service.from("projects").select("order_id").eq("id", f.projectId).single()).data!;
+    expect((await service.from("events").update({ updated_at: new Date().toISOString() }).eq("id", first.id)).error).toBeNull();
+    expect((await service.from("project_payments").update({ notes: "Reviewed administrative note", reference: "reference-only" }).eq("project_id", f.projectId)).error).toBeNull();
+    expect((await service.from("orders").update({ status: "deposit_paid" }).eq("id", project.order_id)).error).toBeNull();
+    expect((await service.from("service_requests").update({ status: "delivered" }).eq("project_id", f.projectId)).error).toBeNull();
+    expect((await f.event()).data).toEqual(before);
+  });
+  it("ignores nonselected media and brief metadata for Rosa, but invalidates selected consent", async () => {
+    const f = await fixture();
+    expect((await service.rpc("set_internal_project_grant", { p_project_id: f.projectId, p_actor_user_id: actorId,
+      p_entitlement: "gallery", p_enabled: true, p_reason: "Authorized nonexecuted gallery fixture" })).error).toBeNull();
+    const heroId = crypto.randomUUID();
+    for (const [id, intent] of [[heroId, "hero"], [crypto.randomUUID(), "gallery"]]) {
+      expect((await service.from("project_assets").insert({ id, project_id: f.projectId,
+        storage_path: `${f.projectId}/assets/${id}.png`, filename: "synthetic.png", mime_type: "image/png", byte_size: 100,
+        purpose: "invitation", asset_intent: intent, usage_consent_at: new Date().toISOString(), approved_alt: "Synthetic" })).error).toBeNull();
+    }
+    await f.save(0, { heroAssetId: heroId });
+    const before = (await f.event()).data!;
+    expect((await service.from("project_assets").update({ filename: "Renamed without changing media" }).eq("id", heroId)).error).toBeNull();
+    expect((await service.from("project_assets").update({ approved_alt: "Unselected gallery description" }).eq("project_id", f.projectId).eq("asset_intent", "gallery")).error).toBeNull();
+    expect((await service.from("project_briefs").insert({ project_id: f.projectId, definition_id: "brief-v3", definition_version: 3, revision: 1, title: "Unused creative preferences", content: {} })).error).toBeNull();
+    expect((await f.event()).data).toEqual(before);
+    expect((await service.from("project_assets").update({ purpose: "reference", usage_consent_at: null, asset_intent: null, approved_alt: null }).eq("id", heroId)).error).toBeNull();
+    expect((await f.event()).data!.runtime_revision).toBeGreaterThan(before.runtime_revision);
+    expect((await f.event()).data!.runtime_draft_stale).toBe(true);
+  });
+  it("serializes source edits against approval and publication without replacing the public snapshot", async () => {
+    const f = await fixture(); await f.save();
+    const first = (await f.event()).data!;
+    const publicSnapshot = { synthetic: "retained-public-snapshot" };
+    await service.from("events").update({ runtime_draft_stale: false, published_runtime: publicSnapshot }).eq("id", first.id);
+    const beforeApproval = (await f.event()).data!;
+    const [saved, approval] = await Promise.all([
+      f.save(1, { heroFocalPoint: "top" }),
+      service.from("events").update({ runtime_approved_fingerprint: "a".repeat(64), runtime_approved_at: new Date().toISOString(), runtime_approved_by: actorId, runtime_approval_policy: "manual" })
+        .eq("id", first.id).eq("runtime_revision", beforeApproval.runtime_revision).eq("runtime_draft_stale", false).select("id"),
+    ]);
+    expect(saved.error).toBeNull(); expect(approval.error).toBeNull();
+    expect((await f.event()).data).toMatchObject({ runtime_approved_fingerprint: null, published_runtime: publicSnapshot });
+    const after = (await f.event()).data!;
+    const stalePublish = await service.from("events").update({ published_runtime: { synthetic: "should not publish" } })
+      .eq("id", first.id).eq("runtime_revision", beforeApproval.runtime_revision).eq("runtime_draft_stale", false).select("id");
+    expect(stalePublish.data).toEqual([]);
+    expect((await f.event()).data).toEqual(after);
+  });
+
+  it("rejects an own metadata row pointing to a foreign path and unsupported MIME", async () => {
+    const f = await fixture();
+    const id = crypto.randomUUID();
+    expect((await service.from("project_assets").insert({ id, project_id: f.projectId,
+      storage_path: `${crypto.randomUUID()}/assets/${id}.png`, filename: "foreign-path.png", mime_type: "image/png", byte_size: 100,
+      purpose: "invitation", asset_intent: "hero", usage_consent_at: new Date().toISOString(), approved_alt: "Synthetic" })).error).toBeNull();
+    expect((await f.save(0, { heroAssetId: id })).error?.message).toContain("Unauthorized hero asset");
+    expect((await service.from("project_assets").update({ storage_path: `${f.projectId}/assets/${id}.png`, mime_type: "image/avif" }).eq("id", id)).error?.message).toContain("intent_mime_check");
+    expect((await f.save(0, { heroAssetId: id })).error?.message).toContain("Unauthorized hero asset");
+    expect((await service.from("project_assets").update({ storage_path: `projects/${f.projectId}/assets/${id}.gif`, mime_type: "image/gif" }).eq("id", id)).error).toBeNull();
+    expect((await f.save(0, { heroAssetId: id })).error).toBeNull();
+  });
+
 });

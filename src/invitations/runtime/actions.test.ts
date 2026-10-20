@@ -246,8 +246,11 @@ describe("InvitationConfigV1 actions", () => {
     expect(updatePayloads.at(-1)).toMatchObject({ runtime_draft_stale: true, runtime_approved_fingerprint: null });
   });
 
-  it("publishes the exact approved draft and compensates copied media when persistence fails", async () => {
-    const { client, updatePayloads } = sourceClient({ approved: true, persistError: new Error("database unavailable") });
+  it.each([
+    { reason: "database persistence fails", persistError: new Error("database unavailable"), conflict: false, message: "database unavailable" },
+    { reason: "the source revision changes during media copying", persistError: undefined, conflict: true, message: "Las fuentes cambiaron durante la publicación." },
+  ])("compensates copied media when $reason", async ({ persistError, conflict, message }) => {
+    const { client, updatePayloads, updateFilters } = sourceClient({ approved: true, persistError, conflict });
     getAuthorizedClient.mockResolvedValue(client);
     const remove = vi.fn().mockResolvedValue({ error: null });
     createServiceRoleClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: true, error: null }),
@@ -263,7 +266,8 @@ describe("InvitationConfigV1 actions", () => {
 
     const result = await publishApprovedInvitationConfigV1(projectId);
 
-    expect(result).toMatchObject({ success: false, code: "CONFLICT", error: "database unavailable" });
+    expect(result).toMatchObject({ success: false, code: "CONFLICT", error: message });
+    expect(updateFilters).toContainEqual(["runtime_revision", 4]);
     expect(remove).toHaveBeenCalledWith([expect.stringMatching(/^runtime\//)]);
     const persisted = updatePayloads.find((payload) => payload.published_runtime) as { published_runtime: Record<string, unknown> };
     expect(persisted.published_runtime).toMatchObject({

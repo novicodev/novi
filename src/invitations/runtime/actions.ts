@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/events";
+import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
@@ -23,6 +24,7 @@ import type { RuntimeSourceAsset } from "./publishAssets";
 import { publishInvitationConfigV1Snapshot } from "./publishOperation";
 import { hasRuntimeRelease } from "./registry";
 
+import { isProductionSchemaMissing, PRODUCTION_UNAVAILABLE } from "./productionSchema";
 import { resolveProductionRecipe } from "./productionSettings";
 import { RosaProductionSettingsSchema } from "../templates/rosa-ceremonial/v1/schema";
 
@@ -55,6 +57,7 @@ async function markStoredDraftStale(
   supabase: SupabaseClient,
   eventId: string,
   draftFingerprint: string | null,
+  revision: number,
 ) {
   if (!draftFingerprint) return;
   await supabase
@@ -67,7 +70,8 @@ async function markStoredDraftStale(
       runtime_approval_policy: null,
     })
     .eq("id", eventId)
-    .eq("runtime_draft_fingerprint", draftFingerprint);
+    .eq("runtime_draft_fingerprint", draftFingerprint)
+    .eq("runtime_revision", revision);
 }
 
 async function resolveProjectRuntimeBuild(
@@ -79,6 +83,7 @@ async function resolveProjectRuntimeBuild(
     .select("id, slug, name, type, form_answers, runtime_revision, runtime_draft, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_approval_policy")
     .eq("project_id", projectId)
     .maybeSingle();
+  if (isProductionSchemaMissing(eventError)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
   if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
   if (!event) return { success: false, error: "El proyecto no tiene un evento.", code: "NOT_FOUND" };
 
@@ -87,6 +92,7 @@ async function resolveProjectRuntimeBuild(
     .select("id, slug, project_mode, catalog_design_id, production_settings, order_id")
     .eq("id", projectId)
     .maybeSingle();
+  if (isProductionSchemaMissing(projectError)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
   if (projectError) return { success: false, error: projectError.message, code: "DB_ERROR" };
   if (!project) return { success: false, error: "Proyecto no encontrado.", code: "NOT_FOUND" };
   if (project.project_mode !== "shared-runtime") {
@@ -165,7 +171,9 @@ async function resolveProjectRuntimeBuild(
   const assetRows = recipe.status === "ready"
     ? allAssetRows.filter((asset) => asset.id === recipe.settings.heroAssetId && asset.asset_intent === "hero")
     : allAssetRows;
-  if (recipe.status === "ready" && recipe.settings.heroAssetId && assetRows.length !== 1) {
+  if (recipe.status === "ready" && recipe.settings.heroAssetId && (assetRows.length !== 1
+    || !validateAssetPath(projectId, assetRows[0].storage_path.replace(/^\/+/, "").replace(/^projects\//, ""))
+    || !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(assetRows[0].mime_type))) {
     return { success: false, error: "La media seleccionada ya no está autorizada para este proyecto.", code: "VALIDATION_ERROR" };
   }
   const hasHero = assetRows.some((asset) => asset.asset_intent === "hero");
@@ -309,7 +317,7 @@ export async function approveInvitationConfigV1(
     || exactFingerprint !== storedFingerprint
     || !isSameInvitationConfigCandidate(draft.data, built.data.candidate)
   ) {
-    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint);
+    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint, built.data.stored.runtime_revision);
     return { success: false, error: "La configuración está desactualizada. Regénérala antes de aprobar.", code: "CONFLICT" };
   }
 
@@ -357,7 +365,7 @@ export async function publishApprovedInvitationConfigV1(
     || built.data.stored.runtime_approval_policy !== RUNTIME_APPROVAL_POLICY
     || !isSameInvitationConfigCandidate(draft.data, built.data.candidate)
   ) {
-    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint);
+    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint, built.data.stored.runtime_revision);
     return { success: false, error: "La aprobación ya no es vigente. Regenera y vuelve a aprobar.", code: "CONFLICT" };
   }
 
