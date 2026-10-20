@@ -3,13 +3,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/events";
+import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import { getAuthorizedClient } from "@/lib/auth/authorization";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import type { SemanticRuntimeAsset } from "./compiler/canonical";
+import type { CanonicalRuntimeInput, SemanticRuntimeAsset } from "./compiler/canonical";
 import {
   AuthoredRuntimeDraftSchema,
   type AuthoredRuntimeDraft,
@@ -23,11 +24,16 @@ import type { RuntimeSourceAsset } from "./publishAssets";
 import { publishInvitationConfigV1Snapshot } from "./publishOperation";
 import { hasRuntimeRelease } from "./registry";
 
+import { isProductionSchemaMissing, PRODUCTION_UNAVAILABLE } from "./productionSchema";
+import { resolveProductionRecipe } from "./productionSettings";
+import { RosaProductionSettingsSchema } from "../templates/rosa-ceremonial/v1/schema";
+
 import { compileRuntimeConfig } from "./compileRuntimeConfig";
 
 const ProjectIdSchema = z.uuid();
 
 type RuntimeEventState = {
+  runtime_revision: number;
   runtime_draft: unknown;
   runtime_draft_fingerprint: string | null;
   runtime_draft_stale: boolean;
@@ -51,6 +57,7 @@ async function markStoredDraftStale(
   supabase: SupabaseClient,
   eventId: string,
   draftFingerprint: string | null,
+  revision: number,
 ) {
   if (!draftFingerprint) return;
   await supabase
@@ -63,31 +70,52 @@ async function markStoredDraftStale(
       runtime_approval_policy: null,
     })
     .eq("id", eventId)
-    .eq("runtime_draft_fingerprint", draftFingerprint);
+    .eq("runtime_draft_fingerprint", draftFingerprint)
+    .eq("runtime_revision", revision);
 }
 
 async function resolveProjectRuntimeBuild(
   supabase: SupabaseClient,
   projectId: string,
 ): Promise<ActionResult<RuntimeBuildContext>> {
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("id, slug, name, type, form_answers, runtime_revision, runtime_draft, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_approval_policy")
+    .eq("project_id", projectId)
+    .maybeSingle();
+  if (isProductionSchemaMissing(eventError)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
+  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
+  if (!event) return { success: false, error: "El proyecto no tiene un evento.", code: "NOT_FOUND" };
+
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id, slug, project_mode")
+    .select("id, slug, project_mode, catalog_design_id, production_settings, order_id")
     .eq("id", projectId)
     .maybeSingle();
+  if (isProductionSchemaMissing(projectError)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
   if (projectError) return { success: false, error: projectError.message, code: "DB_ERROR" };
   if (!project) return { success: false, error: "Proyecto no encontrado.", code: "NOT_FOUND" };
   if (project.project_mode !== "shared-runtime") {
     return { success: false, error: "Este proyecto no usa Shared Runtime.", code: "VALIDATION_ERROR" };
   }
 
-  const { data: event, error: eventError } = await supabase
-    .from("events")
-    .select("id, slug, name, type, form_answers, runtime_draft, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_approval_policy")
-    .eq("project_id", projectId)
-    .maybeSingle();
-  if (eventError) return { success: false, error: eventError.message, code: "DB_ERROR" };
-  if (!event) return { success: false, error: "El proyecto no tiene un evento.", code: "NOT_FOUND" };
+  const recipe = resolveProductionRecipe(project.catalog_design_id ?? null, project.production_settings);
+  if (recipe.status !== "ready" && recipe.status !== "shared") {
+    const messages = {
+      pending: "Diseño pendiente de adaptación. No hay una receta compatible.",
+      "confirmation-required": "Confirma Tul floral y guarda los ajustes de producción antes de generar.",
+      invalid: "La receta fijada no está disponible o sus ajustes son inválidos.",
+    };
+    return { success: false, error: messages[recipe.status], code: "VALIDATION_ERROR" };
+  }
+  if (recipe.status === "ready") {
+    const { data: order, error } = await supabase.from("orders").select("commercial_snapshot").eq("id", project.order_id).maybeSingle();
+    const snapshot = order?.commercial_snapshot;
+    if (error || snapshot?.design?.id !== project.catalog_design_id
+      || (snapshot?.variant?.id && snapshot.variant.id !== recipe.settings.variant)) {
+      return { success: false, error: "La receta no coincide con el diseño/variante confirmado en el pedido.", code: "VALIDATION_ERROR" };
+    }
+  }
 
   let commercialAccess;
   try { commercialAccess = await loadProjectCommercialAccess(createServiceRoleClient(), projectId); }
@@ -113,11 +141,11 @@ async function resolveProjectRuntimeBuild(
   if (readiness.error || readiness.data !== true) return { success: false, error: "Confirma el alcance y el pago antes de producir la invitación", code: "ACTIVATION_REQUIRED" };
 
   const [briefResult, assetsResult] = await Promise.all([
-    supabase
+    recipe.status === "shared" ? supabase
       .from("project_briefs")
       .select("definition_id, definition_version, revision, title, summary, content")
       .eq("project_id", projectId)
-      .maybeSingle(),
+      .maybeSingle() : Promise.resolve({ data: null, error: null }),
     supabase
       .from("project_assets")
       .select("id, project_id, storage_path, mime_type, purpose, usage_consent_at, asset_intent, display_order, approved_alt")
@@ -135,11 +163,19 @@ async function resolveProjectRuntimeBuild(
       code: "DB_ERROR",
     };
   }
-  if (!briefResult.data) {
+  if (recipe.status === "shared" && !briefResult.data) {
     return { success: false, error: "Completa y guarda el brief antes de generar la invitación.", code: "VALIDATION_ERROR" };
   }
 
-  const assetRows = assetsResult.data ?? [];
+  const allAssetRows = assetsResult.data ?? [];
+  const assetRows = recipe.status === "ready"
+    ? allAssetRows.filter((asset) => asset.id === recipe.settings.heroAssetId && asset.asset_intent === "hero")
+    : allAssetRows;
+  if (recipe.status === "ready" && recipe.settings.heroAssetId && (assetRows.length !== 1
+    || !validateAssetPath(projectId, assetRows[0].storage_path.replace(/^\/+/, "").replace(/^projects\//, ""))
+    || !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(assetRows[0].mime_type))) {
+    return { success: false, error: "La media seleccionada ya no está autorizada para este proyecto.", code: "VALIDATION_ERROR" };
+  }
   const hasHero = assetRows.some((asset) => asset.asset_intent === "hero");
   const semanticAssets: SemanticRuntimeAsset[] = assetRows.map((asset) => ({
     assetId: asset.id,
@@ -152,7 +188,7 @@ async function resolveProjectRuntimeBuild(
       ? 0
       : (asset.display_order ?? 0) + (hasHero ? 1 : 0),
   }));
-  const candidate = compileRuntimeConfig({ release: { implementationKey: "shared-runtime", version: 1 }, sources: {
+  const sources: CanonicalRuntimeInput = {
     projectId,
     factsRevision: 1,
     correctedAnswers,
@@ -161,14 +197,6 @@ async function resolveProjectRuntimeBuild(
       slug: resolvePublicInvitationSlug(event.slug, project.slug),
       type: event.type ?? "other",
       timeZone: "America/Bogota",
-    },
-    brief: {
-      definitionId: briefResult.data.definition_id,
-      definitionVersion: briefResult.data.definition_version,
-      revision: briefResult.data.revision,
-      title: briefResult.data.title,
-      summary: briefResult.data.summary,
-      content: (briefResult.data.content ?? {}) as Record<string, unknown>,
     },
     commercialAccess,
     capabilityPayloads: {
@@ -179,7 +207,23 @@ async function resolveProjectRuntimeBuild(
     },
     assets: semanticAssets,
     capturedAt: new Date().toISOString(),
-  } });
+  };
+  const releaseSettings = recipe.status === "ready" ? RosaProductionSettingsSchema.parse({
+    revision: recipe.settings.revision, release: recipe.settings.release, variant: recipe.settings.variant,
+    palette: recipe.settings.palette, typography: recipe.settings.typography, heroFocalPoint: recipe.settings.heroFocalPoint,
+  }) : null;
+  const candidate = recipe.status === "ready"
+    ? compileRuntimeConfig({ release: recipe.settings.release, sources: { ...sources, settings: releaseSettings! } })
+    : compileRuntimeConfig({ release: { implementationKey: "shared-runtime", version: 1 }, sources: { ...sources,
+      brief: {
+        definitionId: briefResult.data!.definition_id,
+        definitionVersion: briefResult.data!.definition_version,
+        revision: briefResult.data!.revision,
+        title: briefResult.data!.title,
+        summary: briefResult.data!.summary,
+        content: (briefResult.data!.content ?? {}) as Record<string, unknown>,
+      },
+    } });
   if (!candidate.ok) {
     return {
       success: false,
@@ -203,6 +247,7 @@ async function resolveProjectRuntimeBuild(
         mime_type: asset.mime_type,
       })),
       stored: {
+        runtime_revision: event.runtime_revision,
         runtime_draft: event.runtime_draft,
         runtime_draft_fingerprint: event.runtime_draft_fingerprint,
         runtime_draft_stale: event.runtime_draft_stale ?? true,
@@ -236,10 +281,11 @@ export async function generateInvitationConfigV1(
     })
     .eq("id", built.data.eventId)
     .eq("project_id", projectId)
+    .eq("runtime_revision", built.data.stored.runtime_revision)
     .select("id")
     .maybeSingle();
   if (result.error || !result.data) {
-    return { success: false, error: result.error?.message ?? "El evento cambió durante la generación.", code: "DB_ERROR" };
+    return { success: false, error: result.error?.message ?? "El evento cambió durante la generación.", code: result.error ? "DB_ERROR" : "CONFLICT" };
   }
   return {
     success: true,
@@ -271,7 +317,7 @@ export async function approveInvitationConfigV1(
     || exactFingerprint !== storedFingerprint
     || !isSameInvitationConfigCandidate(draft.data, built.data.candidate)
   ) {
-    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint);
+    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint, built.data.stored.runtime_revision);
     return { success: false, error: "La configuración está desactualizada. Regénérala antes de aprobar.", code: "CONFLICT" };
   }
 
@@ -286,6 +332,7 @@ export async function approveInvitationConfigV1(
     })
     .eq("id", built.data.eventId)
     .eq("project_id", projectId)
+    .eq("runtime_revision", built.data.stored.runtime_revision)
     .eq("runtime_draft_fingerprint", exactFingerprint)
     .eq("runtime_draft_stale", false)
     .select("id")
@@ -318,7 +365,7 @@ export async function publishApprovedInvitationConfigV1(
     || built.data.stored.runtime_approval_policy !== RUNTIME_APPROVAL_POLICY
     || !isSameInvitationConfigCandidate(draft.data, built.data.candidate)
   ) {
-    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint);
+    await markStoredDraftStale(supabase, built.data.eventId, storedFingerprint, built.data.stored.runtime_revision);
     return { success: false, error: "La aprobación ya no es vigente. Regenera y vuelve a aprobar.", code: "CONFLICT" };
   }
 
@@ -355,6 +402,7 @@ export async function publishApprovedInvitationConfigV1(
           })
           .eq("id", built.data.eventId)
           .eq("project_id", projectId)
+          .eq("runtime_revision", built.data.stored.runtime_revision)
           .eq("runtime_draft_fingerprint", exactFingerprint)
           .eq("runtime_approved_fingerprint", exactFingerprint)
           .eq("runtime_approval_policy", RUNTIME_APPROVAL_POLICY)

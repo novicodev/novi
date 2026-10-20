@@ -22,6 +22,7 @@ import { OrganizerAccessSection } from "./OrganizerAccessSection";
 import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 import { CopyButton } from "@/components/ui/copy-button";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
+import { ProductionSettings } from "./ProductionSettings";
 import { RuntimeActions } from "./RuntimeActions";
 import { PaymentSection } from "./PaymentSection";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
@@ -274,6 +275,7 @@ export function ProjectWorkspaceTabs({
   effectiveCapabilities: string[];
   xvGifts: string | null;
 }) {
+  const [productionBlocked, setProductionBlocked] = useState(true);
   const [tab, setTab] = useState<Tab>("resumen");
 
   const timeline = useMemo(() => {
@@ -375,9 +377,11 @@ export function ProjectWorkspaceTabs({
             )}
             {event ? (
               <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Shared Runtime</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Producción de invitación</p>
                 <p className="mt-1 text-xs text-zinc-500">Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión.</p>
+                <ProductionSettings projectId={project.id} assets={assets} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
                 <RuntimeActions
+                  productionBlocked={productionBlocked}
                   projectId={project.id}
                   publicSlug={project.slug}
                   hasRuntimeDraft={event.hasRuntimeDraft}
