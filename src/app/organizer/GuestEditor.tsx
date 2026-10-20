@@ -167,21 +167,6 @@ export function GuestEditor({ guest, onClose, onSave, onDelete }: Props) {
                 </FieldDescription>
                 {errors.phone && <FieldError id="guest-phone-error">{errors.phone}</FieldError>}
               </Field>
-              <Field data-invalid={!!errors.email}>
-                <FieldLabel htmlFor="guest-email">Correo electrónico (opcional)</FieldLabel>
-                <Input
-                  className="min-h-11"
-                  id="guest-email"
-                  type="email"
-                  autoComplete="email"
-                  value={draft.email}
-                  onChange={(event) => change("email", event.target.value)}
-                  maxLength={160}
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "guest-email-error" : undefined}
-                />
-                {errors.email && <FieldError id="guest-email-error">{errors.email}</FieldError>}
-              </Field>
               <Field data-invalid={!!errors.cupos}>
                 <FieldLabel htmlFor="guest-seats">Cupos asignados</FieldLabel>
                 <Input

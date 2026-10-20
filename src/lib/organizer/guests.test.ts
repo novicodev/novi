@@ -15,7 +15,6 @@ import type { OrganizerGuest } from "./guests";
 const guest: OrganizerGuest = {
   id: "one",
   name: "José y María",
-  email: "familia@example.test",
   phone: "+57 300 123 4567",
   cupos: 3,
   treatment: "fam",
@@ -28,8 +27,8 @@ describe("organizer guest presentation", () => {
     const pending = { ...guest, id: "two", name: "Alma", status: "pending" as const };
     expect(filterGuests([guest, pending], "jose maria", "all")).toEqual([guest]);
     expect(filterGuests([guest], "3001234567", "confirmed")).toEqual([guest]);
-    expect(filterGuests([guest], "familia@example", "pending")).toEqual([]);
-    expect(filterGuests([guest], "FAMILIA@EXAMPLE", "all")).toEqual([guest]);
+    expect(filterGuests([guest], "jose", "pending")).toEqual([]);
+    expect(filterGuests([guest], "JOSÉ", "all")).toEqual([guest]);
   });
   it("counts guests and assigned seats separately without depending on a filter", () => {
     expect(
@@ -47,7 +46,7 @@ describe("organizer phone and form validation", () => {
     const draft = { ...emptyGuestDraft(), name: "Ana", phone: "300 123 4567" };
     expect(parseGuestDraft(draft)).toMatchObject({
       success: true,
-      data: { phone: "+573001234567", email: null, cupos: 1, treatment: null },
+      data: { phone: "+573001234567", cupos: 1, treatment: null },
     });
     expect(parseGuestDraft({ ...draft, phone: "+34 612 345 678" })).toMatchObject({
       success: true,
@@ -56,12 +55,11 @@ describe("organizer phone and form validation", () => {
   });
   it("reports field errors and preserves ambiguous legacy phone numbers on unrelated edits", () => {
     expect(
-      parseGuestDraft({ ...emptyGuestDraft(), name: "  ", email: "bad", cupos: "0", phone: "123" }),
+      parseGuestDraft({ ...emptyGuestDraft(), name: "  ", cupos: "0", phone: "123" }),
     ).toMatchObject({
       success: false,
       errors: {
         name: expect.any(String),
-        email: expect.any(String),
         cupos: expect.any(String),
         phone: expect.any(String),
       },

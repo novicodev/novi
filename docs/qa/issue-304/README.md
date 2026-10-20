@@ -2,6 +2,8 @@
 
 El portal conserva su sesión, RLS, slugs y tokens, y añade resumen de invitados/cupos/respuestas, búsqueda y filtros combinados, lista de lectura y formulario común de alta/edición. El formulario usa los esquemas existentes y conserva el borrador ante fallos. Los nuevos invitados conservan un token por borrador para recuperar una inserción ya confirmada cuando se pierde la respuesta. Las operaciones comprueban la fila devuelta y siempre liberan el estado pendiente.
 
+El correo se retira del formulario, la lista y la búsqueda; los correos guardados se conservan al editar. Los estados combinan texto e icono con verde (confirmado), ámbar (pendiente) y rojo (no asistirá).
+
 El teléfono se guarda con indicativo explícito mediante selector de país o número pegado con `+`/`00`. Los números heredados ambiguos se mantienen al editar otros campos y requieren revisar el indicativo antes de abrir WhatsApp. No se comprueba si un número tiene una cuenta de WhatsApp.
 
 «Enviar invitación» abre un chat con el enlace personalizado del invitado; «Abrir WhatsApp» abre el chat sin mensaje. El organizador confirma el envío. No se envían mensajes automáticamente, no se registra entrega y no se modifica RSVP al pulsar esos enlaces. Contrato: [WhatsApp Click to Chat](https://faq.whatsapp.com/5913398998672934).

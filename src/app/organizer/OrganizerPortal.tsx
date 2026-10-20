@@ -59,7 +59,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { GuestEditor, type GuestSaveInput } from "./GuestEditor";
 
-const GUEST_COLUMNS = "id, name, email, phone, cupos, treatment, status, token";
+const GUEST_COLUMNS = "id, name, phone, cupos, treatment, status, token";
 type OrganizerAccount = { slug: string; status: "active" | "revoked" };
 type Notice = { kind: "success" | "error"; text: string };
 
@@ -202,7 +202,6 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
       const supabase = createClient();
       const changes = {
         name: data.name,
-        email: data.email ?? null,
         phone: data.phone ?? null,
         cupos: data.cupos,
         treatment: data.treatment ?? null,
@@ -552,7 +551,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                         type="search"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="Buscar por nombre, teléfono o correo"
+                        placeholder="Buscar por nombre o teléfono"
                       />
                     </div>
                   </Field>
@@ -659,7 +658,15 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                           <h3 className="min-w-0 max-w-full text-base font-semibold [overflow-wrap:anywhere]">
                             {guest.name}
                           </h3>
-                          <Badge variant={guest.status === "confirmed" ? "secondary" : "outline"}>
+                          <Badge
+                            variant={
+                              guest.status === "confirmed"
+                                ? "success"
+                                : guest.status === "pending"
+                                  ? "warning"
+                                  : "destructive"
+                            }
+                          >
                             <StatusIcon data-icon="inline-start" aria-hidden="true" />
                             {STATUS_LABELS[guest.status]}
                           </Badge>
@@ -680,9 +687,6 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                               <span className="text-muted-foreground">Sin teléfono</span>
                             )}
                           </span>
-                          {guest.email && (
-                            <span className="break-all text-muted-foreground">{guest.email}</span>
-                          )}
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-col gap-2 lg:max-w-md">

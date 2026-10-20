@@ -138,9 +138,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(dialog.getByLabel("Nombre del invitado", { exact: true })).toBeFocused();
       await dialog.getByLabel("Nombre del invitado", { exact: true }).fill("Ana de prueba");
       await dialog.getByLabel("Teléfono / WhatsApp (opcional)", { exact: true }).fill("3001112233");
-      await dialog
-        .getByLabel("Correo electrónico (opcional)", { exact: true })
-        .fill("ana@novi.test");
+      await expect(dialog.getByLabel(/Correo/)).toHaveCount(0);
       await dialog.getByLabel("Cupos asignados", { exact: true }).fill("2");
       await dialog.getByRole("button", { name: "Familia", exact: true }).click();
       await expect(dialog.getByRole("button", { name: "Familia", exact: true })).toHaveAttribute("aria-pressed", "true");

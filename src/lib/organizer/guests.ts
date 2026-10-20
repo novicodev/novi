@@ -5,12 +5,11 @@ import type { OrganizerRsvpLinkConfig } from "@/lib/actions/organizer-accounts";
 
 export type OrganizerGuest = Pick<
   GuestRow,
-  "id" | "name" | "email" | "phone" | "cupos" | "treatment" | "status" | "token"
+  "id" | "name" | "phone" | "cupos" | "treatment" | "status" | "token"
 >;
 export type StatusFilter = GuestStatus | "all";
 export type GuestDraft = {
   name: string;
-  email: string;
   phone: string;
   countryCode: string;
   cupos: string;
@@ -46,7 +45,6 @@ export const PHONE_COUNTRIES = [
 
 export const emptyGuestDraft = (): GuestDraft => ({
   name: "",
-  email: "",
   phone: "",
   countryCode: "57",
   cupos: "1",
@@ -73,7 +71,6 @@ export function guestDraft(guest: OrganizerGuest): GuestDraft {
     : null;
   return {
     name: guest.name,
-    email: guest.email ?? "",
     phone: country ? digits!.slice(country.code.length) : (guest.phone ?? ""),
     countryCode: country?.code ?? "",
     cupos: String(guest.cupos),
@@ -111,7 +108,6 @@ export function parseGuestDraft(draft: GuestDraft, original?: OrganizerGuest) {
   }
   const parsed = GuestInputSchema.safeParse({
     name: draft.name,
-    email: draft.email.trim() || null,
     phone,
     cupos: draft.cupos.trim() ? Number(draft.cupos) : NaN,
     treatment: draft.treatment || null,
@@ -130,7 +126,6 @@ export function parseGuestDraft(draft: GuestDraft, original?: OrganizerGuest) {
     success: true as const,
     data: {
       ...parsed.data,
-      email: parsed.data.email ?? null,
       phone: parsed.data.phone ?? null,
       treatment: parsed.data.treatment ?? null,
       status: status.data,
@@ -153,7 +148,7 @@ export function filterGuests(
   const phoneQuery = query.replace(/\D/g, "");
   return guests.filter((guest) => {
     if (status !== "all" && guest.status !== status) return false;
-    const searchable = searchText(`${guest.name} ${guest.email ?? ""} ${guest.phone ?? ""}`);
+    const searchable = searchText(`${guest.name} ${guest.phone ?? ""}`);
     return (
       words.every((word) => searchable.includes(word)) ||
       (phoneQuery.length > 0 &&
