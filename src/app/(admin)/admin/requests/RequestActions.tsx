@@ -1,5 +1,10 @@
 "use client";
 
+import { suggestEventSlug } from "@/lib/slug";
+import { EventSlugSchema } from "@/lib/validation/event-slug";
+import { Field, FieldGroup, FieldLabel, FieldDescription, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -35,6 +40,9 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const submitting = useRef(false);
   const [confirmed, setConfirmed] = useState(false);
   const [eventName, setEventName] = useState(contactName);
+  const [customSlug, setCustomSlug] = useState<string | null>(null);
+  const eventSlug = customSlug ?? suggestEventSlug(eventName);
+  const slugResult = EventSlugSchema.safeParse(eventSlug);
   const initialDesign = quote?.design.id ?? catalogDesignId ?? "";
   const initialAddons = quote?.addons.map((addon) => addon.id) ?? requestedAddons;
   const quotedPriceChanged = quote != null && quote.total !== invitationSelectionPrice(quote.addons.map((addon) => addon.id)).total;
@@ -57,7 +65,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
     paymentMode,
     ...(paymentMode === "custom" ? { customDeposit: customDeposit === "" ? null : Number(customDeposit) } : {}),
   };
-  const valid = OrderScopeSchema.safeParse(scope).success;
+  const valid = OrderScopeSchema.safeParse(scope).success && slugResult.success;
   const run = (action: () => Promise<{ success: boolean }>, successMessage: string) => startTransition(async () => {
     try {
       const result = await action();
@@ -92,9 +100,9 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
         submitting.current = true;
         startOrderTransition(async () => {
           try {
-            const result = await convertServiceRequest({ ...scope, requestId: id, expectedUpdatedAt,
+            const result = await convertServiceRequest({ ...scope, eventSlug, requestId: id, expectedUpdatedAt,
               ...(intakeRevision !== undefined ? { intakeRevision } : {}) });
-            setOrderMessage(result.success ? "Pedido confirmado. Registra el pago y habilita el onboarding desde el proyecto." : result.error);
+            setOrderMessage(result.success ? `Pedido confirmado.${result.data.slug ? ` Dirección: /${result.data.slug}.` : ""} Registra el pago y habilita el onboarding desde el proyecto.` : result.error);
             if (result.success) { setConfirmed(true); router.refresh(); }
           } catch { setOrderMessage("No pudimos confirmar el pedido. Recarga y revisa su estado."); }
           finally { submitting.current = false; }
@@ -102,7 +110,19 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
       }}>
         <fieldset disabled={pending || confirmed} className="space-y-5">
           {quotedPriceChanged && <p className="text-sm text-zinc-500">El precio actual difiere de la cotización guardada. Revisa el importe acordado y registra el motivo del ajuste si conservas el precio anterior.</p>}
-          <label className="block space-y-2 text-sm font-medium"><span>Nombre del evento</span><input required minLength={2} maxLength={100} value={eventName} onChange={(event) => setEventName(event.target.value)} className={inputClass} /></label>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="confirmed-event-name">Nombre del evento</FieldLabel>
+              <Input id="confirmed-event-name" required minLength={2} maxLength={100} value={eventName} onChange={(event) => setEventName(event.target.value)} />
+            </Field>
+            <Field data-invalid={!slugResult.success}>
+              <FieldLabel htmlFor="event-slug">Dirección de la invitación</FieldLabel>
+              <Input id="event-slug" required minLength={3} maxLength={60} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={eventSlug} onChange={(event) => setCustomSlug(event.target.value)} aria-invalid={!slugResult.success} aria-describedby="event-slug-help event-slug-error" />
+              <FieldDescription id="event-slug-help">Se sugiere a partir del nombre del evento. Si ya existe, añadiremos -2, -3… al confirmar. La dirección quedará fija.</FieldDescription>
+              {!slugResult.success && <FieldError id="event-slug-error">{slugResult.error.issues[0].message}</FieldError>}
+              {customSlug !== null && <Button type="button" variant="link" onClick={() => setCustomSlug(null)}>Usar nombre del evento</Button>}
+            </Field>
+          </FieldGroup>
           <label className="block space-y-2 text-sm font-medium"><span>Diseño seleccionado</span><select required value={design} onChange={(event) => setDesign(event.target.value)} className={inputClass}>
             <option value="">Selecciona un diseño</option>
             {initialDesign && !availablePortfolioDemos.some((item) => item.slug === initialDesign) && <option value={initialDesign}>{quote?.design.name ?? getPortfolioFamily(initialDesign)?.name ?? initialDesign}</option>}

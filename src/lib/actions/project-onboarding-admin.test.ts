@@ -65,6 +65,21 @@ describe("administrative addon confirmation", () => {
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 
+  it("derives the slug from the confirmed name and accepts a reviewed alternative", async () => {
+    const rpc = client();
+    await convertServiceRequest(input);
+    expect(rpc).toHaveBeenLastCalledWith("confirm_base_invitation_request", expect.objectContaining({ p_slug: "evento-alma" }));
+    await convertServiceRequest({ ...input, eventSlug: "alma-xv" });
+    expect(rpc).toHaveBeenLastCalledWith("confirm_base_invitation_request", expect.objectContaining({ p_slug: "alma-xv" }));
+  });
+
+  it("rejects reserved or malformed alternatives before database access", async () => {
+    for (const eventSlug of ["organizer", "request", "start", "invitaciones", "Boda de Alma", "ab", "a".repeat(61)]) {
+      expect(await convertServiceRequest({ ...input, eventSlug })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    }
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
   it("requires a reviewed commercial revision", async () => {
     expect(await convertServiceRequest({ ...input, expectedUpdatedAt: undefined })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(createServiceRoleClient).not.toHaveBeenCalled();
