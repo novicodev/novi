@@ -4,6 +4,7 @@ export const portfolioFamilySlugs = [
   "cielo-de-ensueno",
   "tierra-editorial",
   "rosa-ceremonial",
+  "xv-romantico",
   "ritual-dorado",
   "cielo-floral",
 ] as const;
@@ -19,6 +20,7 @@ export const portfolioVariantSlugs = [
   "tul-floral",
   "retrato-suave",
   "ornamental",
+  "jardin-floral",
   "azul-ceremonial",
   "cielo-luminoso",
 ] as const;
@@ -202,6 +204,13 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     familyRoute: "/invitaciones/rosa-ceremonial",
     demoRoute: "/invitaciones/rosa-ceremonial/demo",
     readiness: "ready",
+  },
+  {
+    slug: "xv-romantico", name: "XV romántico", eventType: "XV años", requestEventTypes: ["xv"],
+    description: "Papelería floral, fecha protagonista y fotografía editorial.", tags: ["Romántica", "Floral"],
+    thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Flores rosas y tul sobre papel marfil, sin datos de clientes.",
+    primaryVariant: "jardin-floral", variants: [{ slug: "jardin-floral", name: "Jardín floral", thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Arte floral sintético de la release romántica." }],
+    familyRoute: "/invitaciones/xv-romantico", demoRoute: "/invitaciones/xv-romantico/demo", readiness: "preparing",
   },
   {
     slug: "ritual-dorado",

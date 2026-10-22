@@ -18,9 +18,10 @@ describe("runtime implementation registry", () => {
     expect(hasRuntimeRelease({ implementationKey: "rosa-ceremonial", version: 2 })).toBe(false);
   });
 
-  it("exposes exactly Shared and Rosa release metadata", () => {
+  it("exposes exactly the three authored release metadata", () => {
     expect(runtimeReleaseOptions).toEqual([
       expect.objectContaining({ release: { implementationKey: "shared-runtime", version: 1 } }),
+      expect.objectContaining({ release: { implementationKey: "xv-romantico", version: 1 } }),
       expect.objectContaining({ release: { implementationKey: "rosa-ceremonial", version: 1 } }),
     ]);
   });

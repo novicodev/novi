@@ -52,7 +52,7 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   if (draftError) return { success: false, error: "Intake no disponible", code: "DB_ERROR" };
   if (draft && draft.status !== "promoted" && parsed.data.intakeRevision !== draft.revision) return { success: false, error: "El borrador cambió. Recarga y revisa antes de confirmar", code: "REVISION_CONFLICT" };
   const eventState = draft && draft.status !== "promoted" ? buildCorrectedEventState({
-    eventType: String(draft.form_answers.type), templateKey: null,
+    eventType: String(draft.form_answers.type), templateKey: null, catalogDesignId: parsed.data.catalogDesignId,
     answers: draft.form_answers, capabilities: resolveCommercialAccess({}).onboardingCapabilities,
     eventIdentity: { name: parsed.data.eventName, slug: eventSlug },
   }) : null;

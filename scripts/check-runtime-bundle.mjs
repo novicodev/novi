@@ -23,6 +23,7 @@ const requiredIslands = [
   "/invitations/kit/primitives/Gallery.tsx",
   "/invitations/kit/primitives/Music.tsx",
   "/invitations/templates/rosa-ceremonial/v1/components/Countdown.tsx",
+  "/invitations/templates/xv-romantico/v1/components/Countdown.tsx",
 ];
 for (const island of requiredIslands) {
   for (const [route, modules] of [["public", publicModules], ["preview", previewModules]]) {

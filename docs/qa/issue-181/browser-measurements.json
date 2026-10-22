@@ -1,0 +1,478 @@
+[
+  {
+    "fixture": "A",
+    "width": 320,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 215048
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      }
+    ]
+  },
+  {
+    "fixture": "A",
+    "width": 390,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 0
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      }
+    ]
+  },
+  {
+    "fixture": "A",
+    "width": 768,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 0
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      }
+    ]
+  },
+  {
+    "fixture": "A",
+    "width": 1440,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 0
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      }
+    ]
+  },
+  {
+    "fixture": "A",
+    "motion": {
+      "normal": {
+        "animation": "Invitation-module__fp4upa__arrive",
+        "duration": "0.65s"
+      },
+      "reduced": "none"
+    }
+  },
+  {
+    "fixture": "B",
+    "width": 320,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 215048
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      }
+    ]
+  },
+  {
+    "fixture": "B",
+    "width": 390,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 0
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      }
+    ]
+  },
+  {
+    "fixture": "B",
+    "width": 768,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 0
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      }
+    ]
+  },
+  {
+    "fixture": "B",
+    "width": 1440,
+    "overflow": false,
+    "fonts": [
+      {
+        "family": "Romantico Script",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Display",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Sans",
+        "loaded": true
+      },
+      {
+        "family": "Romantico Mono",
+        "loaded": true
+      }
+    ],
+    "images": [
+      {
+        "decorative": true,
+        "width": 1100,
+        "complete": true
+      },
+      {
+        "decorative": false,
+        "width": 1100,
+        "complete": true
+      }
+    ],
+    "releaseResources": [
+      {
+        "file": "floral.webp",
+        "bytes": 0
+      },
+      {
+        "file": "italianno.ttf",
+        "bytes": 124852
+      },
+      {
+        "file": "playfairdisplay.ttf",
+        "bytes": 123240
+      },
+      {
+        "file": "dmsans.ttf",
+        "bytes": 48280
+      },
+      {
+        "file": "dmmono.ttf",
+        "bytes": 44784
+      }
+    ]
+  },
+  {
+    "fixture": "B",
+    "motion": {
+      "normal": {
+        "animation": "Invitation-module__fp4upa__arrive",
+        "duration": "0.65s"
+      },
+      "reduced": "none"
+    }
+  }
+]

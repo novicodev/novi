@@ -77,6 +77,7 @@ function sourceClient(options: {
   approved?: boolean;
   persistError?: Error;
   rosa?: boolean;
+  transport?: boolean;
   noBrief?: boolean;
   catalogDesignId?: string;
   conflict?: boolean;
@@ -90,7 +91,7 @@ function sourceClient(options: {
     slug: "internal-event",
     name: "XV de Ana",
     type: "xv",
-    form_answers: options.rosa ? rosaFixtureInput().correctedAnswers : {},
+    form_answers: options.rosa ? { ...rosaFixtureInput().correctedAnswers, ...(options.transport ? { hasOrganizedTransport: "yes" } : {}) } : {},
     runtime_revision: 4,
     runtime_draft: draft,
     runtime_draft_fingerprint: fingerprint,
@@ -199,6 +200,28 @@ describe("InvitationConfigV1 actions", () => {
     expect(client.from).not.toHaveBeenCalledWith("project_briefs");
     expect(compileInvitationConfigV1).not.toHaveBeenCalled();
     expect(updatePayloads.at(-1)?.runtime_draft).toMatchObject({ assets: [], release: { implementationKey: "rosa-ceremonial", version: 1 }, provenance: { sources: { settings: { revision: 1 } } } });
+  });
+  it("blocks generation, approval and publication when Rosa cannot execute a contracted addon", async () => {
+    const { client, updatePayloads } = sourceClient({ rosa: true, noBrief: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { loadProjectCommercialAccess } = await import("@/lib/commercial/project-access");
+    const { resolveCommercialAccess } = await import("@/lib/commercial/entitlements");
+    const access = { ...resolveCommercialAccess({ projectGrants: [{ entitlement: "music", source: "addon" }] }), production: true, catalogDesignId: "rosa-ceremonial" };
+    const actions = await import("./actions");
+    for (const operation of [actions.generateInvitationConfigV1, actions.approveInvitationConfigV1, actions.publishApprovedInvitationConfigV1]) {
+      vi.mocked(loadProjectCommercialAccess).mockResolvedValueOnce(access);
+      expect(await operation(projectId)).toMatchObject({ success: false, code: "VALIDATION_ERROR", error: expect.stringContaining("music") });
+    }
+    expect(updatePayloads).toEqual([]);
+  });
+  it("blocks Rosa transport before normalization can discard its unsupported answers", async () => {
+    const { client, updatePayloads } = sourceClient({ rosa: true, noBrief: true, transport: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const actions = await import("./actions");
+    for (const operation of [actions.generateInvitationConfigV1, actions.approveInvitationConfigV1, actions.publishApprovedInvitationConfigV1]) {
+      expect(await operation(projectId)).toMatchObject({ success: false, code: "VALIDATION_ERROR", error: expect.stringContaining("transporte") });
+    }
+    expect(updatePayloads).toEqual([]);
   });
   it("rejects unadapted commercial designs instead of selecting Shared", async () => {
     const { client, updatePayloads } = sourceClient({ catalogDesignId: "vino-editorial" });

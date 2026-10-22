@@ -4,7 +4,7 @@ import { getRuntimeImplementation } from "./registry";
 import { ThemeProvider } from "./ThemeProvider";
 import {
   isSharedRuntimeDocument,
-  isRosaDocument,
+  isRosaDocument, isXvRomanticoDocument,
   type InvitationData,
   type RuntimeInvitationData,
   type SharedRuntimeInvitationData,
@@ -14,7 +14,12 @@ export async function InvitationRuntime({ data }: { data: RuntimeInvitationData 
   const entry = getRuntimeImplementation(data.release);
   if (!entry || (entry.release.implementationKey === "rosa-ceremonial" && !isRosaDocument(data))) return null;
 
+  if (entry.release.implementationKey === "xv-romantico" && !isXvRomanticoDocument(data)) return null;
   const implementationModule = await entry.load();
+  if (isXvRomanticoDocument(data)) {
+    const Implementation = implementationModule.default as ComponentType<{ data: import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData }>;
+    return <Implementation data={data} />;
+  }
   if (isRosaDocument(data)) {
     const RosaImplementation = implementationModule.default as ComponentType<{ data: import("../templates/rosa-ceremonial/v1/project").RosaInvitationData }>;
     return <RosaImplementation data={data} />;

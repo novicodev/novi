@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isGoogleMapsUrl } from "./transport";
 import { EVENT_TYPES } from "./types";
 import type { AnswersTree, EventFormDefinition, FormField } from "./types";
 import { baseEventFormDefinition, eventTypeDeltas, mergeFormDefinitions } from "./registry";
@@ -67,6 +68,8 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
       .trim()
       .regex(GUEST_COUNT_PATTERN, "Invitados inválido");
   }
+
+  if (field.id === "transportMapsUrl") return z.string(typeError).trim().max(500).refine(isGoogleMapsUrl, "Usa un enlace de Google Maps https válido");
 
   if (field.id === "ceremonyMapsUrl" || field.id === "receptionMapsUrl") {
     return z.string(typeError).trim().max(500, "Enlace demasiado largo").refine(validHttpsUrl, "Usa un enlace https válido");

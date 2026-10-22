@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveProductionRecipe, defaultRosaSettings, PrivateProductionSettingsSchema } from "./productionSettings";
+import { resolveProductionRecipe, defaultXvRomanticoSettings, defaultRosaSettings, PrivateProductionSettingsSchema } from "./productionSettings";
 
 describe("confirmed production recipes", () => {
   it("keeps historical Shared projects on their existing adapter", () => {
@@ -21,6 +21,13 @@ describe("confirmed production recipes", () => {
       expect(PrivateProductionSettingsSchema.safeParse({ ...defaultRosaSettings(), ...patch }).success).toBe(false);
       expect(resolveProductionRecipe("rosa-ceremonial", { ...defaultRosaSettings(), ...patch }).status).toBe("invalid");
     }
+  });
+  it("confirms the second exact recipe and rejects cross-family settings", () => {
+    const settings = defaultXvRomanticoSettings();
+    expect(resolveProductionRecipe("xv-romantico", null)).toEqual({ status: "confirmation-required", settings });
+    expect(resolveProductionRecipe("xv-romantico", settings)).toEqual({ status: "ready", settings });
+    expect(resolveProductionRecipe("xv-romantico", defaultRosaSettings()).status).toBe("invalid");
+    expect(resolveProductionRecipe("rosa-ceremonial", settings).status).toBe("invalid");
   });
   it("never treats draft settings on an unselected project as authority", () => {
     expect(resolveProductionRecipe(null, defaultRosaSettings()).status).toBe("invalid");

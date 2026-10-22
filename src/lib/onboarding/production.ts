@@ -6,8 +6,8 @@ import { resolveXvRsvpMode } from "./capabilities";
 export const productionSteps = ["xv-essentials", "xv-celebration", "xv-content", "assets", "revisar"];
 
 /** A capture view over existing answer IDs, never a second persisted config. */
-export function productionDefinition(eventType: string, capabilities: readonly string[]): EventFormDefinition {
-  const original = wizardDefinition(eventType, capabilities);
+export function productionDefinition(eventType: string, capabilities: readonly string[], catalogDesignId?: string | null): EventFormDefinition {
+  const original = wizardDefinition(eventType, capabilities, catalogDesignId);
   const fields = new Map(original.sections.flatMap((section) => section.fields.map((field) => [field.id, field] as const)));
   const pick = (ids: string[], required: string[] = []): FormField[] => ids.flatMap((id) => {
     const field = fields.get(id);
@@ -22,7 +22,7 @@ export function productionDefinition(eventType: string, capabilities: readonly s
     if (resolveXvRsvpMode(capabilities)) content.push(...pick(["xvRsvpDeadline"]));
     return { sections: [
       { id: "xv-essentials", label: "Datos", fields: pick(["xvDisplayName", "xvDate"], ["xvDate"]).map((field) => ({ ...field, help: undefined })) },
-      { id: "xv-celebration", label: "Celebración", fields: pick(["hasReligiousCeremony", "ceremonyVenue", "ceremonyAddress", "ceremonyTime", "ceremonyMapsUrl", "receptionVenue", "receptionAddress", "receptionTime", "receptionMapsUrl"], ["ceremonyVenue", "ceremonyAddress", "ceremonyTime", "receptionVenue", "receptionAddress", "receptionTime"]) },
+      { id: "xv-celebration", label: "Celebración", fields: pick(["hasReligiousCeremony", "ceremonyVenue", "ceremonyAddress", "ceremonyTime", "ceremonyMapsUrl", "receptionVenue", "receptionAddress", "receptionTime", "receptionMapsUrl", "hasOrganizedTransport", "transportMeetingPoint", "transportAddress", "transportMapsUrl", "transportDepartureDate", "transportDepartureTime", "transportInstructions"], ["ceremonyVenue", "ceremonyAddress", "ceremonyTime", "receptionVenue", "receptionAddress", "receptionTime"]) },
       { id: "xv-content", label: "Contenido", fields: content },
     ] };
   }
@@ -38,8 +38,8 @@ export function productionDefinition(eventType: string, capabilities: readonly s
   ] };
 }
 
-export function validateProductionAnswers(eventType: string, capabilities: readonly string[], answers: AnswersTree) {
-  return productionDefinition(eventType, capabilities).sections.flatMap((section) =>
+export function validateProductionAnswers(eventType: string, capabilities: readonly string[], answers: AnswersTree, catalogDesignId?: string | null) {
+  return productionDefinition(eventType, capabilities, catalogDesignId).sections.flatMap((section) =>
     validateSection(visibleFields(section.fields, answers), answers).map((issue) => ({ ...issue, sectionId: section.id, label: section.fields.find((field) => field.id === issue.path)?.label ?? "Información del evento" })),
   );
 }

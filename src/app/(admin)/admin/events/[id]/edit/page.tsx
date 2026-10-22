@@ -59,9 +59,11 @@ export default async function EditEventPage({
           ?.templates?.definition_ref ?? null,
     });
     const initialAnswers = (event.form_answers ?? {}) as AnswersTree;
-    let capabilities: string[];
-    try { capabilities = (await loadProjectCommercialAccess(createServiceRoleClient(), event.project_id)).onboardingCapabilities; }
+    let commercial;
+    try { commercial = await loadProjectCommercialAccess(createServiceRoleClient(), event.project_id); }
     catch { notFound(); }
+    const capabilities = commercial.onboardingCapabilities;
+    const catalogDesignId = commercial.production ? commercial.catalogDesignId : null;
     // The read-only derived display re-runs the transform at read time (same
     // pure output as the stored blob; '{}' drafts degrade to default + identity).
     const {
@@ -73,10 +75,11 @@ export default async function EditEventPage({
       answers: initialAnswers,
       eventIdentity: { name: event.name, slug: event.slug },
       capabilities,
+      catalogDesignId,
     });
     // Use the exact same registry pipeline as the client onboarding. This
     // excludes compatibility-only sections and package-ineligible questions.
-    const resolvedDefinition = resolveFormDefinition(eventType, capabilities);
+    const resolvedDefinition = resolveFormDefinition(eventType, capabilities, catalogDesignId);
     const correctionRoute = evaluateRoute(resolvedDefinition, canonicalInitialAnswers);
     const routeSectionIds = new Set(
       correctionRoute.path.map(

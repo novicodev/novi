@@ -121,3 +121,17 @@ efectivo invalidan
 aprobación; los metadatos administrativos no. Las invalidaciones no reemplazan
 la invitación pública anterior. Ver [ADR-0032](adr/0032-confirmed-production-settings.md)
 y [operación, migración y evidencia local](qa/issue-278/README.md).
+
+## Segunda implementación (#181)
+
+`xv-romantico@1` incorpora una dirección de papelería floral con fotografía
+editorial y transporte organizado. Tiene JSX/CSS, manifest y contratos propios;
+usa las mismas fuentes canónicas, Kit, almacenamiento y lifecycle. No modifica
+los documentos de Rosa/Shared. `xv-romantico` es una familia comercial explícita,
+con confirmación de Jardín floral y defaults cerrados; su demo sigue preparando.
+La migración aditiva de #181 amplía únicamente las recipes permitidas y las
+invalidaciones por fuentes; no migra clientes ni snapshots. El segundo cliente
+aporta facts y media, sin cambios de código/registro/deploy.
+
+Ver [inventario de capacidades](template-capabilities.md),
+[decisión](qa/issue-181/decision.md) y [evidencia](qa/issue-181/README.md).

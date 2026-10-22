@@ -144,7 +144,7 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     const caps = commercial.onboardingCapabilities;
     const persisted = (event.form_answers ?? {}) as Record<string, unknown>;
     const eventType = String(persisted.type ?? event.type ?? "otro");
-    const definition = commercial.production ? productionDefinition(eventType, caps) : resolveFormDefinition(eventType, caps);
+    const definition = commercial.production ? productionDefinition(eventType, caps, commercial.catalogDesignId) : resolveFormDefinition(eventType, caps);
     const section = definition.sections.find((candidate) => candidate.id === parsed.data.sectionId);
     if (!section) return { success: false, error: "La sección no pertenece a este formulario", code: "VALIDATION_ERROR" };
     const sectionFieldIds = section.fields.map((field) => field.id);
@@ -174,7 +174,7 @@ export async function saveProjectOnboardingCheckpoint(input: unknown): Promise<R
     // correction/transforms run (the private flow has no client store cleanup).
     const route = evaluateRoute(definition, answers.data);
     const reachableAnswers = commercial.production ? answers.data : sanitizeReachableAnswers(answers.data, [...route.reachableFieldIds, "type"]);
-    const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps });
+    const state = buildCorrectedEventState({ eventType, templateKey: templateRef, answers: reachableAnswers, eventIdentity: { name: event.name, slug: event.slug }, capabilities: caps, catalogDesignId: commercial.production ? commercial.catalogDesignId : null });
     // Keep historical input outside the new capture view. Runtime correction
     // still filters it by its existing reachability/capability contracts.
     eventState = commercial.production ? { ...state, form_answers: replaced } : state;
@@ -244,7 +244,7 @@ export async function completeProjectOnboarding(input: unknown): Promise<Result<
   const eventType = String(answers.data.type ?? event.type ?? "otro");
   if (commercial.production) {
     if (!commercial.catalogDesignId) return { success: false, error: "Novi debe confirmar el diseño seleccionado", code: "INCOMPLETE" };
-    const issues = validateProductionAnswers(eventType, capabilities, answers.data);
+    const issues = validateProductionAnswers(eventType, capabilities, answers.data, commercial.catalogDesignId);
     if (issues.length) return { success: false, error: `${issues[0].label}: ${issues[0].message}`, code: "INCOMPLETE" };
   } else {
     if (!brief) return { success: false, error: "Completa el brief", code: "INCOMPLETE" };
