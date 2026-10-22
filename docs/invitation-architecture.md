@@ -135,3 +135,10 @@ aporta facts y media, sin cambios de código/registro/deploy.
 
 Ver [inventario de capacidades](template-capabilities.md),
 [decisión](qa/issue-181/decision.md) y [evidencia](qa/issue-181/README.md).
+
+## Variantes cerradas del Kit (#307)
+
+Hero y Countdown comparten vistas entre Rosa y XV mediante variantes de
+composición tipadas. Los templates conservan identidad y CSS; los manifests
+publican soporte y recetas históricas sin nuevos settings o campos persistidos.
+Ver [guía](kit-variants.md) y [ADR-0033](adr/0033-closed-kit-component-variants.md).

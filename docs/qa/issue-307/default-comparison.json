@@ -1,0 +1,194 @@
+[
+  {
+    "file": "rosa-abundant-no-photo-1440.png",
+    "identical": true,
+    "before": "26515ca042f3ee6528dcc0cbe22a7b62463923d46e7bb1d2af2127c3bbb0aab6",
+    "after": "26515ca042f3ee6528dcc0cbe22a7b62463923d46e7bb1d2af2127c3bbb0aab6"
+  },
+  {
+    "file": "rosa-abundant-no-photo-320.png",
+    "identical": true,
+    "before": "dc28d2df21827c2ea9081039ac6c8ad17712a4674980c6614f6e43b30be393e5",
+    "after": "dc28d2df21827c2ea9081039ac6c8ad17712a4674980c6614f6e43b30be393e5"
+  },
+  {
+    "file": "rosa-abundant-no-photo-390.png",
+    "identical": true,
+    "before": "d244198373e38d6e1f4a45f1c86108577d968956042fcfc0ba5ba6bb3126147f",
+    "after": "d244198373e38d6e1f4a45f1c86108577d968956042fcfc0ba5ba6bb3126147f"
+  },
+  {
+    "file": "rosa-abundant-no-photo-768.png",
+    "identical": true,
+    "before": "226ba0f1b0902f253aaaa4dc094e35ad9c2d6d2e84d52244ab81d9ddfb9b6e30",
+    "after": "226ba0f1b0902f253aaaa4dc094e35ad9c2d6d2e84d52244ab81d9ddfb9b6e30"
+  },
+  {
+    "file": "rosa-abundant-photo-1440.png",
+    "identical": true,
+    "before": "0480594cd0001f97b629ca4a59db67f06ea9c80ae5a93304c4a48fad7a7bb916",
+    "after": "0480594cd0001f97b629ca4a59db67f06ea9c80ae5a93304c4a48fad7a7bb916"
+  },
+  {
+    "file": "rosa-abundant-photo-320.png",
+    "identical": true,
+    "before": "d7e7baa0b20a474f54d7578c2061d8d579d0833fce4570f9571061e88ae3a3c6",
+    "after": "d7e7baa0b20a474f54d7578c2061d8d579d0833fce4570f9571061e88ae3a3c6"
+  },
+  {
+    "file": "rosa-abundant-photo-390.png",
+    "identical": true,
+    "before": "ca1acb3b834ed846b246f1169d0e50654d76eba6387a4565528e9ecb83461d97",
+    "after": "ca1acb3b834ed846b246f1169d0e50654d76eba6387a4565528e9ecb83461d97"
+  },
+  {
+    "file": "rosa-abundant-photo-768.png",
+    "identical": true,
+    "before": "6ca6c52c006b9f7c7afbdcb11f6d0478ee1db631f201cbf2826cb4417b079a10",
+    "after": "6ca6c52c006b9f7c7afbdcb11f6d0478ee1db631f201cbf2826cb4417b079a10"
+  },
+  {
+    "file": "rosa-reduced-no-photo-1440.png",
+    "identical": true,
+    "before": "ce3590507f1bc552ed485e6be970aab3dc27fac8029b638947e8d6f22b31d080",
+    "after": "ce3590507f1bc552ed485e6be970aab3dc27fac8029b638947e8d6f22b31d080"
+  },
+  {
+    "file": "rosa-reduced-no-photo-320.png",
+    "identical": true,
+    "before": "902a55ca96196cc5c24701c9fce6d44585a81f6d56397549c15c2b36c9c78afe",
+    "after": "902a55ca96196cc5c24701c9fce6d44585a81f6d56397549c15c2b36c9c78afe"
+  },
+  {
+    "file": "rosa-reduced-no-photo-390.png",
+    "identical": true,
+    "before": "0944a1e2892025212baff15be86e76f72e5faf11e97e6467c2261f3cdbe0340a",
+    "after": "0944a1e2892025212baff15be86e76f72e5faf11e97e6467c2261f3cdbe0340a"
+  },
+  {
+    "file": "rosa-reduced-no-photo-768.png",
+    "identical": true,
+    "before": "e12f4fb71fffc38542e7483fb34cc488c95f7b5703fa54d9d748f2fc9ae158a0",
+    "after": "e12f4fb71fffc38542e7483fb34cc488c95f7b5703fa54d9d748f2fc9ae158a0"
+  },
+  {
+    "file": "rosa-reduced-photo-1440.png",
+    "identical": true,
+    "before": "81ed2948f8b179d2a076453d06b5278db9a62e79c270087143246d0c277ddab6",
+    "after": "81ed2948f8b179d2a076453d06b5278db9a62e79c270087143246d0c277ddab6"
+  },
+  {
+    "file": "rosa-reduced-photo-320.png",
+    "identical": true,
+    "before": "1ae4c684fe0f10e999cbc5abcbf4db1e84c225cf4df6105d9549095cdae79b96",
+    "after": "1ae4c684fe0f10e999cbc5abcbf4db1e84c225cf4df6105d9549095cdae79b96"
+  },
+  {
+    "file": "rosa-reduced-photo-390.png",
+    "identical": true,
+    "before": "2865a6507d65179c2a8c912db8182054dcd8cfb6e3af5650b203295cca5ff30b",
+    "after": "2865a6507d65179c2a8c912db8182054dcd8cfb6e3af5650b203295cca5ff30b"
+  },
+  {
+    "file": "rosa-reduced-photo-768.png",
+    "identical": true,
+    "before": "813515d4dc915cc908c8d3a241149ff74d3baa8a609890dd366bcf9e9d38cfa6",
+    "after": "813515d4dc915cc908c8d3a241149ff74d3baa8a609890dd366bcf9e9d38cfa6"
+  },
+  {
+    "file": "xv-abundant-no-photo-1440.png",
+    "identical": true,
+    "before": "949cd5bc7e29c47de4d753df80fc45654ccfe1b96829fd45243d1e16d1b6c1e3",
+    "after": "949cd5bc7e29c47de4d753df80fc45654ccfe1b96829fd45243d1e16d1b6c1e3"
+  },
+  {
+    "file": "xv-abundant-no-photo-320.png",
+    "identical": true,
+    "before": "16f04426c16350cb6ec9039f268f9f7365c47992f9b3ad92147aeaed3f12d669",
+    "after": "16f04426c16350cb6ec9039f268f9f7365c47992f9b3ad92147aeaed3f12d669"
+  },
+  {
+    "file": "xv-abundant-no-photo-390.png",
+    "identical": true,
+    "before": "9c050e3917be9a4fef02e0f94eaebd67a4a75340fd64abf7e803eef9e00bf493",
+    "after": "9c050e3917be9a4fef02e0f94eaebd67a4a75340fd64abf7e803eef9e00bf493"
+  },
+  {
+    "file": "xv-abundant-no-photo-768.png",
+    "identical": true,
+    "before": "0e7e2b6d60c7e17c10a9bd106d312b3deafcb789b0668f76a741da6be5801597",
+    "after": "0e7e2b6d60c7e17c10a9bd106d312b3deafcb789b0668f76a741da6be5801597"
+  },
+  {
+    "file": "xv-abundant-photo-1440.png",
+    "identical": true,
+    "before": "0aacf81335b3dc438d6c4e5565dcae5412440cd5d0576a47ee39175936e44e47",
+    "after": "0aacf81335b3dc438d6c4e5565dcae5412440cd5d0576a47ee39175936e44e47"
+  },
+  {
+    "file": "xv-abundant-photo-320.png",
+    "identical": true,
+    "before": "14bd589ca7790d0063886a1e09d60c1c64e224f5a2447ac204e56ac398ca6f53",
+    "after": "14bd589ca7790d0063886a1e09d60c1c64e224f5a2447ac204e56ac398ca6f53"
+  },
+  {
+    "file": "xv-abundant-photo-390.png",
+    "identical": true,
+    "before": "0cf122fa27e2c81995528ce3413541cbb7376eee6afb6579aa0a526403fdd310",
+    "after": "0cf122fa27e2c81995528ce3413541cbb7376eee6afb6579aa0a526403fdd310"
+  },
+  {
+    "file": "xv-abundant-photo-768.png",
+    "identical": true,
+    "before": "89d2b8ac0ff342c0ca365158197a1de41201cb52e32c87bfd74ccd15d10d767b",
+    "after": "89d2b8ac0ff342c0ca365158197a1de41201cb52e32c87bfd74ccd15d10d767b"
+  },
+  {
+    "file": "xv-reduced-no-photo-1440.png",
+    "identical": true,
+    "before": "d4e35745585e04c954c7ca14fca62b7717beaa0fce8983d714b2495a772e53e3",
+    "after": "d4e35745585e04c954c7ca14fca62b7717beaa0fce8983d714b2495a772e53e3"
+  },
+  {
+    "file": "xv-reduced-no-photo-320.png",
+    "identical": true,
+    "before": "4d1fb68b21b2662e7aa78f33ed759f0fb1efe6913626a2dd3c91da1f80f9fa21",
+    "after": "4d1fb68b21b2662e7aa78f33ed759f0fb1efe6913626a2dd3c91da1f80f9fa21"
+  },
+  {
+    "file": "xv-reduced-no-photo-390.png",
+    "identical": true,
+    "before": "13361d6149ef9f1d82ec630ffb3680af0575f646181c6af9b1f0a0b51c56ed87",
+    "after": "13361d6149ef9f1d82ec630ffb3680af0575f646181c6af9b1f0a0b51c56ed87"
+  },
+  {
+    "file": "xv-reduced-no-photo-768.png",
+    "identical": true,
+    "before": "9dd30d6ac89b957f49f244ceb8e1a7b44d0960250b0bc7755e844ecdc66a35a4",
+    "after": "9dd30d6ac89b957f49f244ceb8e1a7b44d0960250b0bc7755e844ecdc66a35a4"
+  },
+  {
+    "file": "xv-reduced-photo-1440.png",
+    "identical": true,
+    "before": "1be6ec5ddda642c3d143ebbb31731bf0f89ca845b0fee93492280e8413003feb",
+    "after": "1be6ec5ddda642c3d143ebbb31731bf0f89ca845b0fee93492280e8413003feb"
+  },
+  {
+    "file": "xv-reduced-photo-320.png",
+    "identical": true,
+    "before": "adb3e03bf5915c715fb20f16a0b5bad4963308d335ab7d18c430b6b52fff836f",
+    "after": "adb3e03bf5915c715fb20f16a0b5bad4963308d335ab7d18c430b6b52fff836f"
+  },
+  {
+    "file": "xv-reduced-photo-390.png",
+    "identical": true,
+    "before": "4bdd6cfda0c71f9d80df3038bf77b855bcbe7525431755b8dbdc6852d0cfc403",
+    "after": "4bdd6cfda0c71f9d80df3038bf77b855bcbe7525431755b8dbdc6852d0cfc403"
+  },
+  {
+    "file": "xv-reduced-photo-768.png",
+    "identical": true,
+    "before": "26d34e573599d280cd443f25872b74ac856f411ae3ad9aeb42fa2440b1fd79f6",
+    "after": "26d34e573599d280cd443f25872b74ac856f411ae3ad9aeb42fa2440b1fd79f6"
+  }
+]

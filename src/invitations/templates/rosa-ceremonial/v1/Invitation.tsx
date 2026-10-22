@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element -- authored release supports signed preview and opaque public media */
+import { Hero } from "@/invitations/kit/hero/Hero";
 import type { CSSProperties } from "react";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { projectNarrative } from "@/invitations/runtime/narrative";
@@ -25,6 +25,7 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
   const hasWelcome = Boolean(content.hero.hosts || hasNarrative);
   const details = renderDetails(content.details);
   const hero = data.assets.find((asset) => asset.role === "hero");
+  if (data.presentation.hero === "split-portrait" && !hero) throw new Error("split-portrait requires a portrait");
   const primary = content.moments.at(-1)!;
   const start = publicFacts.event.startsAt;
   const rsvp = capabilities.whatsappRsvp?.payload;
@@ -37,15 +38,14 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
     "--rosa-sans": '"Rosa DM Sans", Arial, sans-serif', "--rosa-mono": '"Rosa DM Mono", monospace',
   } as CSSProperties;
   return <main className={styles.invitation} style={theme} data-release="rosa-ceremonial@1" data-sequence={design.sequence}>
-    <section className={`${styles.hero} ${hero ? styles.withPhoto : ""}`} aria-labelledby="rosa-title" data-beat="hero">
-      {hero && <div className={styles.portrait}><img src={hero.src} alt={hero.alt} width={820} height={1000} style={{ objectPosition: design.heroFocalPoint }} fetchPriority="high" /></div>}
-      <div className={styles.heroCopy}>
-        <p className={styles.eyebrow}>Una noche para recordar</p><p className={styles.kicker}>Mis XV</p>
-        <h1 id="rosa-title" className={content.hero.protagonist.length > 14 ? styles.longName : undefined}>{content.hero.protagonist}</h1>
-        <p className={styles.heroDate}>{datePart(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-        <a className={styles.scrollLink} href="#rosa-invitacion">Ver invitación <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
+    <Hero
+      {...(data.presentation.hero === "split-portrait"
+        ? { variant: "split-portrait" as const, portrait: { src: hero!.src, alt: hero!.alt, focalPoint: design.heroFocalPoint } }
+        : { variant: data.presentation.hero })}
+      headingId="rosa-title"
+      content={{ protagonist: content.hero.protagonist, eyebrow: "Una noche para recordar", kicker: "Mis XV", dateLabel: datePart(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" }), continuation: { href: "#rosa-invitacion", label: "Ver invitación" } }}
+      classes={{ root: styles.hero, splitPortrait: styles.withPhoto, portrait: styles.portrait, copy: styles.heroCopy, eyebrow: styles.eyebrow, kicker: styles.kicker, longName: styles.longName, date: styles.heroDate, continuation: styles.scrollLink }}
+    />
     {hasWelcome && <section id="rosa-invitacion" className={styles.welcome} data-beat="welcome" aria-labelledby="rosa-welcome">
       {mark("La invitación")}<div className={`${styles.welcomeGrid} ${!hasNarrative ? styles.welcomeSolo : ""}`}><div>
         {content.hero.hosts && <p className={styles.hosts}>{content.hero.hosts}</p>}
@@ -59,7 +59,7 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
         <h2 id="rosa-date">{datePart(start, { weekday: "long" })}<i>{datePart(start, { day: "numeric" })}</i></h2>
         <p className={styles.month}>{datePart(start, { month: "long", year: "numeric" })}</p>
         <p className={styles.time}><time dateTime={start}>{datePart(start, { hour: "numeric", minute: "2-digit" })}</time> · {publicFacts.event.venue.name}</p>
-      </div>{capabilities.countdown && <Countdown target={start} />}
+      </div>{capabilities.countdown && <Countdown target={start} variant={data.presentation.countdown} />}
     </section>
     <section className={styles.timeline} data-beat="moments" aria-labelledby="rosa-moments">
       <div><h2 id="rosa-moments">Una noche<br /><i>para celebrar.</i></h2><p className={styles.timelineMetadata}>{datePart(start, { day: "numeric", month: "long", year: "numeric" })} · {primary.venue.name}</p></div>

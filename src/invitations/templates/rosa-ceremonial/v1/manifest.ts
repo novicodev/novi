@@ -1,7 +1,10 @@
+import { rosaV1Components } from "./presentation";
+
 /** Serializable release metadata. Never import a server compiler here. */
 export const rosaCeremonialManifest = {
   release: { implementationKey: "rosa-ceremonial", version: 1 },
   label: "Rosa ceremonial · Tul floral · v1",
+  components: rosaV1Components,
   variant: "tul-floral",
   palettes: {
     "rosa-malva": { background: "#fffaf5", ink: "#62485d", blush: "#f1e2eb", closing: "#72566e" },
