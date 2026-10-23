@@ -20,7 +20,8 @@ receta y rechaza split sin retrato. Una receta no es un motor de reglas.
 Cada release exporta su receta histórica desde `v1/presentation.ts`; el manifest
 la declara en `components` y `project.ts` la resuelve para props efímeras. No se
 lee un default mutable desde el renderer, ni se añade selección al snapshot.
-Las pruebas comparan HTML anterior, documentos y hashes antes/después, y simulan
+Las pruebas comparan HTML anterior (normalizando solo equivalencias conocidas de
+Intl dentro de `<time>`), documentos y hashes antes/después, y simulan
 un manifest futuro para comprobar independencia de la proyección histórica.
 
 ## Hero

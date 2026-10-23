@@ -14,10 +14,41 @@ import { projectXvRomantico } from "../templates/xv-romantico/v1/project";
 import { AuthoredRuntimeDraftSchema } from "../runtime/authoredConfig";
 import { fingerprintInvitationConfigDraft } from "../runtime/lifecycle";
 
-/** Captured before extraction. Ignore only inconsequential whitespace in class attributes. */
+/** Preserve historical markup, allowing only known serialization and ICU time-label differences. */
 function normalize(html: string) {
-  return html.replace(/<a href="([^"]*)" class="([^"]*)"/g, '<a class="$2" href="$1"').replace(/class="([^"]*)"/g, (_, value: string) => `class="${value.trim()}"`);
+  return html
+    .replace(/<a href="([^"]*)" class="([^"]*)"/g, '<a class="$2" href="$1"')
+    .replace(/class="([^"]*)"/g, (_, value: string) => `class="${value.trim()}"`)
+    .replace(/(<time\b[^>]*>)([^<]*)(<\/time>)/g, (_, open: string, label: string, close: string) => {
+      // ICU 77: "16 de octubre, 5:00 p.\u00a0m."; newer ICU: "16 de octubre a las 5:00 p. m.".
+      const equivalentLabel = label
+        .replace(/([ap]\.)[\u00a0\u202f](m\.)/g, "$1 $2")
+        .replace(/^(\d{1,2} de \p{L}+) a las (?=\d{1,2}:\d{2}\b)/u, "$1, ");
+      return `${open}${equivalentLabel}${close}`;
+    });
 }
+describe("historical HTML comparison across ICU versions", () => {
+  it("accepts only equivalent Spanish time separators emitted by Intl", () => {
+    const oldIcu = '<time dateTime="2027-10-16T17:00:00-05:00">16 de octubre, 5:00 p.\u00a0m.</time>';
+    const newIcu = '<time dateTime="2027-10-16T17:00:00-05:00">16 de octubre a las 5:00 p. m.</time>';
+    expect(normalize(oldIcu)).toBe(normalize(newIcu));
+    expect(normalize('<time>5:00 a.\u202fm.</time>')).toBe(normalize('<time>5:00 a. m.</time>'));
+  });
+  it("still detects changed dates, hours, text and datetime attributes", () => {
+    const reference = '<time dateTime="2027-10-16T17:00:00-05:00">16 de octubre, 5:00 p. m.</time>';
+    for (const changed of [
+      reference.replace("5:00", "6:00"),
+      reference.replace("16 de octubre", "17 de octubre"),
+      reference.replace("p. m.", "a. m."),
+      reference.replace("T17:00", "T18:00"),
+    ]) expect(normalize(changed)).not.toBe(normalize(reference));
+  });
+  it("preserves whitespace and copy outside time labels", () => {
+    const copy = '<p>16 de octubre a las 5:00 p.\u00a0m.</p>';
+    expect(normalize(copy)).toBe(copy);
+  });
+});
+
 for (const template of ["rosa", "romantico"] as const) {
   describe(`${template} historical rendering`, () => {
     for (const reduced of [false, true]) for (const photo of [false, true]) {

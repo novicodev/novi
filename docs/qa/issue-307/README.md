@@ -34,7 +34,8 @@ abundante/reducido × fotografía presente/ausente, en los cuatro anchos.
 **32/32 PNG de defaults idénticos byte a byte**, sin máscaras, tolerancias o
 exclusión de contadores. [Hashes antes/después](default-comparison.json).
 La prueba HTML conserva ocho referencias capturadas antes de la extracción;
-normaliza únicamente espacios finales de clases y orden de atributos del enlace.
+normaliza espacios finales de clases, orden de atributos del enlace y las
+equivalencias conocidas de separadores de Intl dentro de etiquetas `<time>`.
 Los hashes de documentos también permanecen idénticos.
 
 El harness adicional inspeccionó ocho variantes editoriales: **40 comprobaciones
@@ -59,7 +60,7 @@ Defaults representativos: [Rosa con retrato](rosa-abundant-photo-390.png),
 | --- | --- |
 | `pnpm lint` | Pass: 0 errores, 13 warnings existentes; ninguno en archivos nuevos/modificados |
 | `pnpm typecheck` | Pass |
-| `pnpm test --maxWorkers=2` | 191 archivos, 1.505 pruebas pass |
+| `pnpm test --maxWorkers=2` | 191 archivos, 1.508 pruebas pass (incluye tres regresiones de ICU) |
 | `pnpm build` | Pass, con variables del archivo local de pruebas inyectadas al proceso |
 | `pnpm test:runtime-bundle` | Pass; preview sin módulos legacy, imports de releases conservados |
 | `pnpm test:e2e e2e/rosa-release.spec.ts e2e/production-settings.spec.ts --workers=1 --output=/tmp/novi-307-baseline` | Baseline anterior: 4 pass |
@@ -98,3 +99,31 @@ representación explícita y compatibilidad de documentos revisadas por separado
 
 Esta evidencia es local y sintética. No constituye despliegue, piloto productivo
 ni aceptación comercial de una invitación de un cliente.
+
+## Corrección del primer fallo de CI del PR #308
+
+La ejecución [39874064244](https://github.com/novicodev/novi/actions/runs/39874064244)
+pasó lint y tipos, pero falló en las ocho comparaciones de HTML histórico. El
+runner usó Node 24.21.0 y datos ICU diferentes de Node 24.11.1 local. Intl cambió
+`p.\u00a0m.` por `p. m.` y el separador de fecha/hora `16 de octubre, 5:00…` por
+`16 de octubre a las 5:00…`. Se reprodujeron los ocho fallos localmente usando
+exactamente Node 24.21.0, antes de corregir el test.
+
+El comparador ahora normaliza solo esas equivalencias dentro del texto de
+`<time>`. No normaliza el resto del contenido ni elimina fechas, horas o
+atributos. Tres regresiones comprueban las equivalencias, conservan la detección
+de cambios semánticos y protegen el texto fuera de `<time>`. Los once casos del
+archivo histórico pasan con ambas versiones de Node. No se regeneraron
+snapshots HTML, hashes, capturas ni archivos de producción.
+
+Reproducción con la versión de CI, sin añadir dependencias al proyecto:
+
+```sh
+npm exec --yes --package=node@24.21.0 -- node node_modules/vitest/vitest.mjs run src/invitations/kit/historicalPresentation.test.tsx --maxWorkers=2
+npm exec --yes --package=node@24.21.0 -- node node_modules/vitest/vitest.mjs run --maxWorkers=2
+npm exec --yes --package=node@24.21.0 -- node node_modules/next/dist/bin/next build
+```
+
+La validación local usa además `pnpm test --maxWorkers=2`, `pnpm lint` y
+`pnpm typecheck`. Los E2E y la comparación visual anteriores siguen siendo la
+evidencia de componentes: esta corrección solo cambia pruebas y documentación.
