@@ -52,7 +52,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
   const manifest = settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
   const variantLabel = settings.variant === "jardin-floral" ? "Jardín floral" : "Tul floral";
   const heroes = assets.filter((asset) => asset.purpose === "invitation" && asset.usage_consent_at && asset.asset_intent === "hero" && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(asset.mime_type));
-  const unsupported = (["music", "gallery", "envelopeMotion", "noviRsvp", "guestManagement", "giftRegistry"] as const)
+  const unsupported = (["music", "gallery", "envelopeMotion", "giftRegistry"] as const)
     .filter((id) => capabilities.includes(id)).map((id) => COMMERCIAL_ENTITLEMENT_LABELS[id]);
   return <FieldSet className="my-3 rounded-lg border p-3" disabled={pending}>
     <FieldLegend variant="label" className="px-1">{manifest.label}</FieldLegend>

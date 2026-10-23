@@ -17,3 +17,4 @@
 @media(prefers-reduced-motion:reduce){.invitation *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .countdownEditorial{--novi-countdown-display:var(--serif)}
+.internalRsvp{--novi-rsvp-display:var(--serif);--novi-rsvp-ink:var(--rose);--novi-rsvp-paper:var(--paper);--novi-rsvp-radius:2rem}

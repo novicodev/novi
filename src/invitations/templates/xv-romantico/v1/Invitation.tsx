@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 /* eslint-disable @next/next/no-img-element -- signed preview and opaque public media */
 import { Hero } from "@/invitations/kit/hero/Hero";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -21,6 +23,7 @@ export default function Invitation({ data }: { data: XvRomanticoInvitationData }
   const reception = content.moments.at(-1)!;
   const transport = content.transport;
   const details = renderDetails(content.details);
+  const noviRsvp = Boolean(capabilities.noviRsvp);
   const rsvp = capabilities.whatsappRsvp?.payload;
   const rsvpUrl = rsvp ? buildWhatsAppRsvpUrl({ ...rsvp, guestName: data.guest?.name }) : null;
   return <main className={styles.invitation} data-release="xv-romantico@1">
@@ -66,10 +69,11 @@ export default function Invitation({ data }: { data: XvRomanticoInvitationData }
       {detail.kind === "gifts" && <div className={styles.envelope} aria-hidden="true"><span>♡</span></div>}
       <h2 id={`romantico-detail-${index}`}>{detail.kind === "gifts" && content.details.gifts?.mode === "cash_envelopes" ? <>Lluvia de <i>sobres</i></> : detail.title}</h2><p>{detail.body}</p>
     </section>)}
-    {rsvpUrl && <section className={styles.rsvp} data-beat="rsvp" data-reveal aria-labelledby="romantico-rsvp">
+    {(rsvpUrl || noviRsvp) && <section className={styles.rsvp} data-beat="rsvp" data-reveal aria-labelledby="romantico-rsvp">
       <p className={styles.eyebrow}>Confirma tu asistencia</p><h2 id="romantico-rsvp">¿Me <i>acompañas?</i></h2>
-      {data.guest && <p>{data.guest.treatment ? `${data.guest.treatment} ` : ""}{data.guest.name}</p>}
-      <a className={styles.button} href={rsvpUrl} target="_blank" rel="noopener noreferrer">Confirmar por WhatsApp <span aria-hidden="true">↗</span></a>
+      {!noviRsvp && data.guest && <p>{data.guest.treatment ? `${data.guest.treatment} ` : ""}{data.guest.name}</p>}
+      {rsvpUrl && <a className={styles.button} href={rsvpUrl} target="_blank" rel="noopener noreferrer">Confirmar por WhatsApp <span aria-hidden="true">↗</span></a>}
+      {noviRsvp && <><noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript><Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={publicFacts.event.slug} className={styles.internalRsvp} /></Suspense></>}
       {rsvp?.deadline && <p>Confirma antes del {datePart(`${rsvp.deadline}T12:00:00-05:00`, { day: "numeric", month: "long" })}</p>}
     </section>}
     <section className={styles.closing} data-beat="closing" aria-label="Despedida"><span aria-hidden="true">❦</span><p className={styles.closingName}>{content.hero.protagonist}</p>{content.footer?.message && <p>{content.footer.message}</p>}</section>

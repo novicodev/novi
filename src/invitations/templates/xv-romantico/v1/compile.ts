@@ -1,3 +1,4 @@
+import { resolveNoviRsvpCapability } from "@/invitations/kit/rsvp/contract";
 import "server-only";
 import { resolveOrganizedTransport } from "@/lib/onboarding/transport";
 import {
@@ -45,7 +46,7 @@ export function compileXvRomantico(input: CompileXvRomanticoInput): CompilerResu
     publicFacts: content.data.publicFacts,
     content: { ...content.data.content, ...(transport.data ? { transport: transport.data } : {}) },
     design: { ...design, artwork: "jardin-floral-v1", sequence: content.data.content.moments.length === 2 ? "ceremonial" : "compact" },
-    capabilities: capabilities.data,
+    capabilities: { ...capabilities.data, ...resolveNoviRsvpCapability(input.commercialAccess) },
     assets: assets.data.references,
     provenance: {
       source: "event-form-answers", sourceRevision: input.factsRevision, capturedAt: input.capturedAt,

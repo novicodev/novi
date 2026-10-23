@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { Hero } from "@/invitations/kit/hero/Hero";
 import type { CSSProperties } from "react";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -28,6 +30,7 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
   if (data.presentation.hero === "split-portrait" && !hero) throw new Error("split-portrait requires a portrait");
   const primary = content.moments.at(-1)!;
   const start = publicFacts.event.startsAt;
+  const noviRsvp = Boolean(capabilities.noviRsvp);
   const rsvp = capabilities.whatsappRsvp?.payload;
   const rsvpUrl = rsvp ? buildWhatsAppRsvpUrl({ ...rsvp, guestName: data.guest?.name }) : null;
   let sectionNumber = 0;
@@ -80,10 +83,11 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
       </div>)}
     </section>}
     <section className={styles.closing} data-beat="closing" aria-labelledby="rosa-closing">
-      <p className={styles.eyebrow}>{rsvpUrl ? "Confirma tu asistencia" : "Mis XV"}</p>
-      <h2 id="rosa-closing">{rsvpUrl ? <>¿Nos<br /><i>acompañas?</i></> : <>Una noche<br /><i>para recordar.</i></>}</h2>
-      {data.guest && <p>{data.guest.treatment ? `${data.guest.treatment} ` : ""}{data.guest.name}</p>}
+      <p className={styles.eyebrow}>{rsvpUrl || noviRsvp ? "Confirma tu asistencia" : "Mis XV"}</p>
+      <h2 id="rosa-closing">{rsvpUrl || noviRsvp ? <>¿Nos<br /><i>acompañas?</i></> : <>Una noche<br /><i>para recordar.</i></>}</h2>
+      {!noviRsvp && data.guest && <p>{data.guest.treatment ? `${data.guest.treatment} ` : ""}{data.guest.name}</p>}
       {rsvpUrl && <><a className={styles.button} href={rsvpUrl} target="_blank" rel="noopener noreferrer">Confirmar por WhatsApp <span aria-hidden="true">↗</span></a>{rsvp?.deadline && <p>Confirma antes del {datePart(`${rsvp.deadline}T12:00:00-05:00`, { day: "numeric", month: "long" })}</p>}</>}
+      {noviRsvp && <><noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript><Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={publicFacts.event.slug} className={styles.internalRsvp} /></Suspense></>}
       <p className={styles.closingName}>{content.hero.protagonist}</p>
     </section>
     <footer className={styles.footer}>{content.hero.protagonist} · Mis XV{content.footer?.message && <p>{content.footer.message}</p>}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}</footer>
