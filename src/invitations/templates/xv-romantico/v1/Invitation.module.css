@@ -15,3 +15,5 @@
 .invitation [data-reveal]{opacity:1;transform:none}.invitation [data-reveal]:global(.is-visible){animation:arrive .65s ease both}@keyframes arrive{from{opacity:.7;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(max-width:700px){.welcomeGrid,.dateReveal{grid-template-columns:1fr}.welcomeGrid{gap:1.8rem}.hero h1{font-size:clamp(6rem,28vw,9rem)}.hero h1.longName{font-size:clamp(3.5rem,13vw,5rem)}.dateReveal{gap:2rem}.countdownWrap{width:100%;max-width:28rem;margin:auto}.countdown{gap:.5rem}.rsvp .button{width:100%;max-width:23rem}.welcomeCopy{font-size:1.15rem}}
 @media(prefers-reduced-motion:reduce){.invitation *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.countdownEditorial{--novi-countdown-display:var(--serif)}

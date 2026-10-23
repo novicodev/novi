@@ -1,12 +1,11 @@
 "use client";
-import { useCountdown } from "@/invitations/kit/countdown/useCountdown";
+import { Countdown as KitCountdown } from "@/invitations/kit/countdown/Countdown";
+import { resolveComponentVariant, type ComponentVariant } from "@/invitations/kit/variants";
+import { rosaV1Components } from "../presentation";
 import styles from "../Invitation.module.css";
 
-export function Countdown({ target }: { target: string }) {
-  const remaining = useCountdown(target, { intervalMs: 1_000 });
-  return <div className={styles.countdown} aria-label="Tiempo hasta la celebración" aria-live="off">
-    {(["days", "hours", "minutes", "seconds"] as const).map((key, index) => <div key={key}>
-      <b>{remaining ? String(remaining[key]).padStart(2, "0") : "—"}</b><span>{["días", "horas", "minutos", "segundos"][index]}</span>
-    </div>)}
-  </div>;
+/** Variant is supplied by release code, never project/client data. */
+export function Countdown({ target, variant = rosaV1Components.countdown.default }: { target: string; variant?: ComponentVariant<"countdown"> }) {
+  const selected = resolveComponentVariant("countdown", variant, rosaV1Components.countdown.supported);
+  return <KitCountdown target={target} variant={selected} className={selected === "classic" ? styles.countdown : styles.countdownEditorial} />;
 }

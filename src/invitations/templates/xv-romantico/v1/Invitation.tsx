@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- signed preview and opaque public media */
+import { Hero } from "@/invitations/kit/hero/Hero";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { Reveal } from "@/invitations/kit/motion/Reveal";
 import { projectNarrative } from "@/invitations/runtime/narrative";
@@ -24,15 +25,13 @@ export default function Invitation({ data }: { data: XvRomanticoInvitationData }
   const rsvpUrl = rsvp ? buildWhatsAppRsvpUrl({ ...rsvp, guestName: data.guest?.name }) : null;
   return <main className={styles.invitation} data-release="xv-romantico@1">
     <Reveal />
-    <section className={styles.hero} aria-labelledby="romantico-title" data-beat="hero">
-      <img className={styles.floral} src={xvRomanticoManifest.artwork.source} alt="" width={1024} height={1280} fetchPriority="high" />
-      <div className={styles.heroCopy}>
-        <p className={styles.kicker}>Mis XV años</p>
-        <h1 id="romantico-title" className={content.hero.protagonist.length > 14 ? styles.longName : undefined}>{content.hero.protagonist}</h1>
-        <p className={styles.heroDate}>{datePart(start, { day: "numeric", month: "long", year: "numeric" })}</p>
-        <a href="#romantico-invitacion" className={styles.scrollLink}>Abrir invitación <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
+    <Hero
+      variant={data.presentation.hero}
+      headingId="romantico-title"
+      content={{ protagonist: content.hero.protagonist, kicker: "Mis XV años", dateLabel: datePart(start, { day: "numeric", month: "long", year: "numeric" }), continuation: { href: "#romantico-invitacion", label: "Abrir invitación" } }}
+      classes={{ root: styles.hero, copy: styles.heroCopy, kicker: styles.kicker, longName: styles.longName, date: styles.heroDate, continuation: styles.scrollLink }}
+      decoration={<img className={styles.floral} src={xvRomanticoManifest.artwork.source} alt="" width={1024} height={1280} fetchPriority="high" />}
+    />
     {welcome && <section id="romantico-invitacion" className={styles.welcome} data-beat="welcome" data-reveal aria-labelledby="romantico-welcome">
       <p className={styles.mark}><span>01</span><span>La invitación</span></p>
       <div className={styles.welcomeGrid}><div><h2 id="romantico-welcome">Un capítulo<br /><i>muy especial</i></h2>{content.hero.hosts && <p>{content.hero.hosts}</p>}</div>
@@ -46,7 +45,7 @@ export default function Invitation({ data }: { data: XvRomanticoInvitationData }
         <h2 id="romantico-date"><span>{datePart(start, { weekday: "long" })}</span><i>{datePart(start, { day: "numeric" })}</i></h2>
         <p className={styles.month}>{datePart(start, { month: "long", year: "numeric" })}</p>
         <p className={styles.time}><time dateTime={start}>{datePart(start, { hour: "numeric", minute: "2-digit" })}</time></p>
-      </div>{capabilities.countdown && <div className={styles.countdownWrap}><p>La cuenta regresiva para nuestro encuentro.</p><Countdown target={start} /></div>}
+      </div>{capabilities.countdown && <div className={styles.countdownWrap}><p>La cuenta regresiva para nuestro encuentro.</p><Countdown target={start} variant={data.presentation.countdown} /></div>}
     </section>
     {photo && <figure className={styles.portrait} data-beat="portrait"><img src={photo.src} alt={photo.alt} width={820} height={1000} style={{ objectPosition: data.design.heroFocalPoint }} loading="lazy" decoding="async" /><figcaption>{content.hero.protagonist} · Mis XV</figcaption></figure>}
     <section className={styles.venue} data-beat="venue" data-reveal aria-labelledby="romantico-venue">

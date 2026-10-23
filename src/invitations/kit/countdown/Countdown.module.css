@@ -1,0 +1,33 @@
+.editorial {
+  display: grid;
+  gap: 1.25rem;
+  width: 100%;
+  min-width: 0;
+  padding-block: 1.5rem;
+  text-align: center;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.days b {
+  display: block;
+  font: 500 clamp(3.5rem, 8vw, 5.5rem)/1.05 var(--novi-countdown-display, Georgia, serif);
+  overflow-wrap: anywhere;
+}
+.editorial span {
+  display: block;
+  font: inherit;
+  font-size: .7rem;
+  line-height: 1.8;
+  letter-spacing: .08em;
+}
+.units {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid currentColor;
+}
+.units b {
+  display: block;
+  font: 500 clamp(1.3rem, 3vw, 2rem)/1.2 var(--novi-countdown-display, Georgia, serif);
+}
