@@ -1,7 +1,7 @@
+import { ReactRsvpCapabilitiesSchema } from "@/invitations/kit/rsvp/contract";
 import { z } from "zod";
 import { OrganizedTransportSchema } from "@/lib/onboarding/transport";
 import {
-  CapabilityConfigSchema,
   ContentConfigSchema,
   InvitationConfigV1DraftSchema,
   InvitationConfigV1PublishedSchema,
@@ -41,7 +41,7 @@ const base = z.object({
     artwork: z.literal("jardin-floral-v1"),
     sequence: z.enum(["compact", "ceremonial"]),
   }).strict(),
-  capabilities: CapabilityConfigSchema,
+  capabilities: ReactRsvpCapabilitiesSchema,
 }).strict();
 
 function validateSequence(value: z.infer<typeof base>, ctx: z.RefinementCtx) {

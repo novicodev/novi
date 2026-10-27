@@ -1,0 +1,138 @@
+[
+  {
+    "design": "rosa-ceremonial",
+    "width": 320,
+    "fits": true,
+    "font": "\"Rosa DM Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 248)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 256
+      },
+      {
+        "height": 53.1875,
+        "width": 256
+      }
+    ]
+  },
+  {
+    "design": "rosa-ceremonial",
+    "width": 390,
+    "fits": true,
+    "font": "\"Rosa DM Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 248)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 326
+      },
+      {
+        "height": 53.1875,
+        "width": 326
+      }
+    ]
+  },
+  {
+    "design": "rosa-ceremonial",
+    "width": 768,
+    "fits": true,
+    "font": "\"Rosa DM Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 248)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 194
+      },
+      {
+        "height": 53.1875,
+        "width": 159
+      }
+    ]
+  },
+  {
+    "design": "rosa-ceremonial",
+    "width": 1440,
+    "fits": true,
+    "font": "\"Rosa DM Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 248)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 194
+      },
+      {
+        "height": 53.1875,
+        "width": 159
+      }
+    ]
+  },
+  {
+    "design": "xv-romantico",
+    "width": 320,
+    "fits": true,
+    "font": "\"Romantico Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 253)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 272
+      },
+      {
+        "height": 53.1875,
+        "width": 272
+      }
+    ]
+  },
+  {
+    "design": "xv-romantico",
+    "width": 390,
+    "fits": true,
+    "font": "\"Romantico Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 253)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 342
+      },
+      {
+        "height": 53.1875,
+        "width": 342
+      }
+    ]
+  },
+  {
+    "design": "xv-romantico",
+    "width": 768,
+    "fits": true,
+    "font": "\"Romantico Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 253)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 194
+      },
+      {
+        "height": 53.1875,
+        "width": 159
+      }
+    ]
+  },
+  {
+    "design": "xv-romantico",
+    "width": 1440,
+    "fits": true,
+    "font": "\"Romantico Sans\", Arial, sans-serif",
+    "color": "rgb(255, 250, 253)",
+    "buttons": [
+      {
+        "height": 53.1875,
+        "width": 194
+      },
+      {
+        "height": 53.1875,
+        "width": 159
+      }
+    ]
+  }
+]

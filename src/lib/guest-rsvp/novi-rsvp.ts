@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { isTokenShape } from "./token";
+import { isTokenShape } from "./token-validation";
 import type { GuestStatus } from "./types";
 
 export type NoviRsvpState = { name: string; treatment: string | null; cupos: number; status: GuestStatus };

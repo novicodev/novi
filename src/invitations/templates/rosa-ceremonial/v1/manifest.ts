@@ -16,5 +16,5 @@ export const rosaCeremonialManifest = {
   },
   artwork: { key: "rosa-tul-v1", source: "/invitation-releases/rosa-ceremonial/v1/rosa-tul.svg", provenance: "Novi original SVG authored for issue 296" },
   defaults: { palette: "rosa-malva", typography: "italianno-playfair", heroFocalPoint: "center" },
-  supportedCapabilities: ["countdown", "guest-personalization", "rsvp-whatsapp"],
+  supportedCapabilities: ["countdown", "guest-personalization", "rsvp-whatsapp", "rsvp-novi", "guest-management"],
 } as const;

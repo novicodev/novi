@@ -10,8 +10,8 @@ de que una release lo compile y publique.
 
 | Template / release | Secciones informativas | Funcionalidades ejecutables | Kit compartido / infraestructura | Datos y límites |
 | --- | --- | --- | --- | --- |
-| `rosa-ceremonial@1` | Portada; bienvenida/hosts/mensaje aprobado opcionales; fecha; recepción y ceremonia opcional; lugar y enlace Maps permitido; vestuario, colores reservados, regalos y recomendaciones; cierre | Countdown y RSVP WhatsApp con teléfono/payload válidos. Proyección por token existente; entrega de gestión contratada bloqueada hasta #172 | `useCountdown`, helper WhatsApp; RuntimeFacts/compiler canónico, narrativa y detalles; media scoped, lifecycle y loader comunes | Solo XV / America/Bogota; 1–2 momentos cerrados; máximo 1 hero consentido; sin transporte estructurado. Settings confirmados de Tul floral; presets históricos fijados. [Manifest](../src/invitations/templates/rosa-ceremonial/v1/manifest.ts) |
-| `xv-romantico@1` | Portada floral; bienvenida opcional; fecha monumental; retrato opcional; celebración/ceremonia; transporte organizado opcional; vestuario, regalos, colores/notas en pausas independientes; despedida | Countdown y RSVP WhatsApp. Proyección por token soportada por schema/renderer; no habilita gestión ni RSVP interno | `useCountdown`, `Reveal`, helper WhatsApp; schemas de contenido/assets/capabilities, compiler canónico, narrativa/detalles y mismo lifecycle | Solo XV / America/Bogota; 1–2 momentos; máximo 1 fotografía consentida. Transporte requiere nombre del encuentro, Maps https validado y fecha/hora de salida; dirección escrita e instrucciones opcionales. Arte/fuentes fijados; sin editor. Familia nueva confirmada; demo comercial permanece `preparing` hasta revisión. [Manifest](../src/invitations/templates/xv-romantico/v1/manifest.ts) |
+| `rosa-ceremonial@1` | Portada; bienvenida/hosts/mensaje aprobado opcionales; fecha; recepción y ceremonia opcional; lugar y enlace Maps permitido; vestuario, colores reservados, regalos y recomendaciones; cierre | Countdown y RSVP WhatsApp con teléfono/payload válidos. RSVP Novi con grants noviRsvp + guestManagement; estado y cupos request-scoped mediante RPC existentes (#172) | `useCountdown`, helper WhatsApp; RuntimeFacts/compiler canónico, narrativa y detalles; media scoped, lifecycle y loader comunes | Solo XV / America/Bogota; 1–2 momentos cerrados; máximo 1 hero consentido; sin transporte estructurado. Settings confirmados de Tul floral; presets históricos fijados. [Manifest](../src/invitations/templates/rosa-ceremonial/v1/manifest.ts) |
+| `xv-romantico@1` | Portada floral; bienvenida opcional; fecha monumental; retrato opcional; celebración/ceremonia; transporte organizado opcional; vestuario, regalos, colores/notas en pausas independientes; despedida | Countdown y RSVP WhatsApp. RSVP Novi exclusivo con noviRsvp + guestManagement; identificación, cupos y estado request-scoped (#172) | `useCountdown`, `Reveal`, helper WhatsApp; schemas de contenido/assets/capabilities, compiler canónico, narrativa/detalles y mismo lifecycle | Solo XV / America/Bogota; 1–2 momentos; máximo 1 fotografía consentida. Transporte requiere nombre del encuentro, Maps https validado y fecha/hora de salida; dirección escrita e instrucciones opcionales. Arte/fuentes fijados; sin editor. Familia nueva confirmada; demo comercial permanece `preparing` hasta revisión. [Manifest](../src/invitations/templates/xv-romantico/v1/manifest.ts) |
 | `shared-runtime@1` | Hero/narrativa; fecha y momentos; lugar/mapa seguro; vestuario/regalos/notas; cierre, según su composición cerrada histórica | Countdown, WhatsApp y personalización cuando gates/payload/layout coinciden | Primitivas y helpers del Kit; renderer `SectionFrame`/`CompositionPlan` propio de Shared; runtime común | Brief registrado requerido para el adapter histórico; El renderer histórico sí monta `Gallery` con assets de ese rol, pero no tiene un gate comercial completo por capability: es soporte parcial, no addon entregable. Sin transporte. Aún no tiene manifest independiente: sus reglas técnicas viven en compiler, schema, capabilities y catálogo de layouts. No se amplía su composición para diseños nuevos. |
 
 Las secciones de fecha, vestuario, regalos e instrucciones son contenido. Un enlace
@@ -39,9 +39,10 @@ revalidan alcance, fuentes y CAS; las recipes Rosa/XV romántico bloquean servic
 contratados que no ejecutan. Se conserva la omisión histórica de capabilities sin
 payload al leer/compilar snapshots antiguos de Shared; no se reinterpretan.
 
-La proyección de personalización por token existe, pero el alcance que incluye
-RSVP Novi/gestión se bloquea en estas recipes hasta #172: no se ofrece como addon
-operativo independiente ni se acredita su journey en la segunda release.
+RSVP Novi/gestión se integra en ambas recipes mediante #172. El addon activa los
+grants existentes; la release compila un marcador público sin datos privados. El
+Kit consulta y persiste por token+slug con los RPC existentes. WhatsApp se conserva
+como canal base y los grants contradictorios fallan cerrados. Ver [contrato y QA](qa/issue-172/README.md).
 
 La segunda recipe requiere la migración aditiva de #181 después de las dos de
 #299. Cambiar el frontend sin ese esquema no habilita el diseño en DB. Preview es
@@ -52,15 +53,14 @@ Editar invalida aprobación/draft sin reemplazar el snapshot público vigente.
 
 | Necesidad | Qué se puede reutilizar | Qué falta para release ejecutable | Prioridad propuesta |
 | --- | --- | --- | --- |
-| RSVP interno [#172](https://github.com/novicodev/novi/issues/172) | RPC/servicios `guest-rsvp`, token+slug, organizador y vista `legacy/.../NoviRsvp`; `GuestProvider`, sanitización y formato | Payload request-scoped de cupos/estado, integración declarada por release y compiler, UI del Kit extraída de consumidor real, gates exclusivos de canal y pruebas token válido/ausente/ajeno. No copiar tokens/PII al snapshot | Primero si el siguiente pedido contrata gestión; el comportamiento legacy existe pero aún no es capability de las releases nuevas |
+| RSVP interno [#172](https://github.com/novicodev/novi/issues/172) | RPC/servicios `guest-rsvp`, token+slug, organizador y vista `legacy/.../NoviRsvp`; `GuestProvider`, sanitización y formato | Integrado en Rosa/XV: marcador opcional estricto v1, UI y hook del Kit con RPC existentes, cupos/estado por token+slug y gates exclusivos. Sin tokens/PII en snapshots | Ejecutable en Rosa/XV; Shared y legacy conservan sus contratos |
 | Galería [#178](https://github.com/novicodev/novi/issues/178) | Assets con intent/order, consentimiento y copia pública; `kit/primitives/Gallery` ya montado por Shared cuando hay media | Gate comercial explícito del renderer Shared y contrato/soporte por release; lightbox actual solo cierra con Escape/click: faltan focus trap/return, navegación y touch verificados | Siguiente necesidad visual; empezar con un consumidor y un layout |
 | Música [#171](https://github.com/novicodev/novi/issues/171) | `useMusicPlayback` usado por Editorial, control opt-in sin autoplay; primitiva `Music` | Archivo de audio con licencia/consentimiento y publicación segura, MIME/payload/versionado, cleanup y fallback; URL/preferencia heredada no autoriza audio | Según pedido con audio autorizado |
 | Sobre animado [#163](https://github.com/novicodev/novi/issues/163) | Reveal y soporte reduced-motion; no se encontró una apertura de sobre reutilizable vigente | Apertura accesible y no bloqueante, contrato de capability, estado y fallback sin JS; composición local con consumidor real | Después; el caso actual no necesita una pantalla de entrada |
 
 Basic/Editorial siguen en `invitations/legacy` con consumidores reales y contratos
 publicados propios. Sus vistas de galería, RSVP y música son evidencia aprovechable,
-no soporte automático de estas features en Rosa, Shared o XV romántico. No se
-habilita ninguno de estos addons en esta entrega.
+no soporte automático de estas features en Rosa, Shared o XV romántico. RSVP Novi es la excepción implementada en #172; los otros addons siguen pendientes.
 
 Decisión/diseño: [#181](qa/issue-181/decision.md). Pruebas y límites:
 [QA](qa/issue-181/README.md). No se crean epic, plugins ni framework documental.

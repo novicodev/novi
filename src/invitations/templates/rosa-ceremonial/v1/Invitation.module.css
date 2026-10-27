@@ -73,3 +73,4 @@
 @media(max-width:380px){.timelineItem{grid-template-columns:3.5rem 1.4rem 1fr;gap:.65rem}.timelineItem:before{left:4.85rem}.timelineItem>div{padding:1rem .65rem}.timelineItem h3{font-size:1.4rem}}
 
 .countdownEditorial{--novi-countdown-display:var(--rosa-serif)}
+.internalRsvp{--novi-rsvp-display:var(--rosa-serif);--novi-rsvp-ink:var(--rosa-paper);--novi-rsvp-paper:var(--rosa-closing);--novi-rsvp-radius:0}
