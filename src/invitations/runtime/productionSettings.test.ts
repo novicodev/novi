@@ -33,3 +33,17 @@ describe("confirmed production recipes", () => {
     expect(resolveProductionRecipe(null, defaultRosaSettings()).status).toBe("invalid");
   });
 });
+
+
+describe("Countdown selections per release", () => {
+  it.each([defaultRosaSettings, defaultXvRomanticoSettings])("accepts only the closed Countdown choice without rewriting historical settings", (defaults) => {
+    const historical = defaults();
+    expect(PrivateProductionSettingsSchema.parse(historical)).toEqual(historical);
+    for (const countdownVariant of ["classic", "editorial"]) {
+      expect(PrivateProductionSettingsSchema.parse({ ...historical, countdownVariant })).toMatchObject({ countdownVariant });
+    }
+    for (const countdownVariant of [null, "unknown", {}, 1]) {
+      expect(PrivateProductionSettingsSchema.safeParse({ ...historical, countdownVariant }).success).toBe(false);
+    }
+  });
+});

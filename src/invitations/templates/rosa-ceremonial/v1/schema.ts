@@ -1,3 +1,4 @@
+import { rosaV1Components } from "./presentation";
 import { ReactRsvpCapabilitiesSchema } from "@/invitations/kit/rsvp/contract";
 import { z } from "zod";
 import {
@@ -13,6 +14,8 @@ export const RosaProductionSettingsSchema = z.object({
   variant: z.literal("tul-floral"),
   palette: z.enum(["rosa-malva", "marfil-ciruela"]),
   typography: z.enum(["italianno-playfair", "parisienne-cormorant"]),
+  // Optional for historical documents: omission keeps the v1 classic recipe.
+  countdownVariant: z.enum(rosaV1Components.countdown.supported).optional(),
   heroFocalPoint: z.enum(["center", "top", "bottom"]),
 }).strict();
 export type RosaProductionSettings = z.infer<typeof RosaProductionSettingsSchema>;

@@ -94,3 +94,15 @@ en este harness, sustituyendo el contador por su adaptador real.
 anterior. Los E2E de Next en build de producción comprueban por separado
 hidratación, preview/publicación, teclado, reduced motion, no-JS y fallbacks.
 Ver [evidencia y resultados](qa/issue-307/README.md).
+
+## Selección operativa de Countdown (#310)
+
+Rosa y XV v1 permiten persistir `countdownVariant` en los settings privados del
+proyecto mediante el panel y CAS existentes. La elección explícita se compila en
+`design`, participa en los fingerprints y se proyecta desde el artefacto aprobado.
+Su ausencia sigue resolviendo `classic` sin reescribir documentos históricos.
+Esto extiende la limitación operativa inicial de ADR-0033 únicamente para
+Countdown; Hero conserva su receta histórica y no tiene selector.
+
+Contrato, extensión a otra release y rollback:
+[guía de #310](qa/issue-310/README.md).

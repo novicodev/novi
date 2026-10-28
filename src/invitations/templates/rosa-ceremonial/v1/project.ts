@@ -14,5 +14,5 @@ export function projectRosa(input: {
   assets: SharedRuntimeResolvedAsset[];
   guest?: InvitationGuest | null;
 }): RosaInvitationData {
-  return { ...input.config, presentation: resolveRosaPresentation(input.assets.some((asset) => asset.role === "hero")), assets: input.assets, guest: input.config.capabilities.guestPersonalization ? input.guest ?? null : null };
+  return { ...input.config, presentation: resolveRosaPresentation(input.assets.some((asset) => asset.role === "hero"), input.config.design.countdownVariant), assets: input.assets, guest: input.config.capabilities.guestPersonalization ? input.guest ?? null : null };
 }

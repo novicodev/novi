@@ -118,6 +118,7 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     await expect(page.getByRole("combobox", { name: "Tipografía", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Generar configuración", exact: true })).toBeDisabled();
     await page.getByRole("combobox", { name: "Fotografía", exact: true }).selectOption(mediaId);
+    await page.getByRole("combobox", { name: "Cuenta regresiva", exact: true }).selectOption(reduced ? "classic" : "editorial");
     await page.getByRole("checkbox", { name: `Confirmo que ${variant} es la variante acordada del pedido.` }).check();
     await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
     await expect(page.getByText("Ajustes guardados.", { exact: false })).toBeVisible();
@@ -126,6 +127,13 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     await expect(page.getByRole("combobox", { name: "Fotografía", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("combobox", { name: "Foco de la fotografía", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("combobox", { name: "Cuenta regresiva", exact: true })).toBeFocused();
+    await page.getByRole("combobox", { name: "Cuenta regresiva", exact: true }).selectOption(reduced ? "editorial" : "classic");
+    await expect(page.getByText("Hay ajustes sin guardar.", { exact: false })).toBeVisible();
+    await expect(page.getByText("Ajustes guardados.", { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Generar configuración", exact: true })).toBeDisabled();
+    await page.getByRole("combobox", { name: "Cuenta regresiva", exact: true }).selectOption(reduced ? "classic" : "editorial");
     if (!reduced) {
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 900 });
@@ -143,13 +151,15 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     if (romantic && !reduced) {
       expect(draft.content.transport.meetingPoint.address).toBe(address ? source.correctedAnswers.transportAddress : undefined);
     }
-    expect(draft.design).toMatchObject({ palette, typography: "italianno-playfair" });
+    expect(draft.design).toMatchObject({ palette, typography: "italianno-playfair", countdownVariant: reduced ? "classic" : "editorial" });
     expect((await service.from("project_briefs").select("project_id").eq("project_id", projectId)).data).toEqual([]);
     await publicPage.goto(`/admin/projects/${projectId}/runtime-preview`);
     await expect(publicPage.locator(releaseSelector)).toHaveCount(0);
     const preview = await page.context().newPage();
     await preview.goto(`/admin/projects/${projectId}/runtime-preview`);
     await expect(preview.locator(releaseSelector)).toBeVisible();
+    if (reduced) await expect(preview.locator('[aria-label="Tiempo hasta la celebración"]')).not.toHaveAttribute("data-variant");
+    else await expect(preview.locator('[aria-label="Tiempo hasta la celebración"]')).toHaveAttribute("data-variant", "editorial");
     if (romantic) {
       await expect(preview.locator('[data-beat="transport"]')).toHaveCount(reduced ? 0 : 1);
       if (!reduced) expect(await preview.locator('[data-beat="transport"]').innerText()).toContain("Plaza de las Acacias");
@@ -164,6 +174,8 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
       await publicPage.emulateMedia({ reducedMotion: "reduce" });
       await publicPage.goto(`/${project.slug}`);
       await expect(publicPage.locator(releaseSelector)).toBeVisible();
+      if (reduced) await expect(publicPage.locator('[aria-label="Tiempo hasta la celebración"]')).not.toHaveAttribute("data-variant");
+      else await expect(publicPage.locator('[aria-label="Tiempo hasta la celebración"]')).toHaveAttribute("data-variant", "editorial");
       expect(await publicPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(publicPage.getByRole("heading", { level: 1 })).toHaveText(draft.content.hero.protagonist);
       await expect(publicPage.getByRole("link", { name: "Confirmar por WhatsApp" })).toHaveCount(1);
@@ -219,12 +231,14 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
   const stalePage = await page.context().newPage();
   await stalePage.goto(`/admin/projects/${a.projectId}`);
   await expect(stalePage.getByRole("combobox", { name: "Foco de la fotografía", exact: true })).toHaveValue("center");
+  await expect(page.getByRole("combobox", { name: "Cuenta regresiva", exact: true })).toHaveValue("editorial");
+  await page.getByRole("combobox", { name: "Cuenta regresiva", exact: true }).selectOption("classic");
   await page.getByRole("combobox", { name: "Foco de la fotografía", exact: true }).selectOption("top");
   await expect(page.getByRole("button", { name: "Generar nueva versión" })).toBeDisabled();
-  await page.getByRole("button", { name: "Guardar fotografía y foco" }).click();
+  await page.getByRole("button", { name: "Guardar ajustes" }).click();
   await expect(page.getByRole("button", { name: "Regenerar configuración" })).toBeVisible();
   await stalePage.getByRole("combobox", { name: "Foco de la fotografía", exact: true }).selectOption("bottom");
-  await stalePage.getByRole("button", { name: "Guardar fotografía y foco" }).click();
+  await stalePage.getByRole("button", { name: "Guardar ajustes" }).click();
   await expect(stalePage.getByText("Los ajustes cambiaron.", { exact: false })).toBeVisible();
   await expect(stalePage.getByRole("button", { name: "Recargar proyecto" })).toBeVisible();
   await stalePage.close();
@@ -235,7 +249,7 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
   await expect(page.getByText("La configuración aprobada quedó publicada.", { exact: true })).toBeVisible();
   expect((await service.from("events").select("published_runtime,runtime_approved_fingerprint").eq("id", b.eventId).single()).data).toEqual(bBefore);
   const aAfter = (await service.from("events").select("published_runtime").eq("id", a.eventId).single()).data!.published_runtime;
-  expect(aAfter.design).toMatchObject({ palette, typography: "italianno-playfair", heroFocalPoint: "top" });
+  expect(aAfter.design).toMatchObject({ palette, typography: "italianno-playfair", heroFocalPoint: "top", countdownVariant: "classic" });
   expect(aAfter.provenance.sources.settings.revision).toBe(2);
   // Correct canonical facts through the existing editor and preserve the published document.
   await page.goto(`/admin/events/${a.eventId}/edit`);

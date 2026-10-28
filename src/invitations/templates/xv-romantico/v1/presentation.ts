@@ -6,11 +6,11 @@ export const xvRomanticoV1Components = {
   countdown: { supported: ["classic", "editorial"], default: "classic" },
 } as const satisfies ComponentRecipe;
 
-export function resolveXvRomanticoPresentation() {
+export function resolveXvRomanticoPresentation(countdownVariant?: "classic" | "editorial") {
   const hero = resolveHeroVariant(xvRomanticoV1Components.hero, false);
   if (hero !== "centered-artwork") throw new Error("XV romantico v1 requires centered-artwork");
   return {
     hero,
-    countdown: resolveComponentVariant("countdown", xvRomanticoV1Components.countdown.default, xvRomanticoV1Components.countdown.supported),
+    countdown: resolveComponentVariant("countdown", countdownVariant === undefined ? "classic" : countdownVariant, xvRomanticoV1Components.countdown.supported),
   };
 }

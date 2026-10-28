@@ -200,3 +200,28 @@ describe.sequential("XV romántico production boundary", () => {
     expect((await b.event()).data).toEqual(beforeB);
   });
 });
+
+
+describe.sequential("Countdown project settings", () => {
+  it.each(["rosa-ceremonial", "xv-romantico"])("persists %s choices with CAS, approval invalidation and A/B isolation", async (design) => {
+    const defaults = design === "rosa-ceremonial" ? defaultRosaSettings() : defaultXvRomanticoSettings();
+    const a = await fixture(design); const b = await fixture(design);
+    expect((await a.save(0, defaults)).error).toBeNull();
+    expect((await b.save(0, { ...defaults, countdownVariant: "classic" })).error).toBeNull();
+    const beforeB = (await b.event()).data;
+    const first = (await a.event()).data!;
+    const snapshot = { synthetic: "historical-public" };
+    expect((await service.from("events").update({ runtime_draft_stale: false, published_runtime: snapshot,
+      runtime_approved_fingerprint: "a".repeat(64), runtime_approved_at: new Date().toISOString(),
+      runtime_approved_by: actorId, runtime_approval_policy: "manual" }).eq("id", first.id)).error).toBeNull();
+    expect((await a.save(1, { ...defaults, revision: 2, countdownVariant: "editorial" })).error).toBeNull();
+    expect((await service.from("projects").select("production_settings").eq("id", a.projectId).single()).data!.production_settings.countdownVariant).toBe("editorial");
+    expect((await a.event()).data).toMatchObject({ runtime_draft_stale: true, runtime_approved_fingerprint: null, published_runtime: snapshot });
+    expect((await b.event()).data).toEqual(beforeB);
+    expect((await a.save(1, { ...defaults, revision: 2, countdownVariant: "classic" })).error?.message).toContain("revision conflict");
+    for (const countdownVariant of [null, "unknown", 1, {}]) {
+      expect((await a.save(2, { ...defaults, revision: 3, countdownVariant })).error?.message).toContain("Invalid production settings");
+    }
+    expect((await a.save(2, { ...defaults, revision: 3, countdownVariant: "classic", css: "bad" })).error?.message).toContain("Invalid production settings");
+  });
+});

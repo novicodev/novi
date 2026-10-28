@@ -6,9 +6,9 @@ export const rosaV1Components = {
   countdown: { supported: ["classic", "editorial"], default: "classic" },
 } as const satisfies ComponentRecipe;
 
-export function resolveRosaPresentation(hasPortrait: boolean) {
+export function resolveRosaPresentation(hasPortrait: boolean, countdownVariant?: "classic" | "editorial") {
   return {
     hero: resolveHeroVariant(rosaV1Components.hero, hasPortrait),
-    countdown: resolveComponentVariant("countdown", rosaV1Components.countdown.default, rosaV1Components.countdown.supported),
+    countdown: resolveComponentVariant("countdown", countdownVariant === undefined ? "classic" : countdownVariant, rosaV1Components.countdown.supported),
   };
 }

@@ -1,3 +1,4 @@
+import { xvRomanticoV1Components } from "./presentation";
 import { ReactRsvpCapabilitiesSchema } from "@/invitations/kit/rsvp/contract";
 import { z } from "zod";
 import { OrganizedTransportSchema } from "@/lib/onboarding/transport";
@@ -14,6 +15,8 @@ export const XvRomanticoProductionSettingsSchema = z.object({
   variant: z.literal("jardin-floral"),
   palette: z.literal("rosa-marfil"),
   typography: z.literal("italianno-playfair"),
+  // Optional for historical documents: omission keeps the v1 classic recipe.
+  countdownVariant: z.enum(xvRomanticoV1Components.countdown.supported).optional(),
   heroFocalPoint: z.enum(["center", "top", "bottom"]),
 }).strict();
 export type XvRomanticoProductionSettings = z.infer<typeof XvRomanticoProductionSettingsSchema>;

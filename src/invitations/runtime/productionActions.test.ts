@@ -50,7 +50,7 @@ describe("production settings server boundary", () => {
     const { saveProjectProductionSettings } = await import("./productionActions");
     expect(await saveProjectProductionSettings(projectId, 0, defaultRosaSettings())).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
   });
-  it.each([["Admin required", "UNAUTHORIZED"], ["connection unavailable", "DB_ERROR"]])("distinguishes %s from a stale revision", async (message, code) => {
+  it.each([["Invalid production settings", "CONFIGURATION_ERROR"], ["Admin required", "UNAUTHORIZED"], ["connection unavailable", "DB_ERROR"]])("distinguishes %s from a stale revision", async (message, code) => {
     authorized.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: "actor" } }, error: null }) } });
     rpc.mockResolvedValue({ data: null, error: { message } });
     const { saveProjectProductionSettings } = await import("./productionActions");

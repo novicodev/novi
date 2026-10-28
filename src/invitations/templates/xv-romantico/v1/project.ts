@@ -14,5 +14,5 @@ export function projectXvRomantico(input: {
   assets: SharedRuntimeResolvedAsset[];
   guest?: InvitationGuest | null;
 }): XvRomanticoInvitationData {
-  return { ...input.config, presentation: resolveXvRomanticoPresentation(), assets: input.assets, guest: input.config.capabilities.guestPersonalization ? input.guest ?? null : null };
+  return { ...input.config, presentation: resolveXvRomanticoPresentation(input.config.design.countdownVariant), assets: input.assets, guest: input.config.capabilities.guestPersonalization ? input.guest ?? null : null };
 }

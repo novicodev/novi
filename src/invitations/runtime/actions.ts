@@ -220,6 +220,7 @@ async function resolveProjectRuntimeBuild(
   const releaseSettings = recipe.status === "ready" ? ReleaseProductionSettingsSchema.parse({
     revision: recipe.settings.revision, release: recipe.settings.release, variant: recipe.settings.variant,
     palette: recipe.settings.palette, typography: recipe.settings.typography, heroFocalPoint: recipe.settings.heroFocalPoint,
+    ...(recipe.settings.countdownVariant === undefined ? {} : { countdownVariant: recipe.settings.countdownVariant }),
   }) : null;
   const candidate = recipe.status === "ready"
     ? (releaseSettings!.release.implementationKey === "xv-romantico"
