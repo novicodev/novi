@@ -341,7 +341,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
   if (loading)
     return (
       <main
-        className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8"
+        className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8"
         aria-busy="true"
         aria-label="Cargando invitados"
       >
@@ -360,7 +360,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
 
   if (!account)
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md items-center p-6">
+      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center p-6">
         <Card className="w-full">
           <CardHeader>
             <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
@@ -428,7 +428,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
 
   if (account.status === "revoked")
     return (
-      <main className="mx-auto flex max-w-md flex-col gap-5 p-8">
+      <main className="mx-auto flex w-full max-w-md flex-col gap-5 p-8">
         <Alert variant="destructive">
           <AlertTitle>Acceso revocado</AlertTitle>
           <AlertDescription>Contacta al equipo de Novi para revisar este acceso.</AlertDescription>
@@ -444,7 +444,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
   const filtered = filterGuests(guests, query, statusFilter);
   const eventName = currentLinkConfig?.slug === account.slug ? currentLinkConfig.eventName : null;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
