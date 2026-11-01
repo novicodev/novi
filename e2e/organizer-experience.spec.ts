@@ -68,6 +68,14 @@ async function fixture(withGuests = true) {
 }
 async function login(page: Page, data: Awaited<ReturnType<typeof fixture>>) {
   await page.goto("/organizer");
+  // Regression: the login card used to collapse to min-content (~95px) because
+  // `mx-auto` cancels the body flex-column stretch and the shadcn Card's
+  // container-query children report no intrinsic width.
+  const card = page.locator('[data-slot="card"]');
+  await expect(card).toBeVisible();
+  const cardBox = (await card.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(cardBox.width).toBeGreaterThanOrEqual(Math.min(400, viewport.width - 48) - 1);
   await page.getByLabel("Usuario", { exact: true }).fill(data.slug);
   await page.getByLabel("Contraseña", { exact: true }).fill(data.password);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
