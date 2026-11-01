@@ -55,7 +55,7 @@ export default function RootLayout({
       lang="es"
       className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} ${playfair.variable} antialiased`}
     >
-      <body className="flex min-h-screen flex-col antialiased"><CommercialAnalytics /><AdvertisingConsent />{children}<PrivacyFooter /></body>
+      <body className="min-h-screen antialiased"><CommercialAnalytics /><AdvertisingConsent />{children}<PrivacyFooter /></body>
     </html>
   );
 }
