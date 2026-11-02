@@ -47,6 +47,19 @@ describe("Luz de Gracia canonical compilation", () => {
     expect(compileLuz({ ...source, facts: { ...source.facts, ceremony: undefined, reception: undefined } }).ok).toBe(false);
   });
 
+  it.each([
+    ["2027-05-23", "09:00", false],
+    ["2027-05-22", "23:00", false],
+    ["2027-05-24", "08:00", true],
+    ["2027-05-23", "10:00", true],
+  ])("validates reception sequence %s %s", (date, time, valid) => {
+    const source = luzDeGraciaFixtureInput();
+    const result = compileLuz({ ...source, facts: { ...source.facts, reception: { ...source.facts.reception!, date, time } } });
+    expect(result.ok).toBe(valid);
+    if (!result.ok) expect(result.errors).toContainEqual({ source: "facts", code: "INVALID_SOURCE", message: "Reception cannot begin before the ceremony.", path: ["facts", "reception"] });
+    else expect(result.data.publicFacts.event.startsAt).toBe("2027-05-23T10:00:00-05:00");
+  });
+
   it("intersects payloads and entitlements without advertising unsupported addons", () => {
     const source = luzDeGraciaFixtureInput();
     const result = compileLuz({

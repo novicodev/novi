@@ -486,130 +486,6 @@
   text-transform: uppercase;
 }
 
-/* Ceremony -------------------------------------------------------------- */
-.ceremony {
-  display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  align-items: stretch;
-  background: var(--luz-paper);
-}
-
-.ceremonyVisual {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 33rem;
-  padding: 1.5rem 0.75rem;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 35% 70%, color-mix(in srgb, var(--luz-sage) 14%, var(--luz-paper)), var(--luz-paper) 72%);
-}
-
-.chalice {
-  position: relative;
-  display: block;
-  width: 100%;
-  max-width: 27rem;
-  height: auto;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-  mask-image: linear-gradient(to bottom, transparent, #000 7%, #000 92%, transparent), linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
-  mask-composite: intersect;
-}
-
-.ceremonyCopy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1.5rem, 6vw, 4.5rem);
-}
-
-.ceremonyCopy .mark {
-  margin-bottom: clamp(2.5rem, 5vw, 4rem);
-}
-
-.ceremonyCopy h2 {
-  margin-top: 1.1rem;
-}
-
-.ceremonyCopy h2 i {
-  color: var(--luz-taupe);
-}
-
-.momentTime {
-  margin-top: clamp(2rem, 4vw, 3rem) !important;
-  color: var(--luz-ink);
-  font-family: var(--luz-serif);
-  font-size: clamp(1.7rem, 4vw, 2.4rem);
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.momentDate {
-  margin-top: 0.6rem !important;
-  color: var(--luz-taupe-strong);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  line-height: 1.8;
-  text-transform: uppercase;
-}
-
-.momentNote {
-  max-width: 18rem;
-  margin-top: clamp(2rem, 4vw, 3rem) !important;
-  border-top: 1px solid color-mix(in srgb, var(--luz-gold) 55%, transparent);
-  padding-top: 1.2rem;
-  color: var(--luz-taupe);
-  font-family: var(--luz-serif);
-  font-size: 1.05rem;
-  font-style: italic;
-  line-height: 1.45;
-}
-
-/* Reception ------------------------------------------------------------- */
-.reception {
-  padding: clamp(3.5rem, 8vw, 6rem) clamp(1.25rem, 6vw, 4rem);
-  border-block: 1px solid color-mix(in srgb, var(--luz-gold) 55%, transparent);
-  text-align: center;
-  background: color-mix(in srgb, var(--luz-sage) 10%, var(--luz-surface));
-}
-
-.reception h2 {
-  margin-top: 1rem;
-}
-
-.reception h2 i {
-  color: var(--luz-taupe);
-}
-
-.receptionTime {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.4rem 0.8rem;
-  margin-top: 1.8rem !important;
-  color: var(--luz-taupe);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.receptionTime span {
-  color: var(--luz-gold);
-}
-
-.receptionCopy {
-  max-width: 26rem;
-  margin: 1.6rem auto 0 !important;
-  color: var(--luz-taupe);
-  font-family: var(--luz-serif);
-  font-size: clamp(1.1rem, 2.4vw, 1.3rem);
-  font-style: italic;
-  line-height: 1.5;
-}
-
 /* Details --------------------------------------------------------------- */
 .details {
   padding: clamp(4rem, 9vw, 6.5rem) clamp(1.5rem, 7vw, 5rem);
@@ -849,8 +725,7 @@
 
 /* Responsive ------------------------------------------------------------ */
 @media (max-width: 760px) {
-  .welcomeGrid,
-  .ceremony {
+  .welcomeGrid {
     grid-template-columns: 1fr;
   }
 
@@ -866,17 +741,8 @@
     max-width: 15rem;
   }
 
-  .ceremonyVisual {
-    min-height: 23rem;
-  }
 
-  .chalice {
-    width: min(100%, 26rem);
-  }
 
-  .ceremonyCopy {
-    padding-top: clamp(3rem, 8vw, 4.5rem);
-  }
 
   .detailGrid {
     text-align: left;
@@ -912,8 +778,7 @@
 
   .welcome,
   .dateReveal,
-  .details,
-  .reception {
+  .details {
     padding-inline: 1.25rem;
   }
 
@@ -933,9 +798,6 @@
     letter-spacing: 0.08em;
   }
 
-  .ceremonyCopy {
-    padding-inline: 1.4rem;
-  }
 
   .closing {
     padding-inline: 1.25rem;
@@ -959,8 +821,6 @@
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .invitation [data-reveal] {
-    opacity: 0;
-    transform: translateY(1.4rem);
     transition:
       opacity 0.9s cubic-bezier(0.22, 0.61, 0.36, 1),
       transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -988,3 +848,9 @@
 .itineraryIntro { max-width: 32rem; margin: auto; text-align: center; line-height: 1.8; }
 
 .itineraryArt { display: block; object-fit: contain; margin: 0 auto 2rem; }
+
+/* Override the site's generic reveal baseline: content must survive missing JS. */
+.invitation [data-reveal] {
+  opacity: 1;
+  transform: none;
+}

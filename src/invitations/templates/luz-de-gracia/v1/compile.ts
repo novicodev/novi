@@ -98,6 +98,14 @@ export function compileLuz(input: CompileLuzInput): CompilerResult<LuzDraft> {
   if (!capabilities.ok) return capabilities;
 
   const { facts, event, settings } = source.data;
+  if (facts.ceremony && facts.reception
+    && `${facts.reception.date}T${facts.reception.time}` < `${facts.ceremony.date}T${facts.ceremony.time}`) {
+    return { ok: false, errors: [{
+      source: "facts", code: "INVALID_SOURCE",
+      message: "Reception cannot begin before the ceremony.",
+      path: ["facts", "reception"],
+    }] };
+  }
   const primary = facts.ceremony ?? facts.reception;
   if (!primary) return { ok: false, errors: [{ source: "facts", code: "INVALID_SOURCE", message: "At least one moment is required", path: ["facts"] }] };
   const moments = [

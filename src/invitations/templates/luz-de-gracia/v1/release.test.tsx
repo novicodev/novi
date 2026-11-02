@@ -59,6 +59,20 @@ describe("Luz de Gracia release boundaries", () => {
     }
   });
 
+  it.each(["ceremony", "reception"] as const)("renders the complete invitation with only %s", async (kind) => {
+    const source = luzDeGraciaFixtureInput();
+    const result = compileLuz({ ...source, facts: { ...source.facts, [kind === "ceremony" ? "reception" : "ceremony"]: undefined } });
+    if (!result.ok) throw new Error(JSON.stringify(result.errors));
+    const expected = kind === "ceremony" ? "2027-05-23T10:00:00-05:00" : "2027-05-23T12:30:00-05:00";
+    expect(result.data.publicFacts.event.startsAt).toBe(expected);
+    const markup = renderToStaticMarkup(await InvitationRuntime({ data: renderRuntimeConfig({ config: result.data, assets: [] }) }));
+    expect(markup).toContain(expected);
+    expect(markup).toContain(kind === "ceremony" ? "Mi Primera Comunión" : "Celebremos juntos");
+    expect(markup).not.toContain(kind === "ceremony" ? "Celebremos juntos" : "Mi Primera Comunión");
+    expect(markup).not.toContain(kind === "ceremony" ? "Salón Los Olivos" : "Capilla de la Luz");
+    expect(markup).toContain("Faltan");
+  });
+
   it("fails closed for unknown releases, design options and asset reference phases", () => {
     const draft = candidate();
     for (const release of [

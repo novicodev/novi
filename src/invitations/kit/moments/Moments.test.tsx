@@ -17,3 +17,15 @@ describe("Moments", () => {
     expect(html).not.toContain("<a ");
   });
 });
+
+it("preserves independent maps, external link attributes and optional content", () => {
+  const first = { ...early, venue: { name: "Place A", map: { href: "https://www.google.com/maps/search/?api=1&query=A" } } };
+  const html = renderToStaticMarkup(<Moments moments={[late, first]} />);
+  expect(html).toContain('<ol');
+  expect(html.match(/<li /g)).toHaveLength(2);
+  expect(html).toContain('query=A');
+  expect(html).toContain('query=B');
+  expect(html).toContain('aria-label="Cómo llegar a Place A"');
+  expect(html.match(/target="_blank" rel="noopener noreferrer"/g)).toHaveLength(2);
+  expect(html).not.toContain('<p></p>');
+});
