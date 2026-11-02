@@ -10,7 +10,7 @@ import { resolvePublishedRuntimeAssets } from "./publicAssets";
 import { resolveSharedRuntimeTheme } from "./theme";
 import {
   isInvitationConfigV1,
-  isXvRomanticoDocument, isRosaDocument,
+  isXvRomanticoDocument, isRosaDocument, isLuzDocument,
   isLegacyRuntimeDocument,
   type RuntimeInvitationData,
 } from "./types";
@@ -56,7 +56,7 @@ export const loadInvitationData = cache(
     const publicSlug = resolvePublicInvitationSlug(
       isLegacyRuntimeDocument(runtime)
         ? runtime.event.slug
-        : (isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime)))
+        : (isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime)))
           ? runtime.publicFacts.event.slug
           : runtime.facts.event.slug,
       row.project_id ? row.slug : null,
@@ -66,7 +66,7 @@ export const loadInvitationData = cache(
 
     let guest: RuntimeInvitationData["guest"] = null;
     if (
-      ((isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime)))
+      ((isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime)))
         ? Boolean(runtime.capabilities.guestPersonalization)
         : runtime.capabilities.includes("guest-personalization")) &&
       typeof invitationToken === "string" &&
@@ -83,7 +83,7 @@ export const loadInvitationData = cache(
 
     if (isLegacyRuntimeDocument(runtime)) return { ...runtime, guest };
 
-    if (isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime))) {
+    if (isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime))) {
       return renderRuntimeConfig({
         config: runtime,
         assets: resolvePublishedRuntimeAssets(runtime.assets),

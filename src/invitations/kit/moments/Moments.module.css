@@ -1,0 +1,14 @@
+.timeline { list-style: none; padding: 0; margin: 3rem auto 0; max-width: 38rem; text-align: left; }
+.moment { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: clamp(1rem, 4vw, 2.5rem); padding-bottom: 3.5rem; overflow-wrap: anywhere; }
+.moment:last-child { padding-bottom: 0; }
+.moment:not(:last-child)::before { content: ""; position: absolute; left: 1.25rem; top: 2.5rem; bottom: 0; width: 1px; background: var(--moments-accent, currentColor); opacity: .4; }
+.marker { display: grid; place-items: center; height: 2.5rem; color: var(--moments-accent, currentColor); }
+.marker svg { width: 1.6rem; height: 1.8rem; }
+.time { color: var(--moments-accent, currentColor); font: inherit; letter-spacing: .1em; }
+.moment h3 { font-family: inherit; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 400; line-height: 1.15; margin: .6rem 0 1.2rem; }
+.moment p { margin: .5rem 0; line-height: 1.7; }
+.venue { font-weight: 600; }
+.link { display: inline-flex; align-items: center; gap: 1rem; min-height: 44px; margin-top: .8rem; color: inherit; text-decoration: none; border-bottom: 1px solid var(--moments-accent, currentColor); transition: opacity .2s; }
+.link:hover { opacity: .75; }
+.link:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+@media (prefers-reduced-motion: no-preference) { .moment:global(.is-visible) { animation: appear .7s ease both; } @keyframes appear { from { opacity: .4; transform: translateY(12px); } to { opacity: 1; transform: none; } } }

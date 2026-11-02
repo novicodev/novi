@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "release": {
+    "implementationKey": "luz-de-gracia",
+    "version": 1
+  },
+  "provenance": {
+    "source": "event-form-answers",
+    "sourceRevision": 1,
+    "capturedAt": "2026-10-30T12:00:00-05:00",
+    "sources": {
+      "facts": {
+        "fingerprint": "6b41dc523a3a54bd27f3f8976c2073a77b531fc49e83edefdcb7f2ab34ea8f64"
+      },
+      "settings": {
+        "revision": 1,
+        "fingerprint": "c660125a660aa0f0c56e91c8d0b55d3fe4aed01981b64700bf64e1018b21d4ec"
+      },
+      "entitlements": {
+        "fingerprint": "242b80c8caa79ab2ea121f79310376f1224dd9bedd1b6ff85400f1f744d7b867"
+      },
+      "assets": {
+        "count": 0,
+        "fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  },
+  "publicFacts": {
+    "event": {
+      "slug": "luz-de-gracia-sintetica-a",
+      "name": "Primera Comunión de María Isabella",
+      "type": "other",
+      "startsAt": "2027-05-23T10:00:00-05:00",
+      "timeZone": "America/Bogota",
+      "venue": {
+        "name": "Capilla de la Luz (lugar ficticio)",
+        "address": "Dirección por confirmar"
+      }
+    }
+  },
+  "content": {
+    "hero": {
+      "title": "Primera Comunión de María Isabella",
+      "protagonist": "María Isabella",
+      "venueLabel": "Capilla de la Luz (lugar ficticio)"
+    },
+    "narrative": {
+      "opening": {
+        "paragraphs": [
+          "Con alegría en mi corazón, quiero compartir contigo este día tan especial."
+        ],
+        "attribution": "María Isabella"
+      }
+    },
+    "moments": [
+      {
+        "kind": "ceremony",
+        "date": "2027-05-23",
+        "time": "10:00",
+        "venue": {
+          "name": "Capilla de la Luz (lugar ficticio)",
+          "address": "Dirección por confirmar",
+          "map": {
+            "provider": "google-maps",
+            "href": "https://www.google.com/maps/search/?api=1&query=iglesia"
+          }
+        }
+      },
+      {
+        "kind": "reception",
+        "date": "2027-05-23",
+        "time": "12:30",
+        "venue": {
+          "name": "Salón Los Olivos (lugar ficticio)",
+          "address": "Dirección por confirmar",
+          "map": {
+            "provider": "google-maps",
+            "href": "https://www.google.com/maps/search/?api=1&query=salon+de+eventos"
+          }
+        }
+      }
+    ],
+    "details": {
+      "note": "Tu presencia es el mejor regalo. Gracias por acompañarme en este día."
+    },
+    "footer": null
+  },
+  "design": {
+    "variant": "arco-eucaristico",
+    "palette": "marfil-oro",
+    "typography": "cormorant-dm-sans",
+    "artwork": "luz-arco-v1",
+    "sequence": "ceremonial"
+  },
+  "capabilities": {
+    "countdown": {
+      "payload": {
+        "target": "event-start"
+      },
+      "fallback": "omit"
+    }
+  },
+  "assets": []
+}

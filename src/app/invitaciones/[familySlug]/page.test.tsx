@@ -24,11 +24,18 @@ describe("portfolio family route", () => {
       expectThumbnailSource(html, selectedVariant!.thumbnail);
       expect(html).not.toContain("Variante seleccionada");
       expect(html).not.toContain("Acabados disponibles");
-      expect(html).toContain("Las opciones para personalizar este diseño se confirman");
       expect(html).toContain(`href="${family.demoRoute}"`);
       const requestParams = new URLSearchParams({ family: family.slug, variant: selectedVariant!.slug });
       if (family.requestEventTypes.length === 1) requestParams.set("eventType", family.requestEventTypes[0]);
-      expect(html).toContain(`href="/invitaciones/${family.slug}/configurar?${requestParams.toString().replaceAll("&", "&amp;")}"`);
+      if (family.requestEnabled === false) {
+        expect(html).toContain("La demo ya está disponible. Las solicitudes para Primera Comunión todavía no están habilitadas");
+        expect(html).not.toContain("/configurar?");
+        expect(html).not.toContain("Elegir este diseño");
+      } else {
+        expect(html).toContain("Las opciones para personalizar este diseño se confirman");
+        expect(html).toContain(`href="/invitaciones/${family.slug}/configurar?${requestParams.toString().replaceAll("&", "&amp;")}"`);
+        expect(html).toContain("Elegir este diseño");
+      }
       expect(html).toContain('aria-label="Acciones del diseño"');
       expect(html).toContain("focus-visible:outline");
       expect(html).toContain("pb-[calc(8rem+env(safe-area-inset-bottom))]");
@@ -80,6 +87,17 @@ describe("portfolio family route", () => {
       expect(html).toContain("Vista previa");
       expect(html).toContain(`href="/invitaciones/${family.slug}/configurar?family=${family.slug}&amp;variant=${primary.slug}"`);
     }
+  });
+
+  it("never sends First Communion to the unsupported request funnel", async () => {
+    const family = getPortfolioFamily("luz-de-gracia")!;
+    const html = renderToStaticMarkup(await PortfolioFamilyPage({
+      params: Promise.resolve({ familySlug: family.slug }),
+    }));
+    expect(html).toContain('href="/invitaciones/luz-de-gracia/demo"');
+    expect(html).toContain("Las solicitudes para Primera Comunión todavía no están habilitadas");
+    expect(html).not.toContain("/configurar");
+    expect(html).not.toContain("Elegir este diseño");
   });
 
   it("returns not found for a slug outside the closed catalog", async () => {

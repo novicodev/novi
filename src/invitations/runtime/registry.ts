@@ -2,6 +2,8 @@ import { xvRomanticoManifest } from "../templates/xv-romantico/v1/manifest";
 import type { XvRomanticoInvitationData } from "../templates/xv-romantico/v1/project";
 import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
 import type { RosaInvitationData } from "../templates/rosa-ceremonial/v1/project";
+import { luzDeGraciaManifest } from "../templates/luz-de-gracia/v1/manifest";
+import type { LuzInvitationData } from "../templates/luz-de-gracia/v1/project";
 import type { ComponentType } from "react";
 import type { InvitationData, RuntimeRelease, SharedRuntimeInvitationData } from "./types";
 import type { InvitationTheme } from "./theme";
@@ -11,6 +13,7 @@ export type RuntimeImplementationModule = {
     | ComponentType<{ data: InvitationData }>
     | ComponentType<{ data: SharedRuntimeInvitationData }>
     | ComponentType<{ data: RosaInvitationData }>
+    | ComponentType<{ data: LuzInvitationData }>
     | ComponentType<{ data: XvRomanticoInvitationData }>;
 };
 
@@ -18,6 +21,8 @@ export type RuntimeRegistryEntry = {
   release: RuntimeRelease;
   label: string;
   theme: InvitationTheme;
+  /** Render-only releases stay out of authoring selectors until sales supports them. */
+  selectable?: boolean;
   load: () => Promise<RuntimeImplementationModule>;
 };
 
@@ -56,13 +61,26 @@ export const runtimeRegistry = {
     },
     load: () => import("@/invitations/templates/rosa-ceremonial/v1/Invitation"),
   },
+  "luz-de-gracia@1": {
+    release: luzDeGraciaManifest.release,
+    label: luzDeGraciaManifest.label,
+    theme: {
+      className: "luz-de-gracia-theme",
+      colors: { background: "#FAF8F2", surface: "#FFFDF8", text: "#34332F", muted: "#756C5B", primary: "#756C5B", accent: "#C2A46D" },
+      typography: { body: "Arial, sans-serif", display: "Georgia, serif", script: "cursive" },
+    },
+    selectable: false,
+    load: () => import("@/invitations/templates/luz-de-gracia/v1/Invitation"),
+  },
 } as const satisfies Record<string, RuntimeRegistryEntry>;
 
 /** Serializable allowlist for the admin authoring control. */
-export const runtimeReleaseOptions = Object.values(runtimeRegistry).map(({ release, label }) => ({
-  release,
-  label,
-}));
+export const runtimeReleaseOptions = Object.values(runtimeRegistry)
+  .filter((entry) => (entry as RuntimeRegistryEntry).selectable !== false)
+  .map(({ release, label }) => ({
+    release,
+    label,
+  }));
 
 export function getRuntimeImplementation(
   release: RuntimeRelease,

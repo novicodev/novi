@@ -284,7 +284,7 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
   compositionProfile?: import("./composition/contracts").ContentProfile;
 };
 
-export type RuntimeInvitationData = import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData | InvitationData | SharedRuntimeInvitationData | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData;
+export type RuntimeInvitationData = import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData | InvitationData | SharedRuntimeInvitationData | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData | import("../templates/luz-de-gracia/v1/project").LuzInvitationData;
 
 /** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
 export type RuntimePublishedDocument =
@@ -292,12 +292,14 @@ export type RuntimePublishedDocument =
   | SharedRuntimePublishedDocument
   | import("./invitationConfigV1").InvitationConfigV1Published
   | import("../templates/rosa-ceremonial/v1/schema").RosaPublished
+  | import("../templates/luz-de-gracia/v1/schema").LuzPublished
   | import("../templates/xv-romantico/v1/schema").XvRomanticoPublished;
 export type RuntimeDraftDocument =
   | PublishedInvitationData
   | SharedRuntimeDraftDocument
   | import("./invitationConfigV1").InvitationConfigV1Draft
   | import("../templates/rosa-ceremonial/v1/schema").RosaDraft
+  | import("../templates/luz-de-gracia/v1/schema").LuzDraft
   | import("../templates/xv-romantico/v1/schema").XvRomanticoDraft;
 
 export function isLegacyRuntimeDocument(
@@ -330,4 +332,10 @@ export function isXvRomanticoDocument(
   document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
 ): document is import("../templates/xv-romantico/v1/schema").XvRomanticoDraft | import("../templates/xv-romantico/v1/schema").XvRomanticoPublished | import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData {
   return document.release.implementationKey === "xv-romantico" && document.release.version === 1 && "publicFacts" in document;
+}
+
+export function isLuzDocument(
+  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
+): document is import("../templates/luz-de-gracia/v1/schema").LuzDraft | import("../templates/luz-de-gracia/v1/schema").LuzPublished | import("../templates/luz-de-gracia/v1/project").LuzInvitationData {
+  return document.release.implementationKey === "luz-de-gracia" && document.release.version === 1 && "publicFacts" in document;
 }

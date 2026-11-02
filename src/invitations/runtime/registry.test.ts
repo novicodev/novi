@@ -18,6 +18,15 @@ describe("runtime implementation registry", () => {
     expect(hasRuntimeRelease({ implementationKey: "rosa-ceremonial", version: 2 })).toBe(false);
   });
 
+  it("renders the native Luz de Gracia demo without offering it for authoring", () => {
+    expect(hasRuntimeRelease({ implementationKey: "luz-de-gracia", version: 1 })).toBe(true);
+    expect(getRuntimeImplementation({ implementationKey: "luz-de-gracia", version: 1 })?.release).toEqual({
+      implementationKey: "luz-de-gracia",
+      version: 1,
+    });
+    expect(runtimeReleaseOptions.map(({ release }) => release.implementationKey)).not.toContain("luz-de-gracia");
+  });
+
   it("exposes exactly the three authored release metadata", () => {
     expect(runtimeReleaseOptions).toEqual([
       expect.objectContaining({ release: { implementationKey: "shared-runtime", version: 1 } }),

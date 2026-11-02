@@ -20,11 +20,24 @@ describe("PortfolioPage", () => {
       expect(card).not.toContain(availablePortfolioDemos[index].description);
       expect(card).toContain(availablePortfolioDemos[index].eventType);
     });
-    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(5);
+    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(6);
     expect(cards[0]).toContain("XV años");
     expect(cards[0]).not.toContain("Boda");
     expect(html).not.toContain("Tierra editorial");
     expect(html).not.toContain("Ritual dorado");
+  });
+
+  it("shows the First Communion demo in preparation without a request link", () => {
+    const html = renderToStaticMarkup(<PortfolioPage />);
+    const preparation = html.slice(html.indexOf('id="disenos-en-preparacion"'));
+
+    expect(html).toContain("Un nuevo diseño para Primera Comunión.");
+    expect(preparation).toContain("Luz de Gracia");
+    expect(preparation).toContain("Primera Comunión");
+    expect(preparation).toContain('href="/invitaciones/luz-de-gracia/demo"');
+    expect(preparation).toContain("Solicitudes disponibles próximamente.");
+    expect(preparation).not.toContain("/configurar?");
+    expect(preparation).not.toContain("Elegir diseño");
   });
 
   it("keeps variants and tags out of the catalog cards", () => {

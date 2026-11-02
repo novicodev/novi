@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/landing/Wordmark";
-import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos, previewPortfolioDemos } from "@/lib/portfolio/catalog";
 
 export const metadata: Metadata = {
   title: "Diseños de invitación — Novi",
@@ -77,6 +77,65 @@ export default function PortfolioPage() {
           ))}
         </div>
       </section>
+
+      {previewPortfolioDemos.length > 0 && (
+        <section aria-labelledby="disenos-en-preparacion" className="mx-auto w-full max-w-6xl border-t border-[var(--line)] px-5 py-16 sm:px-8 sm:py-20">
+          <div className="grid gap-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-end md:gap-16">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--muted-warm)]">
+                En preparación
+              </p>
+              <h2 id="disenos-en-preparacion" className="mt-4 max-w-md text-3xl font-medium leading-[1.02] tracking-[-0.035em] sm:text-4xl">
+                Un nuevo diseño para Primera Comunión.
+              </h2>
+            </div>
+            <p className="max-w-xl text-sm leading-6 text-[var(--muted-warm)] sm:text-base sm:leading-7">
+              La demo ya está disponible. Las solicitudes para Primera Comunión todavía no están habilitadas; estamos preparando ese flujo con el mismo cuidado.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-8 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] sm:items-center lg:mt-14">
+            {previewPortfolioDemos.map((family) => (
+              <div key={family.slug} className="contents">
+                <div className="relative aspect-[4/5] overflow-hidden bg-[var(--line)]">
+                  <Image
+                    src={family.thumbnail}
+                    alt={family.alt}
+                    fill
+                    sizes="(max-width: 639px) 100vw, 340px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="border-t border-[var(--ink)] pt-5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted-warm)]">
+                      {family.eventType}
+                    </p>
+                    <span className="border border-[var(--line)] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted-warm)]">
+                      Demo
+                    </span>
+                  </div>
+                  <h3 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
+                    {family.name}
+                  </h3>
+                  <p className="mt-4 max-w-lg text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
+                    {family.description}
+                  </p>
+                  <p className="mt-4 max-w-lg text-sm leading-6 text-[var(--muted-warm)]">
+                    Solicitudes disponibles próximamente.
+                  </p>
+                  <a
+                    href={family.demoRoute}
+                    className="mt-6 inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
+                  >
+                    Ver demo<span className="sr-only">: {family.name}</span>
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
