@@ -14,7 +14,7 @@ import { formatRelative } from "@/lib/human-time";
 export const dynamic = "force-dynamic";
 
 const STATUS_LABELS: Record<string, string> = { new: "Nueva", contacted: "Contactada", qualified: "Calificada", converted: "Convertida", "in-production": "En producción", delivered: "Entregada", rejected: "Descartada" };
-const EVENT_LABELS: Record<string, string> = { boda: "Boda", xv: "XV años", cumpleanos: "Cumpleaños", otro: "Otro evento" };
+const EVENT_LABELS: Record<string, string> = { boda: "Boda", xv: "XV años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro evento" };
 
 export default async function AdminRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

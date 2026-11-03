@@ -13,7 +13,7 @@ describe("Luz de Gracia canonical compilation", () => {
     expect(LuzDraftSchema.safeParse(result.data).success).toBe(true);
     expect(result.data.content.moments).toHaveLength(reduced ? 1 : 2);
     expect(result.data.design.sequence).toBe(reduced ? "compact" : "ceremonial");
-    expect(result.data.publicFacts.event.type).toBe("other");
+    expect(result.data.publicFacts.event.type).toBe("first-communion");
     expect(result.data.capabilities).toMatchObject({
       countdown: { payload: { target: "event-start" }, fallback: "omit" },
     });

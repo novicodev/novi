@@ -23,7 +23,7 @@ type FormValues = {
   contactName: string;
   contactChannel: "whatsapp" | "email";
   contactValue: string;
-  eventType: "boda" | "xv" | "cumpleanos" | "otro";
+  eventType: "boda" | "xv" | "cumpleanos" | "otro" | "first-communion";
   eventDate?: string;
   message?: string;
   consent: boolean;
@@ -147,7 +147,7 @@ export function RequestForm({
         <FieldGroup>
           <Field>
             <FieldLabel htmlFor="request-event">Tipo de evento</FieldLabel>
-            <select id="request-event" aria-label="Tipo de evento" className="onboarding-native-select min-h-11 w-full rounded-lg border border-input px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" {...register("eventType")}><option value="boda">Boda</option><option value="xv">15 años</option><option value="cumpleanos">Cumpleaños</option><option value="otro">Otro</option></select>
+            <select id="request-event" aria-label="Tipo de evento" className="onboarding-native-select min-h-11 w-full rounded-lg border border-input px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" {...register("eventType")}><option value="boda">Boda</option><option value="xv">15 años</option><option value="cumpleanos">Cumpleaños</option><option value="first-communion">Primera Comunión</option><option value="otro">Otro</option></select>
           </Field>
           <Field data-invalid={Boolean(errors.eventDate)}>
             <FieldLabel htmlFor="request-date">Fecha aproximada (opcional)</FieldLabel>
@@ -173,7 +173,7 @@ export function RequestForm({
         <p>{quote.design.name} · {quote.variant.name}</p>
         <p className="text-sm text-muted-foreground">{quote.addons.some((addon) => addon.id === "novi-rsvp") ? "RSVP Novi sustituye la confirmación por WhatsApp." : "Confirmación por WhatsApp incluida."}</p>
         <dl className="flex flex-col gap-2 text-sm" aria-live="polite">
-          <div className="flex justify-between gap-3"><dt>Evento</dt><dd>{{ boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", otro: "Otro" }[values.eventType ?? "boda"]}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Evento</dt><dd>{{ boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro" }[values.eventType ?? "boda"]}</dd></div>
           <div className="flex justify-between gap-3"><dt>Fecha</dt><dd>{values.eventDate ? values.eventDate.split("-").reverse().join("/") : "Por confirmar"}</dd></div>
         </dl>
         <InvitationPriceSummary addons={addons} quote={quote} />

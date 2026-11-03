@@ -52,7 +52,7 @@ export const PublicFactsConfigSchema = z
       .object({
         slug: z.string().min(3).max(60),
         name: z.string().min(1).max(120),
-        type: z.enum(["xv", "wedding", "birthday", "other"]),
+        type: z.enum(["xv", "wedding", "birthday", "other", "first-communion"]),
         startsAt: z.iso.datetime({ offset: true }),
         timeZone: z.string().min(1).max(80),
         venue: z

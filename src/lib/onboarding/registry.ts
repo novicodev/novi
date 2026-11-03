@@ -1,3 +1,4 @@
+import { firstCommunionDefinition } from "./firstCommunion";
 import {
   AlignLeftIcon,
   CircleHelpIcon,
@@ -254,6 +255,7 @@ export const baseEventFormDefinition: EventFormDefinition = {
  * section, overriding a same-id base field). Groups C/D are deferred (Slice 4).
  */
 export const eventTypeDeltas: Record<string, EventFormDefinition> = {
+  "first-communion": firstCommunionDefinition,
   boda: {
     graph: bodaNavigationGraph,
     sections: [
@@ -447,6 +449,7 @@ export function mergeFormDefinitions(
  * base.
  */
 export function getEventFormDefinition(eventType: string): EventFormDefinition {
+  if (eventType === "first-communion") return mergeFormDefinitions(firstCommunionDefinition);
   const delta = eventTypeDeltas[eventType];
   return delta
     ? mergeFormDefinitions(baseEventFormDefinition, delta)

@@ -46,7 +46,7 @@ const LuzSourceSchema = z.object({
   event: z.object({
     name: plainText(120),
     slug: z.string().min(3).max(60),
-    type: z.enum(["otro", "other"]),
+    type: z.enum(["otro", "other", "first-communion"]),
     timeZone: z.literal("America/Bogota"),
   }).strict(),
   facts: LuzFactsSourceSchema,
@@ -120,7 +120,7 @@ export function compileLuz(input: CompileLuzInput): CompilerResult<LuzDraft> {
       event: {
         slug: event.slug,
         name: event.name,
-        type: "other",
+        type: "first-communion",
         startsAt: `${primary.date}T${primary.time}:00-05:00`,
         timeZone: "America/Bogota",
         venue: {

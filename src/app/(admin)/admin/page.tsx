@@ -18,7 +18,7 @@ const EVENT_TYPE_LABEL: Record<string, string> = {
   boda: "Boda",
   xv: "XV",
   cumpleanos: "Cumpleaños",
-  otro: "Otro",
+  "first-communion": "Primera Comunión", otro: "Otro",
 };
 
 function formatDateHeader(d: Date): string {

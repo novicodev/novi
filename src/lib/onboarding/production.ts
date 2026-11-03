@@ -1,3 +1,4 @@
+import { firstCommunionChronology } from "./firstCommunion";
 import { wizardDefinition, validateSection } from "./wizard";
 import { visibleFields } from "./graph";
 import type { AnswersTree, EventFormDefinition, FormField } from "./types";
@@ -8,6 +9,10 @@ export const productionSteps = ["xv-essentials", "xv-celebration", "xv-content",
 /** A capture view over existing answer IDs, never a second persisted config. */
 export function productionDefinition(eventType: string, capabilities: readonly string[], catalogDesignId?: string | null): EventFormDefinition {
   const original = wizardDefinition(eventType, capabilities, catalogDesignId);
+  if (eventType === "first-communion") {
+    const ids = ["xv-essentials", "xv-celebration", "xv-content"];
+    return { sections: original.sections.map((section, index) => ({ ...section, id: ids[index] })) };
+  }
   const fields = new Map(original.sections.flatMap((section) => section.fields.map((field) => [field.id, field] as const)));
   const pick = (ids: string[], required: string[] = []): FormField[] => ids.flatMap((id) => {
     const field = fields.get(id);
@@ -39,7 +44,10 @@ export function productionDefinition(eventType: string, capabilities: readonly s
 }
 
 export function validateProductionAnswers(eventType: string, capabilities: readonly string[], answers: AnswersTree, catalogDesignId?: string | null) {
-  return productionDefinition(eventType, capabilities, catalogDesignId).sections.flatMap((section) =>
+  const issues = productionDefinition(eventType, capabilities, catalogDesignId).sections.flatMap((section) =>
     validateSection(visibleFields(section.fields, answers), answers).map((issue) => ({ ...issue, sectionId: section.id, label: section.fields.find((field) => field.id === issue.path)?.label ?? "Información del evento" })),
   );
+  return eventType === "first-communion"
+    ? [...issues, ...firstCommunionChronology(answers).map((issue) => ({ ...issue, sectionId: "xv-celebration", label: "Hora de la recepción" }))]
+    : issues;
 }

@@ -26,7 +26,7 @@ const AdminServiceRequestSchema = z
     contactName: z.string().trim().min(2).max(100).refine(noMarkup, "Texto inválido"),
     contactChannel: z.enum(["whatsapp", "email"]),
     contactValue: z.string().trim().min(3).max(160).refine(noMarkup, "Texto inválido"),
-    eventType: z.enum(["boda", "xv", "cumpleanos", "otro"]),
+    eventType: z.enum(["boda", "xv", "cumpleanos", "otro", "first-communion"]),
     eventDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida")

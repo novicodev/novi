@@ -34,7 +34,7 @@ const base = z.object({
   publicFacts: PublicFactsConfigSchema.extend({
     event: PublicFactsConfigSchema.shape.event.extend({
       /** The shared public-facts vocabulary has no First Communion literal yet (#313). */
-      type: z.literal("other"),
+      type: z.enum(["other", "first-communion"]),
       timeZone: z.literal("America/Bogota"),
     }),
   }),

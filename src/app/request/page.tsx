@@ -24,6 +24,6 @@ export default async function RequestPage({ searchParams }: { searchParams?: Pro
         <p className="text-sm text-muted-foreground">{selection.variant.name}</p>
       </div>
     </section>
-    <div className="novi-onboarding rounded-xl border border-border bg-card p-5 sm:p-8"><RequestForm initialQuote={buildRequestQuote(selection.family.slug, selection.variant.slug, selection.addons)} selectedDesign={{ familySlug: selection.family.slug, variantSlug: selection.variant.slug }} selectedAddons={selection.addons} selectedEventType={selection.eventType as "boda" | "xv" | "cumpleanos" | "otro" | undefined} /></div>
+    <div className="novi-onboarding rounded-xl border border-border bg-card p-5 sm:p-8"><RequestForm initialQuote={buildRequestQuote(selection.family.slug, selection.variant.slug, selection.addons)} selectedDesign={{ familySlug: selection.family.slug, variantSlug: selection.variant.slug }} selectedAddons={selection.addons} selectedEventType={selection.eventType as "boda" | "xv" | "cumpleanos" | "otro" | "first-communion" | undefined} /></div>
   </div></main>;
 }
