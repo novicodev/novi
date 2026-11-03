@@ -1,5 +1,10 @@
 "use server";
 
+import { validateProductionAnswers } from "@/lib/onboarding/production";
+
+import { luzFactsFromAnswers } from "../templates/luz-de-gracia/v1/answers";
+import { luzDeGraciaManifest } from "../templates/luz-de-gracia/v1/manifest";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { ActionResult } from "@/lib/actions/events";
@@ -140,6 +145,11 @@ async function resolveProjectRuntimeBuild(
     };
   }
 
+  if (recipe.status === "ready" && recipe.settings.release.implementationKey === "luz-de-gracia") {
+    if (event.type !== "first-communion") return { success: false, error: "Luz de Gracia requiere un evento de Primera Comunión.", code: "VALIDATION_ERROR" };
+    const issues = validateProductionAnswers("first-communion", commercialAccess.onboardingCapabilities, correctedAnswers, "luz-de-gracia");
+    if (issues.length) return { success: false, error: issues[0].message, code: "VALIDATION_ERROR" };
+  }
   const readiness = await createServiceRoleClient().rpc("onboarding_commercial_ready", { p_project_id: projectId });
   if (readiness.error || readiness.data !== true) return { success: false, error: "Confirma el alcance y el pago antes de producir la invitación", code: "ACTIVATION_REQUIRED" };
 
@@ -213,16 +223,18 @@ async function resolveProjectRuntimeBuild(
   };
   if (recipe.status === "ready") {
     if (recipe.settings.release.implementationKey !== "xv-romantico" && (event.form_answers as AnswersTree | null)?.hasOrganizedTransport === "yes") return { success: false, error: "El diseño confirmado no muestra transporte organizado. Revisa el diseño o los datos antes de entregar.", code: "VALIDATION_ERROR" };
-    const manifest = recipe.settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
+    const manifest = recipe.settings.release.implementationKey === "luz-de-gracia" ? luzDeGraciaManifest : recipe.settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
     const unsupported = commercialAccess.behaviorCapabilities.filter((capability) => !(manifest.supportedCapabilities as readonly string[]).includes(capability));
     if (unsupported.length) return { success: false, error: `El diseño no ejecuta estos servicios contratados: ${unsupported.join(", ")}. Requiere revisión del alcance antes de entregar.`, code: "VALIDATION_ERROR" };
   }
   const releaseSettings = recipe.status === "ready" ? ReleaseProductionSettingsSchema.parse({
     revision: recipe.settings.revision, release: recipe.settings.release, variant: recipe.settings.variant,
-    palette: recipe.settings.palette, typography: recipe.settings.typography, heroFocalPoint: recipe.settings.heroFocalPoint,
+    palette: recipe.settings.palette, typography: recipe.settings.typography, ...(recipe.settings.release.implementationKey === "luz-de-gracia" ? {} : { heroFocalPoint: recipe.settings.heroFocalPoint }),
   }) : null;
   const candidate = recipe.status === "ready"
-    ? (releaseSettings!.release.implementationKey === "xv-romantico"
+    ? (releaseSettings!.release.implementationKey === "luz-de-gracia"
+      ? compileRuntimeConfig({ release: { implementationKey: "luz-de-gracia", version: 1 }, sources: { projectId, factsRevision: sources.factsRevision, capturedAt: sources.capturedAt, event: { ...sources.event, type: "first-communion", timeZone: "America/Bogota" }, facts: luzFactsFromAnswers(correctedAnswers), settings: releaseSettings as import("../templates/luz-de-gracia/v1/schema").LuzProductionSettings, commercialAccess, capabilityPayloads: sources.capabilityPayloads } })
+      : releaseSettings!.release.implementationKey === "xv-romantico"
       ? compileRuntimeConfig({ release: { implementationKey: "xv-romantico", version: 1 }, sources: { ...sources, settings: releaseSettings as import("../templates/xv-romantico/v1/schema").XvRomanticoProductionSettings } })
       : compileRuntimeConfig({ release: { implementationKey: "rosa-ceremonial", version: 1 }, sources: { ...sources, settings: releaseSettings as import("../templates/rosa-ceremonial/v1/schema").RosaProductionSettings } }))
     : compileRuntimeConfig({ release: { implementationKey: "shared-runtime", version: 1 }, sources: { ...sources,

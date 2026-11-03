@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveProductionRecipe, defaultXvRomanticoSettings, defaultRosaSettings, PrivateProductionSettingsSchema } from "./productionSettings";
+import { resolveProductionRecipe, defaultLuzSettings, defaultXvRomanticoSettings, defaultRosaSettings, PrivateProductionSettingsSchema } from "./productionSettings";
 
 describe("confirmed production recipes", () => {
   it("keeps historical Shared projects on their existing adapter", () => {
@@ -32,4 +32,12 @@ describe("confirmed production recipes", () => {
   it("never treats draft settings on an unselected project as authority", () => {
     expect(resolveProductionRecipe(null, defaultRosaSettings()).status).toBe("invalid");
   });
+});
+
+it("pins Luz without permitting client media or cross-family settings", () => {
+  const settings = defaultLuzSettings();
+  expect(resolveProductionRecipe("luz-de-gracia", null)).toEqual({ status: "confirmation-required", settings });
+  expect(resolveProductionRecipe("luz-de-gracia", settings)).toEqual({ status: "ready", settings });
+  expect(resolveProductionRecipe("luz-de-gracia", defaultRosaSettings()).status).toBe("invalid");
+  expect(PrivateProductionSettingsSchema.safeParse({ ...settings, heroAssetId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" }).success).toBe(false);
 });

@@ -64,9 +64,9 @@ export function answersToEventColumns(
   return {
     type: text(normalized.type),
     celebrant: text(normalized.xvDisplayName) ?? text(normalized.celebrant),
-    date: text(normalized.xvDate) ?? text(normalized.date),
-    time: text(normalized.receptionTime) ?? text(normalized.time),
-    location: text(normalized.receptionVenue) ?? text(normalized.location),
+    date: (normalized.type === "first-communion" ? text(normalized.ceremonyDate) ?? text(normalized.receptionDate) : text(normalized.xvDate) ?? text(normalized.date)),
+    time: (normalized.type === "first-communion" ? text(normalized.ceremonyTime) ?? text(normalized.receptionTime) : text(normalized.receptionTime) ?? text(normalized.time)),
+    location: (normalized.type === "first-communion" ? text(normalized.ceremonyVenue) ?? text(normalized.receptionVenue) : text(normalized.receptionVenue) ?? text(normalized.location)),
   };
 }
 

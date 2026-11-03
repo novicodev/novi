@@ -12,7 +12,7 @@ export function luzDeGraciaFixtureInput(reduced = false): CompileLuzInput {
     event: {
       name: reduced ? "Primera Comunión de María Isabella de los Ángeles" : "Primera Comunión de María Isabella",
       slug: reduced ? "luz-de-gracia-sintetica-b" : "luz-de-gracia-sintetica-a",
-      type: "otro",
+      type: "first-communion",
       timeZone: "America/Bogota",
     },
     facts: {

@@ -1,3 +1,4 @@
+import { firstCommunionChronology } from "./firstCommunion";
 import { z } from "zod";
 import type { AnswersTree, EventFormDefinition, EventType, FormField, RouteResult } from "./types";
 import { evaluateRoute, visibleFields } from "./graph";
@@ -206,5 +207,5 @@ export function validateWizardTree(
       issues.push({ path: `${section.id}.${issue.path}`, message: issue.message });
     }
   }
-  return issues;
+  return eventType === "first-communion" ? [...issues, ...firstCommunionChronology(answers)] : issues;
 }

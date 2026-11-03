@@ -18,7 +18,7 @@ const EVENT_LABELS: Record<string, string> = {
   boda: "Boda",
   xv: "XV años",
   cumpleanos: "Cumpleaños",
-  otro: "Otro evento",
+  "first-communion": "Primera Comunión", otro: "Otro evento",
 };
 
 function statusClass(status: string): string {

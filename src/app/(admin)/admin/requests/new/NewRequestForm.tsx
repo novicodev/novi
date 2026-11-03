@@ -9,7 +9,7 @@ type FormValues = {
   contactName: string;
   contactChannel: "whatsapp" | "email";
   contactValue: string;
-  eventType: "boda" | "xv" | "cumpleanos" | "otro";
+  eventType: "boda" | "xv" | "cumpleanos" | "otro" | "first-communion";
   eventDate?: string;
   message?: string;
   status?: "new" | "contacted" | "qualified";
@@ -118,7 +118,7 @@ export function NewRequestForm() {
             <option value="boda">Boda</option>
             <option value="xv">XV</option>
             <option value="cumpleanos">Cumpleaños</option>
-            <option value="otro">Otro</option>
+            <option value="first-communion">Primera Comunión</option><option value="otro">Otro</option>
           </select>
         </label>
 

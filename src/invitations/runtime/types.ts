@@ -112,7 +112,7 @@ type SharedRuntimeDocumentBase = {
     event: {
       slug: string;
       name: string;
-      type: "xv" | "wedding" | "birthday" | "other";
+      type: "xv" | "wedding" | "birthday" | "other" | "first-communion";
       startsAt: string;
       timeZone: string;
       venue: { name: string; address: string; mapProvider?: "google-maps" | null; placeId?: string | null };

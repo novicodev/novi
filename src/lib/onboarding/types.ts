@@ -13,7 +13,7 @@ import type { ComponentType, SVGProps } from "react";
 import { ONBOARDING_CAPABILITY_IDS } from "@/lib/commercial/entitlements";
 
 /** Valid event types — the same vocabulary the draft schema enum reuses (D1). */
-export const EVENT_TYPES = ["boda", "xv", "cumpleanos", "otro"] as const;
+export const EVENT_TYPES = ["boda", "xv", "cumpleanos", "otro", "first-communion"] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
 

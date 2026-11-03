@@ -31,7 +31,7 @@ export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
 export type PortfolioVariantSlug = (typeof portfolioVariantSlugs)[number];
 export type PortfolioReadiness = "preparing" | "ready";
 export type PortfolioDemoKind = "external" | "native";
-export type PortfolioEventType = "boda" | "xv" | "cumpleanos" | "otro";
+export type PortfolioEventType = "boda" | "xv" | "cumpleanos" | "otro" | "first-communion";
 
 export type PortfolioVariant = {
   slug: PortfolioVariantSlug;

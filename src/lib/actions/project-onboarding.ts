@@ -296,6 +296,7 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
   let commercial;
   try { commercial = await loadProjectCommercialAccess(supabase, access.project_id); }
   catch { return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" }; }
+  if (commercial.catalogDesignId === "luz-de-gracia") return { success: false, error: "Este diseño no admite archivos de cliente.", code: "VALIDATION_ERROR" };
   const intent = formData.get("assetIntent");
   if (commercial.production && (classification.purpose !== "invitation" || !["hero", "gallery"].includes(String(intent)))) {
     return { success: false, error: "Selecciona una foto principal o de galería", code: "INVALID_CLASSIFICATION" };

@@ -1,3 +1,4 @@
+import { resolveWhatsAppRsvpPayload } from "@/invitations/runtime/whatsappRsvp";
 import "server-only";
 
 import { z } from "zod";
@@ -32,6 +33,7 @@ const LuzMomentSourceSchema = z.object({
 
 const LuzFactsSourceSchema = z.object({
   protagonist: plainText(160),
+  rsvpPhone: plainText(100).optional(),
   hosts: plainText(200).optional(),
   message: plainText(1200).optional(),
   ceremony: LuzMomentSourceSchema.optional(),
@@ -46,7 +48,7 @@ const LuzSourceSchema = z.object({
   event: z.object({
     name: plainText(120),
     slug: z.string().min(3).max(60),
-    type: z.enum(["otro", "other"]),
+    type: z.enum(["otro", "other", "first-communion"]),
     timeZone: z.literal("America/Bogota"),
   }).strict(),
   facts: LuzFactsSourceSchema,
@@ -92,6 +94,7 @@ export function compileLuz(input: CompileLuzInput): CompilerResult<LuzDraft> {
 
   const capabilities = resolveCapabilityConfigV1({
     commercialAccess,
+    whatsappRsvp: resolveWhatsAppRsvpPayload({ eventName: source.data.event.name, candidate: source.data.facts.rsvpPhone ? { presence: "present", value: { channel: "whatsapp", contact: source.data.facts.rsvpPhone }, sources: [] } : undefined }),
     payloads: capabilityPayloads,
     supportedCapabilities: luzDeGraciaManifest.supportedCapabilities,
   });
@@ -120,7 +123,7 @@ export function compileLuz(input: CompileLuzInput): CompilerResult<LuzDraft> {
       event: {
         slug: event.slug,
         name: event.name,
-        type: "other",
+        type: "first-communion",
         startsAt: `${primary.date}T${primary.time}:00-05:00`,
         timeZone: "America/Bogota",
         venue: {
