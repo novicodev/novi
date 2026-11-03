@@ -63,6 +63,7 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
     requestParams.set("eventType", family.requestEventTypes[0]);
   }
   const requestHref = `/invitaciones/${family.slug}/configurar?${requestParams.toString()}`;
+  const requestEnabled = family.requestEnabled !== false;
 
   return (
     <main className="landing min-h-screen px-5 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-8 md:pb-12">
@@ -102,7 +103,9 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
             </p>
 
             <p className="mt-7 max-w-lg border-l-2 border-[var(--ink)] pl-4 text-sm leading-6 text-[var(--muted-warm)]">
-              Las opciones para personalizar este diseño se confirman al solicitar tu invitación.
+              {requestEnabled
+                ? "Las opciones para personalizar este diseño se confirman al solicitar tu invitación."
+                : `La demo ya está disponible. Las solicitudes para ${family.eventType} todavía no están habilitadas; estamos preparando ese flujo.`}
             </p>
 
             <div className="mt-9 hidden flex-col gap-3 sm:flex-row md:flex">
@@ -112,29 +115,33 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
               >
                 Ver demo completa
               </a>
-              <Link
-                href={requestHref}
-                className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
-              >
-                Elegir este diseño
-              </Link>
+              {requestEnabled && (
+                <Link
+                  href={requestHref}
+                  className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-center text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
+                >
+                  Elegir este diseño
+                </Link>
+              )}
             </div>
           </div>
         </div>
 
-        <nav aria-label="Acciones del diseño" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <nav aria-label="Acciones del diseño" className={`fixed inset-x-0 bottom-0 z-10 grid ${requestEnabled ? "grid-cols-2" : "grid-cols-1"} gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden`}>
           <a
             href={family.demoRoute}
             className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
           >
             Ver demo completa
           </a>
-          <Link
-            href={requestHref}
-            className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
-          >
-            Elegir este diseño
-          </Link>
+          {requestEnabled && (
+            <Link
+              href={requestHref}
+              className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"
+            >
+              Elegir este diseño
+            </Link>
+          )}
         </nav>
       </div>
     </main>

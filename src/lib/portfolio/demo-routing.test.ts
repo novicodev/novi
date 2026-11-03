@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import { portfolioFamilySlugs, portfolioFamilies } from "./catalog";
 import { getPortfolioDemoAssetHeaders, getPortfolioDemoRewrites } from "./demo-routing";
 
+const externalFamilies = portfolioFamilies.filter(({ demoKind }) => demoKind !== "native");
 const origins = Object.fromEntries(portfolioFamilySlugs.map((slug) => [
   `NOVI_DEMO_${slug.replaceAll("-", "_").toUpperCase()}_ORIGIN`,
   `https://${slug}.example.com`,
 ]));
 
 describe("portfolio demo routing", () => {
-  it("mounts each approved family below demo without rewriting the family root", () => {
+  it("mounts each approved external family below demo without rewriting the family root", () => {
     const rewrites = getPortfolioDemoRewrites({ NODE_ENV: "production", ...origins });
-    expect(rewrites).toHaveLength(portfolioFamilies.length * 2);
-    for (const family of portfolioFamilies) {
+    expect(rewrites).toHaveLength(externalFamilies.length * 2);
+    for (const family of externalFamilies) {
       const destination = `https://${family.slug}.example.com${family.demoRoute}`;
       expect(rewrites).toContainEqual({ source: family.demoRoute, destination });
       expect(rewrites).toContainEqual({
@@ -25,8 +26,16 @@ describe("portfolio demo routing", () => {
     expect(rewrites.some(({ source }) => source.includes("noche-de-gala"))).toBe(false);
   });
 
+  it("keeps native demos on the local route even when an origin is configured", () => {
+    const rewrites = getPortfolioDemoRewrites({
+      NODE_ENV: "production",
+      NOVI_DEMO_LUZ_DE_GRACIA_ORIGIN: "https://luz.example.com",
+    });
+    expect(rewrites.some(({ source }) => source.includes("luz-de-gracia"))).toBe(false);
+  });
+
   it("limits immutable caching to Astro assets under approved demo paths", () => {
-    expect(getPortfolioDemoAssetHeaders()).toEqual(portfolioFamilies.map((family) => ({
+    expect(getPortfolioDemoAssetHeaders()).toEqual(externalFamilies.map((family) => ({
       source: `${family.demoRoute}/_astro/:path+`,
       headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
     })));

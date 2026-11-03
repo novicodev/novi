@@ -9,6 +9,7 @@ describe("public commercial navigation", () => {
   });
   it("rejects unknown designs and disallowed or duplicated addons", () => {
     expect(readConfiguration("unknown",{})).toBeNull();
+    expect(readConfiguration("luz-de-gracia",{})).toBeNull();
     for (const addons of ["giftRegistry","music,music"]) expect(readConfiguration("cielo-floral",{addons})).toMatchObject({ validAddons: false, addons: [] });
   });
   it("normalizes hostile variant/event values to the catalog rather than propagating them", () => {

@@ -1,0 +1,22 @@
+<svg
+      viewBox="0 0 620 940"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img" aria-label="Arco ornamental con trigo, olivo y cruz" style="color:#B79A60"
+    >
+      <g stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+        <path d="M40 900V360C40 175 160 40 310 40s270 135 270 320v540H40Z" />
+        <path d="M64 876V365C64 194 172 64 310 64s246 130 246 301v511" opacity=".35" />
+        <path d="M310 15v48M295 32h30" />
+      </g>
+      <g stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none">
+        <path d="M75 882c20-32 36-71 38-119M83 865c-10-10-19-12-28-10M92 843c-10-11-18-15-25-15M100 820c-8-10-12-20-12-30" />
+        <path d="M84 866c13-3 22-8 28-18M95 838c12-5 19-11 23-21M105 807c8-7 12-16 13-25" />
+        <path d="M522 886c-18-28-31-53-35-91M514 871c11-3 19-9 24-17M504 852c-9-4-15-11-18-21M496 831c7-4 12-11 14-19" opacity=".8" />
+      </g>
+      <g fill="#A6AA94" opacity=".8">
+        <path d="M58 875c-17-8-25-19-24-33 16 5 25 17 24 33ZM70 853c-18-6-26-17-27-31 17 3 26 15 27 31Z" />
+        <path d="M59 871c10-17 21-24 35-22-8 16-20 24-35 22ZM71 846c7-16 17-24 31-24-5 16-16 24-31 24Z" />
+        <path d="M549 877c16-7 24-17 25-30-15 4-24 15-25 30ZM539 859c-9-15-19-21-31-20 7 15 17 22 31 20Z" />
+      </g>
+    </svg>

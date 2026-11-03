@@ -7,6 +7,7 @@ export const portfolioFamilySlugs = [
   "xv-romantico",
   "ritual-dorado",
   "cielo-floral",
+  "luz-de-gracia",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -23,11 +24,13 @@ export const portfolioVariantSlugs = [
   "jardin-floral",
   "azul-ceremonial",
   "cielo-luminoso",
+  "arco-eucaristico",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
 export type PortfolioVariantSlug = (typeof portfolioVariantSlugs)[number];
 export type PortfolioReadiness = "preparing" | "ready";
+export type PortfolioDemoKind = "external" | "native";
 export type PortfolioEventType = "boda" | "xv" | "cumpleanos" | "otro";
 
 export type PortfolioVariant = {
@@ -54,6 +57,10 @@ export type PortfolioFamily = {
   familyRoute: `/invitaciones/${PortfolioFamilySlug}`;
   demoRoute: `/invitaciones/${PortfolioFamilySlug}/demo`;
   readiness: PortfolioReadiness;
+  /** Native demos render in this app; external demos remain operational rewrites. */
+  demoKind?: PortfolioDemoKind;
+  /** False when the commercial request funnel cannot represent this event yet. */
+  requestEnabled?: boolean;
 };
 
 /**
@@ -257,6 +264,30 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     demoRoute: "/invitaciones/cielo-floral/demo",
     readiness: "ready",
   },
+  {
+    slug: "luz-de-gracia",
+    name: "Luz de Gracia",
+    eventType: "Primera Comunión",
+    requestEventTypes: [],
+    description: "Marfil, olivo y oro antiguo para una Primera Comunión.",
+    tags: ["Ceremonial", "Luminosa", "Íntima"],
+    thumbnail: "/portfolio/luz-de-gracia.webp",
+    alt: "Portada de Luz de Gracia: arco marfil y oro antiguo con trigo, olivo y cruz y el nombre ficticio María Isabella.",
+    primaryVariant: "arco-eucaristico",
+    variants: [
+      {
+        slug: "arco-eucaristico",
+        name: "Arco eucarístico",
+        thumbnail: "/portfolio/luz-de-gracia.webp",
+        alt: "Arco ceremonial marfil con trigo, cruz y tipografía serif para una Primera Comunión.",
+      },
+    ],
+    familyRoute: "/invitaciones/luz-de-gracia",
+    demoRoute: "/invitaciones/luz-de-gracia/demo",
+    readiness: "preparing",
+    demoKind: "native",
+    requestEnabled: false,
+  },
 ];
 
 export function getPortfolioFamily(slug: string) {
@@ -276,6 +307,11 @@ export const availablePortfolioDemos = [
   ...featuredDemoSlugs.flatMap((slug) => readyPortfolioDemos.filter((family) => family.slug === slug)),
   ...readyPortfolioDemos.filter((family) => !featuredDemoSlugs.includes(family.slug)),
 ];
+
+/** Demos that can be reviewed before their commercial intake exists. */
+export const previewPortfolioDemos = portfolioFamilies.filter(
+  (family) => family.readiness === "preparing" && family.demoKind === "native",
+);
 
 /** @deprecated Use the family-named exports for new portfolio work. */
 export const portfolioInvitationSlugs = portfolioFamilySlugs;

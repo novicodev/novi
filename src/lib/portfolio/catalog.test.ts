@@ -7,6 +7,7 @@ import {
   portfolioFamilies,
   portfolioFamilySlugs,
   portfolioVariantSlugs,
+  previewPortfolioDemos,
 } from "./catalog";
 
 const expectedFamilies = [
@@ -18,6 +19,7 @@ const expectedFamilies = [
   ["xv-romantico", "XV romántico", "jardin-floral", ["Jardín floral"]],
   ["ritual-dorado", "Azul y dorado", "azul-ceremonial", ["Azul ceremonial"]],
   ["cielo-floral", "Cielo floral", "cielo-luminoso", ["Cielo luminoso"]],
+  ["luz-de-gracia", "Luz de Gracia", "arco-eucaristico", ["Arco eucarístico"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -39,7 +41,7 @@ describe("portfolio family catalog", () => {
 
     expect(new Set(familySlugs).size).toBe(familySlugs.length);
     expect(new Set(variantSlugs).size).toBe(variantSlugs.length);
-    expect(variantSlugs).toHaveLength(13);
+    expect(variantSlugs).toHaveLength(14);
     expect(portfolioVariantSlugs).toEqual(variantSlugs);
     expect(portfolioFamilies.every(({ primaryVariant, variants }) => (
       variants.some(({ slug }) => slug === primaryVariant)
@@ -93,6 +95,18 @@ describe("portfolio family catalog", () => {
         .toBe(family.thumbnail);
       expect(existsSync(resolve(process.cwd(), "public", family.thumbnail.slice(1)))).toBe(true);
     }
+  });
+
+  it("keeps the First Communion demo in preparation without a request funnel", () => {
+    expect(previewPortfolioDemos.map(({ slug }) => slug)).toEqual(["luz-de-gracia"]);
+    const luz = getPortfolioFamily("luz-de-gracia")!;
+    expect(luz.readiness).toBe("preparing");
+    expect(luz.demoKind).toBe("native");
+    expect(luz.requestEnabled).toBe(false);
+    expect(luz.requestEventTypes).toEqual([]);
+    expect(luz.thumbnail).toBe("/portfolio/luz-de-gracia.webp");
+    expect(existsSync(resolve(process.cwd(), "public", luz.thumbnail.slice(1)))).toBe(true);
+    expect(availablePortfolioDemos.map(({ slug }) => slug)).not.toContain("luz-de-gracia");
   });
 
   it("keeps non-P0 families and operational identity outside public data", () => {

@@ -1,4 +1,4 @@
-import { portfolioFamilySlugs } from "./catalog";
+import { portfolioFamilies } from "./catalog";
 
 type Environment = Record<string, string | undefined>;
 
@@ -37,7 +37,7 @@ function safeOrigin(value: string | undefined, nodeEnv: string | undefined) {
 export function getPortfolioDemoRewrites(
   environment: Environment = process.env,
 ): PortfolioDemoRewrite[] {
-  return portfolioFamilySlugs.flatMap((slug) => {
+  return portfolioFamilies.filter((family) => family.demoKind !== "native").flatMap(({ slug }) => {
     const key = `NOVI_DEMO_${slug.replaceAll("-", "_").toUpperCase()}_ORIGIN`;
     const origin = safeOrigin(environment[key], environment.NODE_ENV);
     if (!origin) return [];
@@ -51,8 +51,10 @@ export function getPortfolioDemoRewrites(
 }
 
 export function getPortfolioDemoAssetHeaders() {
-  return portfolioFamilySlugs.map((slug) => ({
-    source: `/invitaciones/${slug}/demo/_astro/:path+`,
-    headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-  }));
+  return portfolioFamilies
+    .filter((family) => family.demoKind !== "native")
+    .map(({ slug }) => ({
+      source: `/invitaciones/${slug}/demo/_astro/:path+`,
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }));
 }
