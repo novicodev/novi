@@ -1,3 +1,4 @@
+import { luzDeGraciaFixtureInput } from "../templates/luz-de-gracia/v1/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { rosaFixtureInput } from "../templates/rosa-ceremonial/v1/fixtures";
@@ -40,4 +41,11 @@ describe("versioned template compilation", () => {
     expect(markup[0]).toContain("--rosa-paper:#fffaf5");
     expect(markup[1]).toContain("--rosa-paper:#fffaf0");
   });
+});
+
+it("routes the exact Luz recipe through the existing runtime compiler", () => {
+  const sources = luzDeGraciaFixtureInput();
+  const result = compileRuntimeConfig({ release: sources.settings.release, sources });
+  expect(result.ok).toBe(true);
+  if (result.ok) expect(result.data.publicFacts.event.type).toBe("first-communion");
 });

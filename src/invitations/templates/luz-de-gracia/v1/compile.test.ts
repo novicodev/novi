@@ -118,3 +118,10 @@ describe("Luz de Gracia canonical compilation", () => {
     expect(first.data.publicFacts).toEqual(second.data.publicFacts);
   });
 });
+
+it("executes WhatsApp only from an authorized factual recipient", () => {
+  const source = luzDeGraciaFixtureInput();
+  const result = compileLuz({ ...source, facts: { ...source.facts, rsvpPhone: "+57 300 123 4567" } });
+  expect(result.ok).toBe(true);
+  if (result.ok) expect(result.data.capabilities.whatsappRsvp?.payload.phone).toBe("573001234567");
+});

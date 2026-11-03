@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { adminClient, anonClient, plainUserClient, serviceClient } from "./helpers";
-import { defaultXvRomanticoSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
+import { defaultLuzSettings, defaultXvRomanticoSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { buildOrderSnapshot } from "@/lib/commercial/order";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 
@@ -10,7 +10,7 @@ beforeAll(async () => { actorId = (await (await adminClient()).auth.getUser()).d
 async function fixture(design = "rosa-ceremonial", paid = true, variant?: string) {
   const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
     idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Synthetic recipe",
-    contact_channel: "email", contact_value: "recipe@novi.test", event_type: "xv", consent_at: new Date().toISOString(),
+    contact_channel: "email", contact_value: "recipe@novi.test", event_type: design === "luz-de-gracia" ? "first-communion" : "xv", consent_at: new Date().toISOString(),
     source: "integration", status: "qualified", catalog_design_id: design }).select("id,updated_at").single();
   expect(request.error).toBeNull();
   const snapshot = { ...buildOrderSnapshot({ eventName: "Synthetic XV", catalogDesignId: design as "rosa-ceremonial", confirmedAddonIds: [], paymentMode: "full" }), ...(variant ? { variant: { id: variant } } : {}) };
@@ -198,5 +198,19 @@ describe.sequential("XV romántico production boundary", () => {
     expect((await service.from("events").update({ form_answers: { type: "xv", hasOrganizedTransport: "yes", transportMeetingPoint: "Plaza de prueba" } }).eq("id", id)).error).toBeNull();
     expect((await a.event()).data).toMatchObject({ published_runtime: snapshot, runtime_draft_stale: true });
     expect((await b.event()).data).toEqual(beforeB);
+  });
+});
+
+describe.sequential("Luz production boundary", () => {
+  it("pins the matching recipe, rejects media and preserves published snapshots on changes", async () => {
+    const f = await fixture("luz-de-gracia", true, "arco-eucaristico");
+    expect((await f.save(0, defaultLuzSettings())).error).toBeNull();
+    expect((await f.save(1, { ...defaultLuzSettings(), revision: 2, heroAssetId: crypto.randomUUID() })).error).not.toBeNull();
+    expect((await f.save(1, { ...defaultLuzSettings(), revision: 2, palette: "rosa-malva" })).error).not.toBeNull();
+    const event = (await f.event()).data!;
+    const snapshot = { synthetic: "published-luz" };
+    expect((await service.from("events").update({ published_runtime: snapshot, runtime_draft_stale: false }).eq("id", event.id)).error).toBeNull();
+    expect((await service.from("events").update({ form_answers: { type: "first-communion", celebrationMoments: "reception", celebrant: "Ana" } }).eq("id", event.id)).error).toBeNull();
+    expect((await f.event()).data).toMatchObject({ published_runtime: snapshot, runtime_draft_stale: true });
   });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { luzDeGraciaManifest } from "@/invitations/templates/luz-de-gracia/v1/manifest";
+
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -49,15 +51,16 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
   if (status === "shared" || status === "legacy") return null;
   if (status === "loading") return <p className="text-sm">Cargando diseño…</p>;
   if (status !== "ready" && status !== "confirmation-required") return <p role="status" className="text-sm text-muted-foreground">{message || (status === "pending" ? "Diseño pendiente de adaptación. No hay una versión compatible para producirlo." : "El diseño guardado no está disponible. Requiere revisión del equipo.")}</p>;
-  const manifest = settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
-  const variantLabel = settings.variant === "jardin-floral" ? "Jardín floral" : "Tul floral";
+  const isLuz = settings.release.implementationKey === "luz-de-gracia";
+  const manifest = isLuz ? luzDeGraciaManifest : settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
+  const variantLabel = isLuz ? "Arco eucarístico" : settings.variant === "jardin-floral" ? "Jardín floral" : "Tul floral";
   const heroes = assets.filter((asset) => asset.purpose === "invitation" && asset.usage_consent_at && asset.asset_intent === "hero" && ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(asset.mime_type));
   const unsupported = (["music", "gallery", "envelopeMotion", "giftRegistry"] as const)
     .filter((id) => capabilities.includes(id)).map((id) => COMMERCIAL_ENTITLEMENT_LABELS[id]);
   return <FieldSet className="my-3 rounded-lg border p-3" disabled={pending}>
     <FieldLegend variant="label" className="px-1">{manifest.label}</FieldLegend>
     <p className="text-sm">{revision ? "Diseño confirmado. Su presentación está definida por el template." : `Confirma que ${variantLabel} es la variante acordada antes de producir.`}</p>
-    <FieldGroup className="grid gap-3 sm:grid-cols-2">
+    {!isLuz && <FieldGroup className="grid gap-3 sm:grid-cols-2">
       <Field data-disabled={pending}>
         <FieldLabel htmlFor={`${fieldId}-hero`}>Fotografía</FieldLabel>
         <select id={`${fieldId}-hero`} className={selectClass} value={media.heroAssetId ?? ""} onChange={(e) => setMedia({ ...media, heroAssetId: e.target.value || null, ...(!e.target.value ? { heroFocalPoint: "center" } : {}) })}>
@@ -72,7 +75,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
           <option value="center">Centro</option><option value="top">Arriba</option><option value="bottom">Abajo</option>
         </select>
       </Field> : null}
-    </FieldGroup>
+    </FieldGroup>}
     {!revision ? <Field orientation="horizontal" data-disabled={pending}>
       <Checkbox id={`${fieldId}-confirm`} checked={confirmed} disabled={pending} onCheckedChange={(checked) => setConfirmed(checked === true)} />
       <FieldLabel htmlFor={`${fieldId}-confirm`}>Confirmo que {variantLabel} es la variante acordada del pedido.</FieldLabel>

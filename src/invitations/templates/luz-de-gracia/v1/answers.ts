@@ -14,6 +14,7 @@ export function luzFactsFromAnswers(answers: AnswersTree): CompileLuzInput["fact
   });
   return {
     protagonist: value("celebrant"),
+    ...(value("rsvpPhone") ? { rsvpPhone: value("rsvpPhone") } : {}),
     ...(value("parents") ? { hosts: value("parents") } : {}),
     ...(value("message") ? { message: value("message") } : {}),
     ...(value("godparents") ? { note: `Padrinos: ${value("godparents")}` } : {}),

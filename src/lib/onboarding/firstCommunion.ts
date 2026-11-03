@@ -27,6 +27,7 @@ export const firstCommunionDefinition: EventFormDefinition = {
       ...momentFields("ceremony"), ...momentFields("reception"),
     ] },
     { id: "content-story", label: "Las personas y el mensaje", fields: [
+      { id: "rsvpPhone", label: "WhatsApp para recibir confirmaciones", control: "text", maxLength: 100, capability: "whatsappRsvp" },
       { id: "parents", label: "Padres (opcional)", control: "text", maxLength: 200 },
       { id: "godparents", label: "Padrinos (opcional)", control: "text", maxLength: 200 },
       { id: "message", label: "Mensaje de bienvenida (opcional)", control: "textarea", maxLength: 500 },
