@@ -1,6 +1,7 @@
 # Epic #319 — Consolidación y plan de estabilización
 
-Propuesta para aprobación del propietario. Corte: 2026-11-03.
+Propuesta para aprobación del propietario. Corte del diagnóstico: 2026-11-03.
+Ajuste de planificación del PR #332: 2026-11-04; sin nueva evidencia técnica.
 Solo planificación: no crea issues correctivos, implementa fixes, opera producción
 ni cierra el epic.
 
@@ -32,10 +33,12 @@ comprobaciones de §8 pueden cambiar el orden o justificar una reclasificación.
 P1 no significa explotación ni venta afectada demostrada. P0 requiere riesgo
 crítico demostrado y urgente; complejidad o número de líneas no lo justifican.
 
-Se podrá retomar templates al superar la puerta de §7: integridad, coherencia
-comercial y captura, contratos de release comprobados y recuperación de flujos
-activos. La limpieza P2 restante puede esperar; no hace falta terminar nuevos
-addons ni renovar toda la arquitectura.
+Podemos seguir diseñando mientras estabilizamos, pero no debemos vender ni
+publicar capacidades sin las garantías correspondientes. §7 distingue experimentación
+visual, integración de releases y habilitación comercial/publicación. Las 32 unidades
+son el backlog total trazable, no un compromiso de ejecución inmediata: la primera
+tanda propuesta se limita a U01/U02 y U04–U06. U03/U10/U11 siguen siendo prioridades
+tempranas, coordinadas por dependencias y archivos compartidos.
 
 ## 2. Base y preparación comprobada
 
@@ -500,8 +503,8 @@ optimizar sin waterfall.
 
 Orden por riesgo: U01→U02; U03 y U10/U11 protegen disponibilidad/escritura incierta.
 U04–U06 evitan promesas imposibles; U07–U09 evitan pérdida/omisión; U12–U15 corrigen
-funciones utilizadas o ya operables. P2 puede esperar, salvo U20/U22 como puerta
-para ampliar releases con confianza. U26–U31 siguen P1: adelantarlos en paralelo
+funciones utilizadas o ya operables. P2 puede esperar; para integrar releases, exigir la cobertura aplicable de
+U20/U22 o gates equivalentes, sin bloquear experimentación visual. U26–U31 siguen P1: adelantarlos en paralelo
 si se confirma tracking activo/atraso/incumplimiento o caída sin diagnóstico.
 Las fases no obligan a esperar refactors para atender operación.
 
@@ -592,46 +595,114 @@ Revisar conclusión solo si una unidad no resuelve su prueba sin romper contrato
 si mediciones tras U16/U18/U20/U22 muestran coste persistente de alta. En ese caso,
 registrar evidencia y decisión ADR/OpenSpec antes de ampliar alcance.
 
-## 7. Roadmap y condiciones para retomar funcionalidades
+## 7. Roadmap, tandas y condiciones por nivel
 
-| Fase | Unidades | Salida verificable |
+Las fases agrupan resultados del backlog total; no son tandas obligatorias ni
+barreras temporales. Se conservan las 32 fichas, prioridades y trazabilidad de §3–§4.
+No se propone ejecutar las 32 unidades simultáneamente ni abrir sus issues ahora.
+
+| Fase del backlog | Unidades | Salida verificable |
 |---|---|---|
 | 1 — Integridad y seguridad | U01–U03, U10/U11; confirmar U25/#61 | Recibos protegidos, fallos no aparentan vacío/éxito, retry/límites probados, permisos revisados |
 | 2 — Consistencia comercial y funcional | U04–U09, U12–U15 | Oferta/cierre entregables, texto/mapa/canal preservados, hosts Luz/modal correctos, histórico compatible |
-| 3 — Mantenibilidad | U16–U24; U20/U22 antes de ampliar releases | DTO/reglas sin copias, alta probada, harness reproducible; resto P2 programable |
-| 4 — Confiabilidad operacional | U26–U32; investigación desde fase 1 | Causas/latido/edad, recuperación local y owner de alertas, retención/restore confirmados |
+| 3 — Mantenibilidad | U16–U24 | DTO/reglas sin copias, alta probada, harness reproducible; gates proporcionales al contrato extendido |
+| 4 — Confiabilidad operacional | U26–U32; verificaciones desde fase 1 | Causas/latido/edad, recuperación local y owner de alertas, retención/restore confirmados |
 
-Fases por resultado, sin fechas artificiales; señales independientes pueden avanzar
-en paralelo desde fase 1. Cada PR tiene unidad acotada, pruebas y rollback.
+### Primera tanda propuesta y trabajo posterior
+
+| Horizonte | Unidades / alcance | Secuencia y condición |
+|---|---|---|
+| Primera tanda — protección y recuperación | U01 → U02 | Aceptar protección de comprobantes antes de integrar recuperación; comparten action/Storage |
+| Primera tanda — coherencia comercial | U04 → U05 → U06 | Orden de integración propuesto por archivos compartidos, no dependencia dura nueva. Acordar frontera catálogo/receta/quote/order/request y repetir regresiones tras cada paso |
+| Prioridades tempranas coordinadas | U03, U10 → U11 | Mantienen P1 y fase 1. Reservar el siguiente turno sobre la action tras U02; U03 antes de U10/U11 como orden propuesto. Evitar ediciones simultáneas con U01/U02; no posponerlas detrás de mantenibilidad |
+| Trabajo posterior funcional | U07–U09, U12–U15 | Programar tras revisar resultados de la primera tanda; conservar dependencias y coordinación de §5 y fichas |
+| Trabajo posterior de mantenibilidad | U16–U24 | Seleccionar según contrato a extender, sin exigir terminar todo P2; U23 solo si se demuestra beneficio |
+| Trabajo sujeto a verificación operacional | U25–U32 y #61 | Verificar desde fase 1 con autorización independiente; U32 conserva P2. Adelantar corrección si se confirma problema activo, respetando dependencias |
+
+Las dos líneas de la primera tanda (U01/U02 y U04–U06) pueden desarrollarse
+independientemente en ramas aisladas, previa comprobación de sus diffs. Dentro de
+cada línea se integra secuencialmente. Fixtures comerciales pueden prepararse por
+separado; no editar quote/order/request en tres ramas a la vez. U03/U10/U11 pueden
+preparar escenarios y pruebas mientras esperan su turno de integración sobre
+`project-onboarding.ts`. El paralelismo adicional de §5 expresa posibilidad técnica,
+no asignación inmediata: no añade U12/U13/U15/U26 a esta primera tanda por defecto.
+
+D1 condiciona la política de captación pending de U05, no preparar el rechazo de
+cierre imposible. Las demás decisiones D2–D8 y verificaciones de §8 condicionan
+los tramos indicados en §5 y en sus fichas. No ejecutar un tramo que dependa de una
+decisión sin resolver; avanzar con los independientes. Un incidente confirmado
+permite adelantar su correctivo fuera de su fase, con evidencia y alcance registrados;
+no cambia automáticamente la severidad ni autoriza operar sistemas alojados.
 
 ### Puerta de estabilidad para ampliar templates
 
-1. U01/U02/U03/U10/U11 aceptados con regresiones de action y BD/Storage locales;
-   ningún P0 confirmado pendiente; #61 y riesgo de recibos revisados operacionalmente.
-   No declarar seguridad productiva por pruebas locales.
-2. U04–U09 aceptados: oferta/cierre/captura/compiler no admiten promesa imposible ni
-   pierden información sin error. E2E sintético de caso válido, rechazo temprano,
-   guardado/reanudación, generate→preview→approve→publish, corrección/reaprobación,
-   publicación anterior e aislamiento A/B.
-3. U12–U15 aceptados donde haya consumidores: hosts antes de entrega Luz; gate/foco
-   si galería se mantiene operativa. Addons no entregados fuera de venta; familias
-   pending no se habilitan por pasar build.
-4. U20/U22 o gates equivalentes demostrados: matriz de releases/negativos/históricos;
-   QA de nuevo template a 320/390/768/1440, teclado/foco, reduced motion, nombres
-   largos, media representativa, fallback y opcionales vacíos.
-5. Owner operativo, deploy/esquema compatibles y alertas/recuperación de flujos
-   activos comprobados. CAPI activa exige U26/U27/U31; retención U30 resuelta o tarea
-   externa acreditada. Si CAPI está apagada, documentarlo y mantenerla apagada hasta
-   su gate. Backups/restore y garantía de revocación confirmados; RPO/RTO acordados.
-6. Baseline, integración local y E2E afectados verdes por correctivo; CI y aceptación
-   humana separados de evidencia del entorno objetivo. Ready de Vercel no prueba
-   contenido/RSVP. Despliegues/publicaciones requieren autoridad independiente:
-   este plan no la concede.
+**Regla principal: podemos seguir diseñando mientras estabilizamos, pero no debemos
+vender ni publicar capacidades sin las garantías correspondientes.** Hay tres niveles:
 
-U17/U18/U19/U21/U23/U24/U32 pueden esperar si no bloquean contrato a extender.
-U16 conviene antes de ampliar onboarding, no es barrera artificial para template
-sin nueva captura. El propietario acepta residuales explícitos; diagnóstico
-integrado no significa corrección aceptada ni epic completo.
+#### A. Experimentación y desarrollo visual
+
+Se permite continuar creando demos, investigando componentes y trabajando con el
+Invitation Kit en ramas aisladas. No exige resolver todo el backlog, ni completar
+U01–U32 o la puerta comercial. Condiciones:
+
+- Sin habilitar ventas ni modificar producción o invitaciones publicadas.
+- Sin introducir sistemas nuevos de configuración, persistencia o arquitectura.
+- Respetar los contratos y prácticas de diseño vigentes, la composición propia del
+  template y las variantes cerradas del Kit; usar datos sintéticos autorizados.
+- Una demo o componente experimental no acredita una release integrable, vendible
+  ni publicable. Para avanzar a esos niveles se aplican B y C.
+
+#### B. Integración de nuevas releases
+
+La integración exige contratos explícitos de la release exacta, schemas, compiler,
+manifests y conexiones correspondientes en las fronteras existentes. Comprobar
+compatibilidad, rechazo de releases desconocidas, históricos y ausencia de cambios
+accidentales en snapshots, defaults y consumidores publicados. No crear otro registry,
+fallback a latest ni sistema de configuración.
+
+Los requisitos son proporcionales a las capacidades introducidas: una nueva captura
+prueba captura→persistencia→proyección→compiler→render/omisión; un cambio del Kit
+prueba sus consumidores; una capability nueva verifica soporte y gates. Aplicar
+U20/U22 o gates equivalentes demostrados a las fronteras afectadas, sin exigir
+completar esas unidades globales ni toda la deuda ajena a la release. U16 conviene
+antes de ampliar onboarding; no bloquea una release sin nueva captura.
+
+Cada cambio pasa baseline y pruebas locales de integración/E2E cuando corresponda,
+con QA visual a 320/390/768/1440, teclado/foco, reduced motion, nombres largos,
+media representativa y opcionales vacíos. Si un defecto abierto impide demostrar
+seguridad, integridad o compatibilidad en esa superficie, resolverlo antes de
+integrar. Integrar código no habilita ventas ni publicación por sí solo.
+
+#### C. Habilitación comercial y publicación
+
+Antes de vender o publicar una capacidad, demostrar coherencia ejecutable entre
+catálogo, cotización, pedido, grants, captura, compiler y entrega de la release exacta:
+
+1. U04–U06 cubren la oferta/cierre aplicable; familias pending y addons sin soporte
+   siguen fuera de venta. U07–U09 deben estar resueltos donde su captura esté afectada:
+   nada aceptado desaparece silenciosamente. Snapshots históricos no autorizan.
+2. Conservar controles de seguridad, permisos e integridad: aceptación de U01/U02/
+   U03/U10/U11 en los flujos afectados, aislamiento de proyectos, assets autorizados
+   y compatibilidad histórica. Ningún P0 confirmado pendiente en la superficie;
+   revisar #61 y riesgo de recibos cuando sean aplicables. Pruebas locales no
+   acreditan seguridad productiva.
+3. U12–U15 aceptados donde haya consumidores: hosts antes de entrega Luz, gate/foco
+   si galería está operativa. Completar B y probar el journey afectado: caso válido,
+   rechazo temprano, guardado/reanudación, generate→preview→approve→publish,
+   corrección/reaprobación y preservación de publicación anterior.
+4. Owner operativo, deploy/esquema compatibles y recuperación de flujos activos
+   comprobados en el entorno objetivo. CAPI activa exige U26/U27/U31; si está apagada,
+   documentarlo y mantenerla apagada hasta su gate. Retención U30 resuelta o tarea
+   externa acreditada, backups/restore y revocación confirmados; RPO/RTO acordados
+   para la operación afectada. Verificaciones de §8 con autorización independiente.
+5. Baseline, integración local y E2E afectados verdes; aceptación humana y evidencia
+   del entorno objetivo separadas de CI. Ready de Vercel no prueba contenido/RSVP.
+   Despliegues, habilitación comercial y publicaciones requieren autoridad propia;
+   este PR documental no la concede ni habilita Luz o nuevos addons.
+
+No se exige terminar U17/U18/U19/U21/U23/U24/U32 si no bloquean el contrato a
+extender. El propietario acepta residuales explícitos; diagnóstico integrado no
+significa corrección aceptada ni epic completo.
 
 **Prevenir nueva deuda:** cada release añade matriz de entrega y negativos antes
 de venta; cada campo prueba captura→persistencia→proyección→render/omisión; cada
@@ -642,7 +713,18 @@ aprobados, sin campaña masiva de tests redundantes como requisito universal.
 
 ## 8. Confirmaciones operacionales pendientes
 
-No ejecutadas ni autorizadas por este PR. Solicitar comprobaciones agregadas y
+Las verificaciones de riesgos operacionales pueden comenzar desde la fase 1,
+aunque las mejoras de observabilidad estén agrupadas en fase 4. Priorizar el estado
+efectivo de CAPI y recuperación, backlog y antigüedad de eventos pendientes,
+ejecución de retención/reconciliación y disponibilidad de respaldos/procedimientos
+de restauración. No esperar a implementar observabilidad para comprobar riesgos.
+Si se confirma un problema operativo activo, adelantar su corrección independientemente
+de la fase asignada, conservando dependencias, evidencia y autorización aplicable.
+
+No ejecutadas ni autorizadas por este PR: cualquier comprobación que involucre
+sistemas alojados requiere autorización independiente, incluso si es solo lectura.
+Durante este PR no se consultan datos productivos ni se modifica configuración.
+Solicitar, una vez autorizado el alcance, comprobaciones agregadas y
 redactadas al responsable; no copiar secretos/tokens/nombres/contactos/paths privados.
 
 | Riesgo | Confirmación / responsable propuesto | Consecuencia |
@@ -698,3 +780,24 @@ Integración/E2E no se ejecutan para esta entrega solo Markdown; siguen siendo
 requisitos de los correctivos. No se reutilizan las cifras antiguas de las seis
 auditorías como resultados de este main actualizado. Baseline verde no valida
 operación alojada, defectos reparados ni aceptación visual.
+
+### Revisión documental del PR #332 — 2026-11-04
+
+Se revisaron el estado abierto del PR y el epic #319; se trabajó en su rama
+`codex/319-stabilization-plan`, worktree limpio, preservando el checkout original.
+Sin repetir auditorías ni cambiar conclusiones: solo resumen ejecutivo, secuencia,
+tandas, puerta de tres niveles y anticipación de verificaciones operacionales.
+
+- Comprobación Python contra el commit anterior: inventario de §3 y 32 fichas de
+  §4 idénticos, incluidos referencias, dependencias y prioridades (21 P1/11 P2);
+  enlaces relativos existentes.
+- `git diff --check`: correcto; único archivo modificado, este Markdown.
+- `pnpm lint`: exit 0; 0 errores y 13 advertencias existentes.
+- `pnpm typecheck`: exit 0.
+- `pnpm test`: exit 0; 199 archivos y 1.563 pruebas correctas.
+- `pnpm build`: exit 0.
+
+Integración/E2E no ejecutados: ajuste exclusivamente documental, sin cambios de
+runtime, SQL, RLS, Storage, dependencias o entorno. No se consultaron sistemas
+alojados ni se modificó producción/configuración. No se crearon correctivos,
+no se cerró el epic y no se hizo merge.
