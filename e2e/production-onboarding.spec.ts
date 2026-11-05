@@ -84,6 +84,39 @@ for (const width of [390, 1440]) {
         await page.getByRole("button", { name: "Subir foto", exact: true }).click();
         await expect(page.getByText("gallery-fixture.png · Galería")).toBeVisible();
       }
+      if (width === 1440) {
+        const creative = await service.from("project_assets").select("id,storage_path").eq("project_id", projectId!).eq("asset_intent", "gallery").single();
+        expect(creative.error).toBeNull();
+        const receiptPath = `${projectId}/payment-receipts/${runId}.png`;
+        const receiptBytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+cLp8AAAAASUVORK5CYII=", "base64");
+        expect((await service.storage.from("project-assets").upload(receiptPath, receiptBytes, { contentType: "image/png" })).error).toBeNull();
+        const receipt = await service.from("project_assets").insert({ project_id: projectId, storage_path: receiptPath, filename: "private-receipt.png", mime_type: "image/png", byte_size: receiptBytes.length, purpose: "payment_receipt" }).select("id").single();
+        expect(receipt.error).toBeNull();
+        expect((await service.from("project_payments").update({ receipt_asset_id: receipt.data!.id }).eq("project_id", projectId!)).error).toBeNull();
+        await expect(page.getByText("private-receipt.png")).toHaveCount(0);
+        // Tamper with a genuine tokenized delete request; no test-only route or financial UI.
+        let tampered = false;
+        await page.route("**/*", async (route) => {
+          const request = route.request();
+          const body = request.postData();
+          if (!tampered && request.headers()["next-action"] && body?.includes(creative.data!.id)) {
+            tampered = true;
+            await route.continue({ postData: body.replace(creative.data!.id, receipt.data!.id) });
+          } else await route.continue();
+        });
+        await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+        await expect(page.getByText("Archivo no encontrado", { exact: true })).toBeVisible();
+        expect(tampered).toBe(true);
+        const retained = await service.storage.from("project-assets").download(receiptPath);
+        expect(retained.error).toBeNull();
+        expect(Buffer.from(await retained.data!.arrayBuffer())).toEqual(receiptBytes);
+        expect((await service.from("project_assets").select("id").eq("id", receipt.data!.id).single()).data?.id).toBe(receipt.data!.id);
+        expect((await service.from("project_payments").select("receipt_asset_id").eq("project_id", projectId!).single()).data?.receipt_asset_id).toBe(receipt.data!.id);
+        await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+        await expect(page.getByText("gallery-fixture.png · Galería")).toHaveCount(0);
+        expect((await service.storage.from("project-assets").download(creative.data!.storage_path)).error).not.toBeNull();
+        expect((await service.from("project_assets").select("id").eq("id", creative.data!.id).maybeSingle()).data).toBeNull();
+      }
       await page.screenshot({ path: testInfo.outputPath(`fotos-${width}.png`), fullPage: true });
       await page.getByRole("button", { name: "Continuar", exact: true }).click();
       await expect(page.getByText("5 de 5")).toBeVisible();
@@ -101,6 +134,7 @@ for (const width of [390, 1440]) {
     } finally {
       if (requestId) await service.from("service_requests").delete().eq("id", requestId);
       if (projectId) {
+        await service.from("project_payments").delete().eq("project_id", projectId);
         const assets = await service.from("project_assets").select("storage_path").eq("project_id", projectId);
         const paths = (assets.data ?? []).map((asset) => asset.storage_path);
         if (paths.length) await service.storage.from("project-assets").remove(paths);

@@ -120,3 +120,16 @@ Se consultaron el changelog y la documentación oficial de [RLS y grants](https:
 | 3 | SEC-03: confirmar y acotar muro legado | Confirmar consumidor Astro; coordinar #325 | Política acorde con uso confirmado y prueba directa anon |
 
 Estos son candidatos para aceptación, no issues correctivos ya aprobados ni reparaciones entregadas. Se consultaron issues abiertos del repositorio y búsquedas por comprobante/onboarding: no se identificó un correctivo abierto específico para SEC-01. No se cerró #322 ni se marcó completo el epic. El siguiente diagnóstico es #320, preservando la separación de dominios y la base auditada.
+
+
+## Correctivo U01 (#335)
+
+Las reproducciones históricas `receipt-deletion.test.ts` y `receipt-local.test.ts`
+(se conservan en el commit base `0671531`) se convirtieron en regresiones seguras
+descubiertas por los runners normales:
+
+- `src/lib/actions/project-onboarding.asset-deletion.test.ts`: rechazos sin llamadas destructivas y borrado creativo compatible.
+- `tests/integration/onboarding-asset-deletion.test.ts`: PNG privado, comprobante/pago reales, aislamiento de proyecto y tokens rotados/revocados.
+- `e2e/production-onboarding.spec.ts`: solicitud real de borrado manipulada con UUID de comprobante y borrado creativo permitido.
+
+El diagnóstico anterior describe la base auditada, no el comportamiento corregido.
