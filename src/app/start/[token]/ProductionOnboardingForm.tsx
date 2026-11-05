@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useRef, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { prepareAssetUpload, completeAssetUpload, recoverAssetRequest, type AssetUploadAttempt } from "@/lib/storage/project-asset-upload-attempt";
 import { SectionScreen } from "@/app/request/wizard/SectionScreen";
 import { OnboardingActionBar, StepHeader } from "@/components/onboarding/onboarding-primitives";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { COMMERCIAL_ENTITLEMENT_LABELS, type CommercialEntitlementId } from "@/l
 import type { AnswersTree, EventType } from "@/lib/onboarding/types";
 
 
-type Asset = { status?: string; id: string; filename: string; asset_intent?: string | null; purpose?: string | null; display_order?: number | null };
+type Asset = { recovery_state?: string; status?: string; id: string; filename: string; asset_intent?: string | null; purpose?: string | null; display_order?: number | null };
 export type ProductionInitial = {
   access: { revision: number; current_step?: string | null };
   event: { type?: string; form_answers?: Record<string, unknown> };
@@ -29,6 +30,7 @@ export type ProductionInitial = {
 
 export function ProductionOnboardingForm({ token, initial, localPreview = false }: { token: string; initial: ProductionInitial; localPreview?: boolean }) {
   const router = useRouter();
+  const uploadAttempt = useRef<AssetUploadAttempt>(null);
   const preview = process.env.NODE_ENV === "development" && localPreview;
   const saveCheckpoint = saveProjectOnboardingCheckpoint;
   const complete = completeProjectOnboarding;
@@ -89,13 +91,19 @@ export function ProductionOnboardingForm({ token, initial, localPreview = false 
         const data = new FormData();
         data.set("token", token); data.set("file", file); data.set("purpose", "invitation"); data.set("usageConsent", "true"); data.set("assetIntent", intent); data.set("approvedAlt", alt);
         if (intent === "gallery") data.set("displayOrder", String(Math.max(-1, ...assets.filter((asset) => asset.asset_intent === "gallery").map((asset) => asset.display_order ?? -1)) + 1));
-        const result = await uploadAsset(data);
-        if (!result.success) { setMessage(result.error); return; }
-        setAssets([...assets, { ...result.data, asset_intent: intent, display_order: intent === "gallery" ? Number(data.get("displayOrder")) : null }]);
+        uploadAttempt.current = await prepareAssetUpload(data, uploadAttempt.current, "onboarding");
+        const result = await recoverAssetRequest(() => uploadAsset(data));
+        if (!result.success) {
+          if (result.code === "OPERATION_DELETED") { completeAssetUpload(uploadAttempt.current); uploadAttempt.current = null; }
+          setMessage(result.error); return;
+        }
+        completeAssetUpload(uploadAttempt.current);
+        uploadAttempt.current = null;
+        setAssets([...assets.filter((asset) => asset.id !== result.data.id), { ...result.data, asset_intent: intent, display_order: intent === "gallery" ? Number(data.get("displayOrder")) : null }]);
         setFile(null); setAlt(""); setConsent(false); setMessage("Foto guardada.");
       })}>{pending ? "Subiendo…" : "Subir foto"}</Button>
       {file && <Button type="button" variant="ghost" disabled={pending} onClick={() => { setFile(null); setAlt(""); setConsent(false); }}>Descartar selección</Button>}
-      <ul className="flex flex-col gap-2">{assets.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span className="min-w-0 break-words">{asset.filename}{asset.status === "pending" ? " · Carga pendiente: elimina el archivo y vuelve a subirlo" : ""} · {asset.asset_intent === "hero" ? "Principal" : asset.asset_intent === "gallery" ? "Galería" : "Archivo existente"}</span><Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => startTransition(async () => { const result = await deleteAsset({ token, assetId: asset.id }); if (result.success) setAssets(assets.filter((candidate) => candidate.id !== asset.id)); else setMessage(result.error); })}>Eliminar</Button></li>)}</ul>
+      <ul className="flex flex-col gap-2">{assets.map((asset) => <li key={asset.id} className="flex items-center justify-between gap-3 rounded-lg border p-3 text-sm"><span className="min-w-0 break-words">{asset.filename}{asset.recovery_state ? " · Operación pendiente: pulsa Eliminar para resolverla y vuelve a subir el archivo" : ""}{asset.status === "pending" ? " · Carga pendiente: elimina el archivo y vuelve a subirlo" : ""} · {asset.asset_intent === "hero" ? "Principal" : asset.asset_intent === "gallery" ? "Galería" : "Archivo existente"}</span><Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => startTransition(async () => { const result = await recoverAssetRequest(() => deleteAsset({ token, assetId: asset.id })); if (result.success) setAssets(assets.filter((candidate) => candidate.id !== asset.id)); else setMessage(result.error); })}>Eliminar</Button></li>)}</ul>
       <OnboardingActionBar onBack={() => setIndex(index - 1)} backDisabled={pending} nextDisabled={pending || Boolean(file)} nextLabel="Continuar" onNext={() => startTransition(async () => {
         const result = await saveCheckpoint({ token, expectedRevision: revision, currentStep: "revisar" });
         if (!result.success) { setMessage(result.error); return; }

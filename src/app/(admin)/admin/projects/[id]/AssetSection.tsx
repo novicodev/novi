@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition, useMemo } from "react";
+import { useRef, useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { prepareAssetUpload, completeAssetUpload, recoverAssetRequest, type AssetUploadAttempt } from "@/lib/storage/project-asset-upload-attempt";
 import { deleteProjectAsset, updateProjectAssetIntent, uploadProjectAsset } from "@/lib/actions/project-assets";
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
 import { formatRelative, formatDateEsCO } from "@/lib/human-time";
@@ -56,7 +57,7 @@ function AssetCard({
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="truncate text-sm font-medium" title={asset.filename}>
-          {asset.filename}
+          {asset.filename}{asset.recovery_state ? " · Operación pendiente: reintenta la carga o pulsa Eliminar" : ""}
         </p>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {formatBytes(asset.byte_size)} · {formatRelative(asset.created_at)}
@@ -176,6 +177,7 @@ export function AssetSection({
   initialAssets: ProjectAssetRow[];
 }) {
   const router = useRouter();
+  const uploadAttempt = useRef<AssetUploadAttempt>(null);
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -195,13 +197,18 @@ export function AssetSection({
     setError(null);
     setStatus("Subiendo…");
     startTransition(async () => {
-      const result = await uploadProjectAsset(projectId, fd);
+      uploadAttempt.current = await prepareAssetUpload(fd, uploadAttempt.current, projectId);
+      const result = await recoverAssetRequest(() => uploadProjectAsset(projectId, fd));
       if (!result.success) {
+        if (result.code === "OPERATION_DELETED") { completeAssetUpload(uploadAttempt.current); uploadAttempt.current = null; }
         setError(result.error);
         setStatus(null);
+        router.refresh();
         return;
       }
       setStatus(`Subido: ${result.data.storage_path}`);
+      completeAssetUpload(uploadAttempt.current);
+      uploadAttempt.current = null;
       form.reset();
       router.refresh();
     });
@@ -211,7 +218,7 @@ export function AssetSection({
     setError(null);
     setStatus(null);
     startTransition(async () => {
-      const result = await deleteProjectAsset(projectId, asset.id);
+      const result = await recoverAssetRequest(() => deleteProjectAsset(projectId, asset.id));
       if (!result.success) setError(result.error);
       else setStatus("Archivo eliminado");
       router.refresh();
@@ -226,6 +233,7 @@ export function AssetSection({
       if (!result.success) {
         setError(result.error);
         setStatus(null);
+        router.refresh();
         return;
       }
       setStatus("Intención revisada y guardada");

@@ -13,8 +13,8 @@
  *   (the action-layer helper from project-brief/action-helpers.ts; storage internals are
  *   NOT rebuilt here).
  * - MIME and size limits enforced server-side BEFORE any write.
- * - NO partial object/row: an upload that cannot record its metadata row
- *   removes the uploaded object; a rejected upload creates nothing.
+ * - A durable operation records every object before upload; incomplete work
+ *   remains visible and recoverable without unsafe best-effort compensation.
  * - Invitation asset paths (events/{eventId}/... in invitation-assets) are
  *   untouched — this action only writes under projects/{projectId}/... in
  *   the project-assets bucket.
@@ -23,21 +23,21 @@
  * any data access, then uses the service-role client for RLS bypass.
  */
 
-import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import {
-  PROJECT_ASSETS_BUCKET,
   CREATIVE_PROJECT_ASSET_PURPOSE_FILTER,
   projectAssetPath,
   classifyProjectAsset,
   normalizeProjectAssetIntent,
   validateProjectAssetUpload,
 } from "@/lib/storage/project-assets";
+import { AssetOperationIdSchema, uploadRecoverableAsset, findRecoverableAsset, deleteRecoverableAsset, pendingAssetOperations, isCreativeAsset } from "@/lib/storage/project-asset-recovery";
 import type { ActionResult } from "./events";
 
 export interface ProjectAssetRow {
+  recovery_state?: "pending" | "deleting";
   id: string;
   project_id: string;
   storage_path: string;
@@ -88,18 +88,16 @@ export async function listProjectAssets(
     return { success: false, error: error.message, code: "DB_ERROR" };
   }
 
-  return { success: true, data: (data ?? []) as ProjectAssetRow[] };
+  const pending = await pendingAssetOperations(supabase, projectId);
+  if (!pending.success) return pending;
+  const merged = new Map((data ?? []).map((row) => [row.id, row]));
+  for (const row of pending.data) merged.set(String(row.id), row);
+  return { success: true, data: [...merged.values()] as ProjectAssetRow[] };
 }
 
 // ── uploadProjectAsset ─────────────────────────────────────────────────────
 
-/**
- * Upload a project asset: validates MIME/size server-side, builds a
- * project-contained path, uploads the object to the project-assets bucket,
- * then records metadata. If the metadata row cannot be written, the uploaded
- * object is removed (no partial object/row). Invitation assets are never
- * touched.
- */
+/** Reserve a recoverable operation before uploading any bytes. */
 export async function uploadProjectAsset(
   projectId: string,
   formData: FormData,
@@ -150,7 +148,9 @@ export async function uploadProjectAsset(
     return { success: false, error: "Invalid file", code: "INVALID_FILE" };
   }
 
-  const uuid = randomUUID();
+  const operation = AssetOperationIdSchema.safeParse(formData.get("operationId"));
+  if (!operation.success) return { success: false, error: "Identificador de carga inválido", code: "VALIDATION_ERROR" };
+  const uuid = operation.data;
   const ext = file.name.split(".").pop() ?? "";
   const objectPath = projectAssetPath(projectId, uuid, ext);
 
@@ -160,42 +160,13 @@ export async function uploadProjectAsset(
     return { success: false, error: "Invalid asset path", code: "INVALID_PATH" };
   }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-
-  const { error: uploadError } = await supabase.storage
-    .from(PROJECT_ASSETS_BUCKET)
-    .upload(objectPath, buffer, {
-      contentType: file.type,
-      upsert: false,
-    });
-
-  if (uploadError) {
-    return { success: false, error: uploadError.message, code: "STORAGE_ERROR" };
-  }
-
-  // Record metadata — if this fails, remove the uploaded object so there is
-  // never a dangling object without a row (and never a row without an object).
-  const { data, error: insertError } = await supabase
-    .from("project_assets")
-    .insert({
-      project_id: projectId,
-      storage_path: objectPath,
-      filename: file.name,
-      mime_type: file.type,
-      byte_size: file.size,
-      purpose: classification.purpose,
-      usage_consent_at: classification.usageConsentAt,
-    })
-    .select("id")
-    .single();
-
-  if (insertError) {
-    // Roll back the object — no partial object/row.
-    await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([objectPath]);
-    return { success: false, error: insertError.message, code: "DB_ERROR" };
-  }
-
-  return { success: true, data: { asset_id: data.id, storage_path: objectPath } };
+  const result = await uploadRecoverableAsset(supabase, {
+    id: uuid, project_id: projectId, storage_path: objectPath, filename: file.name,
+    mime_type: file.type, byte_size: file.size, purpose: classification.purpose,
+    usage_consent_at: classification.usageConsentAt,
+  }, Buffer.from(await file.arrayBuffer()));
+  if (!result.success) return result;
+  return { success: true, data: { asset_id: result.data.id, storage_path: objectPath } };
 }
 
 /**
@@ -281,33 +252,11 @@ export async function deleteProjectAsset(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { data: asset, error: fetchError } = await supabase
-    .from("project_assets")
-    .select("storage_path")
-    .eq("id", assetId)
-    .eq("project_id", projectId)
-    .maybeSingle();
-
-  if (fetchError) {
-    return { success: false, error: fetchError.message, code: "DB_ERROR" };
+  const found = await findRecoverableAsset(supabase, projectId, assetId);
+  if (!found.success) return found;
+  if (!found.data || !isCreativeAsset(projectId, found.data)) {
+    return { success: false, error: "Archivo no encontrado", code: "NOT_FOUND" };
   }
-  if (!asset) {
-    return { success: false, error: "Asset not found", code: "NOT_FOUND" };
-  }
-
-  const { error: deleteError } = await supabase
-    .from("project_assets")
-    .delete()
-    .eq("id", assetId)
-    .eq("project_id", projectId);
-
-  if (deleteError) {
-    return { success: false, error: deleteError.message, code: "DB_ERROR" };
-  }
-
-  // Remove the object; a failure here leaves the row gone but reports the
-  // object cleanup issue (the metadata is authoritative for the UI).
-  await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([asset.storage_path]);
-
-  return { success: true, data: { asset_id: assetId } };
+  const result = await deleteRecoverableAsset(supabase, projectId, assetId);
+  return result.success ? { success: true, data: { asset_id: result.data.id } } : result;
 }

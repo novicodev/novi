@@ -21,7 +21,11 @@ vi.mock("@/lib/commercial/project-access", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createServiceRoleClient: () => ({
-    rpc: async () => ({ data: fixture.ready, error: null }),
+    rpc: async (name: string) => {
+      if (name === "begin_project_asset_delete") return { data: { id: fixture.assetId, project_id: fixture.projectId, state: "deleting", metadata: { storage_path: fixture.path, purpose: fixture.purpose } }, error: null };
+      if (name === "finish_project_asset_delete") { fixture.steps.push("db-delete"); return { data: null, error: null }; }
+      return { data: fixture.ready, error: null };
+    },
     from: (table: string) => {
       let deleting = false;
       const query = {

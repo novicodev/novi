@@ -43,6 +43,9 @@ beforeAll(async () => {
 afterAll(async () => {
   if (requestId) await service.from("service_requests").delete().eq("id", requestId);
   if (projectId) {
+    const operations = await service.from("project_asset_operations").select("metadata").eq("project_id", projectId);
+    const paths = operations.data?.map((op) => op.metadata.storage_path) ?? [];
+    if (paths.length) await service.storage.from("project-assets").remove(paths);
     await service.from("project_onboarding_access").delete().eq("project_id", projectId);
     await service.from("events").delete().eq("project_id", projectId);
     await service.from("project_activity").delete().eq("project_id", projectId);
@@ -101,6 +104,7 @@ describe.sequential("standardized onboarding against local database", () => {
   it("enforces gallery grants, image descriptions, consent and singleton principal uploads", async () => {
     const upload = (intent: string, consent = true) => {
       const data = new FormData();
+      data.set("operationId", crypto.randomUUID());
       data.set("token", token); data.set("purpose", "invitation"); data.set("assetIntent", intent); data.set("approvedAlt", "Imagen de prueba");
       if (consent) data.set("usageConsent", "true");
       if (intent === "gallery") data.set("displayOrder", "0");
@@ -128,6 +132,29 @@ describe.sequential("standardized onboarding against local database", () => {
     expect(await deleteProjectOnboardingAsset({ token,assetId: asset.data!.id })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect((await service.from("project_assets").select("id").eq("id",asset.data!.id)).data).toHaveLength(1);
     await service.from("project_assets").delete().eq("id",asset.data!.id);
+  });
+  it("revalidates revoked access for retries of a durable pending upload and delete", async () => {
+    const id = crypto.randomUUID();
+    const form = new FormData();
+    form.set("operationId", id); form.set("token", token); form.set("purpose", "invitation");
+    form.set("usageConsent", "true"); form.set("assetIntent", "hero"); form.set("approvedAlt", "Synthetic pending portrait");
+    const bytes = Buffer.from("synthetic pending recovery fixture");
+    form.set("file", new File([bytes], "pending.png", { type: "image/png" }));
+    // Reserve with a known path but no Storage mutation, representing a lost first reply.
+    const path = `projects/${projectId}/assets/${id}.png`;
+    const reservation = await service.rpc("reserve_project_asset_upload", { p_id: id, p_project_id: projectId,
+      p_metadata: { id, project_id: projectId, storage_path: path, filename: "pending.png", mime_type: "image/png", byte_size: bytes.length, purpose: "invitation", usage_consent_at: new Date().toISOString(), asset_intent: "hero", approved_alt: "Synthetic pending portrait" }, p_fingerprint: "synthetic-pending", p_limit: null });
+    expect(reservation.error).toBeNull();
+    expect((await service.from("project_onboarding_access").update({ status: "revoked" }).eq("project_id", projectId)).error).toBeNull();
+    try {
+      expect(await uploadProjectOnboardingAsset(form)).toMatchObject({ success: false, code: "NOT_FOUND" });
+      expect(await deleteProjectOnboardingAsset({ token, assetId: id })).toMatchObject({ success: false, code: "NOT_FOUND" });
+      expect((await service.from("project_asset_operations").select("state").eq("id", id).single()).data?.state).toBe("pending");
+      expect((await service.storage.from("project-assets").download(path)).error).not.toBeNull();
+    } finally {
+      await service.from("project_onboarding_access").update({ status: "active" }).eq("project_id", projectId);
+      expect(await deleteProjectOnboardingAsset({ token, assetId: id })).toMatchObject({ success: true });
+    }
   });
   it("saves structured sections, rejects stale revisions, and completes without any brief", async () => {
     const data = await saveProjectOnboardingCheckpoint({ token, expectedRevision: 0, sectionId: "xv-essentials", currentStep: "xv-celebration", answers: { xvDisplayName: "Ana", xvDate: "2026-12-12" } });
