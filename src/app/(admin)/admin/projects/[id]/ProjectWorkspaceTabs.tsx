@@ -355,8 +355,8 @@ export function ProjectWorkspaceTabs({
             <div className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
               <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Datos confirmados</p><p className="mt-1">{derivedConfig ? [derivedConfig.event?.protagonists, derivedConfig.event?.date, derivedConfig.location?.name].filter(Boolean).join(" · ") || "Por confirmar" : "Por confirmar"}</p></div>
               <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Dirección creativa</p><p className="mt-1">{[content.sensations, content.inspiration, content.referenceNotes].flat().filter((value) => typeof value === "string" && value.trim()).join(" · ") || brief?.summary || "Por confirmar"}</p></div>
-              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Archivos autorizados</p><p className="mt-1">{assets.filter((asset) => asset.purpose === "invitation" && asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Ninguno"}</p></div>
-              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Referencias y pendientes</p><p className="mt-1">{assets.filter((asset) => asset.purpose !== "invitation" || !asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Sin archivos pendientes"}</p></div>
+              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Archivos autorizados</p><p className="mt-1">{assets.filter((asset) => !asset.recovery_state && asset.purpose === "invitation" && asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Ninguno"}</p></div>
+              <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Referencias y pendientes</p><p className="mt-1">{assets.filter((asset) => asset.recovery_state || asset.purpose !== "invitation" || !asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Sin archivos pendientes"}</p></div>
             </div>
           </section>
           {/* Ficha */}
@@ -379,7 +379,7 @@ export function ProjectWorkspaceTabs({
               <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Producción de invitación</p>
                 <p className="mt-1 text-xs text-zinc-500">Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión.</p>
-                <ProductionSettings projectId={project.id} assets={assets} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
+                <ProductionSettings projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
                 <RuntimeActions
                   productionBlocked={productionBlocked}
                   projectId={project.id}

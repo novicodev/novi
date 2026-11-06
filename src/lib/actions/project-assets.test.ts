@@ -1,3 +1,5 @@
+vi.mock("server-only", () => ({}));
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -7,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
  * - Assets belong to a project; metadata stores path, filename, MIME, size,
  *   timestamps. Paths contained under the project prefix (validateAssetPath).
  * - MIME/size enforced server-side BEFORE any write.
- * - NO partial object/row: an upload that fails to record metadata removes
- *   the uploaded object; a rejected upload creates nothing.
+ * - Every upload has a durable reference before bytes; failed finalization
+ *   retains that reference for retry or explicit cancellation.
  * - Invitation asset paths (events/{eventId}/...) remain unchanged — this
  *   action only writes under projects/{projectId}/... in project-assets.
  *
@@ -18,13 +20,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
 
-const { createClient, createServiceRoleClient, from, getUser, storageFrom } = vi.hoisted(
+const { createClient, createServiceRoleClient, from, getUser, storageFrom, rpc } = vi.hoisted(
   () => ({
     createClient: vi.fn(),
     createServiceRoleClient: vi.fn(),
     from: vi.fn(),
     getUser: vi.fn(),
     storageFrom: vi.fn(),
+    rpc: vi.fn(),
   }),
 );
 
@@ -33,13 +36,14 @@ vi.mock("@/lib/supabase/server", () => ({ createClient, createServiceRoleClient 
 type ChainMock = ReturnType<typeof vi.fn>;
 function mockTables(tables: Record<string, unknown>) {
   const chains = new Map<string, Record<string, ChainMock>>();
-  for (const name of Object.keys(tables)) {
+  for (const name of [...Object.keys(tables), "project_asset_operations"]) {
     const select = vi.fn();
     const maybeSingle = vi.fn();
     const order = vi.fn();
     const or = vi.fn().mockReturnValue({ order });
     const eqSelect2 = vi.fn().mockReturnValue({ maybeSingle });
-    const eqSelect = vi.fn().mockReturnValue({ eq: eqSelect2, or, order });
+    const inQuery = vi.fn().mockResolvedValue({ data: [], error: null });
+    const eqSelect = vi.fn().mockReturnValue({ eq: eqSelect2, or, order, in: inQuery });
     const insertSingle = vi.fn();
     const insertSelect = vi.fn().mockReturnValue({ single: insertSingle });
     const insert = vi.fn().mockReturnValue({ select: insertSelect });
@@ -69,7 +73,17 @@ function mockTables(tables: Record<string, unknown>) {
     select.mockReturnValue({ eq: eqSelect });
   }
   from.mockImplementation((table: string) => chains.get(table) ?? {});
-  createServiceRoleClient.mockReturnValue({ from, storage: { from: storageFrom } });
+  let operation: Record<string, unknown>;
+  rpc.mockImplementation(async (name, input) => {
+    if (name === "reserve_project_asset_upload") {
+      operation = { id: input.p_id, project_id: input.p_project_id, state: "pending", metadata: input.p_metadata };
+      return { data: operation, error: null };
+    }
+    if (name === "finalize_project_asset_upload") return { data: "ready", error: null };
+    if (name === "begin_project_asset_delete") return { data: { id: input.p_id, project_id: input.p_project_id, metadata: { storage_path: `${input.p_project_id}/assets/123.jpg`, purpose: "reference" }, state: "deleting" }, error: null };
+    return { data: null, error: null };
+  });
+  createServiceRoleClient.mockReturnValue({ from, rpc, storage: { from: storageFrom } });
   return chains;
 }
 
@@ -163,6 +177,7 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
   const fd = new FormData();
   fd.set("file", new File([new Uint8Array(size)], name, { type }));
   fd.set("purpose", "reference");
+  fd.set("operationId", "22222222-2222-4222-8222-222222222222");
   return fd;
 }
 
@@ -199,21 +214,15 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
     expect(objectPath).toMatch(/^11111111-1111-4111-8111-111111111111\/assets\//);
     expect(opts.contentType).toBe("image/jpeg");
 
-    // Metadata row records the path + MIME + size.
-    expect(chains.get("project_assets")!.insert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        project_id: "11111111-1111-4111-8111-111111111111",
-        storage_path: expect.stringMatching(/^11111111-1111-4111-8111-111111111111\/assets\//),
-        mime_type: "image/jpeg",
-        byte_size: 1024,
-      }),
-    );
+    expect(rpc).toHaveBeenCalledWith("reserve_project_asset_upload", expect.objectContaining({ p_metadata: expect.objectContaining({
+      project_id: "11111111-1111-4111-8111-111111111111", mime_type: "image/jpeg", byte_size: 1024,
+    }) }));
   });
 
   it("rejects a disallowed MIME type BEFORE any storage or metadata write", async () => {
     const chains = mockTables({ project_assets: {} });
     const upload = vi.fn();
-    storageFrom.mockReturnValue({ upload });
+    storageFrom.mockReturnValue({ upload, download: vi.fn().mockResolvedValue({ data: null, error: { message: "missing" } }) });
 
     const { uploadProjectAsset } = await import("./project-assets");
     const result = await uploadProjectAsset(
@@ -229,7 +238,7 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
   it("rejects an oversized file BEFORE any storage or metadata write", async () => {
     const chains = mockTables({ project_assets: {} });
     const upload = vi.fn();
-    storageFrom.mockReturnValue({ upload });
+    storageFrom.mockReturnValue({ upload, download: vi.fn().mockResolvedValue({ data: null, error: { message: "missing" } }) });
 
     const { uploadProjectAsset } = await import("./project-assets");
     const result = await uploadProjectAsset(
@@ -245,7 +254,7 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
   it("rejects a missing file with INVALID_FILE", async () => {
     const chains = mockTables({ project_assets: {} });
     const upload = vi.fn();
-    storageFrom.mockReturnValue({ upload });
+    storageFrom.mockReturnValue({ upload, download: vi.fn().mockResolvedValue({ data: null, error: { message: "missing" } }) });
 
     const { uploadProjectAsset } = await import("./project-assets");
     const result = await uploadProjectAsset("11111111-1111-4111-8111-111111111111", new FormData());
@@ -258,7 +267,7 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
   it("rejects an over-long filename (cap) BEFORE any storage or metadata write", async () => {
     const chains = mockTables({ project_assets: {} });
     const upload = vi.fn();
-    storageFrom.mockReturnValue({ upload });
+    storageFrom.mockReturnValue({ upload, download: vi.fn().mockResolvedValue({ data: null, error: { message: "missing" } }) });
 
     const { uploadProjectAsset } = await import("./project-assets");
     const result = await uploadProjectAsset(
@@ -274,7 +283,7 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
   it("returns STORAGE_ERROR when the object upload fails (no metadata row)", async () => {
     const chains = mockTables({ project_assets: {} });
     const upload = vi.fn().mockResolvedValue({ error: { message: "upload failed" } });
-    storageFrom.mockReturnValue({ upload });
+    storageFrom.mockReturnValue({ upload, download: vi.fn().mockResolvedValue({ data: null, error: { message: "missing" } }) });
 
     const { uploadProjectAsset } = await import("./project-assets");
     const result = await uploadProjectAsset("11111111-1111-4111-8111-111111111111", fakeForm());
@@ -283,25 +292,20 @@ function fakeForm(size = 1024, type = "image/jpeg", name = "photo.jpg"): FormDat
     expect(chains.get("project_assets")!.insert).not.toHaveBeenCalled();
   });
 
-  it("removes the uploaded object when the metadata row insert fails (no partial object/row)", async () => {
-    const chains = mockTables({ project_assets: {} });
+  it("retains its durable reference and uploaded bytes when final metadata fails", async () => {
+    mockTables({ project_assets: {} });
     const upload = vi.fn().mockResolvedValue({ error: null });
     const remove = vi.fn().mockResolvedValue({ error: null });
     storageFrom.mockReturnValue({ upload, remove });
-    chains.get("project_assets")!.insertSingle.mockResolvedValue({
-      data: null,
-      error: { message: "row failed", code: "42P01" },
-    });
+    const reserve = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (name, args) => name === "finalize_project_asset_upload" ? { data: null, error: { message: "row failed" } } : reserve(name, args));
 
     const { uploadProjectAsset } = await import("./project-assets");
     const result = await uploadProjectAsset("11111111-1111-4111-8111-111111111111", fakeForm());
     expect(result.success).toBe(false);
     if (!result.success) expect(result.code).toBe("DB_ERROR");
-    // The uploaded object is rolled back.
-    expect(remove).toHaveBeenCalledTimes(1);
-    const removedPath = remove.mock.calls[0][0];
-    expect(Array.isArray(removedPath)).toBe(true);
-    expect(removedPath[0]).toMatch(/^11111111-1111-4111-8111-111111111111\/assets\//);
+    expect(remove).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("reserve_project_asset_upload", expect.any(Object));
   });
 });
 
@@ -316,7 +320,7 @@ describe("deleteProjectAsset", () => {
   it("deletes the metadata row and the storage object", async () => {
     const chains = mockTables({ project_assets: {} });
     chains.get("project_assets")!.maybeSingle.mockResolvedValue({
-      data: { storage_path: "p1/assets/123.jpg" },
+      data: { id: "a1", project_id: "p1", purpose: "reference", storage_path: "p1/assets/123.jpg" },
       error: null,
     });
     chains.get("project_assets")!.deleteEq2.mockResolvedValue({ error: null });
@@ -326,7 +330,7 @@ describe("deleteProjectAsset", () => {
     const { deleteProjectAsset } = await import("./project-assets");
     const result = await deleteProjectAsset("p1", "a1");
     expect(result.success).toBe(true);
-    expect(chains.get("project_assets")!.deleteEq1).toHaveBeenCalledWith("id", "a1");
+    expect(rpc).toHaveBeenCalledWith("finish_project_asset_delete", { p_id: "a1", p_project_id: "p1" });
     expect(remove).toHaveBeenCalledWith(["p1/assets/123.jpg"]);
   });
 });

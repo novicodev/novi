@@ -1,7 +1,6 @@
 "use server";
 
 import { z } from "zod";
-import { randomUUID } from "crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
@@ -10,7 +9,8 @@ import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
-import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, PROJECT_ASSETS_BUCKET, classifyProjectAsset, PROJECT_ASSET_PURPOSES, clientProjectAssetPath, validateProjectAssetUpload, normalizeProjectAssetIntent } from "@/lib/storage/project-assets";
+import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, classifyProjectAsset, PROJECT_ASSET_PURPOSES, clientProjectAssetPath, validateProjectAssetUpload, normalizeProjectAssetIntent } from "@/lib/storage/project-assets";
+import { AssetOperationIdSchema, uploadRecoverableAsset, findRecoverableAsset, deleteRecoverableAsset, pendingAssetOperations, isCreativeAsset } from "@/lib/storage/project-asset-recovery";
 import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { productionDefinition, validateProductionAnswers } from "@/lib/onboarding/production";
@@ -85,7 +85,7 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
-  const [{ data: project }, { data: event }, { data: brief }, { data: assets }] = await Promise.all([
+  const [{ data: project }, { data: event }, { data: brief }, { data: assets, error: assetsError }] = await Promise.all([
     supabase.from("projects").select("id, status, package_id, template_id, slug, catalog_design_id, templates(definition_ref)").eq("id", access.project_id).maybeSingle(),
     supabase.from("events").select("id, name, type, date, time, location, celebrant, form_answers").eq("project_id", access.project_id).maybeSingle(),
     supabase.from("project_briefs").select("definition_id, definition_version, revision, title, summary, content").eq("project_id", access.project_id).maybeSingle(),
@@ -99,7 +99,12 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
   observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
   try {
     const commercial = await loadProjectCommercialAccess(supabase, access.project_id);
-    return { success: true, data: { access, project, event, brief, assets: assets ?? [], capabilities: commercial.onboardingCapabilities, entitlements: commercial.entitlements, production: commercial.production, catalogDesignId: commercial.catalogDesignId } };
+    if (assetsError) return { success: false, code: "DB_ERROR", error: "No pudimos consultar los archivos. Reintenta." };
+    const pending = await pendingAssetOperations(supabase, access.project_id);
+    if (!pending.success) return pending;
+    const merged = new Map<string, Record<string, unknown>>((assets ?? []).map((row) => [row.id, row]));
+    for (const row of pending.data) merged.set(String(row.id), row);
+    return { success: true, data: { access, project, event, brief, assets: [...merged.values()], capabilities: commercial.onboardingCapabilities, entitlements: commercial.entitlements, production: commercial.production, catalogDesignId: commercial.catalogDesignId } };
   } catch {
     return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" };
   }
@@ -304,28 +309,19 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
   if (intent === "gallery" && !commercial.entitlements.includes("gallery")) return { success: false, error: "La galería no está contratada", code: "VALIDATION_ERROR" };
   const semantic = normalizeProjectAssetIntent({ purpose: classification.purpose, usageConsentAt: classification.usageConsentAt, mimeType: file.type, assetIntent: intent, displayOrder: formData.get("displayOrder"), approvedAlt: formData.get("approvedAlt"), approvedCaption: null, focalPoint: null, cropMode: null, audioTitle: null, audioArtist: null });
   if (!semantic.valid) return { success: false, error: "Revisa la descripción y la autorización de la foto", code: "VALIDATION_ERROR" };
-  const { count } = await supabase.from("project_assets").select("id", { count: "exact", head: true }).eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER);
-  if ((count ?? 0) >= 5) {
-    observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
-    return { success: false, error: "Máximo 5 archivos", code: "VALIDATION_ERROR" };
-  }
+  const operation = AssetOperationIdSchema.safeParse(formData.get("operationId"));
+  if (!operation.success) return { success: false, error: "Identificador de carga inválido", code: "VALIDATION_ERROR" };
   const ext = file.name.split(".").pop() ?? "bin";
-  const path = clientProjectAssetPath(access.project_id, randomUUID(), ext);
-  const { error: uploadError } = await supabase.storage.from(PROJECT_ASSETS_BUCKET)
-    .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-  if (uploadError) {
-    observeOnboarding(hash, "STORAGE_ERROR", "rejected", startedAt);
-    return { success: false, error: "No pudimos subir el archivo", code: "STORAGE_ERROR" };
-  }
+  const path = clientProjectAssetPath(access.project_id, operation.data, ext);
   const metadata = semantic.data;
-  const { data, error } = await supabase.from("project_assets").insert({ project_id: access.project_id, storage_path: path, filename: file.name, mime_type: file.type, byte_size: file.size, purpose: classification.purpose, usage_consent_at: classification.usageConsentAt, asset_intent: metadata.assetIntent, display_order: metadata.displayOrder, approved_alt: metadata.approvedAlt }).select("id, filename").single();
-  if (error) {
-    await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([path]);
-    observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);
-    return { success: false, error: error.code === "23505" ? "Ya existe una foto principal o esa posición de galería. Elimina la anterior antes de subir otra." : "No pudimos registrar el archivo", code: "DB_ERROR" };
-  }
-  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
-  return { success: true, data };
+  const result = await uploadRecoverableAsset(supabase, {
+    id: operation.data, project_id: access.project_id, storage_path: path, filename: file.name,
+    mime_type: file.type, byte_size: file.size, purpose: classification.purpose,
+    usage_consent_at: classification.usageConsentAt, asset_intent: metadata.assetIntent,
+    display_order: metadata.displayOrder, approved_alt: metadata.approvedAlt,
+  }, Buffer.from(await file.arrayBuffer()), 5);
+  observeOnboarding(hash, result.success ? "ACCEPTED" : result.code, result.success ? "accepted" : "rejected", startedAt);
+  return result;
 }
 
 export async function deleteProjectOnboardingAsset(input: unknown): Promise<Result<{ id: string }>> {
@@ -349,12 +345,11 @@ export async function deleteProjectOnboardingAsset(input: unknown): Promise<Resu
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
     return { success: false, error: "Enlace no disponible", code: "NOT_FOUND" };
   }
-  const { data: asset, error: fetchError } = await supabase.from("project_assets")
-    .select("id, storage_path, project_id, asset_intent, purpose")
-    .eq("id", parsed.data.assetId)
-    .maybeSingle();
-  if (fetchError || !asset || asset.project_id !== access.project_id ||
-      (asset.purpose !== null && !PROJECT_ASSET_PURPOSES.includes(asset.purpose))) {
+  const found = await findRecoverableAsset(supabase, access.project_id, parsed.data.assetId);
+  if (!found.success) return found;
+  const asset = found.data;
+  if (!asset || asset.project_id !== access.project_id ||
+      (asset.purpose !== null && !PROJECT_ASSET_PURPOSES.includes(asset.purpose as "invitation" | "reference"))) {
     observeOnboarding(hash, "NOT_FOUND", "rejected", startedAt);
     return { success: false, error: "Archivo no encontrado", code: "NOT_FOUND" };
   }
@@ -365,27 +360,10 @@ export async function deleteProjectOnboardingAsset(input: unknown): Promise<Resu
       (asset.asset_intent === "audio" && !commercial.entitlements.includes("music"))) {
     return { success: false, error: "Este servicio no está habilitado", code: "VALIDATION_ERROR" };
   }
-  // Both creative uploaders use assets/. Never admit the finance namespace,
-  // including for legacy NULL purpose rows.
-  const path = asset.storage_path;
-  const contained = typeof path === "string" && (
-    path.startsWith(`${access.project_id}/assets/`) ||
-    path.startsWith(`projects/${access.project_id}/assets/`)
-  );
-  if (!contained || path.includes("..")) {
-    observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
+  if (!isCreativeAsset(access.project_id, asset)) {
     return { success: false, error: "Ruta inválida", code: "VALIDATION_ERROR" };
   }
-  const { error: storageError } = await supabase.storage.from(PROJECT_ASSETS_BUCKET).remove([path]);
-  if (storageError) {
-    observeOnboarding(hash, "STORAGE_ERROR", "rejected", startedAt);
-    return { success: false, error: "No pudimos eliminar el archivo", code: "STORAGE_ERROR" };
-  }
-  const { error: dbError } = await supabase.from("project_assets").delete().eq("id", asset.id).eq("project_id", access.project_id).or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER);
-  if (dbError) {
-    observeOnboarding(hash, "DB_ERROR", "rejected", startedAt);
-    return { success: false, error: "No pudimos eliminar el archivo", code: "DB_ERROR" };
-  }
-  observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
-  return { success: true, data: { id: asset.id } };
+  const result = await deleteRecoverableAsset(supabase, access.project_id, parsed.data.assetId);
+  observeOnboarding(hash, result.success ? "ACCEPTED" : result.code, result.success ? "accepted" : "rejected", startedAt);
+  return result;
 }
