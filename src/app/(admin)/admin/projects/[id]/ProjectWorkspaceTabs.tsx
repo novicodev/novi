@@ -13,7 +13,7 @@ import { ImplementationSection } from "./ImplementationSection";
 import { InternalGrantsForm } from "./InternalGrantsForm";
 import { OnboardingAccessSection } from "./OnboardingAccessSection";
 import { formatRelative, formatDateEsCO } from "@/lib/human-time";
-import { derivedConfigSummary } from "@/lib/onboarding/correction";
+import { ClientInformation } from "./ClientInformation";
 import type { ProjectOnboardingAccessRow } from "@/lib/actions/project-onboarding-admin";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
@@ -223,6 +223,7 @@ export function ProjectWorkspaceTabs({
   paymentConfiguration,
   activity,
   assets,
+  clientInformation,
   tasks,
   implementations,
   assignees,
@@ -259,6 +260,7 @@ export function ProjectWorkspaceTabs({
   commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
   activity: ActivityItem[];
   assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
+  clientInformation: import("@/lib/actions/events").ActionResult<import("@/lib/onboarding/answer-summary").AnswerSummarySection[] | null>;
   tasks: unknown[];
   implementations: unknown[];
   assignees: string[];
@@ -299,7 +301,7 @@ export function ProjectWorkspaceTabs({
   const bannerMessage = divergedBannerMessage(indicators);
   const datosCompletosForStepper = statusIndex >= PROJECT_STATUSES.indexOf("ready");
 
-  const configRows = derivedConfig ? derivedConfigSummary(derivedConfig) : [];
+
   // Read the browser origin after hydration. Rendering it conditionally during
   // SSR made CopyButton appear only on the client and caused a hydration
   // mismatch in the project workspace.
@@ -506,30 +508,16 @@ export function ProjectWorkspaceTabs({
 
       {tab === "contenido" && (
         <div className="space-y-4">
-          {/* Derived config */}
-          {derivedConfig && configRows.length > 0 && (
-            <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-              <h2 className="text-sm font-semibold">Detalles del evento</h2>
-              <p className="mt-1 text-xs text-zinc-500">Proyección derivada de las respuestas — lo que verá la invitación.</p>
-              <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                {configRows.filter(r=>r.value!=null && r.value!=="").slice(0,6).map((row)=>(
-                  <div key={row.label} className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-900">
-                    <dt className="text-xs font-medium text-zinc-500">{row.label}</dt>
-                    <dd className="mt-0.5 text-sm font-medium">{String(row.value)}</dd>
-                  </div>
-                ))}
-              </dl>
-              {event && <Link href={`/admin/events/${event.id}/edit`} className="mt-3 inline-flex rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Abrir editor de invitación</Link>}
-            </section>
-          )}
+          <ClientInformation information={clientInformation} eventId={event?.id} />
 
           {/* Brief */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Brief visual</h2>
             {!brief ? (
               <div className="mt-3">
-                <p className="text-sm text-zinc-500">Este proyecto aún no tiene brief. Guarda uno para orientar el diseño.</p>
-                <BriefEditForm projectId={project.id} brief={null} defaultTitle="" defaultSummary="" expectedRevision={0} />
+                <p className="text-sm text-zinc-500">Sin brief histórico registrado.{commercialSelection?.production ? " El flujo de catálogo no requiere un brief adicional." : ""}</p>
+                {!commercialSelection?.production && <BriefEditForm projectId={project.id} brief={null} defaultTitle="" defaultSummary="" expectedRevision={0} />}
+
               </div>
             ) : (
               <BriefReadableWithEdit projectId={project.id} brief={brief} visualPreferences={visualPreferences} palette={palette} typography={typography} references={references} desiredElements={desiredElements} avoidElements={avoidElements} freeStyle={freeStyle} />

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getProjectClientInformation } from "@/lib/actions/project-client-information";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
 import { validTargets } from "@/lib/project-workspace/lifecycle";
 import { listProjectTasks } from "@/lib/actions/project-tasks";
@@ -30,6 +31,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
     return <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/30"><p className="text-sm text-red-700 dark:text-red-300">{result.error} {result.code ? `(${result.code})` : ""}</p></div>;
   }
   const { project, event, brief, indicators } = result.data;
+  const clientInformation = await getProjectClientInformation(project.id);
   const targets = validTargets(project.status);
 
   const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult, paymentSummaryResult, paymentHistoryResult] = await Promise.all([
@@ -109,6 +111,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         commercialSelection={commercialSelection}
         activity={activity as never[]}
         assets={assets}
+        clientInformation={clientInformation}
         tasks={tasks as never[]}
         implementations={implementations as never[]}
         assignees={assignees}
