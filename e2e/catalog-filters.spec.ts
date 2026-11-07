@@ -5,17 +5,18 @@ test("celebration filters preserve curated results, URL history and commercial i
   const filters = page.getByRole("navigation", { name: "Filtrar por celebración" });
   await expect(page.locator("article")).toHaveCount(5);
   await expect(filters.getByRole("link", { name: "Cumpleaños", exact: true })).toHaveCount(0);
-  await filters.getByRole("link", { name: "Boda", exact: true }).click();
-  await expect(page).toHaveURL(/evento=boda$/);
-  await expect(page.locator("article")).toHaveCount(1);
-  await expect(filters.getByRole("link", { name: "Boda", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(filters.getByRole("link", { name: "Bodas", exact: true })).toHaveCount(0);
+  await filters.getByRole("link", { name: "Primera Comunión", exact: true }).click();
+  await expect(page).toHaveURL(/evento=first-communion$/);
+  await expect(page.locator("article")).toHaveCount(0);
+  await expect(filters.getByRole("link", { name: "Primera Comunión", exact: true })).toHaveAttribute("aria-current", "page");
   await page.reload();
-  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toHaveCount(0);
   await filters.getByRole("link", { name: "XV años", exact: true }).click();
   await expect(page.locator("article")).toHaveCount(5);
   await page.goBack();
-  await expect(page).toHaveURL(/evento=boda$/);
-  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page).toHaveURL(/evento=first-communion$/);
+  await expect(page.locator("article")).toHaveCount(0);
   await page.goForward();
   await expect(page).toHaveURL(/evento=xv$/);
   await expect(page.locator("article")).toHaveCount(5);
@@ -31,8 +32,8 @@ test("celebration filters preserve curated results, URL history and commercial i
 
 test("wedding intent and historical variants reach the request", async ({ page }) => {
   await page.goto("/invitaciones?evento=boda");
-  await page.getByRole("link", { name: /Elegir diseño/ }).click();
-  await expect(page).toHaveURL(/eventType=boda/);
+  await expect(page.getByRole("status")).toHaveText("Bodas: 0 diseños");
+  await expect(page.getByRole("link", { name: /Elegir diseño/ })).toHaveCount(0);
   await page.goto("/request?design=jardin-encantado&variant=atardecer&eventType=boda");
   await expect(page).toHaveURL(/\/configurar\?variant=atardecer&eventType=boda/);
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -87,10 +88,10 @@ test("filters and compatible handoff links work without JavaScript", async ({ br
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/invitaciones");
-  await page.getByRole("link", { name: "Boda", exact: true }).click();
-  await expect(page).toHaveURL(/evento=boda$/);
-  await expect(page.locator("article")).toHaveCount(1);
-  await page.getByRole("link", { name: /Elegir diseño/ }).click();
-  await expect(page).toHaveURL(/eventType=boda/);
+  await page.getByRole("link", { name: "XV años", exact: true }).click();
+  await expect(page).toHaveURL(/evento=xv$/);
+  await expect(page.locator("article")).toHaveCount(5);
+  await page.getByRole("link", { name: /Elegir diseño/ }).first().click();
+  await expect(page).toHaveURL(/eventType=xv/);
   await context.close();
 });

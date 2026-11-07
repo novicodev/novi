@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import PortfolioPage, { metadata } from "./page";
 import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
 
-describe("PortfolioPage", async () => {
+describe("PortfolioPage", () => {
   it("renders one card per available demo with direct demo and request links", async () => {
     const html = renderToStaticMarkup(await PortfolioPage());
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
@@ -68,20 +68,21 @@ describe("celebration URL filters", () => {
   }
 
   it("renders real links and identifies the active category accessibly", async () => {
-    const html = await render("boda");
+    const html = await render("xv");
     expect(html).toContain('aria-label="Filtrar por celebración"');
-    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/invitaciones\?evento=boda"/);
+    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/invitaciones\?evento=xv"/);
     expect(html).toContain('href="/invitaciones?evento=xv"');
     expect(html).toContain('href="/invitaciones?evento=first-communion"');
     expect(html).not.toContain('href="/invitaciones?evento=cumpleanos"');
     expect(html).toContain('role="status"');
-    expect(html).toContain("Boda: 1 diseño");
-    expect((html.match(/<article\b/g) ?? [])).toHaveLength(1);
-    expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=boda"');
+    expect(html).not.toContain('href="/invitaciones?evento=boda"');
+    expect(html).toContain("XV años: 5 diseños");
+    expect((html.match(/<article\b/g) ?? [])).toHaveLength(5);
+    expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=xv"');
     expect(html).not.toContain("/invitaciones/luz-de-gracia/demo");
   });
 
-  it("preserves XV intent for the multicategory design and does not duplicate cards", async () => {
+  it("preserves XV intent for the primary category and does not duplicate cards", async () => {
     const html = await render("xv");
     expect((html.match(/<article\b/g) ?? [])).toHaveLength(5);
     expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=xv"');
@@ -101,9 +102,9 @@ describe("celebration URL filters", () => {
     expect(await render(query)).toBe(await render());
   });
 
-  it("explains a supported category with no visible designs and provides Todos", async () => {
-    const html = await render("cumpleanos");
-    expect(html).toContain("Cumpleaños: 0 diseños");
+  it.each([["boda", "Bodas"], ["cumpleanos", "Cumpleaños"]])("explains the empty %s category and provides Todos", async (id, label) => {
+    const html = await render(id);
+    expect(html).toContain(`${label}: 0 diseños`);
     expect(html).toContain("Todavía no hay diseños disponibles para esta celebración.");
     expect(html).toContain('href="/invitaciones"');
     expect(html).not.toContain("/configurar?");
