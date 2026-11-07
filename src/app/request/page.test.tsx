@@ -33,6 +33,12 @@ describe("commercial request navigation", () => {
     expect(html).toContain("$29.900");
     expect(html).toContain("$89.800");
   });
+  it.each(["xv", "boda"])("preserves selected %s intent and a historical variant in the request form", async (eventType) => {
+    const page = await RequestPage({ searchParams: Promise.resolve({ design: "jardin-encantado", variant: "atardecer", eventType, configured: "1" }) });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain(`<dt>Evento</dt><dd>${eventType === "xv" ? "15 años" : "Boda"}</dd>`);
+    expect(html).toContain("Jardín verde · Atardecer");
+  });
   it("returns unknown addon values to configuration", async () => {
     await expect(RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "giftRegistry" }) })).rejects.toThrow("/configurar");
   });

@@ -46,6 +46,8 @@ export type PortfolioFamily = {
   /** Main color shown on the catalog card; detail and request keep `name`. */
   catalogLabel?: string;
   eventType: string;
+  /** Editorial discovery only; grants no commercial or production eligibility. */
+  catalogEventType: PortfolioEventType;
   /** Closed request event types implied by this family when the mapping is unambiguous. */
   requestEventTypes: readonly PortfolioEventType[];
   description: string;
@@ -73,6 +75,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     name: "Jardín verde",
     catalogLabel: "Verde",
     eventType: "XV años",
+    catalogEventType: "xv",
     requestEventTypes: ["xv", "boda"],
     description: "Un jardín en tonos verdes con luz cálida.",
     tags: ["Natural", "Mágica", "Cálida"],
@@ -102,6 +105,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     name: "Vino moderno",
     catalogLabel: "Vino",
     eventType: "XV años",
+    catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Color vino, letras protagonistas y detalles en oro rosa.",
     tags: ["Editorial", "Tipográfica", "Intensa"],
@@ -125,6 +129,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     name: "Azul lavanda",
     catalogLabel: "Morado",
     eventType: "XV años",
+    catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Azul y lavanda con luna, nubes y destellos.",
     tags: ["Etérea", "Mágica", "Suave"],
@@ -159,6 +164,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "tierra-editorial",
     name: "Neutro moderno",
     eventType: "XV años · Cumpleaños",
+    catalogEventType: "xv",
     requestEventTypes: ["xv", "cumpleanos"],
     description: "Tonos neutros, papel y tinta en un diseño sencillo.",
     tags: ["Moderna", "Íntima", "Editorial"],
@@ -182,6 +188,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     name: "Rosa floral",
     catalogLabel: "Rosa",
     eventType: "XV años",
+    catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Rosa suave, flores y detalles claros.",
     tags: ["Delicada", "Romántica", "Luminosa"],
@@ -213,7 +220,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
   },
   {
-    slug: "xv-romantico", name: "XV romántico", eventType: "XV años", requestEventTypes: ["xv"],
+    slug: "xv-romantico", name: "XV romántico", eventType: "XV años", catalogEventType: "xv", requestEventTypes: ["xv"],
     description: "Papelería floral, fecha protagonista y fotografía editorial.", tags: ["Romántica", "Floral"],
     thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Flores rosas y tul sobre papel marfil, sin datos de clientes.",
     primaryVariant: "jardin-floral", variants: [{ slug: "jardin-floral", name: "Jardín floral", thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Arte floral sintético de la release romántica." }],
@@ -223,6 +230,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "ritual-dorado",
     name: "Azul y dorado",
     eventType: "XV años",
+    catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Azul profundo y adornos dorados para una celebración elegante.",
     tags: ["Ceremonial", "Dorada", "Teatral"],
@@ -246,6 +254,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     name: "Cielo floral",
     catalogLabel: "Azul",
     eventType: "XV años",
+    catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
     tags: ["Etérea", "Floral", "Soñadora"],
@@ -268,6 +277,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     slug: "luz-de-gracia",
     name: "Luz de Gracia",
     eventType: "Primera Comunión",
+    catalogEventType: "first-communion",
     requestEventTypes: [],
     description: "Marfil, olivo y oro antiguo para una Primera Comunión.",
     tags: ["Ceremonial", "Luminosa", "Íntima"],
