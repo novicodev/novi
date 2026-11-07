@@ -14,6 +14,7 @@ for (const width of [390, 1440]) {
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/request?family=cielo-floral&variant=cielo-luminoso&addons=music&eventType=xv&configured=1");
+    await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     await page.getByLabel("Tu nombre", { exact: true }).fill("XV Handoff fixture");
     await page.getByRole("button", { name: "Email", exact: true }).click();
     await page.getByLabel("Tu email", { exact: true }).fill(contact);
@@ -64,8 +65,7 @@ for (const width of [390, 1440]) {
     await expect(openProject).toBeVisible();
     const projectId = (await openProject.getAttribute("href"))!.split("/").at(-1)!;
     await openProject.click();
-    await page.getByRole("button", { name: "Habilitar onboarding", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Confirma alcance" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Habilitar formulario", exact: true })).toBeDisabled();
     expect((await service.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
     await page.getByRole("button", { name: "Pagos", exact: true }).click();
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
@@ -89,7 +89,7 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`payment-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Resumen", exact: true }).click();
-    await page.getByRole("button", { name: "Habilitar onboarding", exact: true }).click();
+    await page.getByRole("button", { name: "Habilitar formulario", exact: true }).click();
     await expect(page.getByText("Enlace listo.", { exact: true })).toBeVisible();
     const privateLink = page.getByText(/^http:\/\/127\.0\.0\.1:3100\/start\//);
     await expect(privateLink).toBeVisible();

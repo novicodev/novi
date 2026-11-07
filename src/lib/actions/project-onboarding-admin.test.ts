@@ -85,3 +85,42 @@ describe("administrative addon confirmation", () => {
     expect(createServiceRoleClient).not.toHaveBeenCalled();
   });
 });
+
+describe("administrative activation evidence", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin" } });
+  });
+  function evidenceClient(failure?: string) {
+    const rows: Record<string, unknown> = {
+      projects: { slug: "event", order_id: "order" },
+      orders: { total: null, deposit_amount: null, status: "draft", confirmed_addons: null, updated_at: input.expectedUpdatedAt },
+      service_requests: [{ status: "converted", requested_addons: ["novi-rsvp"] }],
+    };
+    const rpc = vi.fn(async (name: string) => ({ data: true, error: failure === name ? { message: "unavailable" } : null }));
+    createServiceRoleClient.mockReturnValue({ rpc, from: (table: string) => {
+      const result = { data: rows[table], error: failure === table ? { message: "unavailable" } : null };
+      const query = { select: () => query, eq: () => query, maybeSingle: async () => result, then: (resolve: (value: unknown) => unknown) => Promise.resolve(result).then(resolve) };
+      return query;
+    } });
+    return rpc;
+  }
+  it("uses canonical compatibility gates and preserves unknown commercial facts", async () => {
+    const rpc = evidenceClient();
+    const { getProjectActivationEvidence } = await import("./project-onboarding-admin");
+    expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: true, data: { ready: true, guestAllowed: true, accepted: true, total: null, deposit: null, confirmedAddons: null, requestedAddons: ["novi-rsvp"] } });
+    expect(rpc).toHaveBeenCalledWith("private_guest_management_allowed", { p_slug: "event" });
+  });
+  it.each(["orders", "service_requests", "onboarding_commercial_ready", "private_guest_management_allowed"])("does not turn %s read errors into missing access", async (table) => {
+    evidenceClient(table);
+    const { getProjectActivationEvidence } = await import("./project-onboarding-admin");
+    expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: false, code: "DB_ERROR" });
+  });
+  it("checks admin and identifiers before privileged reads", async () => {
+    const { getProjectActivationEvidence } = await import("./project-onboarding-admin");
+    expect(await getProjectActivationEvidence("invalid")).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    requireAdminGate.mockResolvedValue({ authorized: false, error: "Admin required", code: "FORBIDDEN" });
+    expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: false, code: "FORBIDDEN" });
+    expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+});
