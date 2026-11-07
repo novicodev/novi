@@ -111,6 +111,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         commercialSelection={commercialSelection}
         activity={activity as never[]}
         assets={assets}
+        assetsError={assetsResult.success ? null : assetsResult.error}
         clientInformation={clientInformation}
         tasks={tasks as never[]}
         implementations={implementations as never[]}

@@ -223,6 +223,7 @@ export function ProjectWorkspaceTabs({
   paymentConfiguration,
   activity,
   assets,
+  assetsError,
   clientInformation,
   tasks,
   implementations,
@@ -260,6 +261,7 @@ export function ProjectWorkspaceTabs({
   commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
   activity: ActivityItem[];
   assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
+  assetsError: string | null;
   clientInformation: import("@/lib/actions/events").ActionResult<import("@/lib/onboarding/answer-summary").AnswerSummarySection[] | null>;
   tasks: unknown[];
   implementations: unknown[];
@@ -556,7 +558,7 @@ export function ProjectWorkspaceTabs({
             <h2 className="text-sm font-semibold">Archivos</h2>
             <p className="mt-1 text-xs text-zinc-500">Imágenes y PDFs — agrupados por tipo, con vista previa grande.</p>
             <div className="mt-4">
-              <AssetGrid projectId={project.id} assets={assets} />
+              <AssetSection projectId={project.id} initialAssets={assets} loadError={assetsError} />
             </div>
           </section>
 
@@ -606,8 +608,4 @@ function BriefReadableWithEdit({ projectId, brief, visualPreferences, palette, t
       )}
     </div>
   );
-}
-
-function AssetGrid({ projectId, assets }: { projectId: string; assets: import("@/lib/actions/project-assets").ProjectAssetRow[] }) {
-  return <AssetSection projectId={projectId} initialAssets={assets} />;
 }
