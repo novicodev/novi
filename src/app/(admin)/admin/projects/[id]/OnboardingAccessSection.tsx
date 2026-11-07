@@ -34,15 +34,18 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
   const router = useRouter();
   const [localAccess, setAccess] = useState<ProjectOnboardingAccessRow | null>(initial);
   const access = initial && (!localAccess || initial.revision >= localAccess.revision) ? initial : localAccess;
+  const commercialReady = !loadError && evidence?.ready === true;
+  const commercialBlocked = !loadError && evidence?.ready === false;
   const structuralReady = !!evidence && !evidence.cancelled && evidence.accepted && evidence.total !== null && evidence.confirmedAddons !== null;
   const [path, setPath] = useState<{ value: string; revision: number } | null>(null);
   const [message, setMessage] = useState("");
+  const [messageRequiresLink, setMessageRequiresLink] = useState(false);
   const [pending, startTransition] = useTransition();
   const [confirmAction, setConfirmAction] = useState<string | null>(null);
   const [exceptionReason, setExceptionReason] = useState("");
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const fullUrl = !loadError && path && path.revision === access?.revision ? `${origin}${path.value}` : null;
+  const fullUrl = commercialReady && path && path.revision === access?.revision ? `${origin}${path.value}` : null;
   const whatsappUrl = fullUrl ? `https://wa.me/?text=${encodeURIComponent(`Hola, completa tu información aquí: ${fullUrl}`)}` : null;
 
   const run = (
@@ -50,6 +53,8 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
     nextStatus: string
   ) =>
     startTransition(async () => {
+      setMessage("");
+      setMessageRequiresLink(false);
       const result = await action();
       if (!result.success) { setMessage(result.error); router.refresh(); return; }
       setAccess((prev) => {
@@ -59,12 +64,14 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
       if (nextStatus === "revoked") setPath(null);
       else if (result.data.path) setPath({ value: result.data.path, revision: result.data.revision });
       router.refresh();
+      setMessageRequiresLink(!!result.data.path);
       setMessage(result.data.path ? "Enlace listo." : nextStatus === "active" ? "Acceso actualizado. El enlace completo solo está disponible si se acaba de emitir o rotar." : nextStatus === "revoked" ? "Enlace revocado." : "Actualizado.");
       setConfirmAction(null);
     });
 
   const doCopy = async () => {
     if (!fullUrl) return;
+    setMessageRequiresLink(true);
     try {
       await navigator.clipboard.writeText(fullUrl);
       setMessage("Copiado al portapapeles.");
@@ -77,19 +84,21 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
 
   return (
     <div className="mt-4 space-y-4">
+      {!loadError && !evidence && <p role="alert" className="text-sm text-red-600">No pudimos verificar la condición comercial. Actualiza los datos antes de compartir el enlace, reabrir o generar uno nuevo.</p>}
+      {commercialBlocked && <p role="alert" className="text-sm text-amber-700">Bloqueado por condición comercial: revisa pagos y alcance o registra una excepción de pago auditada. Compartir el enlace, reabrir y generar uno nuevo estarán disponibles cuando el servidor confirme la condición vigente. Puedes revocar un acceso activo.</p>}
       {loadError && <p role="alert" className="text-sm text-red-600">No pudimos consultar el acceso: {loadError}. Recarga antes de operar.</p>}
       <div className="rounded-xl border bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Estado del formulario</p>
-            <p className="mt-1 text-sm font-semibold">{loadError ? "Estado por confirmar" : access?.status === "completed" ? "Información recibida" : access?.status === "revoked" ? "Enlace revocado" : access?.status === "active" ? "Esperando al cliente" : "Sin enlace generado"}</p>
+            <p className="mt-1 text-sm font-semibold">{loadError || !evidence ? "Estado por confirmar" : commercialBlocked ? "Bloqueado por condición comercial" : access?.status === "completed" ? "Información recibida" : access?.status === "revoked" ? "Enlace revocado" : access?.status === "active" ? "Esperando al cliente" : "Sin enlace generado"}</p>
           </div>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${statusTone(access)}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${!access ? "bg-zinc-400" : access.status === "active" ? "bg-amber-500" : access.status === "completed" ? "bg-emerald-500" : "bg-red-500"}`} />
-            {loadError ? "Por confirmar" : access?.status === "active" ? "Activo" : access?.status === "completed" ? "Completado" : access?.status === "revoked" ? "Revocado" : "Pendiente"}
+            {loadError || !evidence ? "Por confirmar" : commercialBlocked ? "Bloqueado" : access?.status === "active" ? "Activo" : access?.status === "completed" ? "Completado" : access?.status === "revoked" ? "Revocado" : "Pendiente"}
           </span>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{loadError ? "No se ha podido verificar el estado actual del formulario." : statusDescription(access)}</p>
+        <p className="mt-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">{loadError || !evidence ? "No se ha podido verificar el estado actual del formulario." : commercialBlocked ? "El estado guardado del acceso se conserva; su uso está temporalmente bloqueado por los controles comerciales." : statusDescription(access)}</p>
         {access?.status === "active" && (
           <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
             Última visita: {access.last_used_at ? formatRelative(access.last_used_at) : "aún no visto"}
@@ -127,7 +136,7 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
         <p>Pago requerido para activar: {commercialSelection.total == null ? "Precio por definir" : new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(commercialSelection.deposit ?? commercialSelection.total)}</p>
       </div>}
       <label className="flex flex-col gap-2 text-sm">Excepción de pago (opcional, motivo auditado)<textarea minLength={10} maxLength={500} value={exceptionReason} onChange={(event) => setExceptionReason(event.target.value)} /><span>La activación requiere alcance, precio y pago suficiente. La excepción debe explicar por qué se habilita sin cubrir el umbral.</span></label>
-      {confirmAction === "rotate" && <p role="alert" className="text-sm text-amber-700">Generar un enlace nuevo invalida el anterior. Tendrás que entregar el nuevo enlace al cliente.</p>}
+      {confirmAction === "rotate" && commercialReady && <p role="alert" className="text-sm text-amber-700">Generar un enlace nuevo invalida el anterior. Tendrás que entregar el nuevo enlace al cliente.</p>}
       <div className="flex flex-wrap gap-2">
         {!access && (
               <button type="button" disabled={pending || !!loadError || !structuralReady || (!evidence?.ready && exceptionReason.trim().length < 10)} onClick={() => run(() => createProjectOnboardingAccess({ projectId, expectedUpdatedAt: evidence?.orderUpdatedAt, ...(exceptionReason.trim() ? { exceptionReason: exceptionReason.trim() } : {}) }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900">Habilitar formulario</button>
@@ -136,9 +145,9 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
         {access?.status === "completed" && (
           <>
             {!needsConfirm("reopen") ? (
-              <button type="button" disabled={pending || !!loadError} onClick={() => setConfirmAction("reopen")} className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Reabrir formulario</button>
+              <button type="button" disabled={pending || !commercialReady} onClick={() => setConfirmAction("reopen")} className="disabled:opacity-50 rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Reabrir formulario</button>
             ) : (
-              <button disabled={pending || !!loadError} onClick={() => run(() => reopenProjectOnboarding({ projectId, expectedRevision: access.revision }), "active")} className="rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-white hover:bg-amber-600">Confirmar reabrir</button>
+              <button disabled={pending || !commercialReady} onClick={() => run(() => reopenProjectOnboarding({ projectId, expectedRevision: access.revision }), "active")} className="disabled:opacity-50 rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-white hover:bg-amber-600">Confirmar reabrir</button>
             )}
           </>
         )}
@@ -154,16 +163,16 @@ export function OnboardingAccessSection({ projectId, initial, commercialSelectio
         {access && (
           <>
             {!needsConfirm("rotate") ? (
-              <button type="button" disabled={pending || !!loadError} onClick={() => setConfirmAction("rotate")} className="rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Generar enlace nuevo</button>
+              <button type="button" disabled={pending || !commercialReady} onClick={() => setConfirmAction("rotate")} className="disabled:opacity-50 rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-700">Generar enlace nuevo</button>
             ) : (
-              <button disabled={pending || !!loadError} onClick={() => run(() => rotateProjectOnboarding({ projectId, expectedRevision: access.revision }), "active")} className="rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Confirmar rotar</button>
+              <button disabled={pending || !commercialReady} onClick={() => run(() => rotateProjectOnboarding({ projectId, expectedRevision: access.revision }), "active")} className="disabled:opacity-50 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Confirmar rotar</button>
             )}
           </>
         )}
         {confirmAction && <button type="button" onClick={() => setConfirmAction(null)} className="rounded-lg px-3 py-2 text-xs underline">Cancelar</button>}
       </div>
 
-      <p role="status" className="text-xs text-zinc-500">{message}</p>
+      <p role="status" className="text-xs text-zinc-500">{!messageRequiresLink || fullUrl ? message : ""}</p>
     </div>
   );
 }

@@ -68,14 +68,69 @@ for (const width of [390, 1440]) {
       else await expect(client.locator("#xvDisplayName")).toBeVisible();
       await client.close();
     }
+    const accessSnapshot = async () => {
+      const result = await db.from("project_onboarding_access").select("status,revision,token_hash").eq("project_id", projectId).single();
+      expect(result.error).toBeNull();
+      return result.data!;
+    };
+    const grantsSnapshot = async () => {
+      const result = await db.from("project_entitlement_grants").select("entitlement,source").eq("project_id", projectId).order("entitlement");
+      expect(result.error).toBeNull();
+      return result.data;
+    };
+    const issued = await accessSnapshot();
+    const grants = await grantsSnapshot();
     // A correction must be visible and must block server operations even with an existing token.
     expect((await db.from("project_payments").update({ status: "refunded" }).eq("project_id", projectId)).error).toBeNull();
-    await page.reload();
+    const marker = crypto.randomUUID();
+    await page.evaluate((value) => { (window as Window & { refreshMarker?: string }).refreshMarker = value; }, marker);
+    const form = page.locator("#formulario-privado");
+    await form.getByRole("textbox").fill("Convenio de prueba aprobado por administración");
+    // The page still has ready=true. The server rejects rotation, then the
+    // action's router.refresh() delivers ready=false without losing local state.
+    await form.getByRole("button", { name: "Generar enlace nuevo", exact: true }).click();
+    await form.getByRole("button", { name: "Confirmar rotar", exact: true }).click();
     await expect(progress).toContainText("Registrar pago confirmado");
+    expect(await page.evaluate(() => (window as Window & { refreshMarker?: string }).refreshMarker)).toBe(marker);
+    await expect(form.getByRole("textbox")).toHaveValue("Convenio de prueba aprobado por administración");
+    await expect(privateLink).toHaveCount(0);
+    await expect(form.getByRole("link", { name: "Enviar por WhatsApp", exact: true })).toHaveCount(0);
+    await expect(form.getByRole("button", { name: "Confirmar rotar", exact: true })).toBeDisabled();
+    await expect(form.getByRole("button", { name: "Revocar enlace", exact: true })).toBeEnabled();
     await expect(organizer).toContainText("Bloqueada por los controles actuales");
     await expect(organizer.getByRole("button", { name: "Crear acceso", exact: true })).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `docs/verification/admin-activation/activation-${width}.png`, fullPage: true });
+    expect(await accessSnapshot()).toEqual(issued);
+    expect(await grantsSnapshot()).toEqual(grants);
+    if (width === 390) {
+      // The audited exception is still an explicit action. It restores the
+      // canonical evidence without issuing a token or granting another service.
+      await form.getByRole("button", { name: "Registrar excepción de pago", exact: true }).click();
+      await expect(privateLink).toHaveText(secondUrl);
+      await expect(form.getByRole("button", { name: "Generar enlace nuevo", exact: true })).toBeEnabled();
+      const audit = await db.from("project_activity").select("actor_user_id,metadata").eq("project_id", projectId).eq("event_type", "onboarding_payment_exception").single();
+      expect(audit.error).toBeNull();
+      expect(audit.data).toMatchObject({ actor_user_id: actor.id, metadata: { reason: "Convenio de prueba aprobado por administración" } });
+      expect(await accessSnapshot()).toEqual(issued);
+    } else {
+      await form.getByRole("button", { name: "Revocar enlace", exact: true }).click();
+      await form.getByRole("button", { name: "Confirmar revocar", exact: true }).click();
+      await expect(form).toContainText("Enlace revocado.");
+      const revoked = await accessSnapshot();
+      expect(revoked).toEqual({ ...issued, status: "revoked", revision: issued.revision + 1 });
+      await page.getByRole("button", { name: "Pagos", exact: true }).click();
+      await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
+      await page.locator("#payment-receipt").setInputFiles({ name: "restored.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
+      await page.getByRole("button", { name: "Guardar pago", exact: true }).click();
+      await expect(progress).toContainText("Gestionar acceso existente");
+      await progress.getByRole("button", { name: "Gestionar formulario", exact: true }).click();
+      await expect(form.getByRole("button", { name: "Generar enlace nuevo", exact: true })).toBeEnabled();
+      await expect(privateLink).toHaveCount(0);
+      expect(await accessSnapshot()).toEqual(revoked);
+    }
+    expect(await grantsSnapshot()).toEqual(grants);
+    expect(await page.evaluate(() => (window as Window & { refreshMarker?: string }).refreshMarker)).toBe(marker);
     expect(errors).toEqual([]);
   });
 }
