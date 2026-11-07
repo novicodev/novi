@@ -25,6 +25,7 @@ import {
   filterGuests,
   summarizeGuests,
   guestWriteError,
+  guestAccessError,
   invitationMessage,
   invitationUrl,
   whatsappUrl,
@@ -116,6 +117,13 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
         setGuests([]);
         return;
       }
+      const permission = await supabase.rpc("private_guest_management_allowed", { p_slug: nextAccount.slug });
+      const accessError = guestAccessError(permission.data, permission.error);
+      if (accessError) {
+        setListError(true);
+        setNotice({ kind: "error", text: accessError });
+        return;
+      }
       const { data, error } = await supabase
         .from("guests")
         .select(GUEST_COLUMNS)
@@ -200,6 +208,9 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
     const failMessage = "No pudimos guardar. Tus datos siguen aquí; inténtalo de nuevo.";
     try {
       const supabase = createClient();
+      const permission = await supabase.rpc("private_guest_management_allowed", { p_slug: account.slug });
+      const accessError = guestAccessError(permission.data, permission.error);
+      if (accessError) return accessError;
       const changes = {
         name: data.name,
         phone: data.phone ?? null,
