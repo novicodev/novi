@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildOrderSnapshot } from "../../src/lib/commercial/order";
+import { syntheticNoviOrder as buildOrderSnapshot } from "./commercial-fixtures";
 import { hashOnboardingToken } from "../../src/lib/onboarding/access";
 import { rosaFixtureInput } from "../../src/invitations/templates/rosa-ceremonial/v1/fixtures";
 import { xvRomanticoFixtureInput } from "../../src/invitations/templates/xv-romantico/v1/fixtures";

@@ -1,0 +1,41 @@
+Already up to date
+Done in 363ms using pnpm v11.22.0
+
+ RUN  v4.1.11 /home/emflocar/Data/worktrees/novi-336
+
+ ❯ ../../../../../tmp/336-baseline.test.ts (2 tests | 2 failed) 7ms
+   × rejects music unsupported by Rosa v1 before quote 4ms
+   × rejects unsupported Rosa music before closing a new order 2ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  ../../../../../tmp/336-baseline.test.ts > rejects music unsupported by Rosa v1 before quote
+AssertionError: expected [Function] to throw an error
+ ❯ ../../../../../tmp/336-baseline.test.ts:5:79
+      3| import { buildOrderSnapshot } from "./336-baseline-order";
+      4| it("rejects music unsupported by Rosa v1 before quote", () => {
+      5|   expect(() => buildRequestQuote("rosa-ceremonial", "tul-floral", ["mu…
+       |                                                                               ^
+      6| });
+      7| it("rejects unsupported Rosa music before closing a new order", () => {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  ../../../../../tmp/336-baseline.test.ts > rejects unsupported Rosa music before closing a new order
+AssertionError: expected [Function] to throw an error
+ ❯ ../../../../../tmp/336-baseline.test.ts:8:139
+      6| });
+      7| it("rejects unsupported Rosa music before closing a new order", () => {
+      8|   expect(() => buildOrderSnapshot({ eventName: "Synthetic baseline", c…
+       |                                                                                                                                           ^
+      9| });
+     10|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  19:35:44
+   Duration  206ms (transform 39ms, setup 0ms, import 89ms, tests 7ms, environment 0ms)
+

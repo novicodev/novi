@@ -3,7 +3,7 @@ import { buildOrderSnapshot, OrderScopeSchema, paymentToStart } from "./order";
 import { BASE_INVITATION } from "./pricing";
 import { COMMERCIAL_ADDONS } from "./addons";
 
-const scope = { eventName: "XV Alma", catalogDesignId: "cielo-floral", confirmedAddonIds: [] } as const;
+const scope = { eventName: "XV Alma", catalogDesignId: "cielo-floral", variantSlug: "cielo-luminoso", delivery: { destination: "astro", availabilityEvidence: "Synthetic fixture: every selected extra confirmed for this delivery." }, confirmedAddonIds: [] } as const;
 describe("confirmed commercial scope", () => {
   it("accepts base without extra confirmation and snapshots canonical amounts", () => {
     const snapshot = buildOrderSnapshot({ ...scope, confirmedAddonIds: [] });

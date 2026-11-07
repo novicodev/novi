@@ -32,7 +32,7 @@ async function fixture(mode: "half" | "full", attribution: object | null = { utm
   expect((await db.from("service_requests").select("attribution").eq("id", saved.data!.id).single()).data!.attribution).toEqual(attribution);
   expect((await db.from("commercial_analytics_events").select("id").eq("name", "SubmitRequest").eq("request_id", saved.data!.id)).data).toHaveLength(1);
   const qualified = await db.from("service_requests").update({ status: "qualified" }).eq("id", saved.data!.id).select("updated_at").single();
-  const converted = await convertServiceRequest({ requestId: saved.data!.id, eventName: "Analytics fixture", catalogDesignId: quote.design.id, confirmedAddonIds: [], paymentMode: mode, agreedTotal, adjustmentReason: agreedTotal ? "Ajuste comercial de fixture" : undefined, expectedUpdatedAt: qualified.data!.updated_at });
+  const converted = await convertServiceRequest({ requestId: saved.data!.id, eventName: "Analytics fixture", catalogDesignId: quote.design.id, variantSlug: quote.variant.id, delivery: { destination: "astro" }, confirmedAddonIds: [], paymentMode: mode, agreedTotal, adjustmentReason: agreedTotal ? "Ajuste comercial de fixture" : undefined, expectedUpdatedAt: qualified.data!.updated_at });
   expect(converted, JSON.stringify(converted)).toMatchObject({ success: true });
   if (!converted.success) throw new Error(converted.error);
   const project = await db.from("projects").select("order_id").eq("id", converted.data.projectId).single();

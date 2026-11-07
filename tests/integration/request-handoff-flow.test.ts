@@ -27,21 +27,21 @@ beforeAll(async () => {
 describe("saved request → reviewed order → manual payment → private activation", () => {
   it("preserves quote/retry/admin evidence and gates insufficient, sufficient and corrected payment", async () => {
     const service = serviceClient();
-    const quote = buildRequestQuote("cielo-floral", "cielo-luminoso", ["music"]);
-    const input = { contactName: "Handoff fixture", contactChannel: "email", contactValue: `${crypto.randomUUID()}@novi.test`, eventType: "xv", eventDate: "2030-06-15", consent: true, idempotencyKey: crypto.randomUUID(), familySlug: quote.design.id, variantSlug: quote.variant.id, requestedAddons: ["music"], reviewedQuote: quote };
+    const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]);
+    const input = { contactName: "Handoff fixture", contactChannel: "email", contactValue: `${crypto.randomUUID()}@novi.test`, eventType: "xv", eventDate: "2030-06-15", consent: true, idempotencyKey: crypto.randomUUID(), familySlug: quote.design.id, variantSlug: quote.variant.id, requestedAddons: ["novi-rsvp"], reviewedQuote: quote };
     const first = await submitServiceRequest(input);
     expect(first.success).toBe(true);
     if (!first.success) throw new Error(first.code);
     const message = new URL(first.data.whatsappUrl!).searchParams.get("text")!;
-    expect(message).toContain("Cielo floral · Cielo luminoso");
-    expect(message).toContain("Música");
-    expect(message).toContain("$69.800 COP");
+    expect(message).toContain("Rosa floral · Tul floral");
+    expect(message).toContain("Gestión de invitados");
+    expect(message).toContain("$89.800 COP");
     expect(message).not.toContain(input.contactValue);
     expect(await submitServiceRequest({ ...input, requestedAddons: [], reviewedQuote: { ...quote, total: 1 } })).toEqual(first);
     const row = await service.from("service_requests").select("id,updated_at").eq("public_ref", first.data.reference).single();
     expect(row.error).toBeNull();
     expect(await getServiceRequest(row.data!.id)).toMatchObject({ success: true, data: { commercial_snapshot: quote, source: "landing" } });
-    const scope = { requestId: row.data!.id, eventName: input.contactName, catalogDesignId: quote.design.id, confirmedAddonIds: quote.addons.map((addon) => addon.id), paymentMode: "half", expectedUpdatedAt: row.data!.updated_at };
+    const scope = { requestId: row.data!.id, eventName: input.contactName, catalogDesignId: quote.design.id, variantSlug: quote.variant.id, delivery: { destination: "novi", release: { implementationKey: "rosa-ceremonial", version: 1 } }, confirmedAddonIds: quote.addons.map((addon) => addon.id), paymentMode: "half", expectedUpdatedAt: row.data!.updated_at };
     expect(await convertServiceRequest(scope)).toMatchObject({ success: false });
     const qualified = await service.from("service_requests").update({ status: "qualified" }).eq("id", row.data!.id).select("updated_at").single();
     expect(qualified.error).toBeNull();
@@ -51,7 +51,7 @@ describe("saved request → reviewed order → manual payment → private activa
     const projectId = converted.data.projectId;
     const project = await service.from("projects").select("order_id").eq("id", projectId).single();
     const order = await service.from("orders").select("updated_at,total,commercial_snapshot").eq("id", project.data!.order_id).single();
-    expect(order.data).toMatchObject({ total: quote.total, commercial_snapshot: { agreedTotal: quote.total, addons: quote.addons, payment: { mode: "half", amount: 34900 } } });
+    expect(order.data).toMatchObject({ total: quote.total, commercial_snapshot: { agreedTotal: quote.total, addons: quote.addons, payment: { mode: "half", amount: 44900 } } });
     expect((await service.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id", projectId)).data).toEqual([]);
     const activate = () => activateProjectOnboarding({ projectId, expectedUpdatedAt: order.data!.updated_at });
@@ -65,7 +65,7 @@ describe("saved request → reviewed order → manual payment → private activa
       expect(result.error).toBeNull();
       return (result.data as { payment_id: string }).payment_id;
     }
-    await pay(34899);
+    await pay(44899);
     expect(await activate()).toMatchObject({ success: false });
     const paymentId = await pay(1);
     const activations = await Promise.all([activate(), activate()]);
@@ -81,7 +81,7 @@ describe("saved request → reviewed order → manual payment → private activa
     const previous = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
     delete process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
     try {
-      const quote = buildRequestQuote("cielo-floral", "cielo-luminoso", []);
+      const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", []);
       const input = { contactName: "No-number fixture", contactChannel: "email", contactValue: `${crypto.randomUUID()}@novi.test`, eventType: "xv", consent: true, idempotencyKey: crypto.randomUUID(), familySlug: quote.design.id, variantSlug: quote.variant.id, requestedAddons: [], reviewedQuote: quote };
       const result = await submitServiceRequest(input);
       expect(result).toMatchObject({ success: true, data: { quote } });

@@ -132,8 +132,15 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     return result;
   }
 
-  const quote = request.familySlug && request.variantSlug
-    ? buildRequestQuote(request.familySlug, request.variantSlug, request.requestedAddons ?? []) : null;
+  let quote: RequestQuote | null;
+  try {
+    quote = request.familySlug && request.variantSlug
+      ? buildRequestQuote(request.familySlug, request.variantSlug, request.requestedAddons ?? []) : null;
+    if (!quote && request.requestedAddons?.length) throw new Error("Unverified addons");
+  } catch {
+    observe(requestId, "UNDELIVERABLE_ADDONS", "rejected", startedAt);
+    return { success: false, code: "UNDELIVERABLE_ADDONS", requestId, error: "Estos extras no están disponibles para el diseño y variante. Revisa la selección." };
+  }
   if (quote && !matchesReviewedQuote(request.reviewedQuote, quote)) {
     observe(requestId, "QUOTE_REVIEW_REQUIRED", "rejected", startedAt);
     return {

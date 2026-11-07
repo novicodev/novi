@@ -49,6 +49,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
     return () => { active = false; };
   }, [projectId]);
   if (status === "shared" || status === "legacy") return null;
+  if (status === "astro") return <p role="status" className="text-sm text-muted-foreground">Entrega Astro confirmada. La producción Novi no está habilitada para este pedido.</p>;
   if (status === "loading") return <p className="text-sm">Cargando diseño…</p>;
   if (status !== "ready" && status !== "confirmation-required") return <p role="status" className="text-sm text-muted-foreground">{message || (status === "pending" ? "Diseño pendiente de adaptación. No hay una versión compatible para producirlo." : "El diseño guardado no está disponible. Requiere revisión del equipo.")}</p>;
   const isLuz = settings.release.implementationKey === "luz-de-gracia";

@@ -1,22 +1,29 @@
 import { z } from "zod";
-import { getPortfolioFamily, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { getPortfolioFamily, portfolioFamilySlugs, portfolioVariantSlugs } from "@/lib/portfolio/catalog";
 import { SetProjectAgreedTotalSchema } from "@/lib/validation/project-agreed-total";
 import { CommercialAddonSelectionSchema } from "./addons";
+import { DeliverySchema, deliverySelectionError } from "./delivery";
 import { BASE_INVITATION, commercialPriceEvidence, invitationSelectionPrice } from "./pricing";
 
 export const PAYMENT_MODES = ["full", "half", "custom"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
-export const OrderScopeSchema = z.object({
+export const OrderScopeInputSchema = z.object({
   eventName: z.string().trim().min(2).max(100),
   catalogDesignId: z.enum(portfolioFamilySlugs),
   confirmedAddonIds: CommercialAddonSelectionSchema,
+  variantSlug: z.enum(portfolioVariantSlugs),
+  delivery: DeliverySchema,
   agreedTotal: SetProjectAgreedTotalSchema.shape.total.default(null),
   adjustmentReason: z.string().trim().min(3).max(500).optional(),
   paymentMode: z.enum(PAYMENT_MODES).default("full"),
   customDeposit: SetProjectAgreedTotalSchema.shape.total.optional(),
-}).strict().superRefine((scope, context) => {
+}).strict();
+
+export const OrderScopeSchema = OrderScopeInputSchema.superRefine((scope, context) => {
   if (!CommercialAddonSelectionSchema.safeParse(scope.confirmedAddonIds).success) return;
+  const selectionError = deliverySelectionError(scope.catalogDesignId, scope.variantSlug, scope.confirmedAddonIds, scope.delivery);
+  if (selectionError) context.addIssue({ code: "custom", path: ["delivery"], message: selectionError });
   const calculated = invitationSelectionPrice(scope.confirmedAddonIds).total;
   const agreed = scope.agreedTotal ?? calculated;
   if (agreed !== calculated && !scope.adjustmentReason) {
@@ -40,6 +47,8 @@ export function buildOrderSnapshot(input: z.input<typeof OrderScopeSchema>) {
   return {
     version: 1,
     design: { id: design.slug, name: design.name },
+    variant: { id: scope.variantSlug, name: design.variants.find((variant) => variant.slug === scope.variantSlug)!.name },
+    delivery: scope.delivery,
     base: { ...BASE_INVITATION },
     basePrice: BASE_INVITATION.price,
     addons: commercialPriceEvidence(scope.confirmedAddonIds).addons,

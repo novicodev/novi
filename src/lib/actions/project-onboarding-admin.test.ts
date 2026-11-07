@@ -11,6 +11,8 @@ const input = {
   requestId: "11111111-1111-4111-8111-111111111111",
   expectedUpdatedAt: "2026-10-01T00:00:00Z",
   catalogDesignId: "cielo-floral",
+  variantSlug: "cielo-luminoso",
+  delivery: { destination: "astro", availabilityEvidence: "Synthetic fixture: every selected extra confirmed for this delivery." },
   agreedTotal: 100000, adjustmentReason: "Convenio comercial", paymentMode: "half",
   confirmedAddonIds: [],
   eventName: "Evento Alma",

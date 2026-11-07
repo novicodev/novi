@@ -1,3 +1,4 @@
+import { DeliverySchema } from "@/lib/commercial/delivery";
 import Link from "next/link";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
 import { validTargets } from "@/lib/project-workspace/lifecycle";
@@ -53,6 +54,9 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   const assignees = Array.from(new Set(tasks.map((t) => t.assignee_user_id).filter((v): v is string => !!v)));
 
   // Enriched: customer/package/template + derived config
+  let deliveryLabel = "Por confirmar";
+  let deliveryDetail: string | null = null;
+  let deliveryEvidence: string | null = null;
   let customerName: string | null = null;
   let packageName: string | null = null;
   let effectiveCapabilities: string[] = [];
@@ -76,6 +80,14 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       const commercial = await loadProjectCommercialAccess(sb, project.id);
       effectiveCapabilities = commercial.onboardingCapabilities;
       const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons,commercial_snapshot").eq("id", projRow.order_id).maybeSingle();
+      const delivery = DeliverySchema.safeParse(order?.commercial_snapshot?.delivery);
+      if (delivery.success) {
+        deliveryLabel = delivery.data.destination === "astro" ? "Astro" : "Novi";
+        const variant = order?.commercial_snapshot?.variant?.id;
+        deliveryDetail = typeof variant === "string" ? `Variante confirmada: ${variant}` : null;
+        if (delivery.data.destination === "novi") deliveryDetail = `${deliveryDetail ?? ""} · Release: ${delivery.data.release.implementationKey}@${delivery.data.release.version}`;
+        else deliveryEvidence = delivery.data.availabilityEvidence ?? null;
+      }
       paymentConfiguration = readPaymentConfiguration(order?.commercial_snapshot, order?.deposit_amount);
       commercialSelection = { total: order?.total, deposit: order?.deposit_amount, confirmedAddons: order?.confirmed_addons, orderUpdatedAt: order?.updated_at, production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
       const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
@@ -97,6 +109,9 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
         <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Proyectos</Link>
         <h1 className="mt-2 break-all text-2xl font-semibold tracking-tight">/{project.slug}</h1>
         <p className="mt-1 text-xs text-zinc-500">{indicators.summary}</p>
+        <p className="mt-1 text-sm">Destino de entrega: {deliveryLabel}</p>
+        {deliveryDetail && <p className="mt-1 text-sm">{deliveryDetail}</p>}
+        {deliveryEvidence && <p className="mt-1 whitespace-pre-wrap text-sm">Disponibilidad Astro confirmada: {deliveryEvidence}</p>}
       </div>
 
       <ProjectWorkspaceTabs

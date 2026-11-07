@@ -37,3 +37,32 @@ Existing private access MUST be recorded as preexisting without fabricating paym
 ## Requirement: Release is separately reviewed
 
 Database migrations MUST be append-only. Deployment MUST inventory migration drift and snapshot production before any pending package-capability migration, review exact evidence/backfill recipients, and check equivalence after applying the reviewed sequence. Implementation MUST verify baseline, local integration, affected browser journeys and 390/1440 layouts. Implementation MUST NOT migrate production or merge its own PR.
+
+## Requirement: Deliverable scope and explicit delivery destination (#336)
+
+Administrative confirmation MUST select delivery destination (`astro` or `novi`)
+explicitly and preserve commercial design and variant identity in the immutable
+order snapshot. Family, readiness, demo kind and missing recipe MUST NOT choose
+the destination. Existing snapshots without destination remain Por confirmar.
+
+Novi confirmation MUST pin an existing exact release/recipe and reject unsupported
+addons before hierarchy creation. Production settings under #278 MUST match this
+release and variant; closure MUST NOT populate settings or bypass payment/media
+checks. No new registry, rendering pipeline or lifecycle is introduced.
+
+Astro confirmation MUST NOT require a React recipe. For every selected extra the
+administrator MUST explicitly confirm availability and record reviewed operational
+evidence in the same snapshot. Changing design/variant/addons/destination requires
+reviewing that confirmation again. Selecting Astro alone MUST NOT bypass addon
+validation, and an Astro order MUST NOT enter Novi production. Existing independent
+Astro deployments and commercial/payment operations remain unchanged.
+
+Public configuration/quote/new submission MUST offer only extras with verified
+support for the exact selected design/variant. Until administrative Astro evidence
+exists, missing support MUST fail closed for extras while permitting base requests.
+The server MUST reject forged incompatible selections, without inserting a new
+request or consuming a rate limit. Saved snapshots MUST be displayed unchanged,
+with no silent removal of extras. Exact idempotent retries MUST reuse the original
+reference/snapshot before the new availability gate; new closures MUST NOT reuse
+historical evidence as support. Prices, adjustments, payment/grant authorization
+and historical NULL values remain unchanged. See ADR 0034.

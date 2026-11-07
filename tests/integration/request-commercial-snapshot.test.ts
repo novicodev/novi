@@ -16,8 +16,8 @@ function input() {
   return {
     contactName: "Cotización fixture", contactChannel: "email", contactValue: `${crypto.randomUUID()}@novi.test`,
     eventType: "xv", consent: true, idempotencyKey: crypto.randomUUID(),
-    familySlug: "cielo-floral", variantSlug: "cielo-luminoso", requestedAddons: ["music"],
-    reviewedQuote: buildRequestQuote("cielo-floral", "cielo-luminoso", ["music"]),
+    familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"],
+    reviewedQuote: buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]),
   };
 }
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { buildRequestQuote } from "@/lib/commercial/quote";
+import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
 const { getServiceRequest } = vi.hoisted(() => ({ getServiceRequest: vi.fn() }));
 vi.mock("@/lib/actions/service-request-admin", () => ({ getServiceRequest }));
 vi.mock("@/lib/actions/request-intake-admin", () => ({ getRequestIntakeSummary: async () => null }));

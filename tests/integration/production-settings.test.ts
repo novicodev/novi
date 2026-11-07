@@ -1,7 +1,8 @@
+import { seedHistoricalClosure } from "../helpers/historical-closure";
 import { beforeAll, describe, expect, it } from "vitest";
 import { adminClient, anonClient, plainUserClient, serviceClient } from "./helpers";
 import { defaultLuzSettings, defaultXvRomanticoSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
-import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { historicalOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 
 const service = serviceClient();
@@ -14,10 +15,8 @@ async function fixture(design = "rosa-ceremonial", paid = true, variant?: string
     source: "integration", status: "qualified", catalog_design_id: design }).select("id,updated_at").single();
   expect(request.error).toBeNull();
   const snapshot = { ...buildOrderSnapshot({ eventName: "Synthetic XV", catalogDesignId: design as "rosa-ceremonial", confirmedAddonIds: [], paymentMode: "full" }), ...(variant ? { variant: { id: variant } } : {}) };
-  const result = await service.rpc("confirm_base_invitation_request", { p_request_id: request.data!.id,
-    p_event_name: "Synthetic XV", p_catalog_design_id: design, p_total: snapshot.agreedTotal,
-    p_deposit: snapshot.payment.amount, p_confirmed_addons: [], p_expected_updated_at: request.data!.updated_at,
-    p_actor_user_id: actorId, p_commercial_snapshot: snapshot });
+  const result = await seedHistoricalClosure(service, { requestId: request.data!.id, eventName: "Synthetic XV", design,
+    total: snapshot.agreedTotal, deposit: snapshot.payment.amount, addons: [], snapshot, actorId, expectedUpdatedAt: request.data!.updated_at });
   expect(result.error).toBeNull();
   const projectId = result.data.project_id as string;
   if (paid) expect((await service.from("project_payments").insert({ project_id: projectId, amount: snapshot.agreedTotal,

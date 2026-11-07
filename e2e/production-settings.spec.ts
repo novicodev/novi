@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { loadTestEnv } from "../tests/helpers/test-env";
 import { loginAsAdmin } from "./helpers/auth";
-import { buildOrderSnapshot } from "../src/lib/commercial/order";
+import { syntheticNoviOrder as buildOrderSnapshot } from "../tests/helpers/commercial-fixtures";
 import { hashOnboardingToken } from "../src/lib/onboarding/access";
 import { xvRomanticoFixtureInput } from "../src/invitations/templates/xv-romantico/v1/fixtures";
 import { rosaFixtureInput } from "../src/invitations/templates/rosa-ceremonial/v1/fixtures";

@@ -5,7 +5,7 @@ describe("public commercial navigation", () => {
   it("keeps an existing variant and the approved addons through the summary", () => {
     const params = configurationParams("atardecer", ["music","animated-envelope"],"xv");
     const selection = readConfiguration("jardin-encantado",Object.fromEntries(params));
-    expect(selection).toMatchObject({ variant: { slug: "atardecer" }, addons: ["music","animated-envelope"], eventType: "xv",validAddons: true });
+    expect(selection).toMatchObject({ variant: { slug: "atardecer" }, addons: ["music","animated-envelope"], eventType: "xv",validAddons: false });
   });
   it("rejects unknown designs and disallowed or duplicated addons", () => {
     expect(readConfiguration("unknown",{})).toBeNull();

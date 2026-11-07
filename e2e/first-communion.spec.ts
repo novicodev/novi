@@ -1,7 +1,8 @@
+import { seedHistoricalClosure } from "../tests/helpers/historical-closure";
 import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadTestEnv } from "../tests/helpers/test-env";
-import { buildOrderSnapshot } from "../src/lib/commercial/order";
+import { historicalOrder as buildOrderSnapshot } from "../tests/helpers/commercial-fixtures";
 import { hashOnboardingToken } from "../src/lib/onboarding/access";
 import { loginAsAdmin } from "./helpers/auth";
 
@@ -19,7 +20,8 @@ for (const mode of ["ceremony", "reception", "both"] as const) {
     const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0,12)}`, idempotency_hash: hashOnboardingToken(token), contact_name: "Comunión sintética", contact_channel: "email", contact_value: "communion@novi.test", event_type: "first-communion", status: "qualified", consent_at: new Date().toISOString(), source: "e2e", catalog_design_id: "luz-de-gracia" }).select("id,updated_at").single();
     expect(request.error).toBeNull();
     const snapshot = { ...buildOrderSnapshot({ eventName: "Primera Comunión de Ana", catalogDesignId: "luz-de-gracia", confirmedAddonIds: [], paymentMode: "full" }), variant: { id: "arco-eucaristico" } };
-    const confirmed = await service.rpc("confirm_base_invitation_request", { p_request_id: request.data!.id, p_event_name: "Primera Comunión de Ana", p_catalog_design_id: "luz-de-gracia", p_total: snapshot.agreedTotal, p_deposit: snapshot.payment.amount, p_confirmed_addons: [], p_expected_updated_at: request.data!.updated_at, p_actor_user_id: actor, p_commercial_snapshot: snapshot });
+    const confirmed = await seedHistoricalClosure(service, { requestId: request.data!.id, eventName: "Primera Comunión de Ana", design: "luz-de-gracia",
+      total: snapshot.agreedTotal, deposit: snapshot.payment.amount, addons: [], snapshot, actorId: actor, expectedUpdatedAt: request.data!.updated_at });
     expect(confirmed.error).toBeNull();
     const projectId = confirmed.data.project_id;
     expect((await service.from("project_payments").insert({ project_id: projectId, amount: snapshot.agreedTotal, payment_type: "deposit", method: "other", status: "confirmed", paid_at: new Date().toISOString(), source: "gateway", provider: "local-fixture", external_id: crypto.randomUUID() })).error).toBeNull();

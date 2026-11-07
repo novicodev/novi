@@ -194,3 +194,11 @@ compatible. Mantener evidencia de que snapshot original y publicada anterior
 no cambian. Los dominios indicados son responsables propuestos, no asignaciones
 personales. Abrir correctivos tras aceptación, sin modificar los issues de
 implementación ya existentes ni cerrar automáticamente el epic #319.
+
+## Actualización del correctivo #336
+
+La evidencia anterior describe la revisión auditada, no el comportamiento actual.
+`reproduction.test.ts` ejecuta ahora las regresiones seguras de COM-01 para no
+conservar expectativas que exigen vender extras incompatibles. Véase
+[matriz, contrato y validación #336](../../qa/issue-336/README.md).
+COM-02/COM-03 siguen registrados como unidades U05/U06 independientes.

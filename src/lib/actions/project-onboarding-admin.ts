@@ -7,15 +7,18 @@ import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
-import { OrderScopeSchema, buildOrderSnapshot } from "@/lib/commercial/order";
+import { OrderScopeSchema, OrderScopeInputSchema, paymentToStart, buildOrderSnapshot } from "@/lib/commercial/order";
+import { DeliverySchema } from "@/lib/commercial/delivery";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
 
-const ConversionSchema = OrderScopeSchema.safeExtend({
+const conversionIdentity = {
   requestId: z.uuid(),
   eventSlug: EventSlugSchema.optional(),
   expectedUpdatedAt: z.iso.datetime({ offset: true }),
   intakeRevision: z.number().int().nonnegative().optional(),
-});
+};
+const ConversionSchema = OrderScopeSchema.safeExtend(conversionIdentity);
+const ReplaySchema = OrderScopeInputSchema.partial({ variantSlug: true, delivery: true }).extend(conversionIdentity);
 
 type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
 
@@ -41,13 +44,44 @@ export async function getProjectOnboardingAccess(projectId: string): Promise<Res
 export async function convertServiceRequest(input: unknown): Promise<Result<{ projectId: string; slug?: string; onboardingPath?: string; existing: boolean }>> {
   const gate = await requireAdminGate();
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  const replay = ReplaySchema.safeParse(input);
+  if (!replay.success) return { success: false, error: replay.error.issues[0].message, code: "VALIDATION_ERROR" };
+  const supabase = createServiceRoleClient();
+  const { data: prior, error: priorError } = await supabase.from("service_requests").select("project_id").eq("id", replay.data.requestId).maybeSingle();
+  if (priorError) return { success: false, error: "No pudimos verificar la solicitud", code: "DB_ERROR" };
+  if (prior?.project_id) {
+    const { data: project, error: projectError } = await supabase.from("projects").select("order_id,catalog_design_id").eq("id", prior.project_id).maybeSingle();
+    const { data: order, error: orderError } = project && !projectError
+      ? await supabase.from("orders").select("commercial_snapshot,total,deposit_amount,confirmed_addons").eq("id", project.order_id).maybeSingle()
+      : { data: null, error: projectError };
+    const saved = order?.commercial_snapshot;
+    const scope = replay.data;
+    const total = scope.agreedTotal ?? saved?.calculatedTotal ?? order?.total;
+    if (orderError || !order || project?.catalog_design_id !== scope.catalogDesignId
+      || (saved && saved.design?.id !== scope.catalogDesignId)
+      || JSON.stringify([...(order?.confirmed_addons ?? [])].sort()) !== JSON.stringify([...scope.confirmedAddonIds].sort())
+      || total !== order.total || paymentToStart(total, scope.paymentMode, scope.customDeposit) !== order.deposit_amount
+      || (saved && saved.payment?.mode !== scope.paymentMode)
+      || (saved && total !== saved.calculatedTotal && (scope.adjustmentReason ?? null) !== saved.adjustmentReason)
+      || (scope.variantSlug && scope.variantSlug !== saved?.variant?.id)
+      || (scope.delivery && JSON.stringify(scope.delivery) !== JSON.stringify(DeliverySchema.safeParse(saved?.delivery).data))) {
+      return { success: false, error: "El pedido confirmado difiere de esta revisión", code: "REVISION_CONFLICT" };
+    }
+    const { data, error } = await supabase.rpc("confirm_base_invitation_request", {
+      p_request_id: scope.requestId, p_event_name: scope.eventName, p_catalog_design_id: scope.catalogDesignId,
+      p_total: order.total, p_deposit: order.deposit_amount, p_confirmed_addons: scope.confirmedAddonIds,
+      p_commercial_snapshot: saved, p_expected_updated_at: scope.expectedUpdatedAt, p_actor_user_id: gate.data.user_id,
+      p_slug: scope.eventSlug ?? suggestEventSlug(scope.eventName),
+    });
+    return error ? { success: false, error: "El pedido confirmado difiere de esta revisión", code: "REVISION_CONFLICT" }
+      : { success: true, data: { projectId: data.project_id, slug: data.slug, existing: true } };
+  }
   const parsed = ConversionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR" };
   const eventSlug = parsed.data.eventSlug ?? suggestEventSlug(parsed.data.eventName);
   const snapshot = buildOrderSnapshot({ eventName: parsed.data.eventName, catalogDesignId: parsed.data.catalogDesignId,
-    confirmedAddonIds: parsed.data.confirmedAddonIds, agreedTotal: parsed.data.agreedTotal,
+    confirmedAddonIds: parsed.data.confirmedAddonIds, variantSlug: parsed.data.variantSlug, delivery: parsed.data.delivery, agreedTotal: parsed.data.agreedTotal,
     adjustmentReason: parsed.data.adjustmentReason, paymentMode: parsed.data.paymentMode, customDeposit: parsed.data.customDeposit });
-  const supabase = createServiceRoleClient();
   const { data: draft, error: draftError } = await supabase.from("request_intakes").select("revision, form_answers, future_project_id, status").eq("request_id", parsed.data.requestId).maybeSingle();
   if (draftError) return { success: false, error: "Intake no disponible", code: "DB_ERROR" };
   if (draft && draft.status !== "promoted" && parsed.data.intakeRevision !== draft.revision) return { success: false, error: "El borrador cambió. Recarga y revisa antes de confirmar", code: "REVISION_CONFLICT" };

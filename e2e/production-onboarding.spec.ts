@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadTestEnv } from "../tests/helpers/test-env";
-import { buildOrderSnapshot } from "../src/lib/commercial/order";
+import { syntheticAstroOrder as buildOrderSnapshot } from "../tests/helpers/commercial-fixtures";
 import { hashOnboardingToken } from "../src/lib/onboarding/access";
 test.use({ channel: "chromium" });
 

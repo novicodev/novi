@@ -3,7 +3,7 @@
 import { afterAll, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { serviceClient } from "./helpers";
-import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { syntheticNoviOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {

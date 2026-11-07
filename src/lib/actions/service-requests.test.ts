@@ -68,8 +68,8 @@ describe("submitServiceRequest", () => {
     expect(headerStore).not.toHaveBeenCalled();
   });
   it("persists approved commercial intent without calling grant or project RPCs", async () => {
-    expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", requestedAddons: ["music", "photo-gallery"] })).toMatchObject({ success: true });
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ requested_addons: ["music", "photo-gallery"], requested_package_id: null }));
+    expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]) })).toMatchObject({ success: true });
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ requested_addons: ["novi-rsvp"], requested_package_id: null }));
     expect(rpc.mock.calls.map((call) => call[0])).toEqual(["consume_service_request_rate_limit"]);
   });
   it("rejects unknown or incompatible requested services before persistence", async () => {
@@ -238,15 +238,15 @@ describe("submitServiceRequest", () => {
     expect(insert).not.toHaveBeenCalled();
   });
   it("requires reviewing changed prices before consuming rate limit or inserting", async () => {
-    const quote = buildRequestQuote("vino-editorial", "vino-tipografico", ["music"]);
-    const result = await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico", requestedAddons: ["music"], reviewedQuote: { ...quote, total: 1 } });
+    const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]);
+    const result = await submitServiceRequest({ ...input, familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: { ...quote, total: 1 } });
     expect(result).toMatchObject({ success: false, code: "QUOTE_REVIEW_REQUIRED", quote });
     expect(rpc).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
   });
   it("persists and returns exactly the reviewed canonical evidence", async () => {
-    const quote = buildRequestQuote("vino-editorial", "vino-tipografico", ["music"]);
-    expect(await submitServiceRequest({ ...input, familySlug: "vino-editorial", variantSlug: "vino-tipografico", requestedAddons: ["music"], reviewedQuote: quote })).toMatchObject({ success: true, data: { quote } });
+    const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]);
+    expect(await submitServiceRequest({ ...input, familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: quote })).toMatchObject({ success: true, data: { quote } });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ commercial_snapshot: quote }));
   });
   it("recovers the existing reference and historical quote after an insertion race", async () => {

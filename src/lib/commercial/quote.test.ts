@@ -4,18 +4,22 @@ import { COMMERCIAL_ADDONS } from "./addons";
 import { invitationSelectionPrice } from "./pricing";
 
 describe("commercial request quote", () => {
-  it("uses canonical prices for base alone and every addon combination", () => {
+  it("prices only deliverable combinations and rejects all others", () => {
     for (let mask = 0; mask < 16; mask++) {
       const selected = COMMERCIAL_ADDONS.filter((_, index) => mask & (1 << index)).map(({ id }) => id);
-      const quote = buildRequestQuote("vino-editorial", "vino-tipografico", selected);
+      if (selected.some((id) => id !== "novi-rsvp")) {
+        expect(() => buildRequestQuote("rosa-ceremonial", "tul-floral", selected)).toThrow();
+        continue;
+      }
+      const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", selected);
       expect(quote.total).toBe(invitationSelectionPrice(selected).total);
       expect(quote.total).toBe(quote.base.price + quote.addons.reduce((total, addon) => total + addon.price, 0));
     }
   });
   it("preserves design, variant and individual canonical amounts", () => {
-    expect(buildRequestQuote("cielo-floral", "cielo-luminoso", ["music", "animated-envelope"])).toMatchObject({
-      version: 1, base: { price: 59900 }, currency: "COP", total: 89700,
-      addons: [{ id: "music", price: 9900 }, { id: "animated-envelope", price: 19900 }],
+    expect(buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"])).toMatchObject({
+      version: 1, base: { price: 59900 }, currency: "COP", total: 89800,
+      addons: [{ id: "novi-rsvp", price: 29900 }],
     });
   });
   it("requires review after any commercial evidence changes", () => {
