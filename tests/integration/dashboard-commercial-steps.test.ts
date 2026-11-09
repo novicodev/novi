@@ -42,4 +42,23 @@ describe.sequential("dashboard financial read authorization and live evidence", 
     expect((await service.from("project_onboarding_access").select("id, revision, status").in("project_id", fixture.projectIds)).data).toEqual(before.data);
     expect((await service.from("project_entitlement_grants").select("entitlement").in("project_id", fixture.projectIds)).data).toEqual([]);
   });
+  it("isolates incomplete historical financial evidence from valid neighbors", async () => {
+    session = await adminClient();
+    const service = serviceClient();
+    const project = await service.from("projects").select("order_id").eq("id", fixture.ready.id).single();
+    expect(project.error).toBeNull();
+    const orderId = project.data!.order_id;
+    try {
+      expect((await service.from("orders").update({ total: null }).eq("id", orderId)).error).toBeNull();
+      const result = await getDashboardCommercialSteps(fixture.projectIds);
+      if (!result.success) throw new Error(result.error);
+      expect(result.data[fixture.unpaid.id].reason).toContain("30.000");
+      expect(result.data[fixture.activation.id].reason).toBe("Formulario pendiente de habilitar");
+      expect(result.data[fixture.ready.id].reason).toContain("Por confirmar");
+      expect(result.data[fixture.waiting.id]).toBeUndefined();
+    } finally {
+      await service.from("orders").update({ total: 100000 }).eq("id", orderId);
+    }
+  });
+
 });

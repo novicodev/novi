@@ -101,3 +101,31 @@ describe("payment queries", () => {
     expect(database.paymentsIn).toHaveBeenCalledWith("project_id", [projectId, secondProjectId]);
   });
 });
+
+describe("isolated dashboard financial summaries", () => {
+  async function run(projects: unknown[], payments: unknown[], count = payments.length, error: unknown = null) {
+    requireAdminGate.mockResolvedValue({ authorized: true });
+    createServiceRoleClient.mockReturnValue({ from: (table: string) => ({ select: () => ({ in: async () => table === "projects"
+      ? { data: projects, count: projects.length, error: null }
+      : { data: payments, count, error } }) }) });
+    return (await import("./queries")).getDashboardPaymentSummaries([projectId, secondProjectId]);
+  }
+  it("keeps valid summaries when a historical project has no order", async () => {
+    const result = await run([{ id: projectId, orders: { total: 100000, currency: "COP" } }, { id: secondProjectId, orders: null }], [payment({ amount: 20000 })]);
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.get(projectId)).toMatchObject({ success: true, data: { paidAmount: 20000 } });
+    expect(result.data.get(secondProjectId)).toMatchObject({ success: false });
+  });
+  it("isolates invalid payment evidence to its owner", async () => {
+    const result = await run([projectId, secondProjectId].map((id) => ({ id, orders: { total: 100000, currency: "COP" } })), [payment(), payment({ project_id: secondProjectId, amount: "NaN" })]);
+    if (!result.success) throw new Error(result.error);
+    expect(result.data.get(projectId)?.success).toBe(true);
+    expect(result.data.get(secondProjectId)?.success).toBe(false);
+  });
+  it("never turns failed or truncated payment reads into zero", async () => {
+    const projects = [projectId, secondProjectId].map((id) => ({ id, orders: { total: 100000, currency: "COP" } }));
+    expect((await run(projects, [], 1)).success).toBe(false);
+    expect((await run(projects, [], 0, { message: "offline" })).success).toBe(false);
+  });
+});

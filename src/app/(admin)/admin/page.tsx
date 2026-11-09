@@ -204,8 +204,16 @@ export default async function AdminDashboardPage({ searchParams }: {
   }
   for (let offset = 0; offset < allProjects.length; offset += 500) {
     const result = await getDashboardCommercialSteps(allProjects.slice(offset, offset + 500).map((p) => p.id));
-    if (result.success) Object.assign(commercialSteps, result.data);
-    else commercialErrors.push(result.error);
+    if (result.success) {
+      Object.assign(commercialSteps, result.data);
+      commercialErrors.push(...(result.warnings ?? []));
+    }
+    else {
+      commercialErrors.push(result.error);
+      for (const p of allProjects.slice(offset, offset + 500)) {
+        commercialSteps[p.id] = { reason: "Por confirmar: condición comercial no disponible", ctaLabel: "Revisar activación", destination: "activacion" };
+      }
+    }
   }
 
   // Preserve the existing oldest-first ordering; show five unless expanded.
@@ -238,7 +246,7 @@ export default async function AdminDashboardPage({ searchParams }: {
   }
 
   for (const o of onboardingsWaiting) {
-    if (commercialErrors.length || commercialSteps[o.project_id]) continue;
+    if (commercialSteps[o.project_id]) continue;
     const p = projectById.get(o.project_id);
     const ref = o.last_used_at ?? o.created_at ?? o.updated_at;
     const d = daysBetween(ref, nowMs);
@@ -254,7 +262,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     });
   }
 
-  for (const p of allProjects.filter((x) => x.status === "ready" && !commercialSteps[x.id] && !commercialErrors.length)) {
+  for (const p of allProjects.filter((x) => x.status === "ready" && !commercialSteps[x.id])) {
     const d = daysBetween(p.updated_at, nowMs);
     const customerName = customerMap.get(p.customer_id ?? "") ?? p.slug;
     nextSteps.push({

@@ -30,6 +30,15 @@ const render = async (steps?: string) => renderToStaticMarkup(await AdminDashboa
 const project = { id: "p", slug: "fixture", status: "ready", updated_at: "2020-01-01", customer_id: null };
 
 describe("dashboard recommendation presentation", () => {
+  it("keeps ready and waiting work beside another project's commercial error", async () => {
+    data.projects = [project, { ...project, id: "broken", slug: "broken" }, { ...project, id: "waiting", slug: "waiting", status: "draft" }];
+    data.project_onboarding_access = [{ project_id: "waiting", status: "active", created_at: "2020-01-01" }];
+    mocks.commercial.mockResolvedValue({ success: true, data: { broken: { reason: "Por confirmar: información comercial incompleta", destination: "activacion", ctaLabel: "Revisar activación" } } });
+    const html = await render("all");
+    expect(html).toContain("fixture — listo para diseñar");
+    expect(html).toContain("waiting — onboarding esperando");
+    expect(html).toContain("Por confirmar: información comercial incompleta");
+  });
   it("denies access before constructing privileged dashboard queries", async () => {
     mocks.gate.mockResolvedValue({ authorized: false });
     expect(await render()).toContain("Autorización de administrador requerida");

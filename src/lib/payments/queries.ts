@@ -173,3 +173,38 @@ export async function getProjectPaymentSummaries(projectIds: unknown): Promise<P
   }
   return { success: true, data: summaries };
 }
+
+/** Dashboard-only partial results: malformed historical rows affect their project only. */
+export async function getDashboardPaymentSummaries(projectIds: unknown): Promise<PaymentResult<Map<string, PaymentResult<ProjectPaymentSummary>>>> {
+  const denied = await requirePaymentsAdmin<Map<string, PaymentResult<ProjectPaymentSummary>>>();
+  if (denied) return denied;
+  const parsed = ProjectIdsSchema.safeParse(projectIds);
+  if (!parsed.success) return { success: false, error: "Proyectos inválidos", code: "VALIDATION_ERROR" };
+  try {
+    const db = createServiceRoleClient();
+    const [projects, payments] = await Promise.all([
+      db.from("projects").select("id, orders(total, currency)", { count: "exact" }).in("id", parsed.data),
+      db.from("project_payments").select("*", { count: "exact" }).in("project_id", parsed.data),
+    ]);
+    if (projects.error || payments.error || projects.count !== projects.data?.length || payments.count !== payments.data?.length) {
+      return { success: false, error: "Lectura financiera no disponible o parcial", code: "DB_ERROR" };
+    }
+    const results = new Map<string, PaymentResult<ProjectPaymentSummary>>();
+    for (const id of parsed.data) {
+      try {
+        const project = projects.data?.find((p) => p.id === id);
+        const joined = project?.orders;
+        const order = Array.isArray(joined) ? joined[0] : joined;
+        if (!order || order.currency !== "COP") throw new Error("Información comercial incompleta");
+        const total = order.total === null ? null : normalizeCopAmount(order.total);
+        const rows = (payments.data ?? []).filter((p) => p.project_id === id).map(toProjectPayment);
+        results.set(id, { success: true, data: calculateProjectPaymentSummary(total, rows) });
+      } catch {
+        results.set(id, { success: false, error: "Información comercial incompleta o inválida", code: "DB_ERROR" });
+      }
+    }
+    return { success: true, data: results };
+  } catch {
+    return { success: false, error: "Lectura financiera no disponible", code: "DB_ERROR" };
+  }
+}
