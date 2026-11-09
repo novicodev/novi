@@ -213,6 +213,7 @@ function ActivityTimeline({ activity }: { activity: ActivityItem[] }) {
 const VISIBLE_STATUSES = ["draft", "ready", "in_progress", "review", "approved"] as const;
 
 export function ProjectWorkspaceTabs({
+  initialTab = "resumen",
   project,
   event,
   brief,
@@ -242,6 +243,7 @@ export function ProjectWorkspaceTabs({
   effectiveCapabilities,
   xvGifts,
 }: {
+  initialTab?: "resumen" | "pagos";
   project: { id: string; slug: string; status: string };
   event: {
     id: string;
@@ -280,7 +282,7 @@ export function ProjectWorkspaceTabs({
   xvGifts: string | null;
 }) {
   const [productionBlocked, setProductionBlocked] = useState(true);
-  const [tab, setTab] = useState<Tab>("resumen");
+  const [tab, setTab] = useState<Tab>(initialTab);
 
   const timeline = useMemo(() => {
     const createdAt = activity.find((a) => a.event_type.includes("project_created"))?.occurred_at ?? null;
@@ -502,7 +504,9 @@ export function ProjectWorkspaceTabs({
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Onboarding del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
-            <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} />
+            <div id="activacion" className="scroll-mt-6">
+              <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} />
+            </div>
             <InternalGrantsForm projectId={project.id} capabilities={effectiveCapabilities} />
           </section>
         </div>

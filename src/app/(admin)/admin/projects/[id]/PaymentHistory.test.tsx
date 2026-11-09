@@ -29,6 +29,19 @@ function payment(overrides: Partial<ProjectPayment> = {}): ProjectPayment {
 }
 
 describe("PaymentHistory", () => {
+  it("renders identical payment dates across server and browser ICU spacing", () => {
+    const formatter = vi.spyOn(Date.prototype, "toLocaleString");
+    try {
+      formatter.mockReturnValueOnce("07 de nov de 2026, 06:09 p.\u00a0m.");
+      const server = renderToStaticMarkup(<PaymentHistory projectId={projectId} payments={[payment()]} error={null} />);
+      formatter.mockReturnValueOnce("07 de nov de 2026, 06:09 p. m.");
+      const browser = renderToStaticMarkup(<PaymentHistory projectId={projectId} payments={[payment()]} error={null} />);
+      expect(server).toBe(browser);
+    } finally {
+      formatter.mockRestore();
+    }
+  });
+
   it("renders an explicit empty state", () => {
     const html = renderToStaticMarkup(<PaymentHistory projectId={projectId} payments={[]} error={null} />);
 
