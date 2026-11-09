@@ -103,6 +103,27 @@ describe.sequential("paid administrative activation", () => {
     await payment(fixture.projectId, 40000);
     expect((await service.rpc("onboarding_commercial_ready", { p_project_id: fixture.projectId })).data).toBe(true);
   });
+  it("blocks reopening after refund, permits revocation and restores readiness without changing tokens or grants", async () => {
+    const fixture = await confirmed(["novi-rsvp"]);
+    const id = await payment(fixture.projectId, 40000);
+    expect((await fixture.activate()).error).toBeNull();
+    const access = () => service.from("project_onboarding_access").select("status,revision,token_hash").eq("project_id", fixture.projectId).single();
+    const grants = () => service.from("project_entitlement_grants").select("entitlement,source").eq("project_id", fixture.projectId).order("entitlement");
+    const before = (await access()).data!;
+    const granted = (await grants()).data;
+    expect((await service.from("project_onboarding_access").update({ status: "completed", revision: before.revision + 1 }).eq("project_id", fixture.projectId)).error).toBeNull();
+    expect((await service.from("project_payments").update({ status: "refunded" }).eq("id", id)).error).toBeNull();
+    const revision = before.revision + 2;
+    expect((await service.from("project_onboarding_access").update({ status: "active", revision }).eq("project_id", fixture.projectId)).error?.message).toContain("Confirmed scope and payment required");
+    expect((await service.from("project_onboarding_access").update({ token_hash: "b".repeat(64), status: "active", revision }).eq("project_id", fixture.projectId)).error?.message).toContain("Confirmed scope and payment required");
+    expect((await access()).data).toEqual({ status: "completed", revision: before.revision + 1, token_hash: before.token_hash });
+    expect((await service.from("project_onboarding_access").update({ status: "revoked", revision }).eq("project_id", fixture.projectId)).error).toBeNull();
+    const revoked = (await access()).data;
+    await payment(fixture.projectId, 40000);
+    expect((await service.rpc("onboarding_commercial_ready", { p_project_id: fixture.projectId })).data).toBe(true);
+    expect((await access()).data).toEqual(revoked);
+    expect((await grants()).data).toEqual(granted);
+  });
   it("rejects stale commercial revisions, unapproved addons and unprivileged callers", async () => {
     const fixture = await confirmed([]);
     await payment(fixture.projectId, 40000);

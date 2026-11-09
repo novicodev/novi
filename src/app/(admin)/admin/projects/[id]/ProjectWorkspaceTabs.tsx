@@ -18,6 +18,8 @@ import type { ProjectOnboardingAccessRow } from "@/lib/actions/project-onboardin
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
 import { divergedBannerMessage, type WorkspaceIndicators } from "@/lib/project-workspace/indicators";
+import { ActivationProgressCard } from "./ActivationProgressCard";
+import type { ActivationEvidence } from "@/lib/payments/activationProgress";
 import { OrganizerAccessSection } from "./OrganizerAccessSection";
 import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -219,6 +221,7 @@ export function ProjectWorkspaceTabs({
   indicators,
   targets,
   onboarding,
+  activationEvidence, activationError, onboardingError, organizerError,
   commercialSelection,
   paymentConfiguration,
   activity,
@@ -256,6 +259,10 @@ export function ProjectWorkspaceTabs({
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
   targets: string[];
+  activationEvidence: ActivationEvidence | null;
+  activationError: string | null;
+  onboardingError: string | null;
+  organizerError: string | null;
   onboarding: ProjectOnboardingAccessRow | null;
   paymentConfiguration?: PaymentConfiguration | null;
   commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
@@ -281,6 +288,9 @@ export function ProjectWorkspaceTabs({
 }) {
   const [productionBlocked, setProductionBlocked] = useState(true);
   const [tab, setTab] = useState<Tab>("resumen");
+
+  const openAccess = () => { setTab("resumen"); requestAnimationFrame(() => document.getElementById("formulario-privado")?.focus()); };
+  const activationCard = <ActivationProgressCard evidence={activationEvidence} summary={paymentSummary} error={activationError || paymentSummaryError || onboardingError} hasAccess={!!onboarding} onPayments={() => setTab("pagos")} onAccess={openAccess} />;
 
   const timeline = useMemo(() => {
     const createdAt = activity.find((a) => a.event_type.includes("project_created"))?.occurred_at ?? null;
@@ -363,6 +373,7 @@ export function ProjectWorkspaceTabs({
               <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Referencias y pendientes</p><p className="mt-1">{assets.filter((asset) => asset.recovery_state || asset.purpose !== "invitation" || !asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Sin archivos pendientes"}</p></div>
             </div>
           </section>
+          {activationCard}
           {/* Ficha */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Ficha</h2>
@@ -424,7 +435,7 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
           </section>
-          {effectiveCapabilities.includes("guestManagement") ? <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} /> : null}
+          {(activationEvidence?.guestAllowed || activationEvidence?.confirmedAddons?.includes("novi-rsvp") || effectiveCapabilities.includes("guestManagement") || organizerAccount || organizerError || activationError) && <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} evidence={activationEvidence} effective={effectiveCapabilities.includes("guestManagement")} loadError={organizerError || activationError} onActivation={openAccess} />}
 
           {/* Timeline */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
@@ -499,10 +510,10 @@ export function ProjectWorkspaceTabs({
             )}
           </section>
 
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Onboarding del cliente</h2>
+          <section id="formulario-privado" tabIndex={-1} className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
-            <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} />
+            <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} evidence={activationEvidence} loadError={onboardingError || activationError || paymentSummaryError} />
             <InternalGrantsForm projectId={project.id} capabilities={effectiveCapabilities} />
           </section>
         </div>
@@ -541,7 +552,7 @@ export function ProjectWorkspaceTabs({
       )}
 
       {tab === "pagos" && (
-        <PaymentSection
+        <div className="space-y-4">{activationCard}<PaymentSection
           projectId={project.id}
           agreedTotal={agreedTotal}
           paymentConfiguration={paymentConfiguration}
@@ -549,7 +560,7 @@ export function ProjectWorkspaceTabs({
           summaryError={paymentSummaryError}
           paymentHistory={paymentHistory}
           paymentHistoryError={paymentHistoryError}
-        />
+        /></div>
       )}
 
       {tab === "archivos" && (
