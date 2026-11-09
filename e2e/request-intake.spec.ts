@@ -39,14 +39,13 @@ for (const width of [390, 1440]) {
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id",projectId)).data).toEqual([]);
     expect((await service.from("project_onboarding_access").select("id").eq("project_id",projectId)).data).toEqual([]);
     await page.goto(`/admin/projects/${projectId}`);
-    await page.getByRole("button", { name: "Habilitar onboarding", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "pago suficiente" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Habilitar formulario", exact: true })).toBeDisabled();
     const payment = await service.from("project_payments").insert({ project_id: projectId, amount: 40000,
       payment_type: "deposit", method: "other", status: "confirmed", paid_at: new Date().toISOString(),
       source: "gateway", provider: "local-fixture", external_id: nonce });
     expect(payment.error).toBeNull();
     await page.reload();
-    await page.getByRole("button", { name: "Habilitar onboarding", exact: true }).click();
+    await page.getByRole("button", { name: "Habilitar formulario", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Enlace listo." })).toBeVisible();
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id",projectId)).data).toEqual([{ entitlement: "music" }]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);

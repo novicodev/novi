@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  guestAccessError,
   emptyGuestDraft,
   guestDraft,
   parseGuestDraft,
@@ -122,5 +123,15 @@ describe("individual WhatsApp links", () => {
     );
     expect(invitationUrl(config, "otra", guest.token)).toBeNull();
     expect(invitationUrl(null, "boda", guest.token)).toBeNull();
+  });
+});
+
+
+describe("guest access evidence", () => {
+  it("distinguishes unavailable verification from a denied activation", () => {
+    expect(guestAccessError(null, { code: "network" })).toContain("verificar");
+    expect(guestAccessError(false, null)).toContain("activación");
+    expect(guestAccessError(true, null)).toBeNull();
+    expect(guestAccessError(null, null)).toContain("verificar");
   });
 });

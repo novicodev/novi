@@ -206,3 +206,10 @@ export function guestWriteError(
     return "Tu sesión venció. Vuelve a entrar; conserva los datos antes de salir.";
   return fallback;
 }
+
+/** RLS can hide all rows on a denied SELECT, so verify access before listing. */
+export function guestAccessError(allowed: unknown, error: unknown): string | null {
+  if (error || typeof allowed !== "boolean") return "No pudimos verificar tu acceso. Revisa la conexión e inténtalo de nuevo; si persiste, contacta al equipo de Novi.";
+  if (!allowed) return "La gestión de invitados no está habilitada para este evento. Pide al equipo de Novi que revise la activación, la condición comercial y los permisos. No necesitas desplegar la invitación para crear invitados.";
+  return null;
+}
