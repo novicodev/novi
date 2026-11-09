@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { requireAdminGate } from "@/lib/auth/admin-gate";
+import { getDashboardCommercialSteps } from "@/lib/actions/dashboard-commercial-steps";
+import { requestCommercialReason } from "@/lib/project-workspace/nextCommercialStep";
 import { formatRelative } from "@/lib/human-time";
 
 export const dynamic = "force-dynamic";
@@ -65,7 +68,12 @@ function eventLabel(eventType: string): string {
   return map[eventType] ?? eventType;
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: {
+  searchParams: Promise<{ steps?: string }>;
+}) {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return <p role="alert">Autorización de administrador requerida.</p>;
+  const showAllSteps = (await searchParams).steps === "all";
   const now = new Date();
   const nowMs = now.getTime();
   const oneDayAgoIso = new Date(nowMs - 24 * 60 * 60 * 1000).toISOString();
@@ -93,23 +101,22 @@ export default async function AdminDashboardPage() {
   const db = serviceSupabase ?? supabase;
 
   const [
-    { data: serviceRequests, error: srError },
-    { data: projects, error: projError },
-    { data: onboardings, error: onboardError },
+    { data: serviceRequests, error: srError, count: srCount },
+    { data: projects, error: projError, count: projCount },
+    { data: onboardings, error: onboardError, count: onboardCount },
     { data: activities, error: actError },
   ] = await Promise.all([
     db
       .from("service_requests")
-      .select("id, public_ref, contact_name, event_type, status, created_at")
+      .select("id, public_ref, contact_name, event_type, status, created_at, project_id", { count: "exact" })
       .order("created_at", { ascending: true }),
     db
       .from("projects")
-      .select("id, slug, status, updated_at, customer_id")
+      .select("id, slug, status, updated_at, customer_id", { count: "exact" })
       .order("updated_at", { ascending: false }),
     db
       .from("project_onboarding_access")
-      .select("project_id, status, last_used_at, created_at, updated_at")
-      .eq("status", "active"),
+      .select("project_id, status, last_used_at, created_at, updated_at", { count: "exact" }),
     db
       .from("project_activity")
       .select("id, project_id, actor_kind, event_type, occurred_at, metadata")
@@ -125,6 +132,7 @@ export default async function AdminDashboardPage() {
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/30">
         <p className="text-sm text-red-700 dark:text-red-300">Error al cargar el dashboard: {msg}</p>
+        <Link href="/admin" className="mt-3 inline-flex text-sm underline">Reintentar</Link>
       </div>
     );
   }
@@ -136,6 +144,7 @@ export default async function AdminDashboardPage() {
     event_type: string;
     status: string;
     created_at: string;
+    project_id: string | null;
   }>;
 
   const allProjects = (projects ?? []) as Array<{
@@ -170,6 +179,7 @@ export default async function AdminDashboardPage() {
 
   // Onboardings esperando >1 día: last_used_at null or < oneDayAgo
   const onboardingsWaiting = allOnboardings.filter((o) => {
+    if (o.status !== "active") return false;
     const ref = o.last_used_at ?? o.created_at ?? o.updated_at;
     if (!ref) return true;
     return new Date(ref).toISOString() < oneDayAgoIso;
@@ -177,7 +187,7 @@ export default async function AdminDashboardPage() {
 
   const readyCount = allProjects.filter((p) => p.status === "ready").length;
   const reviewCount = allProjects.filter((p) => p.status === "review").length;
-  const activeOnboardingCount = allOnboardings.length;
+  const activeOnboardingCount = allOnboardings.filter((o) => o.status === "active").length;
 
   // Enrichment for next steps: customer names, project slugs
   const customerIds = [...new Set(allProjects.map((p) => p.customer_id).filter(Boolean as unknown as (v: string | null) => v is string))];
@@ -187,23 +197,56 @@ export default async function AdminDashboardPage() {
   const customerMap = new Map((customers ?? []).map((c) => [c.id as string, c.name as string]));
   const projectById = new Map(allProjects.map((p) => [p.id, p]));
 
-  // Build próximos pasos — up to 5, ordered by urgencyDays desc (más antiguo primero)
+  const commercialSteps: Record<string, import("@/lib/project-workspace/nextCommercialStep").CommercialStep> = {};
+  const commercialErrors: string[] = [];
+  if ((srCount ?? 0) > allRequests.length || (projCount ?? 0) > allProjects.length || (onboardCount ?? 0) > allOnboardings.length) {
+    commercialErrors.push("No disponible: la consulta devolvió una lista parcial; revisa Solicitudes y Proyectos");
+  }
+  for (let offset = 0; offset < allProjects.length; offset += 500) {
+    const result = await getDashboardCommercialSteps(allProjects.slice(offset, offset + 500).map((p) => p.id));
+    if (result.success) {
+      Object.assign(commercialSteps, result.data);
+      commercialErrors.push(...(result.warnings ?? []));
+    }
+    else {
+      commercialErrors.push(result.error);
+      for (const p of allProjects.slice(offset, offset + 500)) {
+        commercialSteps[p.id] = { reason: "Por confirmar: condición comercial no disponible", ctaLabel: "Revisar activación", destination: "activacion" };
+      }
+    }
+  }
+
+  // Preserve the existing oldest-first ordering; show five unless expanded.
   const nextSteps: NextStepItem[] = [];
 
-  for (const r of allRequests.filter((x) => x.status === "new" || x.status === "contacted")) {
+  for (const r of allRequests) {
+    const commercialReason = requestCommercialReason(r);
+    if (!commercialReason && (r.project_id || !["new", "contacted"].includes(r.status))) continue;
     const d = daysBetween(r.created_at, nowMs);
     nextSteps.push({
       key: `req-${r.id}`,
       urgencyDays: d,
       title: `Solicitud de ${r.contact_name} (${EVENT_TYPE_LABEL[r.event_type] ?? r.event_type})`,
-      subtitle: d === 0 ? "hoy — sin calificar" : `hace ${d} día${d !== 1 ? "s" : ""} sin calificar`,
+      subtitle: commercialReason ?? (d === 0 ? "hoy — sin calificar" : `hace ${d} día${d !== 1 ? "s" : ""} sin calificar`),
       href: `/admin/requests/${r.id}`,
-      ctaLabel: "Calificar",
+      ctaLabel: commercialReason ? (r.status === "qualified" ? "Revisar pedido" : "Revisar vínculo") : "Calificar",
       tone: "amber",
     });
   }
 
+  for (const p of allProjects) {
+    const step = commercialSteps[p.id];
+    if (!step) continue;
+    nextSteps.push({
+      key: `commercial-${p.id}`, urgencyDays: daysBetween(p.updated_at, nowMs),
+      title: `Proyecto ${customerMap.get(p.customer_id ?? "") ?? p.slug}`,
+      subtitle: step.reason, ctaLabel: step.ctaLabel, tone: "amber",
+      href: `/admin/projects/${p.id}?tab=${step.destination === "pagos" ? "pagos" : "resumen"}${step.destination === "activacion" ? "#activacion" : ""}`,
+    });
+  }
+
   for (const o of onboardingsWaiting) {
+    if (commercialSteps[o.project_id]) continue;
     const p = projectById.get(o.project_id);
     const ref = o.last_used_at ?? o.created_at ?? o.updated_at;
     const d = daysBetween(ref, nowMs);
@@ -219,7 +262,7 @@ export default async function AdminDashboardPage() {
     });
   }
 
-  for (const p of allProjects.filter((x) => x.status === "ready")) {
+  for (const p of allProjects.filter((x) => x.status === "ready" && !commercialSteps[x.id])) {
     const d = daysBetween(p.updated_at, nowMs);
     const customerName = customerMap.get(p.customer_id ?? "") ?? p.slug;
     nextSteps.push({
@@ -234,7 +277,7 @@ export default async function AdminDashboardPage() {
   }
 
   nextSteps.sort((a, b) => b.urgencyDays - a.urgencyDays);
-  const topSteps = nextSteps.slice(0, 5);
+  const topSteps = showAllSteps ? nextSteps : nextSteps.slice(0, 5);
 
   // Project slug map for activity (fallback to short id)
   const activityProjectIds = [...new Set(recentActivity.map((a) => a.project_id))];
@@ -318,11 +361,17 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* Próximos pasos */}
-      <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+      <section id="proximos-pasos" className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-sm font-semibold">Próximos pasos</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">Lo que requiere atención primero.</p>
 
-        {topSteps.length === 0 ? (
+        {commercialErrors.length > 0 && (
+          <p role="alert" className="mt-3 text-sm text-destructive">
+            {Array.from(new Set(commercialErrors)).join(". ")}. Los pendientes comerciales están por confirmar.{" "}
+            <Link href="/admin" className="underline">Reintentar</Link>
+          </p>
+        )}
+        {topSteps.length === 0 && commercialErrors.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed bg-zinc-50 p-8 text-center dark:bg-zinc-900 dark:border-zinc-800">
             <p className="text-sm text-zinc-500 dark:text-zinc-400">Todo al día. No hay pendientes urgentes.</p>
             <Link
@@ -337,7 +386,7 @@ export default async function AdminDashboardPage() {
             {topSteps.map((item) => (
               <li key={item.key} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{item.title}</p>
+                  <p className="break-words text-sm font-medium">{item.title}</p>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.subtitle}</p>
                 </div>
                 <Link
@@ -355,6 +404,11 @@ export default async function AdminDashboardPage() {
               </li>
             ))}
           </ul>
+        )}
+        {nextSteps.length > 5 && (
+          <Link href={showAllSteps ? "/admin#proximos-pasos" : "/admin?steps=all#proximos-pasos"} className="mt-4 inline-flex text-sm font-medium text-primary underline">
+            {showAllSteps ? "Mostrar primeros 5" : `Ver todos (${nextSteps.length - 5} más)`}
+          </Link>
         )}
       </section>
 

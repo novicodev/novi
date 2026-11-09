@@ -21,8 +21,9 @@ export const dynamic = "force-dynamic";
 
 interface Params { id: string; }
 
-export default async function ProjectWorkspacePage({ params }: { params: Promise<Params> }) {
+export default async function ProjectWorkspacePage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const initialTab = (await searchParams).tab === "pagos" ? "pagos" : "resumen";
   const result = await getProjectWorkspace(id);
   if (!result.success) {
     if (result.code === "NOT_FOUND") {
@@ -105,6 +106,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       </div>
 
       <ProjectWorkspaceTabs
+        key={`${project.id}-${initialTab}`}
+        initialTab={initialTab}
         project={project}
         event={event}
         brief={brief as never}
