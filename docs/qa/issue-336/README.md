@@ -1,16 +1,16 @@
 # #336 — Disponibilidad comercial y destino explícito
 
-Base inspeccionada: `004b6b5` (origin/main). Sin lecturas/escrituras alojadas.
+Base inicial: `004b6b5`. Actualización tras revisión: `origin/main` `3e2a2f3` (#346/#347/#348). Sin lecturas/escrituras alojadas.
 Decisión autorizada: [ADR 0034](../../adr/0034-commercial-delivery-destination.md).
 Contrato de settings coordinado con [ADR 0032](../../adr/0032-confirmed-production-settings.md) / #278.
 
 ## Matriz verificable actual
 
-La disponibilidad se calcula desde `productionManifestForSelection`, que reutiliza
+El soporte efectivo para confirmar producción Novi se calcula desde `productionManifestForSelection`, que reutiliza
 la resolución de recetas de `productionSettings.ts`, y los grants/capabilities de
 `addons.ts` + `entitlements.ts`. No hay registry adicional. El Kit no acredita soporte.
 
-| Diseño | Variante | Release Novi compatible | Extras cotizables públicamente | Cierre Astro |
+| Diseño | Variante | Release Novi compatible | Soporte efectivo Novi | Cierre Astro |
 |---|---|---|---|---|
 | rosa-ceremonial | tul-floral | rosa-ceremonial@1 | novi-rsvp | Base; extras solo con atestación/evidencia administrativa |
 | rosa-ceremonial | retrato-suave, ornamental | Ninguna | Ninguno | Igual, sin inferir destino |
@@ -23,10 +23,12 @@ la resolución de recetas de `productionSettings.ts`, y los grants/capabilities 
 | cielo-floral | cielo-luminoso | Ninguna | Ninguno | Igual |
 | luz-de-gracia | arco-eucaristico | luz-de-gracia@1 técnica; venta deshabilitada | Ninguno | Cierre nuevo deshabilitado; histórico preservado |
 
-En las releases Novi habilitadas música, galería y sobre se rechazan antes de
-cotizar/confirmar. Novi RSVP (29.900 COP) sustituye WhatsApp y conserva gestión de
-invitados; base sigue 59.900 COP. Las familias sin receta conservan captación base,
-pero no se presentan como producibles por Novi. La disponibilidad Astro se confirma
+En las releases Novi habilitadas música, galería y sobre se rechazan al
+confirmar el pedido Novi. Novi RSVP (29.900 COP) sustituye WhatsApp y conserva gestión de
+invitados; base sigue 59.900 COP. Todas las familias habilitadas permiten solicitar los cuatro addons comerciales,
+aunque no exista receta React. El precio es canónico y la disponibilidad final
+requiere confirmación administrativa. La selección se conserva en la solicitud
+y su snapshot; no concede grants ni accesos. La disponibilidad Astro se confirma
 por acuerdo concreto, sin imponer una receta React ni abrir una excepción genérica.
 No se despliega ni modifica un proyecto Astro desde este correctivo.
 
@@ -44,7 +46,12 @@ por el lifecycle existente. Astro mantiene sus operaciones administrativas/pago,
 pero el destino explícito bloquea settings y salida Novi en servidor y DB.
 `project_mode` sigue describiendo el registro administrativo; no selecciona destino.
 
-## Entorno y comandos
+## Validación inicial (antes de la revisión)
+
+Los resultados siguientes corresponden al head inicial. La validación actual y
+los recorridos Astro/Novi se registran en [follow-up.md](follow-up.md).
+
+### Entorno y comandos
 
 Stack aislado: `/tmp/novi336-local`, project ID `novi336`, API `127.0.0.1:55341`,
 Postgres `127.0.0.1:55342`. Los contenedores preexistentes `*_novi`, los MCP y

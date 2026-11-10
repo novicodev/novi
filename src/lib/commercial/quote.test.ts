@@ -4,14 +4,10 @@ import { COMMERCIAL_ADDONS } from "./addons";
 import { invitationSelectionPrice } from "./pricing";
 
 describe("commercial request quote", () => {
-  it("prices only deliverable combinations and rejects all others", () => {
+  it("prices all valid request intentions without promising production", () => {
     for (let mask = 0; mask < 16; mask++) {
       const selected = COMMERCIAL_ADDONS.filter((_, index) => mask & (1 << index)).map(({ id }) => id);
-      if (selected.some((id) => id !== "novi-rsvp")) {
-        expect(() => buildRequestQuote("rosa-ceremonial", "tul-floral", selected)).toThrow();
-        continue;
-      }
-      const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", selected);
+      const quote = buildRequestQuote("vino-editorial", "vino-tipografico", selected);
       expect(quote.total).toBe(invitationSelectionPrice(selected).total);
       expect(quote.total).toBe(quote.base.price + quote.addons.reduce((total, addon) => total + addon.price, 0));
     }

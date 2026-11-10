@@ -2,7 +2,7 @@ import { z } from "zod";
 import { productionManifestForSelection } from "@/invitations/runtime/productionSettings";
 import { COMMERCIAL_ENTITLEMENT_CATALOG } from "./entitlements";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
-import { COMMERCIAL_ADDONS, CommercialAddonSelectionSchema, type CommercialAddonId } from "./addons";
+import { COMMERCIAL_ADDONS, type CommercialAddonId } from "./addons";
 
 export const DeliverySchema = z.discriminatedUnion("destination", [
   z.object({ destination: z.literal("novi"), release: z.object({ implementationKey: z.string().min(1), version: z.number().int().positive() }).strict() }).strict(),
@@ -10,20 +10,13 @@ export const DeliverySchema = z.discriminatedUnion("destination", [
 ]);
 export type CommercialDelivery = z.infer<typeof DeliverySchema>;
 
-export function publicAddonIds(design: string, variant: string): CommercialAddonId[] {
+export function noviAddonIds(design: string, variant: string): CommercialAddonId[] {
   const family = getPortfolioFamily(design);
   if (!family || family.requestEnabled === false) return [];
   const manifest = productionManifestForSelection(design, variant);
   if (!manifest) return [];
   return COMMERCIAL_ADDONS.filter((addon) => addon.entitlements.flatMap((entitlement) => COMMERCIAL_ENTITLEMENT_CATALOG[entitlement].behaviorCapabilities).every((capability) =>
     (manifest.supportedCapabilities as readonly string[]).includes(capability))).map((addon) => addon.id);
-}
-
-export function assertPublicAddonSelection(design: string, variant: string, addons: readonly CommercialAddonId[]) {
-  const selected = CommercialAddonSelectionSchema.parse(addons);
-  if (getPortfolioFamily(design)?.requestEnabled === false || selected.some((id) => !publicAddonIds(design, variant).includes(id))) {
-    throw new Error("Servicios no disponibles para este diseño y variante");
-  }
 }
 
 export function deliverySelectionError(design: string, variant: string, addons: readonly CommercialAddonId[], delivery: CommercialDelivery): string | null {
@@ -34,5 +27,5 @@ export function deliverySelectionError(design: string, variant: string, addons: 
   }
   const manifest = productionManifestForSelection(design, variant, delivery.release);
   if (!manifest) return "No hay una receta Novi compatible con el diseño, variante y release seleccionados";
-  return addons.some((id) => !publicAddonIds(design, variant).includes(id)) ? "La release Novi no ejecuta los extras seleccionados" : null;
+  return addons.some((id) => !noviAddonIds(design, variant).includes(id)) ? "La release Novi no ejecuta los extras seleccionados" : null;
 }

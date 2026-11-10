@@ -57,12 +57,13 @@ reviewing that confirmation again. Selecting Astro alone MUST NOT bypass addon
 validation, and an Astro order MUST NOT enter Novi production. Existing independent
 Astro deployments and commercial/payment operations remain unchanged.
 
-Public configuration/quote/new submission MUST offer only extras with verified
-support for the exact selected design/variant. Until administrative Astro evidence
-exists, missing support MUST fail closed for extras while permitting base requests.
-The server MUST reject forged incompatible selections, without inserting a new
-request or consuming a rate limit. Saved snapshots MUST be displayed unchanged,
+Public configuration/quote/new submission MUST preserve valid commercial addon
+intent independently of React recipe support. The quote MUST use canonical catalog
+prices and clearly state that final availability requires administrative
+confirmation. Request intent MUST NOT grant entitlements, create private access or
+guarantee production support. Unknown/duplicate addons and invalid design/variant
+selections MUST still be rejected. Saved snapshots MUST be displayed unchanged,
 with no silent removal of extras. Exact idempotent retries MUST reuse the original
-reference/snapshot before the new availability gate; new closures MUST NOT reuse
-historical evidence as support. Prices, adjustments, payment/grant authorization
-and historical NULL values remain unchanged. See ADR 0034.
+reference/snapshot; new closures MUST NOT reuse historical evidence as support.
+Prices, adjustments, payment/grant authorization and historical NULL values remain
+unchanged. See ADR 0034.

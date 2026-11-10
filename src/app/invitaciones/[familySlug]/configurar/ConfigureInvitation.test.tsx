@@ -7,6 +7,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe("optional addon demo references", () => {
   const render = () => renderToStaticMarkup(<ConfigureInvitation familySlug="cielo-floral" variantSlug="cielo-luminoso" initialAddons={[]} />);
+  it("allows Astro addon intent and explains administrative confirmation", () => {
+    const html = renderToStaticMarkup(<ConfigureInvitation familySlug="vino-editorial" variantSlug="vino-tipografico" initialAddons={["music", "photo-gallery", "animated-envelope"]} />);
+    expect(html).not.toMatch(/<(?:input|button)[^>]* disabled(?:=|>| )/);
+    expect(html).not.toContain("No disponible");
+    expect(html).toContain("disponibilidad final de los extras está sujeta a confirmación administrativa");
+    expect(html.match(/checked=""/g)).toHaveLength(3);
+  });
   it("omits demo controls when there is no curated reference", () => {
     expect(render()).not.toContain("Ver demo");
   });

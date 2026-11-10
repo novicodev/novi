@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { loadTestEnv } from "../tests/helpers/test-env";
-import { buildOrderSnapshot } from "../src/lib/commercial/order";
+import { syntheticAstroOrder as buildOrderSnapshot } from "../tests/helpers/commercial-fixtures";
 import { hashOnboardingToken } from "../src/lib/onboarding/access";
 import { loginAsAdmin } from "./helpers/auth";
 
@@ -11,7 +11,7 @@ for (const width of [390, 1440]) {
     test.setTimeout(90000);
     const env = loadTestEnv();
     const db = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-    const actor = (await db.auth.admin.listUsers()).data.users.find((user) => user.app_metadata.role === "admin")!;
+    const actor = (await db.auth.admin.listUsers({ perPage: 1000 })).data.users.find((user) => user.app_metadata.role === "admin")!;
     const nonce = crypto.randomUUID();
     const request = await db.from("service_requests").insert({ public_ref: `sol-${nonce.replaceAll("-", "").slice(0, 12)}`, idempotency_hash: hashOnboardingToken(nonce), contact_name: "Activación de prueba", contact_channel: "email", contact_value: `${nonce}@novi.test`, event_type: "xv", consent_at: new Date().toISOString(), status: "qualified", source: "e2e", requested_addons: ["novi-rsvp"], catalog_design_id: "cielo-floral" }).select("id,updated_at").single();
     expect(request.error).toBeNull();

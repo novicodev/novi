@@ -18,7 +18,7 @@ import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/l
 import { BASE_INVITATION, invitationSelectionPrice } from "@/lib/commercial/pricing";
 import type { RequestQuote } from "@/lib/commercial/quote";
 import { productionManifestForSelection } from "@/invitations/runtime/productionSettings";
-import { publicAddonIds } from "@/lib/commercial/delivery";
+import { noviAddonIds } from "@/lib/commercial/delivery";
 import { OrderScopeSchema, paymentToStart, type PaymentMode } from "@/lib/commercial/order";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -57,7 +57,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const [availabilityEvidence, setAvailabilityEvidence] = useState("");
   const [astroConfirmed, setAstroConfirmed] = useState(false);
   const manifest = productionManifestForSelection(design, variant);
-  const allowedAddons = destination === "novi" ? publicAddonIds(design, variant) : [];
+  const allowedAddons = destination === "novi" ? noviAddonIds(design, variant) : [];
   const resetAvailability = () => { setAstroConfirmed(false); setAvailabilityEvidence(""); };
   const [addons, setAddons] = useState<CommercialAddonId[]>(() => COMMERCIAL_ADDONS
     .filter((addon) => initialAddons.includes(addon.id)).map((addon) => addon.id));

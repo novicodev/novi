@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildOrderSnapshot, OrderScopeSchema } from "./order";
-import { publicAddonIds } from "./delivery";
+import { noviAddonIds } from "./delivery";
 import { buildRequestQuote } from "./quote";
 
 const scope = {
@@ -10,10 +10,10 @@ const scope = {
 } as const;
 
 describe("deliverable commercial scope", () => {
-  it.each([["rosa-ceremonial", "tul-floral"], ["xv-romantico", "jardin-floral"]])("offers only effective addons for %s", (design, variant) => {
-    expect(publicAddonIds(design, variant)).toEqual(["novi-rsvp"]);
+  it.each([["rosa-ceremonial", "tul-floral"], ["xv-romantico", "jardin-floral"]])("confirms only effective Novi addons while preserving public intent for %s", (design, variant) => {
+    expect(noviAddonIds(design, variant)).toEqual(["novi-rsvp"]);
     for (const addon of ["music", "photo-gallery", "animated-envelope"] as const) {
-      expect(() => buildRequestQuote(design, variant, [addon])).toThrow();
+      expect(buildRequestQuote(design, variant, [addon]).addons.map((item) => item.id)).toEqual([addon]);
       expect(OrderScopeSchema.safeParse({ ...scope, catalogDesignId: design, variantSlug: variant,
         delivery: { destination: "novi", release: { implementationKey: design, version: 1 } }, confirmedAddonIds: [addon] }).success).toBe(false);
     }
@@ -32,7 +32,7 @@ describe("deliverable commercial scope", () => {
     });
   });
   it("does not infer Astro from pending recipe or demo metadata", () => {
-    expect(publicAddonIds("vino-editorial", "vino-tipografico")).toEqual([]);
+    expect(noviAddonIds("vino-editorial", "vino-tipografico")).toEqual([]);
     expect(OrderScopeSchema.safeParse({ ...scope, catalogDesignId: "vino-editorial", variantSlug: "vino-tipografico", delivery: { destination: "astro" } }).success).toBe(true);
     expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro" }, confirmedAddonIds: ["music"] }).success).toBe(false);
     expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro", availabilityEvidence: "Revisión operativa sintética: música probada para este diseño y variante." }, confirmedAddonIds: ["music"] }).success).toBe(true);

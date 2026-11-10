@@ -136,10 +136,10 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
   try {
     quote = request.familySlug && request.variantSlug
       ? buildRequestQuote(request.familySlug, request.variantSlug, request.requestedAddons ?? []) : null;
-    if (!quote && request.requestedAddons?.length) throw new Error("Unverified addons");
+    if (!quote && request.requestedAddons?.length) throw new Error("Missing commercial selection");
   } catch {
     observe(requestId, "UNDELIVERABLE_ADDONS", "rejected", startedAt);
-    return { success: false, code: "UNDELIVERABLE_ADDONS", requestId, error: "Estos extras no están disponibles para el diseño y variante. Revisa la selección." };
+    return { success: false, code: "UNDELIVERABLE_ADDONS", requestId, error: "Revisa el diseño, la variante y los servicios seleccionados." };
   }
   if (quote && !matchesReviewedQuote(request.reviewedQuote, quote)) {
     observe(requestId, "QUOTE_REVIEW_REQUIRED", "rejected", startedAt);

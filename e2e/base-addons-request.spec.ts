@@ -9,17 +9,15 @@ const env = loadTestEnv();
 const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 
 for (const width of [390, 1440]) {
-  test(`deliverable selection, forged public payload and valid reviewed request at ${width}px`, async ({ page }, testInfo) => {
+  test(`public addon intention and reviewed catalog quote at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto("/request?family=rosa-ceremonial&variant=tul-floral&addons=music&configured=1");
-    await expect(page).toHaveURL(/configurar/);
+    await page.goto("/invitaciones/rosa-ceremonial/configurar?variant=tul-floral");
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "extras no disponibles" })).toBeVisible();
-    await page.getByRole("checkbox", { name: "Añadir música", exact: true }).uncheck();
-    await expect(page.getByRole("checkbox", { name: "Añadir música", exact: true })).toBeDisabled();
-    await expect(page.getByRole("checkbox", { name: "Añadir galería de fotos", exact: true })).toBeDisabled();
-    await expect(page.getByRole("checkbox", { name: "Añadir sobre animado", exact: true })).toBeDisabled();
+    await expect(page.getByRole("checkbox", { name: "Añadir música", exact: true })).toBeEnabled();
+    await expect(page.getByRole("checkbox", { name: "Añadir galería de fotos", exact: true })).toBeEnabled();
+    await expect(page.getByRole("checkbox", { name: "Añadir sobre animado", exact: true })).toBeEnabled();
+    await expect(page.getByText(/La disponibilidad final de los extras está sujeta/)).toBeVisible();
     await page.getByRole("checkbox", { name: "Añadir gestión de invitados", exact: true }).check();
     await page.screenshot({ path: testInfo.outputPath(`configuration-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -31,21 +29,14 @@ for (const width of [390, 1440]) {
     await page.getByRole("button", { name: "Email", exact: true }).click();
     await page.getByLabel("Tu email", { exact: true }).fill(contact);
     await page.getByLabel("Acepto que Novi me contacte sobre esta solicitud.").check();
-    let forge = true;
     let stalePrice = true;
     await page.route("**/request?*", async (route) => {
       const body = route.request().postData();
-      if (forge && route.request().method() === "POST" && body?.includes('"requestedAddons"')) {
-        await route.continue({ postData: body.replace('"requestedAddons":["novi-rsvp"]', '"requestedAddons":["music"]') });
-      } else if (stalePrice && route.request().method() === "POST" && body?.includes('"reviewedQuote"')) {
+      if (stalePrice && route.request().method() === "POST" && body?.includes('"reviewedQuote"')) {
         stalePrice = false;
         await route.continue({ postData: body.replace('"total":89800', '"total":1') });
       } else await route.continue();
     });
-    await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "Estos extras no están disponibles" })).toBeVisible();
-    expect((await service.from("service_requests").select("id").eq("contact_value", contact)).data).toEqual([]);
-    forge = false;
     await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: "La cotización cambió" })).toBeVisible();
     await expect(summary).toContainText("$89.800");

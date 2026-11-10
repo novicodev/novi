@@ -21,6 +21,7 @@ export function RequestSuccess({ reference, quote, whatsappUrl, leadEventId }: {
         <InvitationPriceSummary addons={[]} quote={quote} />
         <p className="text-sm text-[var(--muted-warm)]">Total cotizado: {formatAddonPrice(quote.total)} {quote.currency}</p>
       </section> : <p>Total cotizado: Por confirmar</p>}
+      <p>La disponibilidad final de los extras está sujeta a confirmación administrativa.</p>
       <p>{whatsappUrl ? "Continúa por WhatsApp con esta cotización para acordar el pedido y el pago." : "Te contactaremos por el canal que elegiste para acordar el pedido y el pago. Conserva tu referencia."} Después de confirmar el pago o anticipo acordado, habilitaremos tu formulario privado para los datos de producción.</p>
       {whatsappUrl && <a className={buttonVariants({ size: "lg", className: "min-h-12 w-full" })} onClick={() => {
         const occurrenceId = crypto.randomUUID();

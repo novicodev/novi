@@ -29,12 +29,16 @@ atestación humana auditada, no una detección automática de soporte ni un perm
 para ejecutar Novi. Cambiar la selección obliga a revisar la confirmación.
 Sin evidencia no hay cierre con extras. Astro base conserva su operación.
 
-Antes del cierre no existe una atestación Astro. La oferta pública solo cotiza
-extras con soporte verificable en la receta exacta existente. Familias o variantes
-sin esa prueba conservan la solicitud base; los extras Astro requieren revisión
-administrativa explícita. No se retiran silenciosamente extras de una URL,
-cotización guardada o acuerdo: se informa incompatibilidad y se exige corregir
-la selección. Un retry público recupera primero su evidencia original.
+La solicitud pública conserva la intención del cliente: permite los addons del
+catálogo comercial aunque no exista una receta React compatible. La cotización
+usa los precios canónicos y avisa que la disponibilidad final está sujeta a
+confirmación administrativa. No garantiza entrega, concede grants ni crea accesos.
+No introduce nuevos estados, tablas ni sistemas de cotización.
+
+Solo el pedido confirmado constituye el compromiso comercial: Novi exige soporte
+efectivo en la release exacta; Astro exige la atestación administrativa anterior.
+No se retiran silenciosamente extras de una URL, cotización guardada o acuerdo.
+Un retry público recupera primero su evidencia original.
 
 El registro administrativo de proyecto y sus operaciones comerciales/pago no
 cambian de lifecycle. `project_mode` no se reinterpreta como destino de entrega.

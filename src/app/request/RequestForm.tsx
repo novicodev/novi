@@ -177,6 +177,7 @@ export function RequestForm({
           <div className="flex justify-between gap-3"><dt>Fecha</dt><dd>{values.eventDate ? values.eventDate.split("-").reverse().join("/") : "Por confirmar"}</dd></div>
         </dl>
         <InvitationPriceSummary addons={addons} quote={quote} />
+        <p className="text-sm text-muted-foreground">La disponibilidad final de los extras está sujeta a confirmación administrativa antes de acordar el pedido.</p>
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => setEditing(true)}>Volver a configurar</Button>
       </section>}
       {result?.success === false && <p role="alert">{result.error}</p>}

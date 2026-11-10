@@ -36,15 +36,19 @@ async function args(snapshot = buildOrderSnapshot({ ...scope, confirmedAddonIds:
 }
 
 describe("commercial delivery persistence", () => {
-  it("rejects forged public extras before rate limiting or request insertion", async () => {
-    for (const design of ["rosa-ceremonial", "xv-romantico"]) for (const addon of ["music", "photo-gallery", "animated-envelope"] as const) {
-      const contactValue = `${crypto.randomUUID()}@novi.test`;
-      const variant = design === "rosa-ceremonial" ? "tul-floral" : "jardin-floral";
-      const result = await submitServiceRequest({ contactName: "Synthetic", contactChannel: "email", contactValue, eventType: "xv", consent: true,
-        idempotencyKey: crypto.randomUUID(), familySlug: design, variantSlug: variant, requestedAddons: [addon], reviewedQuote: historicalQuote(design, variant, [addon]) });
-      expect(result).toMatchObject({ success: false, code: "UNDELIVERABLE_ADDONS" });
-      expect((await service.from("service_requests").select("id").eq("contact_value", contactValue)).data).toEqual([]);
-    }
+  it.each([{ selected: ["music"] }, { selected: ["photo-gallery", "animated-envelope"] }] as const)("preserves public Astro intent $selected and its idempotent quote without hierarchy", async ({ selected }) => {
+    const key = crypto.randomUUID();
+    const contactValue = `${key}@novi.test`;
+    const quote = buildRequestQuote("vino-editorial", "vino-tipografico", selected);
+    const input = { contactName: "Synthetic Astro intent", contactChannel: "email", contactValue, eventType: "boda", consent: true,
+      idempotencyKey: key, familySlug: "vino-editorial", variantSlug: "vino-tipografico", requestedAddons: selected, reviewedQuote: quote };
+    const result = await submitServiceRequest(input);
+    expect(result).toMatchObject({ success: true, data: { quote } });
+    expect(await submitServiceRequest(input)).toEqual(result);
+    const saved = await service.from("service_requests").select("project_id,requested_addons,commercial_snapshot").eq("contact_value", contactValue).single();
+    expect(saved.error).toBeNull();
+    expect(saved.data).toMatchObject({ project_id: null, requested_addons: selected, commercial_snapshot: quote });
+    expect((await service.from("customers").select("id").eq("email", contactValue)).data).toEqual([]);
   });
   it("rejects unsupported Novi addons and Astro without evidence with zero hierarchy", async () => {
     for (const addon of ["music", "photo-gallery", "animated-envelope"] as const) {
@@ -84,14 +88,14 @@ describe("commercial delivery persistence", () => {
     expect((await service.from("events").update({ runtime_draft: { release: scope.delivery.release } }).eq("id", result.data.event_id)).error?.message).toContain("Astro delivery");
     expect((await service.rpc("confirm_base_invitation_request", fixture.rpc)).data).toMatchObject({ existing: true, project_id: projectId });
   });
-  it("returns original public evidence even when today's quote rejects its addon", async () => {
+  it("returns original public evidence without repricing its historical addon", async () => {
     const key = crypto.randomUUID();
     const quote = { ...historicalQuote("rosa-ceremonial", "tul-floral", ["music"]), total: 45000 };
     const reference = `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
     const inserted = await service.from("service_requests").insert({ public_ref: reference, idempotency_hash: hashRequestValue(key), contact_name: "Historical synthetic",
       contact_channel: "email", contact_value: `${key}@novi.test`, event_type: "xv", consent_at: new Date().toISOString(), source: "integration", commercial_snapshot: quote });
     expect(inserted.error).toBeNull();
-    expect(() => buildRequestQuote("rosa-ceremonial", "tul-floral", ["music"])).toThrow();
+    expect(buildRequestQuote("rosa-ceremonial", "tul-floral", ["music"]).total).not.toBe(quote.total);
     expect(await submitServiceRequest({ contactName: "Historical synthetic", contactChannel: "email", contactValue: `${key}@novi.test`, eventType: "xv", consent: true,
       idempotencyKey: key, familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["music"], reviewedQuote: quote })).toMatchObject({ success: true, data: { reference, quote } });
   });
