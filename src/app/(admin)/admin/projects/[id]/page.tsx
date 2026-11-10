@@ -1,12 +1,13 @@
 import { DeliverySchema } from "@/lib/commercial/delivery";
 import Link from "next/link";
+import { getProjectClientInformation } from "@/lib/actions/project-client-information";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
 import { validTargets } from "@/lib/project-workspace/lifecycle";
 import { listProjectTasks } from "@/lib/actions/project-tasks";
 import { listProjectActivity } from "@/lib/actions/project-activity";
 import { listProjectAssets } from "@/lib/actions/project-assets";
 import { listProjectImplementations } from "@/lib/actions/project-implementations";
-import { getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
+import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
@@ -21,8 +22,9 @@ export const dynamic = "force-dynamic";
 
 interface Params { id: string; }
 
-export default async function ProjectWorkspacePage({ params }: { params: Promise<Params> }) {
+export default async function ProjectWorkspacePage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const initialTab = (await searchParams).tab === "pagos" ? "pagos" : "resumen";
   const result = await getProjectWorkspace(id);
   if (!result.success) {
     if (result.code === "NOT_FOUND") {
@@ -31,6 +33,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
     return <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/30"><p className="text-sm text-red-700 dark:text-red-300">{result.error} {result.code ? `(${result.code})` : ""}</p></div>;
   }
   const { project, event, brief, indicators } = result.data;
+  const activationResult = await getProjectActivationEvidence(project.id);
+  const clientInformation = await getProjectClientInformation(project.id);
   const targets = validTargets(project.status);
 
   const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult, paymentSummaryResult, paymentHistoryResult] = await Promise.all([
@@ -60,6 +64,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
   let customerName: string | null = null;
   let packageName: string | null = null;
   let effectiveCapabilities: string[] = [];
+  let commercialError: string | null = null;
   let commercialSelection: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null } | undefined;
   let paymentConfiguration: PaymentConfiguration | null = null;
   let xvGifts: string | null = null;
@@ -68,7 +73,8 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
 
   try {
     const sb = createServiceRoleClient();
-    const { data: projRow } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode, order_id").eq("id", project.id).maybeSingle();
+    const { data: projRow, error: projectReadError } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode, order_id").eq("id", project.id).maybeSingle();
+    if (projectReadError || !projRow) throw new Error("Project evidence unavailable");
     if (projRow) {
       const [c, p, t] = await Promise.all([
         projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -100,7 +106,7 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       xvGifts = (evRow as { form_answers?: { xvGifts?: string } })?.form_answers?.xvGifts ?? null;
     }
   } catch {
-    // enrichment is best-effort
+    commercialError = "No pudimos verificar el alcance y los permisos efectivos. Recarga antes de operar.";
   }
 
   return (
@@ -115,15 +121,23 @@ export default async function ProjectWorkspacePage({ params }: { params: Promise
       </div>
 
       <ProjectWorkspaceTabs
+        key={`${project.id}-${initialTab}`}
+        initialTab={initialTab}
         project={project}
         event={event}
         brief={brief as never}
         indicators={indicators}
         targets={targets}
+        activationEvidence={activationResult.success ? activationResult.data : null}
+        activationError={activationResult.success ? commercialError : activationResult.error}
+        onboardingError={onboardingResult.success ? null : onboardingResult.error}
+        organizerError={organizerResult.success ? null : organizerResult.error}
         onboarding={onboarding}
         commercialSelection={commercialSelection}
         activity={activity as never[]}
         assets={assets}
+        assetsError={assetsResult.success ? null : assetsResult.error}
+        clientInformation={clientInformation}
         tasks={tasks as never[]}
         implementations={implementations as never[]}
         assignees={assignees}

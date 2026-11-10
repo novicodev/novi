@@ -13,11 +13,13 @@ import { ImplementationSection } from "./ImplementationSection";
 import { InternalGrantsForm } from "./InternalGrantsForm";
 import { OnboardingAccessSection } from "./OnboardingAccessSection";
 import { formatRelative, formatDateEsCO } from "@/lib/human-time";
-import { derivedConfigSummary } from "@/lib/onboarding/correction";
+import { ClientInformation } from "./ClientInformation";
 import type { ProjectOnboardingAccessRow } from "@/lib/actions/project-onboarding-admin";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
 import { divergedBannerMessage, type WorkspaceIndicators } from "@/lib/project-workspace/indicators";
+import { ActivationProgressCard } from "./ActivationProgressCard";
+import type { ActivationEvidence } from "@/lib/payments/activationProgress";
 import { OrganizerAccessSection } from "./OrganizerAccessSection";
 import type { OrganizerAccountRow } from "@/lib/actions/organizer-accounts";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -213,16 +215,20 @@ function ActivityTimeline({ activity }: { activity: ActivityItem[] }) {
 const VISIBLE_STATUSES = ["draft", "ready", "in_progress", "review", "approved"] as const;
 
 export function ProjectWorkspaceTabs({
+  initialTab = "resumen",
   project,
   event,
   brief,
   indicators,
   targets,
   onboarding,
+  activationEvidence, activationError, onboardingError, organizerError,
   commercialSelection,
   paymentConfiguration,
   activity,
   assets,
+  assetsError,
+  clientInformation,
   tasks,
   implementations,
   assignees,
@@ -240,6 +246,7 @@ export function ProjectWorkspaceTabs({
   effectiveCapabilities,
   xvGifts,
 }: {
+  initialTab?: "resumen" | "pagos";
   project: { id: string; slug: string; status: string };
   event: {
     id: string;
@@ -254,11 +261,17 @@ export function ProjectWorkspaceTabs({
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
   targets: string[];
+  activationEvidence: ActivationEvidence | null;
+  activationError: string | null;
+  onboardingError: string | null;
+  organizerError: string | null;
   onboarding: ProjectOnboardingAccessRow | null;
   paymentConfiguration?: PaymentConfiguration | null;
   commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
   activity: ActivityItem[];
   assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
+  assetsError: string | null;
+  clientInformation: import("@/lib/actions/events").ActionResult<import("@/lib/onboarding/answer-summary").AnswerSummarySection[] | null>;
   tasks: unknown[];
   implementations: unknown[];
   assignees: string[];
@@ -276,7 +289,10 @@ export function ProjectWorkspaceTabs({
   xvGifts: string | null;
 }) {
   const [productionBlocked, setProductionBlocked] = useState(true);
-  const [tab, setTab] = useState<Tab>("resumen");
+  const [tab, setTab] = useState<Tab>(initialTab);
+
+  const openAccess = () => { setTab("resumen"); requestAnimationFrame(() => document.getElementById("formulario-privado")?.focus()); };
+  const activationCard = <ActivationProgressCard evidence={activationEvidence} summary={paymentSummary} error={activationError || paymentSummaryError || onboardingError} hasAccess={!!onboarding} onPayments={() => setTab("pagos")} onAccess={openAccess} />;
 
   const timeline = useMemo(() => {
     const createdAt = activity.find((a) => a.event_type.includes("project_created"))?.occurred_at ?? null;
@@ -299,7 +315,7 @@ export function ProjectWorkspaceTabs({
   const bannerMessage = divergedBannerMessage(indicators);
   const datosCompletosForStepper = statusIndex >= PROJECT_STATUSES.indexOf("ready");
 
-  const configRows = derivedConfig ? derivedConfigSummary(derivedConfig) : [];
+
   // Read the browser origin after hydration. Rendering it conditionally during
   // SSR made CopyButton appear only on the client and caused a hydration
   // mismatch in the project workspace.
@@ -359,6 +375,7 @@ export function ProjectWorkspaceTabs({
               <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Referencias y pendientes</p><p className="mt-1">{assets.filter((asset) => asset.recovery_state || asset.purpose !== "invitation" || !asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Sin archivos pendientes"}</p></div>
             </div>
           </section>
+          {activationCard}
           {/* Ficha */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Ficha</h2>
@@ -420,7 +437,7 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
           </section>
-          {effectiveCapabilities.includes("guestManagement") ? <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} /> : null}
+          {(activationEvidence?.guestAllowed || activationEvidence?.confirmedAddons?.includes("novi-rsvp") || effectiveCapabilities.includes("guestManagement") || organizerAccount || organizerError || activationError) && <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} evidence={activationEvidence} effective={effectiveCapabilities.includes("guestManagement")} loadError={organizerError || activationError} onActivation={openAccess} />}
 
           {/* Timeline */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
@@ -495,10 +512,12 @@ export function ProjectWorkspaceTabs({
             )}
           </section>
 
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Onboarding del cliente</h2>
+          <section id="formulario-privado" tabIndex={-1} className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
-            <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} />
+            <div id="activacion" className="scroll-mt-6">
+              <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} evidence={activationEvidence} loadError={onboardingError || activationError || paymentSummaryError} />
+            </div>
             <InternalGrantsForm projectId={project.id} capabilities={effectiveCapabilities} />
           </section>
         </div>
@@ -506,30 +525,16 @@ export function ProjectWorkspaceTabs({
 
       {tab === "contenido" && (
         <div className="space-y-4">
-          {/* Derived config */}
-          {derivedConfig && configRows.length > 0 && (
-            <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-              <h2 className="text-sm font-semibold">Detalles del evento</h2>
-              <p className="mt-1 text-xs text-zinc-500">Proyección derivada de las respuestas — lo que verá la invitación.</p>
-              <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                {configRows.filter(r=>r.value!=null && r.value!=="").slice(0,6).map((row)=>(
-                  <div key={row.label} className="rounded-lg bg-zinc-50 p-3 dark:bg-zinc-900">
-                    <dt className="text-xs font-medium text-zinc-500">{row.label}</dt>
-                    <dd className="mt-0.5 text-sm font-medium">{String(row.value)}</dd>
-                  </div>
-                ))}
-              </dl>
-              {event && <Link href={`/admin/events/${event.id}/edit`} className="mt-3 inline-flex rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Abrir editor de invitación</Link>}
-            </section>
-          )}
+          <ClientInformation information={clientInformation} eventId={event?.id} />
 
           {/* Brief */}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Brief visual</h2>
             {!brief ? (
               <div className="mt-3">
-                <p className="text-sm text-zinc-500">Este proyecto aún no tiene brief. Guarda uno para orientar el diseño.</p>
-                <BriefEditForm projectId={project.id} brief={null} defaultTitle="" defaultSummary="" expectedRevision={0} />
+                <p className="text-sm text-zinc-500">Sin brief histórico registrado.{commercialSelection?.production ? " El flujo de catálogo no requiere un brief adicional." : ""}</p>
+                {!commercialSelection?.production && <BriefEditForm projectId={project.id} brief={null} defaultTitle="" defaultSummary="" expectedRevision={0} />}
+
               </div>
             ) : (
               <BriefReadableWithEdit projectId={project.id} brief={brief} visualPreferences={visualPreferences} palette={palette} typography={typography} references={references} desiredElements={desiredElements} avoidElements={avoidElements} freeStyle={freeStyle} />
@@ -551,7 +556,7 @@ export function ProjectWorkspaceTabs({
       )}
 
       {tab === "pagos" && (
-        <PaymentSection
+        <div className="space-y-4">{activationCard}<PaymentSection
           projectId={project.id}
           agreedTotal={agreedTotal}
           paymentConfiguration={paymentConfiguration}
@@ -559,7 +564,7 @@ export function ProjectWorkspaceTabs({
           summaryError={paymentSummaryError}
           paymentHistory={paymentHistory}
           paymentHistoryError={paymentHistoryError}
-        />
+        /></div>
       )}
 
       {tab === "archivos" && (
@@ -568,7 +573,7 @@ export function ProjectWorkspaceTabs({
             <h2 className="text-sm font-semibold">Archivos</h2>
             <p className="mt-1 text-xs text-zinc-500">Imágenes y PDFs — agrupados por tipo, con vista previa grande.</p>
             <div className="mt-4">
-              <AssetGrid projectId={project.id} assets={assets} />
+              <AssetSection projectId={project.id} initialAssets={assets} loadError={assetsError} />
             </div>
           </section>
 
@@ -618,8 +623,4 @@ function BriefReadableWithEdit({ projectId, brief, visualPreferences, palette, t
       )}
     </div>
   );
-}
-
-function AssetGrid({ projectId, assets }: { projectId: string; assets: import("@/lib/actions/project-assets").ProjectAssetRow[] }) {
-  return <AssetSection projectId={projectId} initialAssets={assets} />;
 }

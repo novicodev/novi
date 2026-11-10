@@ -171,3 +171,29 @@ export async function setInternalProjectGrant(input: unknown): Promise<Result<nu
   const { error } = await createServiceRoleClient().rpc("set_internal_project_grant", { p_project_id: parsed.data.projectId, p_entitlement: parsed.data.entitlement, p_enabled: parsed.data.enabled, p_reason: parsed.data.reason, p_actor_user_id: gate.data.user_id });
   return error ? { success: false, error: "El permiso contradice otros grants o le falta una dependencia", code: "VALIDATION_ERROR" } : { success: true, data: null };
 }
+
+/** Administrative evidence; canonical RPCs also preserve historical exceptions. */
+export async function getProjectActivationEvidence(projectId: string): Promise<Result<import("@/lib/payments/activationProgress").ActivationEvidence>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  if (!z.uuid().safeParse(projectId).success) return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
+  const sb = createServiceRoleClient();
+  const { data: project, error: projectError } = await sb.from("projects").select("slug,order_id").eq("id", projectId).maybeSingle();
+  if (projectError || !project) return { success: false, error: "No pudimos consultar el proyecto. Recarga para verificar el acceso.", code: "DB_ERROR" };
+  const [order, requests, ready, guests] = await Promise.all([
+    sb.from("orders").select("total,deposit_amount,status,confirmed_addons,updated_at").eq("id", project.order_id).maybeSingle(),
+    sb.from("service_requests").select("status,requested_addons").eq("project_id", projectId),
+    sb.rpc("onboarding_commercial_ready", { p_project_id: projectId }),
+    sb.rpc("private_guest_management_allowed", { p_slug: project.slug }),
+  ]);
+  if (order.error || !order.data || requests.error || ready.error || guests.error || typeof ready.data !== "boolean" || typeof guests.data !== "boolean") {
+    return { success: false, error: "No pudimos verificar la condición comercial y los accesos. Recarga antes de operar.", code: "DB_ERROR" };
+  }
+  return { success: true, data: {
+    total: order.data.total, deposit: order.data.deposit_amount, cancelled: order.data.status === "cancelled",
+    confirmedAddons: order.data.confirmed_addons, orderUpdatedAt: order.data.updated_at,
+    accepted: (requests.data ?? []).some((request) => ["converted", "in-production", "delivered"].includes(request.status)),
+    requestedAddons: requests.data?.length ? [...new Set(requests.data.flatMap((request) => request.requested_addons ?? []))] : null,
+    ready: ready.data, guestAllowed: guests.data,
+  } };
+}

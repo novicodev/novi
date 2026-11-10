@@ -360,3 +360,22 @@ test("keeps long names readable at 320px with reduced motion", async ({ page }, 
     await data.cleanup();
   }
 });
+
+for (const outcome of ["denied", "unavailable"] as const) {
+  test(`reports ${outcome} activation without a false empty list`, async ({ page }) => {
+    const data = await fixture(false);
+    try {
+      await login(page, data);
+      await page.route("**/rest/v1/rpc/private_guest_management_allowed", async (route) => {
+        if (outcome === "unavailable") await route.abort();
+        else await route.fulfill({ status: 200, contentType: "application/json", body: "false" });
+      });
+      await page.reload();
+      await expect(page.getByText("No pudimos cargar tus invitados", { exact: true })).toBeVisible();
+      await expect(page.getByText(outcome === "denied" ? /Pide al equipo de Novi que revise la activación/ : /No pudimos verificar tu acceso/)).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reintentar carga", exact: true })).toBeVisible();
+    } finally {
+      await data.cleanup();
+    }
+  });
+}

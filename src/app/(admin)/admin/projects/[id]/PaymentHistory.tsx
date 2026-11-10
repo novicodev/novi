@@ -43,7 +43,7 @@ function formatPaymentDate(iso: string | null): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  });
+  }).replace(/[\u00a0\u202f]/g, " ");
 }
 
 export function PaymentHistory({

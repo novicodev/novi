@@ -33,14 +33,17 @@ function AssetCard({
   pending: boolean;
 }) {
   const [confirm, setConfirm] = useState(false);
-  const isImage = asset.mime_type.startsWith("image/");
+  const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(asset.mime_type);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const originalUrl = `/api/admin/projects/${asset.project_id}/assets/${asset.id}`;
   return (
     <li className="group flex flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md dark:bg-zinc-900 dark:border-zinc-800">
       <div className="relative flex h-36 items-center justify-center overflow-hidden bg-zinc-50 dark:bg-zinc-800">
-        {isImage ? (
+        {isImage && !asset.recovery_state && !previewFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`https://via.placeholder.com/320x200?text=${encodeURIComponent(asset.filename.slice(0, 12))}`}
+            src={originalUrl}
+            onError={() => setPreviewFailed(true)}
             alt={asset.filename}
             className="h-full w-full object-cover"
             loading="lazy"
@@ -48,7 +51,7 @@ function AssetCard({
         ) : (
           <div className="flex flex-col items-center gap-1 text-zinc-500">
             <span className="text-2xl">📄</span>
-            <span className="text-xs font-medium">PDF</span>
+            <span className="text-xs font-medium">{asset.recovery_state ? "Operación pendiente" : previewFailed ? "Vista previa no disponible" : asset.mime_type}</span>
           </div>
         )}
         <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-zinc-700 shadow dark:bg-zinc-900/90 dark:text-zinc-200">
@@ -62,7 +65,9 @@ function AssetCard({
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {formatBytes(asset.byte_size)} · {formatRelative(asset.created_at)}
         </p>
-        <p className="text-xs font-medium">{asset.purpose === "invitation" ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</p>
+        <p className="text-xs font-medium">{asset.purpose === "invitation" && asset.usage_consent_at ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</p>
+        <p className="text-xs text-muted-foreground">{asset.usage_consent_at ? "Autorización de uso registrada" : "Sin autorización de uso registrada"}</p>
+        {!asset.recovery_state && <div className="flex gap-3 text-sm underline"><a href={originalUrl} target="_blank" rel="noreferrer">Abrir original</a><a href={`${originalUrl}?download=1`} target="_blank" rel="noreferrer">Descargar</a></div>}
         <form
           className="mt-2 grid gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700"
           onSubmit={(event) => {
@@ -172,9 +177,11 @@ function AssetCard({
 export function AssetSection({
   projectId,
   initialAssets,
+  loadError = null,
 }: {
   projectId: string;
   initialAssets: ProjectAssetRow[];
+  loadError?: string | null;
 }) {
   const router = useRouter();
   const uploadAttempt = useRef<AssetUploadAttempt>(null);
@@ -273,7 +280,7 @@ export function AssetSection({
         {status ? <span className="w-full text-xs text-emerald-600">{status}</span> : null}
       </form>
 
-      {initialAssets.length === 0 ? (
+      {loadError ? <div role="alert" className="mt-4"><p>{loadError}</p><button type="button" onClick={() => router.refresh()}>Reintentar consulta</button></div> : initialAssets.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed p-8 text-center dark:border-zinc-800">
           <p className="text-2xl">📁</p>
           <p className="mt-2 text-sm font-medium">Sin archivos</p>

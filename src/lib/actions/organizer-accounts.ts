@@ -90,7 +90,8 @@ export async function createOrganizerAccount(slugInput: unknown, projectId?: str
     if (!project) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
     if (project.slug !== slug) return { success: false, error: "El slug no corresponde al proyecto", code: "VALIDATION_ERROR" };
     const access = await client.supabase.rpc("private_guest_management_allowed", { p_slug: slug });
-    if (access.error || access.data !== true) return { success: false, error: "Gestión de invitados no habilitada", code: "FORBIDDEN" };
+    if (access.error || typeof access.data !== "boolean") return { success: false, error: "No pudimos verificar el acceso. Recarga antes de crear credenciales.", code: "DB_ERROR" };
+    if (!access.data) return { success: false, error: "Gestión de invitados no habilitada. Revisa activación, condición comercial y permisos del proyecto.", code: "FORBIDDEN" };
 
   }
 

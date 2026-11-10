@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/landing/Wordmark";
 import { availablePortfolioDemos, previewPortfolioDemos } from "@/lib/portfolio/catalog";
+import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "@/lib/portfolio/catalogFilters";
+import { configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
 
 export const metadata: Metadata = {
   title: "Diseños de invitación — Novi",
@@ -15,7 +17,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PortfolioPage() {
+export default async function PortfolioPage({ searchParams }: { searchParams?: Promise<ConfigurationQuery> } = {}) {
+  const query = searchParams ? await searchParams : {};
+  const eventType = parseCatalogEventType(query.evento);
+  const categories = visibleCatalogCategories([...availablePortfolioDemos, ...previewPortfolioDemos]);
+  const available = filterCatalogFamilies(availablePortfolioDemos, eventType);
+  const previews = filterCatalogFamilies(previewPortfolioDemos, eventType);
+  const selectedLabel = catalogEventCategories.find(({ id }) => id === eventType)?.label ?? "Todos";
   return (
     <main className="landing min-h-screen">
       <header className="mx-auto flex w-full max-w-6xl items-center px-5 py-6 sm:px-8 sm:py-8">
@@ -37,8 +45,27 @@ export default function PortfolioPage() {
       </section>
 
       <section aria-label="Catálogo de diseños" className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
+        <nav aria-label="Filtrar por celebración" className="mb-10 flex flex-wrap gap-2 sm:mb-14">
+          {[{ id: undefined, label: "Todos" }, ...categories].map(({ id, label }) => (
+            <Link
+              key={id ?? "all"}
+              href={id ? `/invitaciones?evento=${id}` : "/invitaciones"}
+              aria-current={eventType === id ? "page" : undefined}
+              scroll={false}
+              className={`inline-flex min-h-11 items-center justify-center border border-[var(--ink)] px-4 py-2 text-sm transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)] motion-reduce:transition-none ${eventType === id ? "bg-[var(--ink)] text-[var(--ivory)]" : "text-[var(--ink)]"}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <p role="status" className="mb-6 text-sm text-[var(--muted-warm)]">
+          {selectedLabel}: {available.length + previews.length} {(available.length + previews.length) === 1 ? "diseño" : "diseños"}
+        </p>
+        {available.length + previews.length === 0 && (
+          <p className="py-8 text-lg">Todavía no hay diseños disponibles para esta celebración. Puedes explorar todos los diseños.</p>
+        )}
         <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:gap-y-20">
-          {availablePortfolioDemos.map((family, index) => (
+          {available.map((family, index) => (
             <article key={family.slug} className="group">
               <div className="relative aspect-[4/5] overflow-hidden bg-[var(--line)]">
                 <Image
@@ -65,12 +92,12 @@ export default function PortfolioPage() {
                   >
                     Ver demo<span className="sr-only">: {family.name}</span>
                   </a>
-                  <Link
-                    href={`/invitaciones/${family.slug}/configurar?variant=${family.primaryVariant}${family.requestEventTypes.length === 1 ? `&eventType=${family.requestEventTypes[0]}` : ""}`}
+                  {family.requestEnabled !== false && <Link
+                    href={`/invitaciones/${family.slug}/configurar?${configurationParams(family.primaryVariant, [], eventType && family.requestEventTypes.includes(eventType) ? eventType : family.requestEventTypes.length === 1 ? family.requestEventTypes[0] : undefined)}`}
                     className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
                   >
                     Elegir diseño<span className="sr-only">: {family.name}</span>
-                  </Link>
+                  </Link>}
                 </div>
               </div>
             </article>
@@ -78,7 +105,7 @@ export default function PortfolioPage() {
         </div>
       </section>
 
-      {previewPortfolioDemos.length > 0 && (
+      {previews.length > 0 && (
         <section aria-labelledby="disenos-en-preparacion" className="mx-auto w-full max-w-6xl border-t border-[var(--line)] px-5 py-16 sm:px-8 sm:py-20">
           <div className="grid gap-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-end md:gap-16">
             <div>
@@ -95,7 +122,7 @@ export default function PortfolioPage() {
           </div>
 
           <div className="mt-10 grid gap-8 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] sm:items-center lg:mt-14">
-            {previewPortfolioDemos.map((family) => (
+            {previews.map((family) => (
               <div key={family.slug} className="contents">
                 <div className="relative aspect-[4/5] overflow-hidden bg-[var(--line)]">
                   <Image

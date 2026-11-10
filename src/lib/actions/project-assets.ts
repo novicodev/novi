@@ -260,3 +260,23 @@ export async function deleteProjectAsset(
   const result = await deleteRecoverableAsset(supabase, projectId, assetId);
   return result.success ? { success: true, data: { asset_id: result.data.id } } : result;
 }
+
+/** Private read; never accepts a bucket or object path from the caller. */
+export async function getProjectAssetOriginal(projectId: string, assetId: string, download = false): Promise<ActionResult<{ url: string }>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
+  try {
+    const client = createServiceRoleClient();
+    const { data: asset, error } = await client.from("project_assets").select("storage_path, purpose, filename").eq("project_id", projectId).eq("id", assetId).maybeSingle();
+    if (error) return { success: false, error: "No pudimos consultar el archivo.", code: "DB_ERROR" };
+    if (!asset || !isCreativeAsset(projectId, asset)) return { success: false, error: "Archivo no encontrado", code: "NOT_FOUND" };
+    const { data: operation, error: operationError } = await client.from("project_asset_operations").select("state").eq("project_id", projectId).eq("id", assetId).maybeSingle();
+    if (operationError) return { success: false, error: "No pudimos consultar la operación.", code: "DB_ERROR" };
+    if (operation && operation.state !== "ready") return { success: false, error: "Operación de archivo pendiente", code: "OPERATION_PENDING" };
+    const { data, error: signError } = await client.storage.from("project-assets").createSignedUrl(asset.storage_path, 60, download ? { download: asset.filename } : undefined);
+    if (signError || !data) return { success: false, error: "No pudimos abrir el original. Reintenta.", code: "STORAGE_ERROR" };
+    return { success: true, data: { url: data.signedUrl } };
+  } catch {
+    return { success: false, error: "No pudimos abrir el original. Reintenta.", code: "READ_ERROR" };
+  }
+}
