@@ -9,10 +9,10 @@ export const PAYMENT_MODES = ["full", "half", "custom"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export const OrderScopeInputSchema = z.object({
-  eventName: z.string().trim().min(2).max(100),
-  catalogDesignId: z.enum(portfolioFamilySlugs),
+  eventName: z.string().trim().min(2, "Escribe un nombre de evento de al menos 2 caracteres").max(100),
+  catalogDesignId: z.enum(portfolioFamilySlugs, { error: "Selecciona un diseño comercial disponible" }),
   confirmedAddonIds: CommercialAddonSelectionSchema,
-  variantSlug: z.enum(portfolioVariantSlugs),
+  variantSlug: z.enum(portfolioVariantSlugs).nullable().optional(),
   delivery: DeliverySchema,
   agreedTotal: SetProjectAgreedTotalSchema.shape.total.default(null),
   adjustmentReason: z.string().trim().min(3).max(500).optional(),
@@ -47,7 +47,7 @@ export function buildOrderSnapshot(input: z.input<typeof OrderScopeSchema>) {
   return {
     version: 1,
     design: { id: design.slug, name: design.name },
-    variant: { id: scope.variantSlug, name: design.variants.find((variant) => variant.slug === scope.variantSlug)!.name },
+    variant: scope.variantSlug ? { id: scope.variantSlug, name: design.variants.find((variant) => variant.slug === scope.variantSlug)!.name } : null,
     delivery: scope.delivery,
     base: { ...BASE_INVITATION },
     basePrice: BASE_INVITATION.price,
