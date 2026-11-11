@@ -5,8 +5,6 @@ import { EventSlugSchema } from "@/lib/validation/event-slug";
 import { Field, FieldGroup, FieldLabel, FieldDescription, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
@@ -54,11 +52,8 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const [design, setDesign] = useState(initialDesign);
   const [variant, setVariant] = useState(quote?.variant.id ?? "");
   const [destination, setDestination] = useState("");
-  const [availabilityEvidence, setAvailabilityEvidence] = useState("");
-  const [astroConfirmed, setAstroConfirmed] = useState(false);
   const manifest = productionManifestForSelection(design, variant);
   const allowedAddons = destination === "novi" ? noviAddonIds(design, variant) : [];
-  const resetAvailability = () => { setAstroConfirmed(false); setAvailabilityEvidence(""); };
   const [addons, setAddons] = useState<CommercialAddonId[]>(() => COMMERCIAL_ADDONS
     .filter((addon) => initialAddons.includes(addon.id)).map((addon) => addon.id));
   const [adjusting, setAdjusting] = useState(quotedPriceChanged);
@@ -71,15 +66,16 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const agreed = adjusting ? (agreedInput === "" ? NaN : Number(agreedInput)) : price.total;
   const deposit = paymentToStart(agreed, paymentMode, customDeposit === "" ? null : Number(customDeposit));
   const scope = {
-    eventName, catalogDesignId: design, variantSlug: variant, confirmedAddonIds: addons,
-    delivery: destination === "astro" ? { destination, ...(astroConfirmed && addons.length ? { availabilityEvidence } : {}) }
+    eventName, catalogDesignId: design, variantSlug: variant || null, confirmedAddonIds: addons,
+    delivery: destination === "astro" ? { destination }
       : { destination, release: manifest?.release },
     agreedTotal: adjusting ? agreed : null,
     ...(adjusting && agreed !== price.total ? { adjustmentReason: reason } : {}),
     paymentMode,
     ...(paymentMode === "custom" ? { customDeposit: customDeposit === "" ? null : Number(customDeposit) } : {}),
   };
-  const valid = OrderScopeSchema.safeParse(scope).success && slugResult.success;
+  const scopeResult = OrderScopeSchema.safeParse(scope);
+  const valid = scopeResult.success && slugResult.success;
   const run = (action: () => Promise<{ success: boolean }>, successMessage: string) => startTransition(async () => {
     try {
       const result = await action();
@@ -137,41 +133,32 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
               {customSlug !== null && <Button type="button" variant="link" onClick={() => setCustomSlug(null)}>Usar nombre del evento</Button>}
             </Field>
           </FieldGroup>
-          <label className="block space-y-2 text-sm font-medium"><span>Diseño seleccionado</span><select required value={design} onChange={(event) => { setDesign(event.target.value); setVariant(""); resetAvailability(); }} className={inputClass}>
+          <label className="block space-y-2 text-sm font-medium"><span>Diseño seleccionado</span><select required value={design} onChange={(event) => { setDesign(event.target.value); setVariant(""); }} className={inputClass}>
             <option value="">Selecciona un diseño</option>
             {initialDesign && !availablePortfolioDemos.some((item) => item.slug === initialDesign) && <option value={initialDesign}>{quote?.design.name ?? getPortfolioFamily(initialDesign)?.name ?? initialDesign}</option>}
             {availablePortfolioDemos.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
           </select></label>
-          <FieldGroup>
+          <FieldGroup key={destination}>
             <Field>
-              <FieldLabel htmlFor="confirmed-variant">Variante confirmada</FieldLabel>
-              <NativeSelect id="confirmed-variant" required className="w-full [&>select]:min-h-11" value={variant} onChange={(event) => { setVariant(event.target.value); resetAvailability(); }}>
-                <option value="">Selecciona una variante</option>
+              <FieldLabel htmlFor="confirmed-variant">Variante confirmada{destination === "astro" ? " (opcional)" : ""}</FieldLabel>
+              <NativeSelect id="confirmed-variant" required={destination === "novi"} className="w-full [&>select]:min-h-11" value={variant} onChange={(event) => { setVariant(event.target.value); }}>
+                <option value="">{destination === "astro" ? "Sin variante acordada" : "Selecciona una variante"}</option>
                 {getPortfolioFamily(design)?.variants.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
               </NativeSelect>
             </Field>
             <Field>
               <FieldLabel htmlFor="delivery-destination">Destino de entrega</FieldLabel>
-              <NativeSelect id="delivery-destination" required className="w-full [&>select]:min-h-11" value={destination} onChange={(event) => { setDestination(event.target.value); resetAvailability(); }}>
-                <option value="">Por confirmar</option><option value="novi">Producción Novi</option><option value="astro">Entrega Astro</option>
+              <NativeSelect id="delivery-destination" required className="w-full [&>select]:min-h-11" value={destination} onChange={(event) => { setDestination(event.target.value); }}>
+                <option value="">Por confirmar</option><option value="novi">Producción Novi</option><option value="astro">Producción manual (Astro)</option>
               </NativeSelect>
             </Field>
           </FieldGroup>
           {destination === "novi" && <p role="status" className="text-sm">{manifest ? `Receta confirmada: ${manifest.label}` : "No existe una receta Novi compatible con esta selección."}</p>}
-          {destination === "astro" && addons.length > 0 && <FieldGroup className="rounded-lg border p-4">
-            <Field orientation="horizontal">
-              <Checkbox id="astro-availability-confirmed" checked={astroConfirmed} onCheckedChange={(checked) => setAstroConfirmed(checked === true)} />
-              <FieldLabel htmlFor="astro-availability-confirmed">Confirmé la disponibilidad de todos los extras seleccionados para este diseño y variante Astro.</FieldLabel>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="astro-availability-evidence">Evidencia de disponibilidad Astro</FieldLabel>
-              <Textarea id="astro-availability-evidence" minLength={20} maxLength={1000} value={availabilityEvidence} onChange={(event) => setAvailabilityEvidence(event.target.value)} placeholder="Registra qué entrega revisaste y cómo comprobaste cada extra." />
-            </Field>
-          </FieldGroup>}
+          {destination === "astro" && <p className="text-sm text-zinc-500">Los extras contratados se implementarán manualmente. Confirmar el pedido acepta este alcance comercial.</p>}
           <div className="rounded-lg bg-zinc-50 p-3 text-sm dark:bg-zinc-900"><p className="font-medium">✓ {BASE_INVITATION.name}</p><p className="mt-1 text-zinc-500">Confirmación por WhatsApp incluida.</p></div>
           <fieldset className="space-y-2"><legend className="mb-2 text-sm font-medium">Extras</legend>
             {COMMERCIAL_ADDONS.map((addon) => <label key={addon.id} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={addons.includes(addon.id)} disabled={!destination || (destination === "novi" && !allowedAddons.includes(addon.id) && !addons.includes(addon.id))} onChange={(event) => { resetAvailability(); setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id)); }} />
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={addons.includes(addon.id)} disabled={!destination || (destination === "novi" && !allowedAddons.includes(addon.id) && !addons.includes(addon.id))} onChange={(event) => { setAddons((current) => event.target.checked ? [...current, addon.id] : current.filter((id) => id !== addon.id)); }} />
               <span className="min-w-0 flex-1"><span className="flex flex-wrap justify-between gap-x-3 gap-y-1 text-sm font-medium"><span>{addon.name}</span><span>+{formatAddonPrice(addon.price)} COP</span></span>
                 <span className="mt-1 block text-sm text-zinc-500">{addon.shortDescription}</span>
                 {addon.id === "novi-rsvp" && addons.includes(addon.id) && <span className="mt-1 block text-xs text-zinc-500">Reemplaza la confirmación por WhatsApp incluida en la invitación base.</span>}
@@ -183,7 +170,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
             {COMMERCIAL_ADDONS.filter((addon) => addons.includes(addon.id)).map((addon) => <div key={addon.id} className="flex justify-between gap-3"><span>{addon.name}</span><span>+{formatAddonPrice(addon.price)}</span></div>)}
             <div className="flex justify-between gap-3 border-t pt-3 font-semibold"><span>{adjusting ? "Precio calculado" : "Total del pedido"}</span><span>{formatAddonPrice(price.total)} COP</span></div>
           </div>
-          {!valid && destination && <p role="alert" className="text-sm">Revisa la variante, disponibilidad de extras y condiciones del pedido. No se eliminarán extras automáticamente.</p>}
+          {!valid && destination && <p role="alert" className="text-sm">{!scopeResult.success ? scopeResult.error.issues[0].message : "Revisa la dirección de la invitación."}</p>}
           <button type="button" className="text-sm underline underline-offset-4" onClick={() => { setAdjusting(!adjusting); setAgreedInput(String(price.total)); setReason(""); }}>{adjusting ? "Usar precio calculado" : "Ajustar precio"}</button>
           {adjusting && <div className="space-y-3 rounded-lg border p-4">
             <label className="block space-y-2 text-sm font-medium"><span>Precio acordado (COP)</span><input type="number" required min="0" max="9999999999999" step="1" value={agreedInput} onChange={(event) => setAgreedInput(event.target.value)} className={inputClass} /></label>

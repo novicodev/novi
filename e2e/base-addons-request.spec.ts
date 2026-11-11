@@ -61,14 +61,14 @@ for (const destination of ["novi", "astro"] as const) {
     await page.goto(`/admin/requests/${request.data!.id}`);
     const close = page.getByRole("button", { name: "Confirmar pedido", exact: true });
     await expect(close).toBeDisabled();
-    await page.getByLabel("Variante confirmada").selectOption("tul-floral");
+    if (destination === "novi") await page.getByLabel("Variante confirmada").selectOption("tul-floral");
     await page.getByLabel("Destino de entrega").selectOption(destination);
     if (destination === "astro") {
       await page.getByRole("checkbox", { name: "Música", exact: false }).check();
-      await expect(close).toBeDisabled();
-      await page.getByRole("checkbox", { name: "Confirmé la disponibilidad", exact: false }).check();
-      await expect(close).toBeDisabled();
-      await page.getByLabel("Evidencia de disponibilidad Astro", { exact: true }).fill("Synthetic reviewed delivery: music verified on this exact design and variant.");
+      await page.getByRole("checkbox", { name: "Galería de fotos", exact: false }).check();
+      await expect(page.getByLabel("Variante confirmada")).toHaveValue("");
+      await expect(page.getByLabel("Evidencia de disponibilidad Astro", { exact: true })).toHaveCount(0);
+      await expect(close).toBeEnabled();
     } else {
       await expect(page.getByRole("checkbox", { name: "Música", exact: false })).toBeDisabled();
       let forge = true;
@@ -91,7 +91,7 @@ for (const destination of ["novi", "astro"] as const) {
     const project = (await service.from("projects").select("order_id,production_settings").eq("id", row.project_id).single()).data!;
     expect(project.production_settings).toBeNull();
     const order = (await service.from("orders").select("commercial_snapshot").eq("id", project.order_id).single()).data!;
-    expect(order.commercial_snapshot).toMatchObject({ variant: { id: "tul-floral" }, delivery: { destination } });
+    expect(order.commercial_snapshot).toMatchObject({ variant: destination === "astro" ? null : { id: "tul-floral" }, delivery: { destination } });
     if (destination === "astro") {
       await page.goto(`/admin/projects/${row.project_id}`);
       await expect(page.getByRole("status").filter({ hasText: "Entrega Astro confirmada" })).toBeVisible();

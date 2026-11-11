@@ -61,8 +61,9 @@ for (const scenario of [
     await expect(page.getByLabel("Diseño seleccionado")).toHaveValue(scenario.family);
     await page.getByLabel("Destino de entrega").selectOption(scenario.destination);
     if (scenario.destination === "astro") {
-      await page.getByRole("checkbox", { name: "Confirmé la disponibilidad", exact: false }).check();
-      await page.getByLabel("Evidencia de disponibilidad Astro", { exact: true }).fill("Synthetic operational review: music, gallery and envelope can be delivered manually for this exact Astro selection.");
+      if (width === 390) await page.getByLabel("Variante confirmada").selectOption("");
+      await expect(page.getByText("Los extras contratados se implementarán manualmente.", { exact: false })).toBeVisible();
+      await expect(page.getByLabel("Evidencia de disponibilidad Astro", { exact: true })).toHaveCount(0);
     }
     await page.getByRole("radio", { name: "Anticipo 50%", exact: true }).check();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -83,6 +84,9 @@ for (const scenario of [
     await expect(page.getByRole("status").filter({ hasText: "Pago registrado correctamente" })).toBeVisible();
     const project = await service.from("projects").select("order_id").eq("id", projectId).single();
     const orderId = project.data!.order_id;
+    const evidence = (await service.from("orders").select("commercial_snapshot").eq("id", orderId).single()).data!.commercial_snapshot;
+    expect(evidence.variant).toEqual(scenario.destination === "astro" && width === 390 ? null : { id: scenario.variant, name: evidence.variant.name });
+    if (scenario.destination === "astro") expect(evidence.delivery).toEqual({ destination: "astro" });
     expect((await service.from("commercial_analytics_events").select("id").eq("name", "PaymentConfirmed").eq("order_id", orderId)).data).toHaveLength(1);
     expect((await service.from("commercial_analytics_events").select("id").eq("name", "OrderConverted").eq("order_id", orderId)).data).toEqual([]);
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();

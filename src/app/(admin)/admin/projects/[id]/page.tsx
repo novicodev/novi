@@ -90,7 +90,8 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
       if (delivery.success) {
         deliveryLabel = delivery.data.destination === "astro" ? "Astro" : "Novi";
         const variant = order?.commercial_snapshot?.variant?.id;
-        deliveryDetail = typeof variant === "string" ? `Variante confirmada: ${variant}` : null;
+        deliveryDetail = typeof variant === "string" ? `Variante confirmada: ${variant}`
+          : order?.commercial_snapshot?.variant === null ? "Sin variante acordada" : "Variante por confirmar";
         if (delivery.data.destination === "novi") deliveryDetail = `${deliveryDetail ?? ""} · Release: ${delivery.data.release.implementationKey}@${delivery.data.release.version}`;
         else deliveryEvidence = delivery.data.availabilityEvidence ?? null;
       }
