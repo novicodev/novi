@@ -6,7 +6,7 @@ export type ConfigurationQuery = Record<string, string | string[] | undefined>;
 /** Query state is navigation and request intent, never authorization. */
 export function readConfiguration(familySlug: string, query: ConfigurationQuery) {
   const family = getPortfolioFamily(familySlug);
-  if (!family || family.requestEnabled === false) return null;
+  if (!family || family.requestEnabled === false || family.requestEventTypes.length === 0) return null;
   const variant = family.variants.find((item) => item.slug === query.variant)
     ?? family.variants.find((item) => item.slug === family.primaryVariant)!;
   const raw = query.addons;
