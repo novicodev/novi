@@ -24,11 +24,11 @@ describe("administrative addon confirmation", () => {
     requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin" } });
   });
 
-  function client(capabilities: string[] = []) {
+  function client(capabilities: string[] = [], eventType = "xv", intake: unknown = null) {
     const rpc = vi.fn().mockResolvedValue({ data: { project_id: "project", existing: false }, error: null });
     createServiceRoleClient.mockReturnValue({ rpc, from: (table: string) => {
       const query = { select: () => query, eq: () => query, maybeSingle: async () => ({
-        data: table === "request_intakes" ? null : { capabilities }, error: null,
+        data: table === "request_intakes" ? intake : { capabilities, event_type: eventType }, error: null,
       }) };
       return query;
     } });
@@ -80,6 +80,16 @@ describe("administrative addon confirmation", () => {
       expect(await convertServiceRequest({ ...input, eventSlug })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     }
     expect(createServiceRoleClient).not.toHaveBeenCalled();
+  });
+
+  it("rejects a design incompatible with persisted request or intake before the close RPC", async () => {
+    let rpc = client([], "boda");
+    expect(await convertServiceRequest({ ...input, eventType: "xv" })).toMatchObject({ success: false });
+    expect(await convertServiceRequest(input)).toMatchObject({ success: false, code: "DESIGN_INELIGIBLE" });
+    expect(rpc).not.toHaveBeenCalled();
+    rpc = client([], "xv", { revision: 1, status: "active", form_answers: { type: "boda" } });
+    expect(await convertServiceRequest({ ...input, intakeRevision: 1 })).toMatchObject({ success: false, code: "DESIGN_INELIGIBLE" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("requires a reviewed commercial revision", async () => {
