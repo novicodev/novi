@@ -1,12 +1,12 @@
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 
 /** Current request eligibility only; production support is resolved separately. */
-export function designEligibilityError(familySlug: string, variantSlug: string, eventType?: string): string | null {
+export function designEligibilityError(familySlug: string, variantSlug: string | null | undefined, eventType?: string): string | null {
   const family = getPortfolioFamily(familySlug);
   if (!family || family.requestEnabled === false || family.requestEventTypes.length === 0) {
     return "Este diseño no está disponible para nuevas solicitudes. Elige otro diseño.";
   }
-  if (!family.variants.some((variant) => variant.slug === variantSlug)) {
+  if (variantSlug != null && !family.variants.some((variant) => variant.slug === variantSlug)) {
     return "La variante no pertenece a esta familia";
   }
   if (eventType !== undefined && !family.requestEventTypes.some((type) => type === eventType)) {

@@ -50,17 +50,48 @@ describe("commercial delivery persistence", () => {
     expect(saved.data).toMatchObject({ project_id: null, requested_addons: selected, commercial_snapshot: quote });
     expect((await service.from("customers").select("id").eq("email", contactValue)).data).toEqual([]);
   });
-  it("rejects unsupported Novi addons and Astro without evidence with zero hierarchy", async () => {
+  it("rejects unsupported Novi addons and malformed delivery with zero hierarchy", async () => {
     for (const addon of ["music", "photo-gallery", "animated-envelope"] as const) {
       const base = await args();
       const price = historicalQuote("rosa-ceremonial", "tul-floral", [addon]);
-      for (const delivery of [scope.delivery, { destination: "astro" }, { destination: "astro", availabilityEvidence: "" }, undefined]) {
+      for (const delivery of [scope.delivery, { destination: "astro", availabilityEvidence: "" }, undefined]) {
         const snapshot = { ...base.rpc.p_commercial_snapshot, delivery, addons: price.addons, calculatedTotal: price.total, agreedTotal: price.total, payment: { mode: "full", amount: price.total } };
         const result = await service.rpc("confirm_base_invitation_request", { ...base.rpc, p_total: price.total, p_deposit: price.total, p_confirmed_addons: [addon], p_commercial_snapshot: snapshot });
         expect(result.error?.message).toContain("Undeliverable commercial scope");
       }
       expect((await service.from("service_requests").select("project_id,status").eq("id", base.rpc.p_request_id).single()).data).toEqual({ project_id: null, status: "qualified" });
       expect((await service.from("customers").select("id").eq("email", base.contact)).data).toEqual([]);
+    }
+  });
+  it.each([
+    { addons: [], variantSlug: undefined, evidence: false },
+    { addons: ["music", "photo-gallery"], variantSlug: null, evidence: false },
+    { addons: ["music"], variantSlug: "vino-tipografico", evidence: false },
+    { addons: ["music"], variantSlug: "vino-tipografico", evidence: true },
+  ] as const)("confirms manual scope $addons / $variantSlug / evidence=$evidence and replays it exactly", async ({ addons, variantSlug, evidence }) => {
+    const delivery = evidence ? { destination: "astro", availabilityEvidence: "Historical availability: reviewed delivery with explicit variant." } as const : { destination: "astro" } as const;
+    const selection = { ...scope, catalogDesignId: "vino-editorial", confirmedAddonIds: [...addons], variantSlug, delivery } as const;
+    const snapshot = buildOrderSnapshot({ ...selection, confirmedAddonIds: [...addons] });
+    const fixture = await args(snapshot);
+    const input = { ...selection, requestId: fixture.rpc.p_request_id, expectedUpdatedAt: fixture.rpc.p_expected_updated_at };
+    const results = await Promise.all([convertServiceRequest(input), convertServiceRequest(input)]);
+    expect(results.every((result) => result.success)).toBe(true);
+    const saved = (await service.from("service_requests").select("project_id").eq("id", fixture.rpc.p_request_id).single()).data!;
+    const project = (await service.from("projects").select("order_id").eq("id", saved.project_id).single()).data!;
+    expect((await service.from("orders").select("commercial_snapshot").eq("id", project.order_id).single()).data?.commercial_snapshot).toEqual(snapshot);
+    expect((await service.from("customers").select("id").eq("email", fixture.contact)).data).toHaveLength(1);
+    expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id", saved.project_id)).data).toEqual([]);
+    expect((await service.from("project_onboarding_access").select("id").eq("project_id", saved.project_id)).data).toEqual([]);
+    expect(await convertServiceRequest({ ...input, variantSlug: variantSlug ? null : "vino-tipografico" })).toMatchObject({ success: false, code: "REVISION_CONFLICT" });
+    expect((await service.from("projects").update({ production_settings: defaultRosaSettings() }).eq("id", saved.project_id)).error?.message).toContain("Astro delivery");
+  });
+  it("keeps the SQL Novi gate strict when variant or recipe is missing", async () => {
+    for (const changes of [{ variant: null }, { variant: undefined }, { variant: { id: "" } }, { delivery: { destination: "novi" } },
+      { delivery: { destination: "novi", release: { implementationKey: "rosa-ceremonial", version: 2 } } }]) {
+      const fixture = await args();
+      expect((await service.rpc("confirm_base_invitation_request", { ...fixture.rpc,
+        p_commercial_snapshot: { ...fixture.rpc.p_commercial_snapshot, ...changes } })).error?.message).toContain("Undeliverable commercial scope");
+      expect((await service.from("customers").select("id").eq("email", fixture.contact)).data).toEqual([]);
     }
   });
   it("confirms Novi RSVP once under concurrency without grants and freezes its exact release", async () => {

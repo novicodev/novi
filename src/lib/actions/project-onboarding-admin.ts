@@ -64,7 +64,7 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
       || total !== order.total || paymentToStart(total, scope.paymentMode, scope.customDeposit) !== order.deposit_amount
       || (saved && saved.payment?.mode !== scope.paymentMode)
       || (saved && total !== saved.calculatedTotal && (scope.adjustmentReason ?? null) !== saved.adjustmentReason)
-      || (scope.variantSlug && scope.variantSlug !== saved?.variant?.id)
+      || (scope.variantSlug !== undefined && scope.variantSlug !== (saved?.variant?.id ?? null))
       || (scope.delivery && JSON.stringify(scope.delivery) !== JSON.stringify(DeliverySchema.safeParse(saved?.delivery).data))) {
       return { success: false, error: "El pedido confirmado difiere de esta revisión", code: "REVISION_CONFLICT" };
     }

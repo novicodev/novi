@@ -89,3 +89,35 @@ sin diseño/precios inventados. No hay migración, backfill ni cambios alojados.
 Reversión: retirar el filtrado de formulario si fuera necesario conservando
 `designEligibilityError` y sus gates en submit/cierre; conservar la recuperación
 histórica previa al gate y los snapshots originales.
+
+## Simplificación autorizada de producción manual Astro (2026-11-11)
+
+Esta decisión sustituye la exigencia de atestación escrita para nuevos pedidos
+Astro: confirmar el pedido es la aceptación administrativa explícita del alcance.
+Astro admite todos los addons comerciales válidos, sin receta React, checkbox ni
+`availabilityEvidence` adicional. El destino y el diseño siguen siendo explícitos.
+La UI conserva la variante del cliente; si no hay variante acordada no selecciona
+una por defecto. El nuevo snapshot guarda `variant: null`; una variante
+proporcionada debe pertenecer a la familia. Novi conserva variante obligatoria,
+release exacta y addons ejecutables, sin fallback.
+
+`OrderScopeInputSchema` admite variante opcional/nullable; `OrderScopeSchema`
+resuelve el requisito según destino mediante la política compartida. La action
+mantiene los gates de diseño/evento del #338 antes del cierre nuevo. Un replay
+con variante NULL explícita solo coincide con ausencia de variante; el replay
+legacy que omite el campo conserva su contrato. La evidencia histórica opcional
+sigue aceptada y los snapshots continúan inmutables, sin backfill.
+
+La migración aditiva `20261111224346` reemplaza únicamente
+`novi_private.deliverable_order_scope`. La migración desplegada `20261107000734`,
+la RPC de confirmación, los triggers de producción/preservación, los precios,
+pagos, activación y grants no cambian. Se inspeccionaron consumidores de snapshot
+en workspace, runtime, settings SQL, pagos y replay: usan acceso opcional a
+variante; Astro sigue bloqueado antes de entrar a producción Novi. El workspace
+distingue `variant: null` (sin variante acordada) de histórico ausente (por confirmar).
+
+Despliegue: migración revisada primero, app después; el helper previo rechaza
+nuevos cierres Astro con extras sin evidencia. Esta entrega solo valida local.
+Reversión: volver a la UI previa y restaurar el cuerpo anterior del helper para
+operaciones nuevas mediante otra migración revisada, preservando snapshots,
+replays y guards existentes. Nunca rellenar variantes ni borrar evidencias.

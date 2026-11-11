@@ -34,7 +34,7 @@ describe("deliverable commercial scope", () => {
   it("does not infer Astro from pending recipe or demo metadata", () => {
     expect(noviAddonIds("vino-editorial", "vino-tipografico")).toEqual([]);
     expect(OrderScopeSchema.safeParse({ ...scope, catalogDesignId: "vino-editorial", variantSlug: "vino-tipografico", delivery: { destination: "astro" } }).success).toBe(true);
-    expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro" }, confirmedAddonIds: ["music"] }).success).toBe(false);
+    expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro" }, confirmedAddonIds: ["music"] }).success).toBe(true);
     expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro", availabilityEvidence: "Revisión operativa sintética: música probada para este diseño y variante." }, confirmedAddonIds: ["music"] }).success).toBe(true);
   });
   it("rejects disabled selections and forged availability claims for Novi", () => {
