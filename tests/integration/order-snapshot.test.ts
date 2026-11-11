@@ -1,7 +1,7 @@
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { beforeAll, describe, expect, it } from "vitest";
 import { serviceClient, anonClient, plainUserClient } from "./helpers";
-import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { syntheticAstroOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 
 const service = serviceClient();
 let actorId: string;

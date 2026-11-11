@@ -4,7 +4,7 @@ import { browserAttribution, trackPublicEvent } from "@/lib/analytics/browser";
 import { PublicEventSchema } from "@/lib/analytics/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
+import { COMMERCIAL_ADDONS, CommercialAddonSelectionSchema, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
 import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
 import { configurationParams } from "@/lib/commercial/configuration";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
 }) {
   const [addons, setAddons] = useState(initialAddons);
   const router = useRouter();
+  const incompatible = !CommercialAddonSelectionSchema.safeParse(addons).success;
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
@@ -25,6 +26,7 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
   }, [familySlug]);
   return <form className="novi-onboarding flex flex-col gap-6" onSubmit={(event) => {
     event.preventDefault();
+    if (incompatible) return;
     if (onConfigured) { onConfigured(addons); return; }
     const params = configurationParams(variantSlug, addons, eventType);
     params.set("family", familySlug);
@@ -51,9 +53,9 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
       </div>)}
     </div></FieldSet>
     <div className="border-t border-border pt-4">
-      <InvitationPriceSummary addons={addons} />
-      <p className="mt-2 text-sm text-muted-foreground">No tienes que pagar todavía. Revisaremos tu solicitud antes de continuar.</p>
+      {incompatible ? <p role="alert">Revisa la selección de servicios adicionales.</p> : <InvitationPriceSummary addons={addons} />}
+      <p className="mt-2 text-sm text-muted-foreground">No tienes que pagar todavía. El precio se calcula con el catálogo actual. La disponibilidad final de los extras está sujeta a confirmación administrativa antes de acordar el pedido.</p>
     </div>
-    <Button type="submit">Continuar</Button>
+    <Button type="submit" disabled={incompatible}>Continuar</Button>
   </form>;
 }

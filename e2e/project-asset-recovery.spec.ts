@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadTestEnv, assertLocalNoviStack } from "../tests/helpers/test-env";
-import { buildOrderSnapshot } from "../src/lib/commercial/order";
+import { syntheticNoviOrder as buildOrderSnapshot } from "../tests/helpers/commercial-fixtures";
 import { hashOnboardingToken } from "../src/lib/onboarding/access";
 import { loginAsAdmin } from "./helpers/auth";
 

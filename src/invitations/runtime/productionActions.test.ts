@@ -44,6 +44,14 @@ describe("production settings server boundary", () => {
     const { getProjectProductionSettings } = await import("./productionActions");
     expect(await getProjectProductionSettings(projectId)).toEqual({ success: true, data: { status: "legacy" } });
   });
+  it("identifies explicit Astro delivery without treating it as a Novi recipe", async () => {
+    authorized.mockResolvedValue({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({
+      data: { project_mode: "shared-runtime", catalog_design_id: "rosa-ceremonial", production_settings: null,
+        orders: { commercial_snapshot: { delivery: { destination: "astro" } } } }, error: null,
+    }) }) }) }) });
+    const { getProjectProductionSettings } = await import("./productionActions");
+    expect(await getProjectProductionSettings(projectId)).toEqual({ success: true, data: { status: "astro" } });
+  });
   it("explains an incompatible confirmed variant", async () => {
     authorized.mockResolvedValue({ auth: { getUser: async () => ({ data: { user: { id: "actor" } }, error: null }) } });
     rpc.mockResolvedValue({ data: null, error: { message: "Confirmed variant incompatible" } });

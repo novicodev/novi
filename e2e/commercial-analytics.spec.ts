@@ -19,8 +19,8 @@ test("campaign → configuration → persisted Lead → explicit WhatsApp", asyn
   page.on("request", (request) => {
     if (request.url().endsWith("/api/analytics")) events.push(request.postDataJSON());
   });
-  await page.goto(`/invitaciones/cielo-floral/configurar?variant=cielo-luminoso&eventType=xv&utm_campaign=${campaign}&utm_source=meta`);
-  await page.getByRole("checkbox", { name: "Añadir música", exact: true }).check();
+  await page.goto(`/invitaciones/rosa-ceremonial/configurar?variant=tul-floral&eventType=xv&utm_campaign=${campaign}&utm_source=meta`);
+  await page.getByRole("checkbox", { name: "Añadir gestión de invitados", exact: true }).check();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByLabel("Tu nombre", { exact: true }).fill("Analytics journey fixture");
   await page.getByRole("button", { name: "Email", exact: true }).click();

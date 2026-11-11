@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
-import { type CommercialAddonId, COMMERCIAL_ADDON_IDS } from "./addons";
+import { type CommercialAddonId, COMMERCIAL_ADDON_IDS, CommercialAddonSelectionSchema } from "./addons";
 import { commercialPriceEvidence } from "./pricing";
 
 const amount = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -23,7 +23,8 @@ export type RequestQuote = z.infer<typeof RequestQuoteSchema>;
 export function buildRequestQuote(familySlug: string, variantSlug: string, addons: readonly CommercialAddonId[]): RequestQuote {
   const family = getPortfolioFamily(familySlug);
   const variant = family?.variants.find((item) => item.slug === variantSlug);
-  if (!family || !variant) throw new Error("Invalid commercial selection");
+  if (!family || family.requestEnabled === false || !variant) throw new Error("Invalid commercial selection");
+  CommercialAddonSelectionSchema.parse(addons);
   return {
     version: 1,
     design: { id: family.slug, name: family.name },

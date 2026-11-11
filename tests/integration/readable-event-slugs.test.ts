@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminClient, anonClient, plainUserClient, serviceClient } from "./helpers";
-import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { syntheticNoviOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { BLOCKED_SLUGS, SLUG_REGEX, suggestEventSlug, validateSlug } from "@/lib/slug";
 

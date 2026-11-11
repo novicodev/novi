@@ -81,6 +81,7 @@ function sourceClient(options: {
   noBrief?: boolean;
   catalogDesignId?: string;
   conflict?: boolean;
+  astro?: boolean;
 } = {}) {
   const draft = options.storedDraft === undefined ? candidate() : options.storedDraft;
   const fingerprint = draft ? fingerprintInvitationConfigDraft(draft) : null;
@@ -155,7 +156,7 @@ function sourceClient(options: {
   const client = {
     auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "44444444-4444-4444-8444-444444444444" } }, error: null }) },
     from: vi.fn((table: string) => {
-      if (table === "projects") return selectOne({ id: projectId, slug: "ana-xv", project_mode: "shared-runtime", catalog_design_id: options.catalogDesignId ?? (options.rosa ? "rosa-ceremonial" : null), production_settings: options.rosa ? defaultRosaSettings() : null, order_id: "order", packages: { capabilities: [] } });
+      if (table === "projects") return selectOne({ id: projectId, slug: "ana-xv", project_mode: "shared-runtime", catalog_design_id: options.catalogDesignId ?? (options.rosa ? "rosa-ceremonial" : null), production_settings: options.rosa ? defaultRosaSettings() : null, order_id: "order", packages: { capabilities: [] }, orders: options.astro ? { commercial_snapshot: { delivery: { destination: "astro" } } } : null });
       if (table === "orders") return selectOne({ commercial_snapshot: { design: { id: "rosa-ceremonial" } } });
       if (table === "events") return events;
       if (table === "project_briefs") return selectOne(options.noBrief ? null : { definition_id: "brief-v3", definition_version: 3, revision: 2, title: "Ana", summary: null, content: { world: "jardin_encantado", sensations: ["intima"] } });
@@ -171,6 +172,17 @@ describe("InvitationConfigV1 actions", () => {
     vi.clearAllMocks();
     createServiceRoleClient.mockReturnValue({ rpc: vi.fn().mockResolvedValue({ data: true, error: null }) });
     compileInvitationConfigV1.mockReturnValue({ ok: true, data: candidate("2026-09-25T04:05:00.000Z") });
+  });
+
+  it("rejects Novi generation, approval and publication for explicit Astro orders", async () => {
+    const { client, updatePayloads } = sourceClient({ astro: true, rosa: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const actions = await import("./actions");
+    for (const operation of [actions.generateInvitationConfigV1, actions.approveInvitationConfigV1, actions.publishApprovedInvitationConfigV1]) {
+      expect(await operation(projectId)).toMatchObject({ success: false, code: "VALIDATION_ERROR", error: expect.stringContaining("Astro") });
+    }
+    expect(updatePayloads).toEqual([]);
+    expect(compileInvitationConfigV1).not.toHaveBeenCalled();
   });
 
 

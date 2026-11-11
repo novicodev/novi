@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { buildRequestQuote } from "@/lib/commercial/quote";
+import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
 import { RequestActions } from "./RequestActions";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));

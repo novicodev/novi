@@ -7,14 +7,16 @@ import type { ActionResult } from "@/lib/actions/events";
 import { isProductionSchemaMissing, PRODUCTION_UNAVAILABLE } from "./productionSchema";
 import { PrivateProductionSettingsSchema, resolveProductionRecipe, type PrivateProductionSettings, type ProductionRecipe } from "./productionSettings";
 
-export async function getProjectProductionSettings(projectId: string): Promise<ActionResult<ProductionRecipe | { status: "legacy" }>> {
+export async function getProjectProductionSettings(projectId: string): Promise<ActionResult<ProductionRecipe | { status: "legacy" | "astro" }>> {
   if (!z.uuid().safeParse(projectId).success) return { success: false, error: "Proyecto inválido.", code: "VALIDATION_ERROR" };
   const supabase = await getAuthorizedClient();
   if (!supabase) return { success: false, error: "Necesitas una sesión de administrador para continuar.", code: "UNAUTHORIZED" };
-  const { data, error } = await supabase.from("projects").select("catalog_design_id, production_settings, project_mode").eq("id", projectId).maybeSingle();
+  const { data, error } = await supabase.from("projects").select("catalog_design_id, production_settings, project_mode, orders(commercial_snapshot)").eq("id", projectId).maybeSingle();
   if (isProductionSchemaMissing(error)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
   if (error) return { success: false, error: "No pudimos leer los ajustes de producción. Recarga el proyecto.", code: "DB_ERROR" };
   if (!data) return { success: false, error: "Proyecto no encontrado.", code: "NOT_FOUND" };
+  const order = data.orders as { commercial_snapshot?: { delivery?: { destination: string } } } | null;
+  if (order?.commercial_snapshot?.delivery?.destination === "astro") return { success: true, data: { status: "astro" } };
   return { success: true, data: data.project_mode === "shared-runtime" ? resolveProductionRecipe(data.catalog_design_id, data.production_settings) : { status: "legacy" } };
 }
 

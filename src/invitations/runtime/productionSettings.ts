@@ -36,8 +36,21 @@ export type ProductionRecipe =
 /** A commercial family never implicitly falls back to the historical Shared adapter. */
 export function resolveProductionRecipe(catalogDesignId: string | null, stored: unknown): ProductionRecipe {
   if (!catalogDesignId) return { status: stored == null ? "shared" : "invalid" };
-  if (!["rosa-ceremonial", "xv-romantico", "luz-de-gracia"].includes(catalogDesignId)) return { status: "pending" };
+  if (!productionManifestForDesign(catalogDesignId)) return { status: "pending" };
   if (stored == null) return catalogDesignId === "rosa-ceremonial" ? { status: "confirmation-required" } : { status: "confirmation-required", settings: catalogDesignId === "luz-de-gracia" ? defaultLuzSettings() : defaultXvRomanticoSettings() };
   const parsed = PrivateProductionSettingsSchema.safeParse(stored);
   return parsed.success && parsed.data.release.implementationKey === catalogDesignId ? { status: "ready", settings: parsed.data } : { status: "invalid" };
+}
+
+function productionManifestForDesign(design: string) {
+  return design === rosaCeremonialManifest.release.implementationKey ? rosaCeremonialManifest
+    : design === xvRomanticoManifest.release.implementationKey ? xvRomanticoManifest
+      : design === luzDeGraciaManifest.release.implementationKey ? luzDeGraciaManifest : null;
+}
+
+/** Exact identity of an existing production recipe; no commercial/default fallback. */
+export function productionManifestForSelection(design: string, variant: string, release?: { implementationKey: string; version: number }) {
+  const manifest = productionManifestForDesign(design);
+  if (!manifest || manifest.variant !== variant || (release && (release.implementationKey !== manifest.release.implementationKey || release.version !== manifest.release.version))) return null;
+  return manifest;
 }

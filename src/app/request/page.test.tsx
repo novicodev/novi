@@ -10,15 +10,13 @@ describe("commercial request navigation", () => {
     await expect(RequestPage({ searchParams: Promise.resolve({ design: "cielo-floral" }) })).rejects.toThrow("REDIRECT:/invitaciones/cielo-floral/configurar");
   });
   it("shows a read-only validated summary", async () => {
-    const page = await RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "music,animated-envelope" }) });
+    const page = await RequestPage({ searchParams: Promise.resolve({ family: "rosa-ceremonial", configured: "1", addons: "" }) });
     const html = renderToStaticMarkup(page);
-    expect(html).toContain("Música");
-    expect(html).toContain("Sobre animado");
-    expect(html).toContain("$9.900");
-    expect(html).toContain("$19.900");
+    expect(html).not.toContain("Música");
+    expect(html).not.toContain("Sobre animado");
     expect(html.indexOf("Resumen de tu solicitud")).toBeLessThan(html.indexOf("Enviar solicitud"));
     expect(html).toContain("$59.900");
-    expect(html).toContain("$89.700");
+    expect(html).not.toContain("$89.700");
     expect(html).toContain("Confirmación por WhatsApp incluida.");
     expect(html).toContain("Volver a configurar");
     expect(html).not.toContain("Valor pendiente de confirmación");
@@ -26,7 +24,7 @@ describe("commercial request navigation", () => {
     expect(html).toContain("No tienes que pagar ahora");
   });
   it("shows RSVP as a replacement and preserves reconfiguration IDs", async () => {
-    const html = renderToStaticMarkup(await RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "novi-rsvp" }) }));
+    const html = renderToStaticMarkup(await RequestPage({ searchParams: Promise.resolve({ family: "rosa-ceremonial", configured: "1", addons: "novi-rsvp" }) }));
     expect(html).toContain("RSVP Novi sustituye la confirmación por WhatsApp.");
     expect(html).not.toContain("Confirmación por WhatsApp incluida.");
     expect(html).toContain("Volver a configurar");

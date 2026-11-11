@@ -1,4 +1,4 @@
-import { buildOrderSnapshot } from "@/lib/commercial/order";
+import { syntheticAstroOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { serviceClient, anonClient, plainUserClient } from "./helpers";

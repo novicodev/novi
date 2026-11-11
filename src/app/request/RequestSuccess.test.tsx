@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RequestSuccess } from "./RequestSuccess";
-import { buildRequestQuote } from "@/lib/commercial/quote";
+import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
 
 describe("saved request confirmation", () => {
   it("shows the historical total and primary opt-in handoff", () => {

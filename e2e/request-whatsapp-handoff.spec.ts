@@ -4,8 +4,11 @@ import { loadTestEnv } from "../tests/helpers/test-env";
 import { loginAsAdmin } from "./helpers/auth";
 
 test.use({ channel: "chromium" });
-for (const width of [390, 1440]) {
-  test(`saved quote → WhatsApp → admin order → manual payment → private onboarding at ${width}px`, async ({ page }, testInfo) => {
+for (const scenario of [
+  { destination: "novi", family: "rosa-ceremonial", variant: "tul-floral", addons: "novi-rsvp", design: "Rosa floral", label: "Rosa floral · Tul floral", extra: "Gestión de invitados", total: 89800, deposit: 44900, formatted: "$89.800 COP", depositInput: "44.900", remainder: "34.900", grants: ["guestManagement", "noviRsvp"] },
+  { destination: "astro", family: "vino-editorial", variant: "vino-tipografico", addons: "music,photo-gallery,animated-envelope", design: "Vino moderno", label: "Vino moderno · Vino tipográfico", extra: "Música", total: 104600, deposit: 52300, formatted: "$104.600 COP", depositInput: "52.300", remainder: "42.300", grants: ["envelopeMotion", "gallery", "music"] },
+]) for (const width of [390, 1440]) {
+  test(`${scenario.destination} saved quote → WhatsApp → admin order → manual payment → private onboarding at ${width}px`, async ({ page }, testInfo) => {
     test.setTimeout(90000);
     const env = loadTestEnv();
     const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
@@ -13,7 +16,7 @@ for (const width of [390, 1440]) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/request?family=cielo-floral&variant=cielo-luminoso&addons=music&eventType=xv&configured=1");
+    await page.goto(`/request?family=${scenario.family}&variant=${scenario.variant}&addons=${scenario.addons}&eventType=xv&configured=1`);
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     await page.getByLabel("Tu nombre", { exact: true }).fill("XV Handoff fixture");
     await page.getByRole("button", { name: "Email", exact: true }).click();
@@ -24,23 +27,24 @@ for (const width of [390, 1440]) {
     let popupCount = 0; page.on("popup", () => popupCount++);
     await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Recibimos tu solicitud" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Cotización guardada" })).toContainText("$69.800 COP");
+    await expect(page.getByRole("region", { name: "Cotización guardada" })).toContainText(scenario.formatted);
     const cta = page.getByRole("link", { name: "Continuar por WhatsApp", exact: true });
     await expect(cta).toHaveAttribute("target", "_blank");
     const url = new URL((await cta.getAttribute("href"))!);
     expect(url.hostname).toBe("wa.me");
-    expect(url.pathname).toBe("/573244196436");
+    expect(url.pathname).toBe(`/${env.NEXT_PUBLIC_WHATSAPP_NUMBER}`);
     const message = url.searchParams.get("text")!;
     const request = await service.from("service_requests").select("id,public_ref,commercial_snapshot,project_id").eq("contact_value", contact).single();
     expect(request.error).toBeNull();
     expect(message).toContain(request.data!.public_ref);
-    expect(message).toContain("Cielo floral · Cielo luminoso");
-    expect(message).toContain("Extras: Música");
-    expect(message).toContain("$69.800 COP");
+    expect(message).toContain(scenario.label);
+    expect(message).toContain(`Extras: ${scenario.extra}`);
+    expect(message).toContain(scenario.formatted);
     expect(message).not.toContain(contact);
     expect(message).not.toContain("Nota que");
     expect(message).not.toContain("/start/");
     expect(request.data!.project_id).toBeNull();
+    expect(request.data!.commercial_snapshot.addons.map((addon: { id: string }) => addon.id)).toEqual(scenario.addons.split(","));
     expect(popupCount).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await cta.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
@@ -49,14 +53,17 @@ for (const width of [390, 1440]) {
     await loginAsAdmin(page);
     await page.goto(`/admin/requests/${request.data!.id}`);
     await expect(page.getByText("Total cotizado", { exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText("$69.800 COP");
-    await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText("Cielo floral · Cielo luminoso");
+    await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText(scenario.formatted);
+    await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText(scenario.label);
     await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText("landing");
     await page.getByLabel("Estado de la solicitud").selectOption("qualified");
     await expect(page.getByRole("button", { name: "Confirmar pedido", exact: true })).toBeVisible();
-    await expect(page.getByLabel("Diseño seleccionado")).toHaveValue("cielo-floral");
-    await expect(page.getByRole("checkbox").nth(0)).toBeChecked();
-    await expect(page.getByRole("checkbox").nth(1)).not.toBeChecked();
+    await expect(page.getByLabel("Diseño seleccionado")).toHaveValue(scenario.family);
+    await page.getByLabel("Destino de entrega").selectOption(scenario.destination);
+    if (scenario.destination === "astro") {
+      await page.getByRole("checkbox", { name: "Confirmé la disponibilidad", exact: false }).check();
+      await page.getByLabel("Evidencia de disponibilidad Astro", { exact: true }).fill("Synthetic operational review: music, gallery and envelope can be delivered manually for this exact Astro selection.");
+    }
     await page.getByRole("radio", { name: "Anticipo 50%", exact: true }).check();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`admin-${width}.png`), fullPage: true });
@@ -69,7 +76,7 @@ for (const width of [390, 1440]) {
     expect((await service.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
     await page.getByRole("button", { name: "Pagos", exact: true }).click();
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
-    await expect(page.locator("#payment-amount")).toHaveValue("34.900");
+    await expect(page.locator("#payment-amount")).toHaveValue(scenario.depositInput);
     await page.locator("#payment-amount").fill("10.000");
     await page.locator("#payment-receipt").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
     await page.getByRole("button", { name: "Guardar pago", exact: true }).click();
@@ -79,15 +86,17 @@ for (const width of [390, 1440]) {
     expect((await service.from("commercial_analytics_events").select("id").eq("name", "PaymentConfirmed").eq("order_id", orderId)).data).toHaveLength(1);
     expect((await service.from("commercial_analytics_events").select("id").eq("name", "OrderConverted").eq("order_id", orderId)).data).toEqual([]);
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
-    await page.locator("#payment-amount").fill("24.900");
+    await page.locator("#payment-amount").fill(scenario.remainder);
     await page.locator("#payment-receipt").setInputFiles({ name: "receipt-second.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
     await page.getByRole("button", { name: "Guardar pago", exact: true }).click();
     await expect.poll(async () => (await service.from("commercial_analytics_events").select("id").eq("name", "PaymentConfirmed").eq("order_id", orderId)).data?.length).toBe(2);
     const conversion = await service.from("commercial_analytics_events").select("payload").eq("name", "OrderConverted").eq("order_id", orderId).single();
-    expect(conversion.data!.payload).toMatchObject({ conversion_value: 34900, amount_paid: 34900, order_total: 69800, quoted_total: 69800 });
+    expect(conversion.data!.payload).toMatchObject({ conversion_value: scenario.deposit, amount_paid: scenario.deposit, order_total: scenario.total, quoted_total: scenario.total });
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`payment-${width}.png`), fullPage: true });
+    expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id", projectId)).data).toEqual([]);
+    expect((await service.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
     await page.getByRole("button", { name: "Resumen", exact: true }).click();
     await page.getByRole("button", { name: "Habilitar formulario", exact: true }).click();
     await expect(page.getByText("Enlace listo.", { exact: true })).toBeVisible();
@@ -95,8 +104,9 @@ for (const width of [390, 1440]) {
     await expect(privateLink).toBeVisible();
     const privatePath = (await privateLink.textContent())!;
     expect(privatePath).toContain("/start/");
+    expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id", projectId)).data?.map((row) => row.entitlement).sort()).toEqual(scenario.grants);
     await page.goto(privatePath);
-    await expect(page.getByTestId("selected-catalog-design")).toContainText("Cielo floral");
+    await expect(page.getByTestId("selected-catalog-design")).toContainText(scenario.design);
     await expect(page.locator("#xvDisplayName")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`onboarding-${width}.png`), fullPage: true });

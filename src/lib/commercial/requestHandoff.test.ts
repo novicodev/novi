@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRequestQuote } from "./quote";
+import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
 import { buildRequestWhatsAppUrl } from "./requestHandoff";
 
 const quote = buildRequestQuote("cielo-floral", "cielo-luminoso", ["music", "photo-gallery"]);

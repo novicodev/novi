@@ -96,7 +96,7 @@ async function resolveProjectRuntimeBuild(
 
   const { data: project, error: projectError } = await supabase
     .from("projects")
-    .select("id, slug, project_mode, catalog_design_id, production_settings, order_id")
+    .select("id, slug, project_mode, catalog_design_id, production_settings, order_id, orders(commercial_snapshot)")
     .eq("id", projectId)
     .maybeSingle();
   if (isProductionSchemaMissing(projectError)) return { success: false, error: PRODUCTION_UNAVAILABLE, code: "CONFIGURATION_ERROR" };
@@ -104,6 +104,11 @@ async function resolveProjectRuntimeBuild(
   if (!project) return { success: false, error: "Proyecto no encontrado.", code: "NOT_FOUND" };
   if (project.project_mode !== "shared-runtime") {
     return { success: false, error: "Este proyecto no usa Shared Runtime.", code: "VALIDATION_ERROR" };
+  }
+
+  const linkedOrder = project.orders as { commercial_snapshot?: { delivery?: { destination?: string } } } | null;
+  if (linkedOrder?.commercial_snapshot?.delivery?.destination === "astro") {
+    return { success: false, error: "Este pedido tiene entrega Astro; no admite producción Novi.", code: "VALIDATION_ERROR" };
   }
 
   const recipe = resolveProductionRecipe(project.catalog_design_id ?? null, project.production_settings);
@@ -118,7 +123,9 @@ async function resolveProjectRuntimeBuild(
   if (recipe.status === "ready") {
     const { data: order, error } = await supabase.from("orders").select("commercial_snapshot").eq("id", project.order_id).maybeSingle();
     const snapshot = order?.commercial_snapshot;
-    if (error || snapshot?.design?.id !== project.catalog_design_id
+    if (error || (snapshot?.delivery && (snapshot.delivery.destination !== "novi"
+      || snapshot.delivery.release?.implementationKey !== recipe.settings.release.implementationKey
+      || snapshot.delivery.release?.version !== recipe.settings.release.version)) || snapshot?.design?.id !== project.catalog_design_id
       || (snapshot?.variant?.id && snapshot.variant.id !== recipe.settings.variant)) {
       return { success: false, error: "La receta no coincide con el diseño/variante confirmado en el pedido.", code: "VALIDATION_ERROR" };
     }

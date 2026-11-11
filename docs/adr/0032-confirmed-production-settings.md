@@ -100,3 +100,13 @@ anteriores y conservar settings/snapshots; ver evidencia de #278.
 Solo se verifica en stack local; no autoriza DB alojada, despliegue ni piloto
 productivo. Aceptación visual comercial y tiempos reales del operador se
 registran aparte de las pruebas automatizadas.
+
+## Actualización de contrato #336 (2026-11-06)
+
+ADR 0034 amplía el cierre: los pedidos nuevos fijan destino, variante y, para Novi,
+release exacta en el snapshot existente. No se infieren desde el catálogo ni desde
+la demo. La ausencia histórica de esos campos conserva su significado original.
+`production_settings` sigue siendo privado y se confirma después del pago; debe
+coincidir con la variante/release del pedido. Un pedido explícitamente Astro no
+puede guardar ajustes, generar ni publicar mediante Novi. No se migra evidencia
+histórica ni se crean presets/media en el cierre comercial.
