@@ -40,7 +40,7 @@ describe("commercial delivery persistence", () => {
     const key = crypto.randomUUID();
     const contactValue = `${key}@novi.test`;
     const quote = buildRequestQuote("vino-editorial", "vino-tipografico", selected);
-    const input = { contactName: "Synthetic Astro intent", contactChannel: "email", contactValue, eventType: "boda", consent: true,
+    const input = { contactName: "Synthetic Astro intent", contactChannel: "email", contactValue, eventType: "xv", consent: true,
       idempotencyKey: key, familySlug: "vino-editorial", variantSlug: "vino-tipografico", requestedAddons: selected, reviewedQuote: quote };
     const result = await submitServiceRequest(input);
     expect(result).toMatchObject({ success: true, data: { quote } });

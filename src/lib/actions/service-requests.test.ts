@@ -15,6 +15,7 @@ import { serverConsent } from "@/lib/analytics/server-consent";
 import { scheduleCapiEvent } from "@/lib/analytics/capi-immediate";
 import { submitServiceRequest } from "./service-requests";
 import { buildRequestQuote } from "@/lib/commercial/quote";
+import { portfolioFamilies } from "@/lib/portfolio/catalog";
 import { createRequestReference } from "@/lib/service-requests";
 
 const leadEventId = "41111111-1111-4111-8111-111111111111";
@@ -68,7 +69,7 @@ describe("submitServiceRequest", () => {
     expect(headerStore).not.toHaveBeenCalled();
   });
   it("persists approved commercial intent without calling grant or project RPCs", async () => {
-    expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]) })).toMatchObject({ success: true });
+    expect(await submitServiceRequest({ ...input, requestedPackageId: "11111111-1111-4111-8111-111111111111", eventType: "xv", familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]) })).toMatchObject({ success: true });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ requested_addons: ["novi-rsvp"], requested_package_id: null }));
     expect(rpc.mock.calls.map((call) => call[0])).toEqual(["consume_service_request_rate_limit"]);
   });
@@ -97,7 +98,7 @@ describe("submitServiceRequest", () => {
   it("resolves a legacy family selection to the catalog primary variant", async () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
 
-    await submitServiceRequest({ ...input, designSlug: "vino-editorial", reviewedQuote: buildRequestQuote("vino-editorial", "vino-tipografico", []) });
+    await submitServiceRequest({ ...input, eventType: "xv", designSlug: "vino-editorial", reviewedQuote: buildRequestQuote("vino-editorial", "vino-tipografico", []) });
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       catalog_design_id: "vino-editorial",
@@ -239,14 +240,14 @@ describe("submitServiceRequest", () => {
   });
   it("requires reviewing changed prices before consuming rate limit or inserting", async () => {
     const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]);
-    const result = await submitServiceRequest({ ...input, familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: { ...quote, total: 1 } });
+    const result = await submitServiceRequest({ ...input, eventType: "xv", familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: { ...quote, total: 1 } });
     expect(result).toMatchObject({ success: false, code: "QUOTE_REVIEW_REQUIRED", quote });
     expect(rpc).not.toHaveBeenCalled();
     expect(insert).not.toHaveBeenCalled();
   });
   it("persists and returns exactly the reviewed canonical evidence", async () => {
     const quote = buildRequestQuote("rosa-ceremonial", "tul-floral", ["novi-rsvp"]);
-    expect(await submitServiceRequest({ ...input, familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: quote })).toMatchObject({ success: true, data: { quote } });
+    expect(await submitServiceRequest({ ...input, eventType: "xv", familySlug: "rosa-ceremonial", variantSlug: "tul-floral", requestedAddons: ["novi-rsvp"], reviewedQuote: quote })).toMatchObject({ success: true, data: { quote } });
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ commercial_snapshot: quote }));
   });
   it("recovers the existing reference and historical quote after an insertion race", async () => {
@@ -283,6 +284,31 @@ describe("submitServiceRequest", () => {
   it("does not confirm an insert without a returned persisted row", async () => {
     savedSingle.mockResolvedValue({ data: null, error: null });
     expect(await submitServiceRequest(input)).toMatchObject({ success: false, code: "PERSISTENCE_ERROR" });
+  });
+
+  describe("request eligibility at the server boundary", () => {
+    it("replays original evidence after the catalog disables a previously valid design", async () => {
+      const family = portfolioFamilies.find((item) => item.slug === "jardin-encantado")!;
+      const original = family.requestEnabled;
+      const quote = buildRequestQuote(family.slug, family.primaryVariant, []);
+      maybeSingle.mockResolvedValue({ data: { public_ref: "sol-historical", commercial_snapshot: quote }, error: null });
+      try {
+        family.requestEnabled = false;
+        expect(await submitServiceRequest({ ...input, familySlug: family.slug, variantSlug: family.primaryVariant, reviewedQuote: quote })).toMatchObject({ success: true, data: { reference: "sol-historical", quote } });
+        expect(insert).not.toHaveBeenCalled();
+        expect(rpc).not.toHaveBeenCalled();
+      } finally { family.requestEnabled = original; }
+    });
+    it("rejects disabled designs and incompatible events before commercial side effects", async () => {
+      for (const selection of [
+        { familySlug: "luz-de-gracia", variantSlug: "arco-eucaristico", eventType: "first-communion" },
+        { familySlug: "vino-editorial", variantSlug: "vino-tipografico", eventType: "boda" },
+      ]) {
+        expect(await submitServiceRequest({ ...input, ...selection })).toMatchObject({ success: false, code: "DESIGN_INELIGIBLE" });
+      }
+      expect(insert).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    });
   });
 
 });

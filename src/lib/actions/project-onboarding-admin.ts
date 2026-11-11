@@ -1,5 +1,6 @@
 "use server";
 
+import { designEligibilityError } from "@/lib/commercial/eligibility";
 import { z } from "zod";
 import { suggestEventSlug } from "@/lib/slug";
 import { EventSlugSchema } from "@/lib/validation/event-slug";
@@ -47,8 +48,8 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
   const replay = ReplaySchema.safeParse(input);
   if (!replay.success) return { success: false, error: replay.error.issues[0].message, code: "VALIDATION_ERROR" };
   const supabase = createServiceRoleClient();
-  const { data: prior, error: priorError } = await supabase.from("service_requests").select("project_id").eq("id", replay.data.requestId).maybeSingle();
-  if (priorError) return { success: false, error: "No pudimos verificar la solicitud", code: "DB_ERROR" };
+  const { data: prior, error: priorError } = await supabase.from("service_requests").select("project_id,event_type").eq("id", replay.data.requestId).maybeSingle();
+  if (priorError || !prior) return { success: false, error: "No pudimos verificar la solicitud", code: "DB_ERROR" };
   if (prior?.project_id) {
     const { data: project, error: projectError } = await supabase.from("projects").select("order_id,catalog_design_id").eq("id", prior.project_id).maybeSingle();
     const { data: order, error: orderError } = project && !projectError
@@ -84,6 +85,12 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
     adjustmentReason: parsed.data.adjustmentReason, paymentMode: parsed.data.paymentMode, customDeposit: parsed.data.customDeposit });
   const { data: draft, error: draftError } = await supabase.from("request_intakes").select("revision, form_answers, future_project_id, status").eq("request_id", parsed.data.requestId).maybeSingle();
   if (draftError) return { success: false, error: "Intake no disponible", code: "DB_ERROR" };
+  // Use persisted facts, never a browser-supplied event or a historical quote.
+  const eventTypes = [prior.event_type, ...(draft && draft.status !== "promoted" ? [String(draft.form_answers.type)] : [])];
+  for (const eventType of eventTypes) {
+    const error = designEligibilityError(parsed.data.catalogDesignId, parsed.data.variantSlug, eventType);
+    if (error) return { success: false, error, code: "DESIGN_INELIGIBLE" };
+  }
   if (draft && draft.status !== "promoted" && parsed.data.intakeRevision !== draft.revision) return { success: false, error: "El borrador cambió. Recarga y revisa antes de confirmar", code: "REVISION_CONFLICT" };
   const eventState = draft && draft.status !== "promoted" ? buildCorrectedEventState({
     eventType: String(draft.form_answers.type), templateKey: null, catalogDesignId: parsed.data.catalogDesignId,

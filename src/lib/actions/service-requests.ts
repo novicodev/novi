@@ -9,11 +9,12 @@ import { randomUUID } from "node:crypto";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
 import { buildRequestWhatsAppUrl } from "@/lib/commercial/requestHandoff";
+import { designEligibilityError } from "@/lib/commercial/eligibility";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { buildRequestQuote, matchesReviewedQuote, RequestQuoteSchema, type RequestQuote } from "@/lib/commercial/quote";
 import {
   normalizeServiceRequest,
-  ServiceRequestSchema,
+  ServiceRequestReplaySchema,
 } from "@/lib/validation/service-request";
 
 export type ServiceRequestResult =
@@ -59,7 +60,7 @@ function requestMessage(familySlug?: string, variantSlug?: string, message?: str
 export async function submitServiceRequest(input: unknown): Promise<ServiceRequestResult> {
   const startedAt = Date.now();
   const requestId = randomUUID();
-  const parsed = ServiceRequestSchema.safeParse(input);
+  const parsed = ServiceRequestReplaySchema.safeParse(input);
   if (!parsed.success) {
     const result = safeFailure("VALIDATION_ERROR", requestId);
     observe(requestId, "VALIDATION_ERROR", "rejected", startedAt);
@@ -130,6 +131,13 @@ export async function submitServiceRequest(input: unknown): Promise<ServiceReque
     const result = safeFailure("PERSISTENCE_ERROR", requestId);
     observe(requestId, "PERSISTENCE_ERROR", "rejected", startedAt);
     return result;
+  }
+
+  const eligibilityError = request.familySlug && request.variantSlug
+    ? designEligibilityError(request.familySlug, request.variantSlug, request.eventType) : null;
+  if (eligibilityError) {
+    observe(requestId, "DESIGN_INELIGIBLE", "rejected", startedAt);
+    return { success: false, code: "DESIGN_INELIGIBLE", requestId, error: eligibilityError };
   }
 
   let quote: RequestQuote | null;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { portfolioFamilies } from "@/lib/portfolio/catalog";
 import { ServiceRequestSchema, normalizeServiceRequest } from "./service-request";
 
 const base = { contactName: " Ana Pérez ", contactChannel: "whatsapp", contactValue: " +54 9 11 5555-0101 ", eventType: "boda", eventDate: "2030-06-15", message: "Celebración íntima", consent: true, honeypot: "", idempotencyKey: "request-key-12345678" };
@@ -36,9 +37,25 @@ describe("service request schema", () => {
     }
   });
   it("normalizes a legacy family slug to its primary variant", () => {
-    const value = normalizeServiceRequest(ServiceRequestSchema.parse({ ...base, designSlug: "vino-editorial" }));
+    const value = normalizeServiceRequest(ServiceRequestSchema.parse({ ...base, designSlug: "vino-editorial", eventType: "xv" }));
     expect(value.familySlug).toBe("vino-editorial");
     expect(value.variantSlug).toBe("vino-tipografico");
     expect(value.designSlug).toBeUndefined();
+  });
+});
+
+describe("current commercial eligibility", () => {
+  it("validates every family, variant and event against request metadata", () => {
+    for (const family of portfolioFamilies) {
+      for (const variant of family.variants) {
+        for (const eventType of ["boda", "xv", "cumpleanos", "otro", "first-communion"] as const) {
+          expect(ServiceRequestSchema.safeParse({ ...base, familySlug: family.slug, variantSlug: variant.slug, eventType }).success,
+            `${family.slug}/${variant.slug}/${eventType}`).toBe(family.requestEnabled !== false && family.requestEventTypes.includes(eventType));
+        }
+      }
+    }
+  });
+  it("does not let the legacy alias bypass event eligibility", () => {
+    expect(ServiceRequestSchema.safeParse({ ...base, designSlug: "vino-editorial" }).success).toBe(false);
   });
 });

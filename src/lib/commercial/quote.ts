@@ -1,3 +1,4 @@
+import { designEligibilityError } from "./eligibility";
 import { z } from "zod";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { type CommercialAddonId, COMMERCIAL_ADDON_IDS, CommercialAddonSelectionSchema } from "./addons";
@@ -23,7 +24,7 @@ export type RequestQuote = z.infer<typeof RequestQuoteSchema>;
 export function buildRequestQuote(familySlug: string, variantSlug: string, addons: readonly CommercialAddonId[]): RequestQuote {
   const family = getPortfolioFamily(familySlug);
   const variant = family?.variants.find((item) => item.slug === variantSlug);
-  if (!family || family.requestEnabled === false || !variant) throw new Error("Invalid commercial selection");
+  if (!family || !variant || designEligibilityError(familySlug, variantSlug)) throw new Error("Invalid commercial selection");
   CommercialAddonSelectionSchema.parse(addons);
   return {
     version: 1,

@@ -18,6 +18,8 @@ import { ServiceRequestSchema } from "@/lib/validation/service-request";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { submitServiceRequest } from "@/lib/actions/service-requests";
 
+const eventLabels = { boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro" } as const;
+
 type FormValues = {
   requestedAddons?: CommercialAddonId[];
   contactName: string;
@@ -48,6 +50,10 @@ export function RequestForm({
   selectedDesign?: SelectedDesign;
   selectedEventType?: FormValues["eventType"];
 }) {
+  const selectedFamily = selectedDesign ? getPortfolioFamily(selectedDesign.familySlug) : undefined;
+  const eventTypes = selectedFamily?.requestEventTypes ?? Object.keys(eventLabels) as FormValues["eventType"][];
+  const initialEventType = selectedEventType && eventTypes.includes(selectedEventType)
+    ? selectedEventType : eventTypes[0];
   const [editing, setEditing] = useState(false);
   const [quote, setQuote] = useState(initialQuote);
   const [priceChanged, setPriceChanged] = useState(false);
@@ -57,7 +63,7 @@ export function RequestForm({
     defaultValues: {
       requestedAddons: [...selectedAddons],
       contactChannel: "whatsapp",
-      eventType: selectedEventType ?? "boda",
+      eventType: initialEventType,
       familySlug: selectedDesign?.familySlug,
       variantSlug: selectedDesign?.variantSlug,
     },
@@ -66,7 +72,6 @@ export function RequestForm({
   const addons = values.requestedAddons ?? [];
   const channel = useWatch({ control, name: "contactChannel" });
   const isEmail = channel === "email";
-  const selectedFamily = selectedDesign ? getPortfolioFamily(selectedDesign.familySlug) : undefined;
   const selectedVariant = selectedFamily?.variants.find(({ slug }) => slug === selectedDesign?.variantSlug);
   const messageMaxLength = selectedFamily && selectedVariant
     ? 500 - `Diseño elegido: ${selectedFamily.name} · ${selectedVariant.name}\n\n`.length
@@ -82,6 +87,7 @@ export function RequestForm({
         contactName: "Escribe tu nombre (entre 2 y 100 caracteres).",
         contactValue: isEmail ? "Escribe un email válido, por ejemplo nombre@correo.com." : "Escribe un número de WhatsApp válido, con código de país.",
         eventDate: "Selecciona una fecha válida.",
+        eventType: "Selecciona un tipo de evento permitido para este diseño.",
         message: `Escribe un mensaje sin etiquetas HTML y de hasta ${messageMaxLength} caracteres.`,
         consent: "Acepta que Novi te contacte para enviar la solicitud.",
       };
@@ -145,9 +151,10 @@ export function RequestForm({
       <FieldSet className="border-t border-border pt-6">
         <FieldLegend>Sobre tu evento</FieldLegend>
         <FieldGroup>
-          <Field>
+          <Field data-invalid={Boolean(errors.eventType)}>
             <FieldLabel htmlFor="request-event">Tipo de evento</FieldLabel>
-            <select id="request-event" aria-label="Tipo de evento" className="onboarding-native-select min-h-11 w-full rounded-lg border border-input px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" {...register("eventType")}><option value="boda">Boda</option><option value="xv">15 años</option><option value="cumpleanos">Cumpleaños</option><option value="first-communion">Primera Comunión</option><option value="otro">Otro</option></select>
+            <select id="request-event" aria-label="Tipo de evento" className="onboarding-native-select min-h-11 w-full rounded-lg border border-input px-3 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" aria-invalid={Boolean(errors.eventType)} aria-describedby={errors.eventType ? "request-event-error" : undefined} {...register("eventType")}>{eventTypes.map((type) => <option key={type} value={type}>{eventLabels[type]}</option>)}</select>
+            <FieldError id="request-event-error" errors={[errors.eventType]} />
           </Field>
           <Field data-invalid={Boolean(errors.eventDate)}>
             <FieldLabel htmlFor="request-date">Fecha aproximada (opcional)</FieldLabel>

@@ -6,6 +6,7 @@ import {
   portfolioVariantSlugs,
 } from "@/lib/portfolio/catalog";
 
+import { designEligibilityError } from "@/lib/commercial/eligibility";
 import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
 import { RequestQuoteSchema } from "@/lib/commercial/quote";
 
@@ -20,7 +21,8 @@ const validCalendarDate = (value: string) => {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
 
-export const ServiceRequestSchema = z
+/** Structural compatibility for locating a historical retry; never authorizes a new insert. */
+export const ServiceRequestReplaySchema = z
   .object({
     contactName: z.string().trim().min(2).max(CONTACT_NAME_MAX).refine(noMarkup, "Texto inválido"),
     contactChannel: z.enum(["whatsapp", "email"]),
@@ -88,6 +90,13 @@ export const ServiceRequestSchema = z
       });
     }
   });
+
+export const ServiceRequestSchema = ServiceRequestReplaySchema.superRefine((value, context) => {
+  const normalized = normalizeServiceRequest(value);
+  if (!normalized.familySlug || !normalized.variantSlug) return;
+  const error = designEligibilityError(normalized.familySlug, normalized.variantSlug, normalized.eventType);
+  if (error) context.addIssue({ code: "custom", path: ["eventType"], message: error });
+});
 
 export type ServiceRequestInput = z.infer<typeof ServiceRequestSchema>;
 

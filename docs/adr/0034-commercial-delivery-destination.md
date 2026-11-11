@@ -60,3 +60,32 @@ destino o incompatible. No eliminar la evidencia persistida. La migración es
 append-only y requiere revisión humana antes de producción. Una automatización
 de disponibilidad/entrega Astro o un catálogo operativo de proveedores queda
 fuera de #336 y requiere otro issue; la atestación aquí no promete esa operación.
+
+## Elegibilidad vigente de diseño y evento (#338)
+
+Las operaciones comerciales nuevas usan `requestEnabled`, `requestEventTypes`
+y la pertenencia de variante del catálogo público. Ausencia de `requestEnabled`
+conserva habilitación; `false` o una lista de eventos vacía rechazan la selección.
+Esta política no acredita soporte productivo ni decide captación pending (#278).
+Luz continúa deshabilitada y una entrega Astro elegible no exige receta React.
+
+La solicitud pública valida estructura y recupera primero la clave de reintento
+existente. Solo una solicitud nueva aplica la elegibilidad vigente antes de
+cotizar, consumir límite o insertar. El schema compartido de formulario aplica
+la misma política y ofrece únicamente eventos permitidos para el diseño.
+
+Un cierre nuevo comprueba el evento persistido de la solicitud y, si existe,
+el del intake revisado antes de llamar a la transacción service-only. No acepta
+un evento enviado por el navegador ni concede permisos desde snapshots. La
+revisión de solicitud/intake que comprueba la transacción preserva este límite
+ante cambios concurrentes. La política permanece en el catálogo TypeScript;
+no se duplica una matriz de eventos en SQL ni se amplían permisos de la RPC.
+
+Un reintento público conserva referencia y snapshot originales, incluso NULL;
+un replay de pedido ya cerrado conserva su comparación histórica y transacción.
+Ninguno autoriza un cierre nuevo incompatible. El intake sin selección sigue
+sin diseño/precios inventados. No hay migración, backfill ni cambios alojados.
+
+Reversión: retirar el filtrado de formulario si fuera necesario conservando
+`designEligibilityError` y sus gates en submit/cierre; conservar la recuperación
+histórica previa al gate y los snapshots originales.

@@ -1,3 +1,4 @@
+import { designEligibilityError } from "./eligibility";
 import { z } from "zod";
 import { productionManifestForSelection } from "@/invitations/runtime/productionSettings";
 import { COMMERCIAL_ENTITLEMENT_CATALOG } from "./entitlements";
@@ -20,8 +21,8 @@ export function noviAddonIds(design: string, variant: string): CommercialAddonId
 }
 
 export function deliverySelectionError(design: string, variant: string, addons: readonly CommercialAddonId[], delivery: CommercialDelivery): string | null {
-  const family = getPortfolioFamily(design);
-  if (!family || family.requestEnabled === false || !family.variants.some((item) => item.slug === variant)) return "Diseño o variante no disponible para confirmar";
+  const eligibilityError = designEligibilityError(design, variant);
+  if (eligibilityError) return eligibilityError;
   if (delivery.destination === "astro") {
     return addons.length && !delivery.availabilityEvidence ? "Confirma y documenta la disponibilidad de todos los extras para esta entrega Astro" : null;
   }
