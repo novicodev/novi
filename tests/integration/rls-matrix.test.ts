@@ -167,7 +167,7 @@ describe("RLS matrix: events public can read published only", () => {
     expect(data).toHaveProperty("draft_config");
   });
 
-  it("service_role reads draft_config (ground truth — bypasses grants)", async () => {
+  it("service_role reads draft_config (ground truth — bypasses RLS, requires grants)", async () => {
     const { data, error } = await service
       .from("events")
       .select("draft_config")
@@ -636,3 +636,60 @@ async function publishedIdOf(
   if (error || !data) throw new Error(`event lookup for ${slug} failed: ${error?.message}`);
   return data.id;
 }
+
+describe("#61 explicit Data API privileges", () => {
+  it.each(["draft_config", "runtime_draft", "form_answers"])(
+    "anon cannot select or filter sensitive events.%s", async (column) => {
+      for (const query of [
+        anonClient().from("events").select(column),
+        anonClient().from("events").select("id").not(column, "is", null),
+      ]) {
+        const result = await query;
+        expect(result.error?.code).toBe("42501");
+        expect(result.data).toBeNull();
+      }
+    },
+  );
+
+  it.each(["customers", "orders", "project_assets", "project_payments"])(
+    "%s distinguishes missing anon grants from non-admin RLS filtering", async (table) => {
+      const anon = await anonClient().from(table).select("id");
+      expect(anon.error?.code).toBe("42501");
+      expect(anon.data).toBeNull();
+      const plain = await (await plainUserClient()).from(table).select("id");
+      expect(plain.error).toBeNull();
+      expect(plain.data).toEqual([]);
+      for (const client of [await adminClient(), serviceClient()]) {
+        expect((await client.from(table).select("id").limit(1)).error).toBeNull();
+      }
+    },
+  );
+
+  it.each(["production_settings", "customer_id"])(
+    "projects.%s remains inaccessible to anon", async (column) => {
+      const result = await anonClient().from("projects").select(column);
+      expect(result.error?.code).toBe("42501");
+      expect(result.data).toBeNull();
+    },
+  );
+
+  it("public RSVP RPCs work for their intended API roles including service_role", async () => {
+    for (const client of [anonClient(), await plainUserClient(), await adminClient(), serviceClient()]) {
+      const state = await client.rpc("get_guest_rsvp_state", { p_token: "invalid", p_slug: "missing" });
+      expect(state.error).toBeNull();
+      expect(state.data).toEqual([]);
+      const submit = await client.rpc("submit_guest_rsvp", { p_token: "invalid", p_slug: "missing", p_status: "confirmed" });
+      expect(submit.error).toBeNull();
+    }
+  });
+
+  it("rate-limit RPC is denied to both authenticated roles and anon, permitted to service", async () => {
+    const args = { p_fingerprint_hash: `grants-${crypto.randomUUID()}`, p_max_requests: 5, p_window_seconds: 60 };
+    for (const client of [anonClient(), await plainUserClient(), await adminClient()]) {
+      const result = await client.rpc("consume_service_request_rate_limit", args);
+      expect(result.error?.code).toBe("42501");
+      expect(result.data).toBeNull();
+    }
+    expect((await serviceClient().rpc("consume_service_request_rate_limit", args)).error).toBeNull();
+  });
+});
