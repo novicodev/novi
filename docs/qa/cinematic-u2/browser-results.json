@@ -1,0 +1,53 @@
+{
+  "conditions": "Linux Chromium, 900px height, unthrottled localhost Next dev; not physical mobile/FPS evidence",
+  "report": [
+    {
+      "width": 320,
+      "frameCount": 243,
+      "frameIntervalP95": 16.700000000000728,
+      "shifts": 0,
+      "longTasks": [
+        76
+      ],
+      "frames": [],
+      "errors": [],
+      "posts": []
+    },
+    {
+      "width": 390,
+      "frameCount": 1562,
+      "frameIntervalP95": 16.700000000000728,
+      "shifts": 0,
+      "longTasks": [
+        80
+      ],
+      "frames": [],
+      "errors": [],
+      "posts": []
+    },
+    {
+      "width": 768,
+      "frameCount": 243,
+      "frameIntervalP95": 16.700000000000728,
+      "shifts": 0,
+      "longTasks": [
+        72
+      ],
+      "frames": [],
+      "errors": [],
+      "posts": []
+    },
+    {
+      "width": 1440,
+      "frameCount": 1121,
+      "frameIntervalP95": 33.30000000000018,
+      "shifts": 0,
+      "longTasks": [
+        73
+      ],
+      "frames": [],
+      "errors": [],
+      "posts": []
+    }
+  ]
+}
