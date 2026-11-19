@@ -34,7 +34,7 @@ Los tres momentos usan operaciones diferentes: expansión/reencuadre, obturador 
 
 ## Tecnología y límites
 
-CSS Modules, SVG floral propio, un hook local con tres pasajes explícitos y un único requestAnimationFrame por evento; lecturas antes de escrituras, sin setState por scroll y con teardown de listeners/observer/frames. No hay engine, DSL o parámetros de escenas. GSAP/ScrollTrigger se evaluó para coordinar esos pasajes; aquí cada uno necesita un progreso acotado y propiedades locales. No aporta una reducción clara de estado/ramificaciones frente a esta implementación y añadiría una dependencia. No se instala GSAP ni Motion. Esta conclusión aplica a U2, no fija una decisión universal para Novi.
+CSS Modules, SVG floral propio, un hook local para tres escenas y la línea de celebración, con IntersectionObserver y un único requestAnimationFrame por evento; lecturas antes de escrituras, sin setState por scroll y con teardown de listeners/observer/frames. No hay engine, DSL o parámetros de escenas. GSAP/ScrollTrigger se evaluó para coordinar esos pasajes; aquí cada uno necesita un progreso acotado y propiedades locales. No aporta una reducción clara de estado/ramificaciones frente a esta implementación y añadiría una dependencia. No se instala GSAP ni Motion. Esta conclusión aplica a U2, no fija una decisión universal para Novi.
 
 Se reutiliza `useCountdown` del Kit; el contador conserva una fecha textual y no anuncia cada minuto. Hero y Gallery del Kit no imponen la composición: el primero no corresponde a esta apertura, y el segundo no cubre completamente el foco modal. La galería local usa `dialog.showModal`, Escape, foco inicial, ciclo Tab y devolución al enlace. Ningún cambio al Kit ni a sus consumidores.
 
@@ -102,8 +102,25 @@ Esta U2 no toca DB, RPC, grants, loaders, aprobación/publicación, onboarding o
 Rollback: retirar únicamente `xv-cinematic/v1`, la ruta `dev/xv-cinematic-full`, `public/experiments/xv-cinematic-v1`, el script y esta evidencia. No se revierte ningún template anterior ni el estudio de dos escenas.
 
 
-Resultados locales: lint pasa con 13 advertencias previas fuera del cambio; typecheck pasa; suite completa `pnpm test --maxWorkers=2` pasa (215 archivos / 1.754 pruebas), incluyendo dos regresiones SSR de U2. Comprobaciones focalizadas SSR y navegador se repitieron tras los refinamientos.
+Resultados locales: lint pasa con 13 advertencias previas fuera del cambio; typecheck pasa; suite completa `pnpm test --maxWorkers=2` pasa (215 archivos / 1.763 pruebas), incluyendo once regresiones SSR/formato de U2. Comprobaciones focalizadas SSR y navegador se repitieron tras los refinamientos.
 
 En la medición final del navegador, CLS acumulado registrado es 0 en las cuatro anchuras. El intervalo rAF P95 fue ~16,7 ms a 320/390/768 y ~33,3 ms a 1440 con traza. Una comprobación adicional sin traza también alcanzó ~33,3 ms en escritorio, por lo que no se atribuye todo al trazado. Una comparación de apertura con promoción de máscara y sin blend no mejoró el P95; se descartó esa modificación y no se acumuló will-change innecesario. No se declara 60fps en escritorio ni fluidez acreditada en hardware móvil real; el coste de la máscara grande permanece como límite de rendimiento para evaluar con el vídeo y los perfiles de la siguiente fase.
 
 Build de producción local: pasa. La comprobación HTTP de `/dev/xv-cinematic-full` en `next start --port 3120` devuelve 404, de acuerdo con el alcance del harness de U2. No hay despliegue de producción realizado por esta unidad.
+
+
+## Correcciones de la revisión antes de U3
+
+- **P1:** la portada es `cover`, independiente de `gallery`. Con `cover` ausente se renderiza una composición floral, no una fotografía elegida por posición. Se prueban 0/1/3 fotos, orden cambiado y portada null/undefined. Una galería vacía se omite junto con su enlace; el hook admite su ausencia.
+- **P2:** `startsAt` + `timeZone` generan día/mes/año, fecha completa, hora y firma. Cada momento tiene su propio `startsAt`, incluida su fecha visible. Se retiraron `date` y los horarios parciales de la fixture. Una prueba usa un timestamp UTC que cae en el día anterior en Colombia, con ceremonia y recepción en días distintos. Se normalizan espacios de Intl para evitar diferencias de hidratación entre Node y Chrome.
+- **P3:** IntersectionObserver mantiene los pasajes activos. Solo se miden los visibles y los que necesitan una última actualización al salir; no se reescriben valores idénticos. Inicio, cambios de tamaño/fuentes/visibilidad y navegación por anclas fuerzan una sincronización puntual. Se prueban saltos y regreso sin extremos obsoletos.
+
+Comprobación reproducible: `node scripts/check-cinematic-review.mjs`. [Perfil DevTools y contadores](review-profile.json): en diez movimientos dentro del RSVP se pasó de 40 lecturas / 40 escrituras a 0 / 0. En la apertura se registran 10 lecturas y 10 escrituras, todas de ese pasaje. Las sumas Paint/Layout/UpdateLayoutTree de tres segundos por pasaje permiten comparar las escenas; no miden rasterización GPU, FPS físicos ni atribuyen todo el coste a una sola propiedad. La galería por transformaciones tiene mucho menos trabajo de pintura que las escenas de máscaras. No se añadió una biblioteca.
+
+| Caso del harness (solo desarrollo) | Móvil | Escritorio |
+| --- | --- | --- |
+| `?fixture=no-cover` · sin portada ni galería | [Portada floral](captures/390-review-no-cover.png) | [Portada floral](captures/1440-review-no-cover.png) |
+| `?fixture=single-photo` · portada independiente, una foto en galería | [Portada](captures/390-review-single-photo.png) | [Portada](captures/1440-review-single-photo.png) |
+| `?fixture=alternate-date` · febrero 2028 | [Fecha](captures/390-review-alternate-date.png) | [Fecha](captures/1440-review-alternate-date.png) |
+
+Son tres fixtures nombradas para revisión, sin ajustes persistidos ni entradas arbitrarias de evento. Se inspeccionaron ambas resoluciones. Los números grandes usan cifras alineadas para que un día como 19 no invada el mes; los meses largos ajustan su escala en móvil. Se regeneraron capturas, vídeo y traza de la composición completa después de los cambios.

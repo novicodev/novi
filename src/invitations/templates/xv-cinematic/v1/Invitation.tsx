@@ -8,11 +8,13 @@ import { Countdown } from "./Countdown";
 import { Gallery } from "./Gallery";
 import { useCinematicMotion } from "./useCinematicMotion";
 import styles from "./Invitation.module.css";
+import { studyDateLabels } from "./studyDateLabels";
 
 export default function Invitation({ data }: { data: CinematicStudy }) {
   const [staticView, setStaticView] = useState(false);
-  const root = useCinematicMotion(staticView);
-  const portrait = data.gallery[1];
+  const root = useCinematicMotion(staticView, data.gallery.length);
+  const portrait = data.cover?.src ? data.cover : null;
+  const date = studyDateLabels(data.startsAt, data.timeZone);
 
   return <main ref={root} className={styles.invitation} data-study="xv-cinematic-u2" data-long-name={data.name.length > 15 || undefined}>
     <a className={styles.skip} href="#rsvp">Ir a RSVP</a>
@@ -22,16 +24,16 @@ export default function Invitation({ data }: { data: CinematicStudy }) {
     </div>
     <header className={styles.navigation}>
       <a href="#opening" className={styles.monogram} aria-label="Volver al inicio">{data.name.charAt(0)}<span> / XV</span></a>
-      <nav aria-label="Secciones de la invitación"><a href="#celebration">La celebración</a><a href="#gallery">Recuerdos</a><a href="#rsvp">RSVP ↗</a></nav>
+      <nav aria-label="Secciones de la invitación"><a href="#celebration">La celebración</a>{data.gallery.length > 0 && <a href="#gallery">Recuerdos</a>}<a href="#rsvp">RSVP ↗</a></nav>
     </header>
 
     <section id="opening" data-passage="opening" className={styles.opening} aria-labelledby="cinematic-name">
       <div className={styles.openingStage}>
         <div className={styles.openingFrame}>
-          <img src={portrait.src} alt={portrait.alt} width={portrait.width} height={portrait.height} fetchPriority="high" decoding="async" />
+          {portrait ? <img src={portrait.src} alt={portrait.alt} width={portrait.width} height={portrait.height} fetchPriority="high" decoding="async" /> : <Bloom className={styles.coverBloom} />}
         </div>
         <div className={styles.light} aria-hidden="true" />
-        <div className={styles.openingRules} aria-hidden="true"><span>Una historia que comienza</span><span>Edición XV / 2027</span></div>
+        <div className={styles.openingRules} aria-hidden="true"><span>Una historia que comienza</span><span>Edición XV / {date.year}</span></div>
         <Bloom className={styles.heroBloom} />
         <div className={styles.openingTitle}>
           <p className={styles.eyebrow}>Mis quince años</p>
@@ -52,7 +54,7 @@ export default function Invitation({ data }: { data: CinematicStudy }) {
           <p>{data.introduction}</p><p className={styles.hosts}>{data.hosts}</p>
         </div>
         <figure className={styles.portraitAside}>
-          <img src={portrait.src} alt="Detalle del mismo retrato editorial de muestra" width={portrait.width} height={portrait.height} loading="lazy" decoding="async" />
+          {portrait ? <img src={portrait.src} alt={portrait.alt} width={portrait.width} height={portrait.height} loading="lazy" decoding="async" /> : <Bloom className={styles.portraitFallback} />}
           <figcaption>Una nueva etapa. La misma esencia.</figcaption>
           <span aria-hidden="true">XV</span>
         </figure>
@@ -64,9 +66,9 @@ export default function Invitation({ data }: { data: CinematicStudy }) {
         <div className={styles.dateWindow} aria-hidden="true"><img src="/experiments/xv-cinematic-v1/iris.webp" alt="" width="1600" height="2000" loading="lazy" decoding="async" /></div>
         <div className={styles.dateWords}>
           <p className={styles.eyebrow}>02 / Un día para recordar</p>
-          <h2 id="date-title"><span>{data.date.day}</span><em>{data.date.month}</em></h2>
-          <p className={styles.dateYear}>{data.date.weekday} · {data.date.year}</p>
-          <p><time dateTime={data.startsAt}>16 de octubre de 2027 · 7:00 p. m. · Colombia</time></p>
+          <h2 id="date-title"><span>{date.day}</span><em className={date.month.length > 8 ? styles.longMonth : undefined}>{date.month}</em></h2>
+          <p className={styles.dateYear}>{date.weekday} · {date.year}</p>
+          <p><time dateTime={data.startsAt}>{date.full} · {date.time} · {date.zone}</time></p>
         </div>
         <Bloom className={styles.dateBloom} />
       </div>
@@ -77,12 +79,15 @@ export default function Invitation({ data }: { data: CinematicStudy }) {
       <div className={styles.chapterLabel}><span>03</span>El encuentro</div>
       <div className={styles.celebrationHeading}><h2 id="celebration-title">Dos momentos.<br /><em>Una misma ilusión.</em></h2><p>Un camino para agradecer.<br />Una noche para celebrar.</p></div>
       <ol className={styles.moments}>
-        {data.moments.map((moment, index) => <li key={moment.title}>
-          <span className={styles.momentMark} aria-hidden="true">{index === 0 ? "✧" : "✳"}</span>
-          <p className={styles.eyebrow}>{moment.title}</p><time dateTime={`2027-10-16T${moment.time}:00-05:00`}>{moment.time}<small> h</small></time>
-          <h3>{moment.venue}</h3><p>{moment.description}</p><p className={styles.address}>{moment.address}</p>
-          <span className={styles.pending}>Mapa pendiente · muestra sin ubicación real</span>
-        </li>)}
+        {data.moments.map((moment, index) => {
+          const momentDate = studyDateLabels(moment.startsAt, data.timeZone);
+          return <li key={moment.title}>
+            <span className={styles.momentMark} aria-hidden="true">{index === 0 ? "✧" : "✳"}</span>
+            <p className={styles.eyebrow}>{moment.title}</p><time dateTime={moment.startsAt}>{momentDate.clock}<small> h</small></time><p className={styles.momentDate}>{momentDate.full}</p>
+            <h3>{moment.venue}</h3><p>{moment.description}</p><p className={styles.address}>{moment.address}</p>
+            <span className={styles.pending}>Mapa pendiente · muestra sin ubicación real</span>
+          </li>;
+        })}
       </ol>
     </section>
 
@@ -95,13 +100,13 @@ export default function Invitation({ data }: { data: CinematicStudy }) {
       </div>
     </section>
 
-    <section id="gallery" data-passage="gallery" className={styles.gallery} aria-labelledby="gallery-title">
+    {data.gallery.length > 0 && <section id="gallery" data-passage="gallery" className={styles.gallery} aria-labelledby="gallery-title">
       <div className={styles.galleryStage}>
         <div className={styles.galleryHeading}><p className={styles.eyebrow}>05 / Instantes</p><h2 id="gallery-title">Lo que quiero<br /><em>recordar.</em></h2><p>Un pequeño álbum de ilusiones.</p></div>
         <Gallery images={data.gallery} />
         <p className={styles.galleryNote}>Fotografías editoriales de muestra · la modelo no representa una clienta.</p>
       </div>
-    </section>
+    </section>}
 
     <section id="rsvp" className={styles.rsvp} aria-labelledby="rsvp-title">
       <Bloom className={styles.closingBloom} />
@@ -112,7 +117,7 @@ export default function Invitation({ data }: { data: CinematicStudy }) {
         <fieldset><legend>Así se verá tu respuesta</legend><label><input type="radio" name="attendance-preview" value="yes" />Sí, me encantará asistir <span aria-hidden="true">↗</span></label><label><input type="radio" name="attendance-preview" value="no" />No podré acompañarte</label></fieldset>
         <p className={styles.demoNotice}>Demostración: esta selección no se envía ni se guarda. La confirmación real estará disponible con una invitación personalizada.</p>
       </div>
-      <p className={styles.signature}>{data.name}<span aria-hidden="true">.</span></p><p className={styles.eyebrow}>Mis XV · 16.10.2027</p>
+      <p className={styles.signature}>{data.name}<span aria-hidden="true">.</span></p><p className={styles.eyebrow}>Mis XV · {date.numeric}</p>
     </section>
     <footer className={styles.footer}><span>Hecho con ilusión. Diseñado por Novi.</span><a href="#opening">Volver al comienzo ↑</a><p>Demostración Novi · Todos los datos del evento son ficticios. Fotografías de muestra con licencia Unsplash. Sin confirmaciones, mapas ni operaciones comerciales reales.</p></footer>
   </main>;

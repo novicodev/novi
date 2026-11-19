@@ -1,0 +1,40 @@
+{
+  "conditions": "Linux Chromium localhost dev, desktop 1440x900, 3s per passage; timeline event totals are not hardware-mobile FPS",
+  "idle": {
+    "reads": {},
+    "writes": {}
+  },
+  "active": {
+    "reads": {
+      "opening": 10
+    },
+    "writes": {
+      "--o": 10
+    }
+  },
+  "profiles": [
+    {
+      "passage": "opening",
+      "eventDurationsMs": {
+        "UpdateLayoutTree": 168.69099999999986,
+        "Layout": 8.811,
+        "Paint": 25.434000000000008
+      }
+    },
+    {
+      "passage": "date",
+      "eventDurationsMs": {
+        "UpdateLayoutTree": 147.4279999999999,
+        "Layout": 26.487999999999996,
+        "Paint": 30.287000000000013
+      }
+    },
+    {
+      "passage": "gallery",
+      "eventDurationsMs": {
+        "Paint": 0.731,
+        "UpdateLayoutTree": 164.50000000000006
+      }
+    }
+  ]
+}

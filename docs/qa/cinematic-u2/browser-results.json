@@ -7,7 +7,7 @@
       "frameIntervalP95": 16.700000000000728,
       "shifts": 0,
       "longTasks": [
-        76
+        68
       ],
       "frames": [],
       "errors": [],
@@ -19,7 +19,7 @@
       "frameIntervalP95": 16.700000000000728,
       "shifts": 0,
       "longTasks": [
-        80
+        78
       ],
       "frames": [],
       "errors": [],
@@ -27,11 +27,11 @@
     },
     {
       "width": 768,
-      "frameCount": 243,
-      "frameIntervalP95": 16.700000000000728,
+      "frameCount": 242,
+      "frameIntervalP95": 16.800000000000182,
       "shifts": 0,
       "longTasks": [
-        72
+        83
       ],
       "frames": [],
       "errors": [],
@@ -39,11 +39,11 @@
     },
     {
       "width": 1440,
-      "frameCount": 1121,
-      "frameIntervalP95": 33.30000000000018,
+      "frameCount": 1132,
+      "frameIntervalP95": 33.29999999999927,
       "shifts": 0,
       "longTasks": [
-        73
+        70
       ],
       "frames": [],
       "errors": [],
