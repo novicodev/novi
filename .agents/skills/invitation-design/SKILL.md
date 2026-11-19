@@ -4,7 +4,7 @@ description: Create, revise, or audit distinctive digital event invitations whil
 license: Apache-2.0
 metadata:
   author: gentleman-programming
-  version: "3.0"
+  version: "3.1"
 ---
 
 # Invitation Design
@@ -43,6 +43,8 @@ Do not reorder the first five stages:
 9. **Verification:** run the factual, interaction, accessibility, responsive, performance, and technical gates in [core/qa.md](core/qa.md).
 
 The catalog must not be consulted during Creative Direction or Section Choreography. Availability is an implementation concern, not a source of concepts.
+
+For cinematic or scroll-driven invitations, read [core/cinematic-motion.md](core/cinematic-motion.md) during Section Choreography and use its review procedure during Visual Review. Keep technology selection after the creative quality gates; ordinary invitations do not need this extension.
 
 ## Creative quality gates
 
