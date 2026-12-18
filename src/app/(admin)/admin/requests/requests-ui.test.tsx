@@ -51,3 +51,26 @@ describe("admin requests UI contract", () => {
     expect(html).toMatch(/<button disabled=""[^>]*>Confirmar pedido/);
   });
 });
+
+describe("converted requests and unused statuses (#378)", () => {
+  it("links a converted request to its order", () => {
+    const html = renderToStaticMarkup(<RequestActions id="r1" status="converted" projectId="p-1" expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(html).toContain('href="/admin/projects/p-1"');
+    expect(html).toContain("Abrir pedido");
+    expect(html).not.toContain("Abrir proyecto");
+  });
+
+  it("no longer offers in-production or delivered, which no code writes", () => {
+    const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(html).not.toContain('value="in-production"');
+    expect(html).not.toContain('value="delivered"');
+    expect(html).toContain('value="converted"');
+    expect(html).toContain('value="rejected"');
+  });
+
+  it("still names a legacy in-production status without offering it to others", () => {
+    const html = renderToStaticMarkup(<RequestActions id="r1" status="in-production" projectId="p-1" expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(html).toContain('value="in-production"');
+    expect(html).not.toContain('value="delivered"');
+  });
+});

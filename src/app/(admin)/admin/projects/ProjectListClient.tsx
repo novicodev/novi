@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatRelative } from "@/lib/human-time";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
-import type { DerivedOrderStatus } from "@/lib/orders/orderStatus";
+import { ORDER_STATUSES, ORDER_STATUS_LABELS, type DerivedOrderStatus, type OrderStatus } from "@/lib/orders/orderStatus";
 import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 
 export type ProjectCard = {
@@ -87,14 +87,10 @@ const FINANCIAL_STATUS_STYLES: Record<ProjectPaymentSummary["paymentStatus"], st
   overpaid: "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300",
 };
 
-const STATUS_FILTERS = [
+const STATUS_FILTERS: ReadonlyArray<{ key: "all" | OrderStatus; label: string }> = [
   { key: "all", label: "Todos" },
-  { key: "draft", label: "Borrador" },
-  { key: "ready", label: "Listo" },
-  { key: "in_progress", label: "En diseño" },
-  { key: "review", label: "En revisión" },
-  { key: "approved", label: "Aprobado" },
-] as const;
+  ...ORDER_STATUSES.map((status) => ({ key: status, label: ORDER_STATUS_LABELS[status] })),
+];
 
 export function ProjectListClient({
   projects,
@@ -103,20 +99,15 @@ export function ProjectListClient({
   financialSummaryError,
 }: {
   projects: ProjectCard[];
-  initialStatus?: string;
+  initialStatus?: OrderStatus;
   initialOnboardingFilter?: string;
   financialSummaryError: string | null;
 }) {
   const [query, setQuery] = useState("");
   const [copiedProjectId, setCopiedProjectId] = useState<string | null>(null);
   const [copyError, setCopyError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string>(() => {
-    if (initialOnboardingFilter) return "all";
-    if (initialStatus && ["draft", "ready", "in_progress", "review", "approved"].includes(initialStatus)) {
-      return initialStatus;
-    }
-    return "all";
-  });
+  const [status, setStatus] = useState<"all" | OrderStatus>(() =>
+    initialOnboardingFilter ? "all" : initialStatus ?? "all");
   const [onboardingFilter] = useState<string | undefined>(initialOnboardingFilter);
   const [page, setPage] = useState(0);
   const pageSize = 20;
@@ -125,7 +116,7 @@ export function ProjectListClient({
     const q = query.trim().toLowerCase();
     return projects.filter((p) => {
       if (onboardingFilter && p.onboardingStatus !== onboardingFilter) return false;
-      if (status !== "all" && p.status !== status) return false;
+      if (status !== "all" && p.orderStatus?.status !== status) return false;
       if (!q) return true;
       const hay = [p.slug, p.customerName ?? "", p.packageName ?? "", p.templateName ?? ""].join(" ").toLowerCase();
       return hay.includes(q);
@@ -197,7 +188,7 @@ export function ProjectListClient({
             </button>
           ))}
           <span className="ml-auto text-xs text-zinc-500 self-center">
-            {filtered.length} proyecto{filtered.length !== 1 ? "s" : ""}
+            {filtered.length} pedido{filtered.length !== 1 ? "s" : ""}
           </span>
         </div>
       </div>
@@ -211,7 +202,7 @@ export function ProjectListClient({
 
       {slice.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-white p-10 text-center dark:bg-zinc-950 dark:border-zinc-800">
-          <p className="text-sm text-zinc-500">No hay proyectos que coincidan con tu búsqueda.</p>
+          <p className="text-sm text-zinc-500">No hay pedidos que coincidan con tu búsqueda.</p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

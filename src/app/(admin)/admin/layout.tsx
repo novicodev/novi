@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const adminLinks = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/requests", label: "Solicitudes" },
-  { href: "/admin/projects", label: "Proyectos" },
+  { href: "/admin/projects", label: "Pedidos" },
   { href: "/admin/organizers", label: "Accesos invitados" },
 ];
 

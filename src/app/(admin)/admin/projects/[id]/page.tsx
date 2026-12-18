@@ -133,7 +133,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
 
   return (
     <div className="space-y-6">
-      <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Proyectos</Link>
+      <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Pedidos</Link>
       <OrderHeader
         customerName={customerName}
         slug={project.slug}

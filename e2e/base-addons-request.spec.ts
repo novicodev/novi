@@ -86,7 +86,7 @@ for (const destination of ["novi", "astro"] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`close-${destination}.png`), fullPage: true });
     await close.click();
-    await expect(page.getByRole("link", { name: "Abrir proyecto", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Abrir pedido", exact: true })).toBeVisible();
     const row = (await service.from("service_requests").select("project_id").eq("id", request.data!.id).single()).data!;
     const project = (await service.from("projects").select("order_id,production_settings").eq("id", row.project_id).single()).data!;
     expect(project.production_settings).toBeNull();

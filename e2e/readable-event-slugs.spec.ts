@@ -47,13 +47,13 @@ for (const width of [390, 1440]) {
       await page.screenshot({ path: testInfo.outputPath(`review-${width}.png`), fullPage: true });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
-      await expect(page.getByRole("link", { name: "Abrir proyecto", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Abrir pedido", exact: true })).toBeVisible();
       const converted = await service.from("service_requests").select("project_id").eq("id", request.data!.id).single();
       const row = await service.from("projects").select("id,slug,order_id,customer_id").eq("id", converted.data!.project_id).single();
       project = row.data;
       expect(row.data?.slug).toBe(`${base}-2`);
       expect((await service.from("events").select("slug").eq("id", old.data!.id).single()).data?.slug).toBe(base);
-      await page.getByRole("link", { name: "Abrir proyecto", exact: true }).click();
+      await page.getByRole("link", { name: "Abrir pedido", exact: true }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(`/${base}-2`);
       await page.screenshot({ path: testInfo.outputPath(`confirmed-${width}.png`), fullPage: true });
     } finally {

@@ -23,6 +23,8 @@ const STATUS_LABELS: Record<string, string> = {
   new: "Nueva", contacted: "Contactada", qualified: "Calificada", converted: "Convertida",
   "in-production": "En producción", delivered: "Entregada", rejected: "Descartada",
 };
+/** Kept only to name legacy rows: no code writes these statuses (#378). */
+const UNWRITTEN_STATUSES = new Set(["in-production", "delivered"]);
 const inputClass = "block min-h-11 w-full rounded-lg border bg-transparent p-2";
 const cardClass = "space-y-5 rounded-xl border bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950";
 
@@ -90,7 +92,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
       {children}
       <label className="flex flex-col gap-2 text-sm font-medium">Estado de la solicitud
         <select className={inputClass} value={status} disabled={pending} onChange={(event) => run(() => updateServiceRequestStatus(id, event.target.value), "Estado actualizado.")}>
-          {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} disabled={value === "converted" && !projectId} value={value}>{label}</option>)}
+          {Object.entries(STATUS_LABELS).filter(([value]) => !UNWRITTEN_STATUSES.has(value) || value === status).map(([value, label]) => <option key={value} disabled={value === "converted" && !projectId} value={value}>{label}</option>)}
         </select>
       </label>
       <form className="space-y-3" onSubmit={(event) => {
@@ -104,7 +106,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
     </section>
     <section aria-labelledby="order-heading" className={cardClass}>
       <div><h2 id="order-heading" className="text-lg font-semibold">Pedido</h2><p className="mt-1 text-sm text-zinc-500">Alcance del pedido</p></div>
-      {projectId ? <Link href={`/admin/projects/${projectId}`} className="underline">Abrir proyecto</Link> : status === "qualified" ? <form className="space-y-5" onSubmit={(event) => {
+      {projectId ? <Link href={`/admin/projects/${projectId}`} className="underline">Abrir pedido</Link> : status === "qualified" ? <form className="space-y-5" onSubmit={(event) => {
         event.preventDefault();
         if (!valid || submitting.current || confirmed) return;
         submitting.current = true;
