@@ -30,6 +30,19 @@ describe("EnvelopeOpening server markup", () => {
   });
 });
 
+describe("fourfold variant", () => {
+  it("renders four hinged flaps, the seal on the right flap, and optional keepsake/ornaments", () => {
+    const html = renderToStaticMarkup(<EnvelopeOpening {...props} variant="fourfold" keepsake={<i data-testid="k" />} />);
+    for (const flap of ["flapT", "flapB", "flapL", "flapR"]) expect(html).toContain(`data-part="${flap}"`);
+    expect(html).toContain('data-part="keepsake"');
+    expect(html).toContain('data-part="ornamentR"');
+    expect(html).not.toContain('data-part="shard1"');
+    const withoutExtras = renderToStaticMarkup(<EnvelopeOpening {...props} variant="fourfold" ornaments={false} />);
+    expect(withoutExtras).not.toContain('data-part="keepsake"');
+    expect(withoutExtras).not.toContain('data-part="ornamentR"');
+  });
+});
+
 describe("paletteVars", () => {
   it("maps every palette token to a CSS custom property", () => {
     for (const palette of Object.values(openingPalettes)) {

@@ -3,7 +3,7 @@ import { Flip } from "gsap/Flip";
 
 gsap.registerPlugin(Flip);
 
-export type OpeningVariant = "stationery" | "fullscreen";
+export type OpeningVariant = "stationery" | "fullscreen" | "fourfold";
 export type OpeningParts = Record<
   "root" | "stage" | "rig" | "float" | "press" | "seal" | "shard1" | "shard2" | "shard3" | "flash" | "sealContact" |
   "flap" | "flapShade" | "flapCast" | "linerShade" | "card" | "cardPaper" | "pocket" | "intro" | "caption" | "groundShadow" | "backdrop",
@@ -22,9 +22,7 @@ export type OpeningTimeline = {
  * lifts → letter rises → envelope falls away / letter fills the screen → text
  * travels to the real hero (Flip). Durations scale with `speed`.
  */
-export function buildOpeningTimeline(parts: OpeningParts, variant: OpeningVariant, opts: {
-  speed: number; anchors: () => OpeningAnchors; texts: OpeningAnchors; onDone: () => void;
-}): OpeningTimeline {
+export function buildOpeningTimeline(parts: OpeningParts, variant: OpeningVariant, opts: BuildOpts): OpeningTimeline {
   const p = parts;
   const full = variant === "fullscreen";
   const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut" }, onComplete: opts.onDone });
@@ -79,7 +77,18 @@ export function buildOpeningTimeline(parts: OpeningParts, variant: OpeningVarian
   tl.to(p.pocket, { y: () => vh() * 0.7, opacity: 0, duration: 0.85, ease: "power2.in" }, fallAt)
     .to(p.flap, { opacity: 0, duration: 0.3 }, fallAt)
     .to(p.groundShadow, { opacity: 0, duration: 0.4 }, fallAt);
-  const coverAt = fallAt + 0.55;
+  addCoverAndTransfer(tl, p, fallAt + 0.55, opts);
+
+  tl.timeScale(1 / opts.speed);
+  return { tl, liftTime };
+}
+
+type CoverParts = Pick<OpeningParts, "root" | "stage" | "card" | "cardPaper">;
+type BuildOpts = { speed: number; anchors: () => OpeningAnchors; texts: OpeningAnchors; onDone: () => void };
+
+/** Shared finale: the letter grows to be the page, then each text line travels to its hero twin. */
+function addCoverAndTransfer(tl: gsap.core.Timeline, p: CoverParts & Partial<Pick<OpeningParts, "pocket">>, coverAt: number, opts: BuildOpts) {
+  const vh = () => p.root.clientHeight;
   const coverDur = 1.1;
   // Values are read lazily, when the tween first renders, with everything else at rest.
   tl.to(p.card, {
@@ -112,12 +121,66 @@ export function buildOpeningTimeline(parts: OpeningParts, variant: OpeningVarian
       gsap.to(source, { color: getComputedStyle(target).color, duration: flipDur / opts.speed, ease: "power2.inOut" });
       Flip.fit(source, target, {
         scale: true, duration: flipDur / opts.speed, ease: "power3.inOut",
-        onComplete: () => { gsap.set(target, { visibility: "visible" }); gsap.set(source, { opacity: 0 }); },
+        // Keep the travelled copy: the identical hero text underneath is revealed as the sheet fades, with no blank frame.
+        onComplete: () => { gsap.set(target, { visibility: "visible" }); },
       });
     });
   }, flipAt)
     .to(p.root, { opacity: 0, duration: 0.4, ease: "power1.inOut" }, flipAt + flipDur - 0.1);
 
+}
+
+export type FourfoldParts = Record<
+  "root" | "stage" | "rig" | "float" | "press" | "seal" | "sheen" | "flapL" | "flapR" | "flapT" | "flapB" | "shadeL" | "shadeR" | "shadeT" | "shadeB" |
+  "interiorShade" | "card" | "cardPaper" | "intro" | "caption" | "ornamentL" | "ornamentR",
+  HTMLElement
+> & { keepsake: HTMLElement | null };
+
+/**
+ * Four triangular flaps meeting at the seal. The side flaps swing away like
+ * doors (the seal travels with the right one), then the top and bottom flaps
+ * recede, the interior is revealed, and the letter blooms into the page.
+ */
+export function buildFourfoldTimeline(p: FourfoldParts, opts: BuildOpts): OpeningTimeline {
+  const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.inOut" }, onComplete: opts.onDone });
+
+  // 1 — anticipation: the paper breathes and light slides across the gold.
+  tl.to(p.press, { scale: 0.992, duration: 0.2, ease: "power2.out" }, 0)
+    .to(p.press, { scale: 1, duration: 0.4, ease: "back.out(3)" }, 0.2)
+    .to(p.seal, { scale: 0.95, rotation: -3, duration: 0.2, ease: "power2.out" }, 0)
+    .to(p.seal, { scale: 1.05, rotation: 2, duration: 0.35, ease: "back.out(2)" }, 0.2)
+    .fromTo(p.sheen, { xPercent: -130, opacity: 0 }, { xPercent: 130, opacity: 1, duration: 0.8, ease: "power1.inOut" }, 0.1)
+    .to(p.intro, { opacity: 0, duration: 0.4 }, 0.1)
+    .to(p.caption, { opacity: 0, duration: 0.35 }, 0);
+
+  // 2 — side flaps swing toward the viewer on their outer edges; they darken as they go edge-on.
+  const sideAt = 0.5;
+  tl.to(p.flapL, { rotationY: -100, duration: 1.15, ease: "power3.inOut" }, sideAt)
+    .to(p.flapR, { rotationY: 100, duration: 1.15, ease: "power3.inOut" }, sideAt + 0.07)
+    .to([p.shadeL, p.shadeR], { opacity: 0.6, duration: 1, ease: "sine.in" }, sideAt)
+    .to([p.ornamentL, p.ornamentR], { opacity: 0.7, duration: 0.9 }, sideAt + 0.3)
+    .to(p.interiorShade, { opacity: 0.55, duration: 1.2, ease: "power2.out" }, sideAt);
+
+  // 3 — top and bottom flaps recede in opposite directions.
+  const tbAt = sideAt + 0.75;
+  tl.to(p.flapT, { rotationX: 100, duration: 1.2, ease: "power3.inOut" }, tbAt)
+    .to(p.flapB, { rotationX: -100, duration: 1.2, ease: "power3.inOut" }, tbAt + 0.06)
+    .to([p.shadeT, p.shadeB], { opacity: 0.55, duration: 1, ease: "sine.in" }, tbAt)
+    .to(p.interiorShade, { opacity: 0, duration: 1.1, ease: "power2.out" }, tbAt + 0.1);
+  const liftTime = tbAt + 1.25;
+  tl.addLabel("lifted", liftTime);
+
+  // 4 — the keepsake (if any) blooms in the dark interior; the letter rises out of it.
+  const hasKeepsake = !!p.keepsake;
+  tl.fromTo(p.card, { scale: 0.9, opacity: hasKeepsake ? 0 : 1 }, { scale: 1, duration: 1.4, ease: "power2.out" }, sideAt + 0.4);
+  if (p.keepsake) {
+    tl.fromTo(p.keepsake, { opacity: 0, scale: 0.8, rotation: -7 }, { opacity: 1, scale: 1, rotation: 0, duration: 1.2, ease: "power2.out" }, sideAt + 0.6)
+      .to(p.card, { opacity: 1, duration: 0.9, ease: "power1.inOut" }, tbAt + 0.9)
+      .to(p.keepsake, { opacity: 0, scale: 1.12, duration: 0.9, ease: "power1.inOut" }, tbAt + 1.1);
+  }
+
+  // 5 — the letter becomes the page; text flies to the hero.
+  addCoverAndTransfer(tl, p, tbAt + (hasKeepsake ? 1.6 : 1.1), opts);
   tl.timeScale(1 / opts.speed);
   return { tl, liftTime };
 }

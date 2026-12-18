@@ -1,16 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { gsap } from "gsap";
-import { buildOpeningTimeline, type OpeningAnchors, type OpeningParts, type OpeningTimeline, type OpeningVariant } from "./timeline";
+import { buildFourfoldTimeline, buildOpeningTimeline, type FourfoldParts, type OpeningAnchors, type OpeningParts, type OpeningTimeline, type OpeningVariant } from "./timeline";
+import { Sprig } from "./ornaments";
 import { openingPalettes, paletteVars, type OpeningPalette } from "./palettes";
 import styles from "./EnvelopeOpening.module.css";
 
 export type EnvelopeOpeningProps = {
   variant?: OpeningVariant;
   palette?: OpeningPalette;
-  /** Two-letter monogram on the wax seal. */
+  /** Two-letter monogram, used on the seal unless `emblem` is given. */
   monogram: string;
+  /** Replaces the monogram on the seal (e.g. `<SprigEmblem />`). */
+  emblem?: ReactNode;
+  /** Object shown in the dark interior before the letter appears (fourfold). */
+  keepsake?: ReactNode;
+  /** Sprig ornaments on the flaps (fourfold). Defaults to true. */
+  ornaments?: boolean;
   names: [string, string];
   kicker?: string;
   dateLabel: string;
@@ -32,7 +39,7 @@ export type EnvelopeOpeningProps = {
 type Phase = "idle" | "dragging" | "playing" | "done";
 
 export function EnvelopeOpening({
-  variant = "stationery", palette = openingPalettes["sage-gold"], monogram, names, kicker = "¡NOS CASAMOS!", dateLabel,
+  variant = "stationery", palette = openingPalettes["sage-gold"], monogram, emblem, keepsake, ornaments = true, names, kicker = "¡NOS CASAMOS!", dateLabel,
   label = "Ábreme", openLabel, anchors, speed = 1, onTimeline, onOpen, onOpened, replayKey = 0,
 }: EnvelopeOpeningProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -64,15 +71,24 @@ export function EnvelopeOpening({
     setVisible(true);
     phase.current = "idle";
     const q = (name: string) => root.querySelector<HTMLElement>(`[data-part="${name}"]`)!;
-    const parts = Object.fromEntries(
-      ["root", "stage", "rig", "float", "press", "seal", "shard1", "shard2", "shard3", "flash", "sealContact", "flap", "flapShade", "flapCast",
-        "linerShade", "card", "cardPaper", "pocket", "intro", "caption", "groundShadow", "backdrop"].map((n) => [n, n === "root" ? root : q(n)]),
-    ) as OpeningParts;
+    const classic = ["root", "stage", "rig", "float", "press", "seal", "shard1", "shard2", "shard3", "flash", "sealContact", "flap", "flapShade", "flapCast",
+      "linerShade", "card", "cardPaper", "pocket", "intro", "caption", "groundShadow", "backdrop"];
+    const fourfold = ["root", "stage", "rig", "float", "press", "seal", "sheen", "flapL", "flapR", "flapT", "flapB", "shadeL", "shadeR", "shadeT", "shadeB",
+      "interiorShade", "card", "cardPaper", "intro", "caption", "ornamentL", "ornamentR"];
+    const parts = Object.fromEntries((variant === "fourfold" ? fourfold : classic).map((n) => [n, n === "root" ? root : q(n)]));
+    const keepsakeEl = root.querySelector<HTMLElement>('[data-part="keepsake"]');
+    if (variant === "fourfold") {
+      // Optional pieces may be absent; give the timeline harmless stand-ins.
+      for (const n of ["ornamentL", "ornamentR"]) if (!parts[n]) parts[n] = document.createElement("span");
+    }
     const texts: OpeningAnchors = {};
     root.querySelectorAll<HTMLElement>("[data-card-anchor]").forEach((el) => { texts[el.dataset.cardAnchor as keyof OpeningAnchors] = el; });
     const ctx = gsap.context(() => {
       gsap.set(root, { opacity: 1 });
-      handle.current = buildOpeningTimeline(parts, variant, { speed, anchors: () => callbacks.current.anchors(), texts, onDone: finish });
+      const build = { speed, anchors: () => callbacks.current.anchors(), texts, onDone: finish };
+      handle.current = variant === "fourfold"
+        ? buildFourfoldTimeline({ ...(parts as unknown as FourfoldParts), keepsake: keepsakeEl }, build)
+        : buildOpeningTimeline(parts as unknown as OpeningParts, variant, build);
       callbacks.current.onTimeline?.(handle.current);
       idle.current = gsap.to(parts.float, { y: -4, rotation: 0.35, duration: 4.5, ease: "sine.inOut", yoyo: true, repeat: -1 });
     }, root);
@@ -85,7 +101,8 @@ export function EnvelopeOpening({
       ctx.revert();
       callbacks.current.onTimeline?.(null);
     };
-  }, [variant, speed, replayKey, palette, finish, setVisible]);
+    // palette, keepsake and ornaments are render-only: a parent re-render must never rebuild (and so reopen) the envelope.
+  }, [variant, speed, replayKey, finish, setVisible]);
 
   const play = useCallback(() => {
     const h = handle.current;
@@ -153,6 +170,41 @@ export function EnvelopeOpening({
         <div {...d("rig")} className={styles.rig}>
           <div {...d("float")} className={styles.float}>
             <div {...d("press")} className={styles.press}>
+              {variant === "fourfold" ? (
+              <div className={styles.envelope} aria-hidden="true">
+                <span className={`${styles.face} ${styles.interior}`} />
+                <span {...d("interiorShade")} className={styles.interiorShade} />
+                {keepsake && <div {...d("keepsake")} className={styles.keepsake}>{keepsake}</div>}
+                <div {...d("card")} className={styles.card}>
+                  <span {...d("cardPaper")} className={styles.cardPaper} />
+                  <span className={styles.cardText}>
+                    <span className={styles.kicker} data-card-anchor="kicker">{kicker}</span>
+                    <span className={styles.name} data-card-anchor="first">{names[0]}</span>
+                    <span className={styles.amp} data-card-anchor="amp">&amp;</span>
+                    <span className={styles.name} data-card-anchor="second">{names[1]}</span>
+                    <span className={styles.cardDate} data-card-anchor="date">{dateLabel}</span>
+                  </span>
+                </div>
+                {(["T", "B", "L", "R"] as const).map((k) => (
+                  <div key={k} {...d(`flap${k}`)} className={`${styles.ffFlap} ${styles[`ff${k}`]}`}>
+                    <span className={styles.ffFace}><span className={styles.ffShape} /></span>
+                    <span {...d(`shade${k}`)} className={styles.ffShade} />
+                    {ornaments && k === "R" && <span {...d("ornamentR")} className={`${styles.ffOrnament} ${styles.ffOrnamentR}`}><Sprig seed={11} /></span>}
+                    {ornaments && k === "L" && <span {...d("ornamentL")} className={`${styles.ffOrnament} ${styles.ffOrnamentL}`}><Sprig seed={23} /></span>}
+                    {k === "R" && (
+                      <div className={styles.ffSeal}>
+                        <div {...d("seal")} className={styles.seal}>
+                          <span className={styles.waxSingle}><span className={styles.wax}>
+                            {emblem ? <span className={styles.emblem}>{emblem}</span> : <span>{monogram}</span>}
+                            <span {...d("sheen")} className={styles.sheen} />
+                          </span></span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              ) : (
               <div className={styles.envelope} aria-hidden="true">
                 <span className={`${styles.face} ${styles.back}`} />
                 <span className={`${styles.face} ${styles.liner}`} />
@@ -188,6 +240,7 @@ export function EnvelopeOpening({
                   </div>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>

@@ -24,6 +24,13 @@ export const openingPalettes = {
     card: "#fffaf5", cardLine: "#e6cfc9",
     wax: "#a64c5d", waxHi: "#d98d98", waxLo: "#6e2433", waxText: "#fde8e6",
   },
+  "nude-gold": {
+    bg: "#c9a68b", light: "#ecd5c0", vignette: "#8a6247", ink: "#2e1f17", accent: "#4f3322", accentLine: "#b8956a",
+    paper: "#c79f82", paperHi: "#dcbaa0", paperLo: "#a67a5c", paperText: "#fbf2e6",
+    liner: "#5e4231", linerHi: "#7b5a44", linerLo: "#3f2b20",
+    card: "#e6cdb7", cardLine: "#c4a285",
+    wax: "#c9a35b", waxHi: "#f1dca0", waxLo: "#8c6528", waxText: "#4a3414",
+  },
   "midnight-gold": {
     bg: "#c4ced9", light: "#eef2f4", vignette: "#8fa0b4", ink: "#25374a", accent: "#a98333", accentLine: "#cdb26f",
     paper: "#3d5875", paperHi: "#58769a", paperLo: "#25384f", paperText: "#f4f1e6",

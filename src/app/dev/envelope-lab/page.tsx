@@ -13,7 +13,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
   const speed = Number(first(q.speed));
   return (
     <EnvelopeLab
-      initialVariant={first(q.variant) === "stationery" ? "stationery" : "fullscreen"}
+      initialVariant={["stationery", "fourfold"].includes(first(q.variant) ?? "") ? (first(q.variant) as "stationery" | "fourfold") : "fullscreen"}
+      initialKeepsake={first(q.keepsake) !== "0"}
       initialPalette={first(q.palette)}
       initialSpeed={Number.isFinite(speed) && speed > 0 ? speed : 1}
       showPanel={first(q.panel) !== "0"}
