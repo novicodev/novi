@@ -8,12 +8,8 @@ import { PublishedInvitationDataSchema } from "./schema";
 import { hasRuntimeRelease } from "./registry";
 import { resolvePublishedRuntimeAssets } from "./publicAssets";
 import { resolveSharedRuntimeTheme } from "./theme";
-import {
-  isInvitationConfigV1,
-  isXvRomanticoDocument, isRosaDocument, isLuzDocument,
-  isLegacyRuntimeDocument,
-  type RuntimeInvitationData,
-} from "./types";
+import { isLegacyRuntimeDocument, type RuntimeInvitationData } from "./types";
+import { isAuthoredRuntimeDocument } from "../templates/registry";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import { renderRuntimeConfig } from "./renderRuntimeConfig";
 
@@ -53,10 +49,11 @@ export const loadInvitationData = cache(
     const parsed = PublishedInvitationDataSchema.safeParse(row.published_runtime);
     if (!parsed.success) return null;
     const runtime = parsed.data;
+    // Authored documents are dispatched by their exact registered release.
     const publicSlug = resolvePublicInvitationSlug(
       isLegacyRuntimeDocument(runtime)
         ? runtime.event.slug
-        : (isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime)))
+        : isAuthoredRuntimeDocument(runtime)
           ? runtime.publicFacts.event.slug
           : runtime.facts.event.slug,
       row.project_id ? row.slug : null,
@@ -66,7 +63,7 @@ export const loadInvitationData = cache(
 
     let guest: RuntimeInvitationData["guest"] = null;
     if (
-      ((isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime)))
+      (isAuthoredRuntimeDocument(runtime)
         ? Boolean(runtime.capabilities.guestPersonalization)
         : runtime.capabilities.includes("guest-personalization")) &&
       typeof invitationToken === "string" &&
@@ -83,7 +80,7 @@ export const loadInvitationData = cache(
 
     if (isLegacyRuntimeDocument(runtime)) return { ...runtime, guest };
 
-    if (isInvitationConfigV1(runtime) || (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime))) {
+    if (isAuthoredRuntimeDocument(runtime)) {
       return renderRuntimeConfig({
         config: runtime,
         assets: resolvePublishedRuntimeAssets(runtime.assets),

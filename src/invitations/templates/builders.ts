@@ -1,0 +1,22 @@
+import "server-only";
+import type { RegisteredTemplateId } from "./registry";
+import type { AnyTemplateBuild } from "./defineTemplate";
+import { luzDeGraciaV1Build } from "./luz-de-gracia/v1/build";
+import { rosaCeremonialV1Build } from "./rosa-ceremonial/v1/build";
+import { sharedRuntimeV1Build } from "./shared-runtime/v1/build";
+import { xvRomanticoV1Build } from "./xv-romantico/v1/build";
+
+/**
+ * Server-only compilers, one per registered template version. Kept apart from
+ * `registry.ts` because compilers depend on "server-only" and the registry is
+ * read by client components. `satisfies` makes typecheck fail when a
+ * registered version has no compiler or a compiler has no registered version.
+ */
+export const templateBuilders = {
+  "shared-runtime@1": sharedRuntimeV1Build,
+  "xv-romantico@1": xvRomanticoV1Build,
+  "rosa-ceremonial@1": rosaCeremonialV1Build,
+  "luz-de-gracia@1": luzDeGraciaV1Build,
+} as const satisfies Record<RegisteredTemplateId, AnyTemplateBuild>;
+
+export type TemplateBuilders = typeof templateBuilders;
