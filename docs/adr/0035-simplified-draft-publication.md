@@ -52,8 +52,8 @@ revisión que vio el operador es la que se publica, o ninguna.
 
 ## Interfaz (#367)
 
-Detrás de `NOVI_SIMPLE_PRODUCTION` (`1` o `true`, leída en el servidor en cada
-petición) y solo para `rosa-ceremonial`:
+Detrás de `NOVI_SIMPLE_PRODUCTION` (leída en el servidor en cada petición;
+activa por defecto desde #368, ver abajo) y solo para `rosa-ceremonial`:
 
 - El workspace muestra el panel **Diseño** (`DesignPanel`): reutiliza
   `ProductionSettings` y `saveProjectProductionSettings` para fotografía y foco,
@@ -65,3 +65,9 @@ petición) y solo para `rosa-ceremonial`:
   que publica esa revisión o devuelve el conflicto sin publicar.
 - Con la variable apagada, o con otra release, el flujo actual no cambia. El
   E2E usa un segundo `next start` con la variable activa sobre el mismo build.
+
+## Activación por defecto (#368)
+
+Tras el piloto de staging (`docs/qa/piloto-produccion-simple/`), la variable
+queda **activa por defecto**: solo `0`, `false`, `off` o `no` la apagan. Sigue
+limitada a `rosa-ceremonial`; el E2E de la rama anterior usa `0` en :3100.

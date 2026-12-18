@@ -2,9 +2,12 @@
  * Server-side switch for simplified production (ADR 0035, #367). Read at
  * request time so the same build serves both flows; never a NEXT_PUBLIC value.
  */
+const OFF_VALUES = new Set(["0", "false", "off", "no"]);
+
 export function isSimpleProductionEnabled(env: Record<string, string | undefined> = process.env) {
-  const value = env.NOVI_SIMPLE_PRODUCTION?.trim().toLowerCase();
-  return value === "1" || value === "true";
+  // On by default since the pilot (#368); only an explicit off value disables it.
+  const value = env.NOVI_SIMPLE_PRODUCTION?.trim().toLowerCase() ?? "";
+  return !OFF_VALUES.has(value);
 }
 
 /** The pilot release is the only one the simplified actions accept. */
