@@ -197,6 +197,34 @@ describe("getProjectWorkspace — workspace DTO", () => {
     expect(chains.get("events")!.insert).not.toHaveBeenCalled();
   });
 
+  it("exposes the saved-draft and published fingerprints for the derived order status", async () => {
+    const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({
+      data: { id: "p1", slug: "ana-boda", status: "in_progress" },
+      error: null,
+    });
+    chains.get("events")!.maybeSingle.mockResolvedValue({
+      data: {
+        id: "e1",
+        slug: "ana-boda-evento",
+        name: "Evento",
+        status: "published",
+        published_runtime: null,
+        runtime_draft_fingerprint: "draft-fp",
+        runtime_published_fingerprint: "published-fp",
+      },
+      error: null,
+    });
+    chains.get("project_briefs")!.maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("p1");
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.event?.draftFingerprint).toBe("draft-fp");
+    expect(result.data.event?.publishedFingerprint).toBe("published-fp");
+  });
+
   it("returns the brief and diverged indicators for approved + unpublished", async () => {
     const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
     chains.get("projects")!.maybeSingle.mockResolvedValue({

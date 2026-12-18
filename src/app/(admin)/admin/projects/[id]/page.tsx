@@ -9,6 +9,8 @@ import { listProjectAssets } from "@/lib/actions/project-assets";
 import { listProjectImplementations } from "@/lib/actions/project-implementations";
 import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
 import { usesSimpleProduction } from "@/invitations/production/flag";
+import { deriveOrderStatus } from "@/lib/orders/orderStatus";
+import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
@@ -71,6 +73,8 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
   let xvGifts: string | null = null;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
+  // undefined = order evidence could not be read; null = project has no order.
+  let orderForStatus: { status: string } | null | undefined;
 
   try {
     const sb = createServiceRoleClient();
@@ -86,7 +90,10 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
       const commercial = await loadProjectCommercialAccess(sb, project.id);
       effectiveCapabilities = commercial.onboardingCapabilities;
-      const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons,commercial_snapshot").eq("id", projRow.order_id).maybeSingle();
+      const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons,commercial_snapshot,status").eq("id", projRow.order_id).maybeSingle();
+      orderForStatus = projRow.order_id
+        ? (typeof order?.status === "string" ? { status: order.status } : undefined)
+        : null;
       const delivery = DeliverySchema.safeParse(order?.commercial_snapshot?.delivery);
       if (delivery.success) {
         deliveryLabel = delivery.data.destination === "astro" ? "Astro" : "Novi";
@@ -111,11 +118,22 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     commercialError = "No pudimos verificar el alcance y los permisos efectivos. Recarga antes de operar.";
   }
 
+  const orderStatus = orderForStatus === undefined || commercialError
+    ? null
+    : deriveOrderStatus({
+        order: orderForStatus,
+        project: { status: project.status },
+        event: event
+          ? { status: event.status, draftFingerprint: event.draftFingerprint, publishedFingerprint: event.publishedFingerprint }
+          : null,
+      });
+
   return (
     <div className="space-y-6">
       <div>
         <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Proyectos</Link>
         <h1 className="mt-2 break-all text-2xl font-semibold tracking-tight">/{project.slug}</h1>
+        <OrderStatusBadge status={orderStatus} className="mt-2" />
         <p className="mt-1 text-xs text-zinc-500">{indicators.summary}</p>
         <p className="mt-1 text-sm">Destino de entrega: {deliveryLabel}</p>
         {deliveryDetail && <p className="mt-1 text-sm">{deliveryDetail}</p>}
