@@ -1,0 +1,150 @@
+[
+  {
+    "engine": "chromium",
+    "variant": "letter-reveal",
+    "width": 320,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "fold-reveal",
+    "width": 320,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "letter-reveal",
+    "width": 390,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "fold-reveal",
+    "width": 390,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "letter-reveal",
+    "width": 768,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "fold-reveal",
+    "width": 768,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "letter-reveal",
+    "width": 1440,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "variant": "fold-reveal",
+    "width": 1440,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "chromium",
+    "interruptions": "pass",
+    "keyboard": "pass",
+    "reducedMotion": "pass",
+    "noJS": "pass",
+    "directFragment": "pass",
+    "errors": []
+  },
+  {
+    "engine": "chromium",
+    "variant": "letter-reveal",
+    "emulatedFrameSample": {
+      "count": 285,
+      "p95ms": 16.799999999999272,
+      "maxMs": 16.800000000000182
+    }
+  },
+  {
+    "engine": "chromium",
+    "variant": "fold-reveal",
+    "emulatedFrameSample": {
+      "count": 285,
+      "p95ms": 16.799999999999727,
+      "maxMs": 16.800000000000182
+    }
+  },
+  {
+    "engine": "webkit",
+    "variant": "letter-reveal",
+    "width": 320,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "fold-reveal",
+    "width": 320,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "letter-reveal",
+    "width": 390,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "fold-reveal",
+    "width": 390,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "letter-reveal",
+    "width": 768,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "fold-reveal",
+    "width": 768,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "letter-reveal",
+    "width": 1440,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "variant": "fold-reveal",
+    "width": 1440,
+    "replay": "pass",
+    "overflow": "none"
+  },
+  {
+    "engine": "webkit",
+    "interruptions": "pass",
+    "keyboard": "pass",
+    "reducedMotion": "pass",
+    "noJS": "pass",
+    "directFragment": "pass",
+    "errors": []
+  }
+]
