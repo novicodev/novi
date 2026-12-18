@@ -32,14 +32,26 @@ export default defineConfig({
     video: "off",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm build && pnpm start",
-    port: 3100,
-    // Always rebuild+restart with the injected env: a reused stale server
-    // would carry the previous (possibly hosted-key) bundle (review C2).
-    reuseExistingServer: false,
-    timeout: 180_000,
-    // PORT pins `next start` to :3100 (dev :3000 stays untouched).
-    env: { ...process.env, ...testEnv, PORT: "3100" },
-  },
+  webServer: [
+    {
+      command: "pnpm build && pnpm start",
+      port: 3100,
+      // Always rebuild+restart with the injected env: a reused stale server
+      // would carry the previous (possibly hosted-key) bundle (review C2).
+      reuseExistingServer: false,
+      timeout: 180_000,
+      // PORT pins `next start` to :3100 (dev :3000 stays untouched).
+      env: { ...process.env, ...testEnv, PORT: "3100", NOVI_SIMPLE_PRODUCTION: "" },
+    },
+    {
+      // Same production build, flag on (#367): NOVI_SIMPLE_PRODUCTION is read
+      // at request time, so `e2e/simple-production.spec.ts` targets :3101
+      // while every other spec keeps exercising the current flow on :3100.
+      command: "pnpm start",
+      port: 3101,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: { ...process.env, ...testEnv, PORT: "3101", NOVI_SIMPLE_PRODUCTION: "1" },
+    },
+  ],
 });
