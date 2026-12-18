@@ -48,8 +48,15 @@ compiler de ese template → schema estricto → runtime_draft → preview auten
 → aprobación del artefacto/fingerprint → publicación compensada de assets opacos
 → published_runtime → vista pública → loader validado → project → renderer.
 
+**Producción simplificada (piloto Rosa, ADR 0035 / #365):** fuentes → compiler →
+`saveInvitationDraft` guarda `runtime_draft` con CAS y devuelve `runtime_revision`
+→ preview de esa revisión → `publishInvitationDraft(projectId, revision)`
+revalida pago y pedido y publica solo si la revisión sigue vigente y no está
+obsoleta (`src/invitations/production/actions.ts`). Las demás releases siguen el
+flujo con aprobación por fingerprint.
+
 El runtime comprueba project scope, permisos, entitlements/payloads, release y
-frescura. Editar o generar no cambia el snapshot público. No hay fallback a
+frescura. Editar, generar o guardar no cambia el snapshot público. No hay fallback a
 legacy ni a otra versión cuando falla la validación.
 
 **Estado operativo:** #278 / PR #299 conecta Rosa a la selección comercial y
