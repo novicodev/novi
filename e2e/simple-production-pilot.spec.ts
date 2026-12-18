@@ -132,7 +132,7 @@ for (const withNoviRsvp of [false, true]) {
       } else {
         await expect(guest.getByRole("link", { name: "Confirmar por WhatsApp" })).toHaveCount(0);
         // Admin mints the guest; the response shows up in admin and /organizer.
-        await page.goto(`/admin/events/${fixture.eventId}/guests`);
+        await page.goto(`/admin/projects/${fixture.projectId}?tab=invitados`);
         await page.getByLabel("Invitados (uno por línea)").fill("Familia Gómez; 1; fam");
         await page.getByRole("button", { name: "Crear invitados" }).click();
         await expect(page.getByText("Familia Gómez", { exact: true })).toBeVisible();
@@ -159,7 +159,7 @@ for (const withNoviRsvp of [false, true]) {
         } finally {
           await other.cleanup();
         }
-        await page.goto(`/admin/events/${fixture.eventId}/guests`);
+        await page.goto(`/admin/projects/${fixture.projectId}?tab=invitados`);
         await expect(page.getByText("Confirmados: 1", { exact: true })).toBeVisible();
         const organizer = await (await browser.newContext({ baseURL: "http://127.0.0.1:3101" })).newPage();
         await organizer.goto("/organizer");

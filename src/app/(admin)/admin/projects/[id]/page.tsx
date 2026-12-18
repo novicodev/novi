@@ -16,6 +16,7 @@ import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import type { InvitationConfig } from "@/lib/validation/invitation";
+import { loadEventGuestList } from "@/lib/guests/eventGuestList";
 import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
 import { getProjectPaymentSummary, getProjectPayments } from "@/lib/payments/queries";
@@ -49,6 +50,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     agreedTotal: getProjectAgreedTotal,
     paymentSummary: getProjectPaymentSummary,
     paymentHistory: getProjectPayments,
+    guests: loadEventGuestList,
   });
   const { activation: activationResult, onboarding: onboardingResult, assets: assetsResult, correction: correctionResult, organizer: organizerResult, agreedTotal: agreedTotalResult, paymentSummary: paymentSummaryResult, paymentHistory: paymentHistoryResult } = tabData;
   const onboarding = onboardingResult?.success ? onboardingResult.data : null;
@@ -173,6 +175,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         correctionError={errorOf(correctionResult)}
         organizerAccount={organizerResult?.success ? organizerResult.data : null}
         organizerError={errorOf(organizerResult)}
+        guestList={tabData.guests ?? null}
       />
     </div>
   );

@@ -13,6 +13,9 @@ vi.mock("./InternalGrantsForm", () => ({ InternalGrantsForm: () => <div>stub-int
 vi.mock("./AssetSection", () => ({ AssetSection: () => <div>stub-asset-section</div> }));
 vi.mock("./ClientInformation", () => ({ ClientInformation: ({ correctionHref }: { correctionHref?: string }) => <div>stub-client-information {correctionHref}</div> }));
 vi.mock("./OrganizerAccessSection", () => ({ OrganizerAccessSection: () => <div>stub-organizer-access</div> }));
+vi.mock("@/components/guests/MintGuestsForm", () => ({ MintGuestsForm: ({ eventId }: { eventId: string }) => <div>stub-mint-guests {eventId}</div> }));
+vi.mock("@/components/guests/CopyLinkButton", () => ({ CopyLinkButton: ({ link }: { link: string }) => <div>stub-copy-link {link}</div> }));
+vi.mock("@/components/guests/GuestStatusToggle", () => ({ GuestStatusToggle: ({ guestId, status }: { guestId: string; status: string }) => <div>stub-status-toggle {guestId} {status}</div> }));
 vi.mock("@/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection", () => ({ ProjectEventCorrection: ({ eventId }: { eventId: string }) => <div>stub-correction {eventId}</div> }));
 
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
@@ -107,5 +110,57 @@ describe("order page tabs (#375)", () => {
     const html = render({ tab: "invitados", organizerAccount: null, organizerError: null });
     expect(html).toContain("WhatsApp");
     expect(html).not.toContain("stub-organizer-access");
+  });
+});
+
+describe("Invitados tab (#376)", () => {
+  const guestList = {
+    success: true as const,
+    data: {
+      rows: [
+        { id: "g1", name: "Familia Gómez", status: "confirmed", email: null, phone: "3001234567", link: "http://localhost:3000/ana-luis?invitacion=t1" },
+        { id: "g2", name: "Tía Rosa", status: "pending", email: null, phone: null, link: "http://localhost:3000/ana-luis?invitacion=t2" },
+      ] as never,
+      counts: { pending: 1, confirmed: 1, declined: 0, total: 2 },
+    },
+  };
+
+  it("with guestManagement creates guests, copies links and changes status from the tab", () => {
+    const html = render({ tab: "invitados", effectiveCapabilities: ["guestManagement"], guestList, organizerAccount: null, organizerError: null });
+    expect(html).toContain("stub-organizer-access");
+    expect(html).toContain("stub-mint-guests e1");
+    expect(html).toContain("Familia Gómez");
+    expect(html).toContain("stub-copy-link http://localhost:3000/ana-luis?invitacion=t1");
+    expect(html).toContain("stub-status-toggle g2 pending");
+    expect(html).toContain("Confirmados: 1");
+    expect(html).not.toContain("/admin/events/e1/guests");
+    expect(html).not.toContain("WhatsApp");
+  });
+
+  it("with guestManagement and no guests yet shows the empty state next to the form", () => {
+    const html = render({ tab: "invitados", effectiveCapabilities: ["guestManagement"], guestList: { success: true, data: { rows: [], counts: { pending: 0, confirmed: 0, declined: 0, total: 0 } } } });
+    expect(html).toContain("stub-mint-guests e1");
+    expect(html).toContain("Aún no hay invitados");
+  });
+
+  it("shows the load error instead of the list when the guests cannot be read", () => {
+    const html = render({ tab: "invitados", effectiveCapabilities: ["guestManagement"], guestList: { success: false, error: "boom" } });
+    expect(html).toContain("Error al cargar invitados: boom");
+    expect(html).not.toContain("stub-status-toggle");
+  });
+
+  it("without the extra explains RSVP by WhatsApp and shows no guest actions", () => {
+    const html = render({ tab: "invitados", guestList: guestList as never });
+    expect(html).toContain("el RSVP va por WhatsApp");
+    expect(html).not.toContain("stub-mint-guests");
+    expect(html).not.toContain("stub-copy-link");
+    expect(html).not.toContain("stub-status-toggle");
+    expect(html).not.toContain("Familia Gómez");
+  });
+
+  it("Resumen sends guest management to the Invitados tab", () => {
+    const html = render({ effectiveCapabilities: ["guestManagement"] });
+    expect(html).toContain('href="/admin/projects/p1?tab=invitados"');
+    expect(html).not.toContain("/admin/events/e1/guests");
   });
 });
