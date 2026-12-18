@@ -6,15 +6,20 @@ la invitación; el runtime controla datos autorizados, validación y publicació
 ```text
 src/invitations/
   templates/
+    defineTemplate.ts     # contrato TemplateDefinition / TemplateBuild
+    registry.ts           # única enumeración de versiones (seguro para cliente)
+    builders.ts           # compiladores server-only, exhaustivos por tipos
     rosa-ceremonial/v1/
       components/Countdown.tsx
       Invitation.tsx + Invitation.module.css
       manifest.ts + schema.ts
       compile.ts + project.ts
+      definition.ts + build.ts
       fixtures.ts + pruebas
     shared-runtime/v1/
       Invitation.tsx + shared-runtime.css
-      compile.ts + pruebas
+      compile.ts + definition.ts + build.ts
+      fixtures.ts + pruebas
   kit/
     primitives/           # vistas funcionales existentes; layout del template
     countdown/           # un solo hook y cálculo temporal
@@ -23,7 +28,7 @@ src/invitations/
     motion/              # mejora progresiva con reduced motion
     assets/              # helpers de media
   runtime/
-    registry.ts          # allowlist, imports literales y versión exacta
+    registry.ts          # fachada de compatibilidad sobre templates/registry.ts
     compiler/canonical.ts # facts, contenido, capabilities y media autorizada
     compileRuntimeConfig.ts + authoredConfig.ts + renderRuntimeConfig.ts
     lifecycle.ts + actions.ts
@@ -84,11 +89,11 @@ pendientes; la evidencia técnica local se registra por separado.
    lo usa, sin inventar fuentes factual/editorial/comercial alternativas.
 6. Implementar `project.ts` como proyección de datos validados a props. No leer
    otra invitación, consultar DB desde la vista o resolver medios por orden/nombre.
-7. Registrar el import literal y release exacta en `runtime/registry.ts`. Ampliar
-   de forma explícita los unions de schemas/tipos, compileRuntimeConfig,
-   renderRuntimeConfig, guards y InvitationRuntime para esa release concreta.
-   Revisar loader, preview, metadata y publicación con pruebas. Una entrada en el
-   registro por sí sola no añade soporte. No crear una URL/lifecycle alternativos.
+7. Crear `definition.ts` con `defineTemplate` y `build.ts` server-only con
+   `defineBuild`, y registrarlos (ver «Registro central» abajo). Los lectores
+   (schemas, compilación, proyección, loader, preview, metadata y publicación)
+   resuelven la release exacta en el registro; no se amplían uniones ni guards
+   por template. No crear una URL/lifecycle alternativos.
 8. Conectar selección comercial y settings confiables en el flujo existente de
    #278. Un segundo cliente del mismo diseño requiere únicamente datos, settings
    y assets autorizados, sin archivos, registro o despliegue por cliente.
@@ -97,6 +102,60 @@ pendientes; la evidencia técnica local se registra por separado.
    preview/publicación exacta, CSS aislado y snapshot público durante edición.
    Ejecutar lint/types/unit/build, integración y E2E según la frontera afectada;
    inspeccionar 320/390/768/1440, foco, contraste, motion y fallbacks con media real.
+
+## Registro central (#366)
+
+`templates/registry.ts` es el único lugar que enumera versiones. Cada versión
+exporta desde `templates/<id>/vN/definition.ts` un `defineTemplate({...})`:
+
+| Campo | Uso |
+| --- | --- |
+| `release` | Identidad exacta `id@versión`, la misma persistida en el documento. |
+| `label`, `theme` | Etiqueta operativa y tema base del renderer. |
+| `selectable` | `false` deja la versión solo-render (snapshots existentes, selector de autoría). |
+| `eventTypes` | Tipos de evento admitidos en producción y mensaje de rechazo; omitido = sin restricción. |
+| `documentSchema` | Schemas estrictos `draft` y `published`. |
+| `project` | Proyección del documento validado a props del renderer. |
+| `load` | Import literal diferido de `Invitation.tsx`. |
+| `production` | Receta confirmada (#278): variante, `settingsSchema`, `privateSettingsSchema`, `defaults`, foto, capacidades ejecutables, transporte. `null` en Shared. |
+| `legacyDocuments` | Solo Shared: acepta documentos legacy y el documento Shared de hechos. |
+
+La definición es segura para cliente: no importa compiladores ni código
+server-only, porque `ProductionSettings` y la conversión de solicitudes la leen.
+El compilador (`build`) vive en `templates/<id>/vN/build.ts` y se registra en
+`templates/builders.ts` (server-only). Ese mapa usa
+`satisfies Record<RegisteredTemplateId, …>`: typecheck falla si una versión
+registrada no tiene compilador o viceversa. Un `import()` diferido de un
+compilador desde la definición rompe `next build`, porque los compiladores
+importan `server-only` y la definición se alcanza desde componentes cliente.
+
+Los lectores leen `release`, buscan la definición y validan con su
+`documentSchema`: `AuthoredRuntime*Schema`, `RuntimeDraftDocumentSchema` y
+`PublishedInvitationDataSchema` se componen desde el registro;
+`compileRuntimeConfig`, `renderRuntimeConfig`, `InvitationRuntime`,
+`loadInvitationData`, la metadata de `[slug]`, `productionSettings`,
+`projectRuntimeBuild` y `ProductionSettings` resuelven la definición exacta.
+`templates/registry.test.tsx` recorre el registro y exige fixtures abundante y
+reducido por versión, que compilen, validen como draft y publicado, y rendericen.
+
+### Archivos que se tocan para añadir una plantilla
+
+1. La carpeta `templates/<id>/vN/`: `Invitation.tsx` + CSS, `manifest.ts`,
+   `schema.ts`, `compile.ts`, `project.ts`, `fixtures.ts`, `definition.ts`,
+   `build.ts` y sus pruebas; assets en `public/invitation-releases/<id>/vN/`.
+2. Una línea en `templates/registry.ts`.
+3. Una línea en `templates/builders.ts` (exigida por typecheck).
+4. Una entrada en el mapa de fixtures de `templates/registry.test.tsx`
+   (exigida por typecheck).
+
+Siguen siendo explícitos, fuera del alcance de #366: la familia comercial en
+`lib/portfolio/catalog.ts`; reglas de onboarding por diseño
+(`lib/onboarding/filter.ts`, `lib/actions/project-onboarding.ts`); el alcance
+del piloto de producción simplificada (`production/actions.ts`, #365); y los
+literales de release en SQL, que requieren migración tras el inventario de #363.
+Una versión nueva de un diseño existente (v2) se registra igual; la anterior
+queda con `selectable: false` y `production: null`, de modo que sigue
+renderizando sus snapshots y solo hay una receta de producción por diseño.
 
 Los assets de release están en `public/invitation-releases/<id>/vN/`, con licencia
 y procedencia. Una versión incluye JSX/CSS, fuentes, artwork y semántica de

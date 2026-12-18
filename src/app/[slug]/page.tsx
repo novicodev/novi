@@ -8,7 +8,8 @@ import { getTemplate } from "@/invitations/legacy/templates/registry";
 import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { loadInvitationData } from "@/invitations/runtime/loadInvitationData";
-import { isLegacyRuntimeDocument, isLuzDocument, isRosaDocument, isXvRomanticoDocument } from "@/invitations/runtime/types";
+import { isLegacyRuntimeDocument } from "@/invitations/runtime/types";
+import { isAuthoredRuntimeDocument } from "@/invitations/templates/registry";
 import {
   parsePublishedInvitationConfig,
   resolvePublicInvitationPipeline,
@@ -54,7 +55,7 @@ export async function generateMetadata({
       const title = runtime.content.hero.title.trim() || slug;
       const description = isLegacyRuntimeDocument(runtime)
         ? `${runtime.event.name} — ${runtime.event.venue.name}`
-        : (isRosaDocument(runtime) || isXvRomanticoDocument(runtime) || isLuzDocument(runtime))
+        : isAuthoredRuntimeDocument(runtime)
           ? `${runtime.publicFacts.event.name} — ${runtime.publicFacts.event.venue.name}`
           : `${runtime.facts.event.name} — ${runtime.facts.event.venue.name}`;
       return { title: `${title} — Novi`, description };

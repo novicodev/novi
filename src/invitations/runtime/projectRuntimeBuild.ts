@@ -10,15 +10,12 @@ import { validateAssetPath } from "@/lib/project-brief/action-helpers";
 import { resolvePublicInvitationSlug } from "@/lib/public-invitation-slug";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 
-import { luzFactsFromAnswers } from "../templates/luz-de-gracia/v1/answers";
-import { luzDeGraciaManifest } from "../templates/luz-de-gracia/v1/manifest";
-import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
-import { xvRomanticoManifest } from "../templates/xv-romantico/v1/manifest";
+import { getProductionTemplate } from "../templates/registry";
 import type { AuthoredRuntimeDraft } from "./authoredConfig";
 import type { CanonicalRuntimeInput, SemanticRuntimeAsset } from "./compiler/canonical";
-import { compileRuntimeConfig } from "./compileRuntimeConfig";
+import { compileProductionRecipe, compileRuntimeConfig } from "./compileRuntimeConfig";
 import { isProductionSchemaMissing, PRODUCTION_UNAVAILABLE } from "./productionSchema";
-import { ReleaseProductionSettingsSchema, resolveProductionRecipe } from "./productionSettings";
+import { releaseSettingsFor, resolveProductionRecipe } from "./productionSettings";
 import type { RuntimeSourceAsset, RuntimeStorageAdapter } from "./publishAssets";
 import { hasRuntimeRelease } from "./registry";
 
@@ -115,9 +112,13 @@ export async function resolveProjectRuntimeBuild(
     };
   }
 
-  if (recipe.status === "ready" && recipe.settings.release.implementationKey === "luz-de-gracia") {
-    if (event.type !== "first-communion") return { success: false, error: "Luz de Gracia requiere un evento de Primera Comunión.", code: "VALIDATION_ERROR" };
-    const issues = validateProductionAnswers("first-communion", commercialAccess.onboardingCapabilities, correctedAnswers, "luz-de-gracia");
+  const template = recipe.status === "ready" ? getProductionTemplate(recipe.settings.release) : null;
+  if (recipe.status === "ready" && !template) return { success: false, error: "La receta fijada no está disponible o sus ajustes son inválidos.", code: "VALIDATION_ERROR" };
+  if (template?.eventTypes && !template.eventTypes.values.includes(event.type ?? "")) {
+    return { success: false, error: template.eventTypes.message, code: "VALIDATION_ERROR" };
+  }
+  if (template?.production.validateProductionAnswers) {
+    const issues = validateProductionAnswers(event.type ?? "otro", commercialAccess.onboardingCapabilities, correctedAnswers, template.release.implementationKey);
     if (issues.length) return { success: false, error: issues[0].message, code: "VALIDATION_ERROR" };
   }
   const readiness = await createServiceRoleClient().rpc("onboarding_commercial_ready", { p_project_id: projectId });
@@ -191,22 +192,13 @@ export async function resolveProjectRuntimeBuild(
     assets: semanticAssets,
     capturedAt: new Date().toISOString(),
   };
-  if (recipe.status === "ready") {
-    if (recipe.settings.release.implementationKey !== "xv-romantico" && (event.form_answers as AnswersTree | null)?.hasOrganizedTransport === "yes") return { success: false, error: "El diseño confirmado no muestra transporte organizado. Revisa el diseño o los datos antes de entregar.", code: "VALIDATION_ERROR" };
-    const manifest = recipe.settings.release.implementationKey === "luz-de-gracia" ? luzDeGraciaManifest : recipe.settings.release.implementationKey === "xv-romantico" ? xvRomanticoManifest : rosaCeremonialManifest;
-    const unsupported = commercialAccess.behaviorCapabilities.filter((capability) => !(manifest.supportedCapabilities as readonly string[]).includes(capability));
+  if (recipe.status === "ready" && template) {
+    if (!template.production.organizedTransport && (event.form_answers as AnswersTree | null)?.hasOrganizedTransport === "yes") return { success: false, error: "El diseño confirmado no muestra transporte organizado. Revisa el diseño o los datos antes de entregar.", code: "VALIDATION_ERROR" };
+    const unsupported = commercialAccess.behaviorCapabilities.filter((capability) => !(template.production.supportedCapabilities as readonly string[]).includes(capability));
     if (unsupported.length) return { success: false, error: `El diseño no ejecuta estos servicios contratados: ${unsupported.join(", ")}. Requiere revisión del alcance antes de entregar.`, code: "VALIDATION_ERROR" };
   }
-  const releaseSettings = recipe.status === "ready" ? ReleaseProductionSettingsSchema.parse({
-    revision: recipe.settings.revision, release: recipe.settings.release, variant: recipe.settings.variant,
-    palette: recipe.settings.palette, typography: recipe.settings.typography, ...(recipe.settings.release.implementationKey === "luz-de-gracia" ? {} : { heroFocalPoint: recipe.settings.heroFocalPoint }),
-  }) : null;
   const candidate = recipe.status === "ready"
-    ? (releaseSettings!.release.implementationKey === "luz-de-gracia"
-      ? compileRuntimeConfig({ release: { implementationKey: "luz-de-gracia", version: 1 }, sources: { projectId, factsRevision: sources.factsRevision, capturedAt: sources.capturedAt, event: { ...sources.event, type: "first-communion", timeZone: "America/Bogota" }, facts: luzFactsFromAnswers(correctedAnswers), settings: releaseSettings as import("../templates/luz-de-gracia/v1/schema").LuzProductionSettings, commercialAccess, capabilityPayloads: sources.capabilityPayloads } })
-      : releaseSettings!.release.implementationKey === "xv-romantico"
-      ? compileRuntimeConfig({ release: { implementationKey: "xv-romantico", version: 1 }, sources: { ...sources, settings: releaseSettings as import("../templates/xv-romantico/v1/schema").XvRomanticoProductionSettings } })
-      : compileRuntimeConfig({ release: { implementationKey: "rosa-ceremonial", version: 1 }, sources: { ...sources, settings: releaseSettings as import("../templates/rosa-ceremonial/v1/schema").RosaProductionSettings } }))
+    ? compileProductionRecipe(sources, releaseSettingsFor(recipe.settings))
     : compileRuntimeConfig({ release: { implementationKey: "shared-runtime", version: 1 }, sources: { ...sources,
       brief: {
         definitionId: briefResult.data!.definition_id,

@@ -284,23 +284,23 @@ export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "
   compositionProfile?: import("./composition/contracts").ContentProfile;
 };
 
-export type RuntimeInvitationData = import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData | InvitationData | SharedRuntimeInvitationData | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData | import("../templates/luz-de-gracia/v1/project").LuzInvitationData;
+type RegisteredTemplate = import("../templates/registry").RegisteredTemplate;
 
-/** A stored runtime document can be legacy/bespoke or the future shared v1 shape. */
+/** Projected render data of every registered template, plus legacy and transitional Shared data. */
+export type RuntimeInvitationData =
+  | InvitationData
+  | SharedRuntimeInvitationData
+  | import("../templates/registry").TemplateDataOf<RegisteredTemplate>;
+
+/** A stored runtime document can be legacy, transitional Shared, or an authored registered release. */
 export type RuntimePublishedDocument =
   | PublishedInvitationData
   | SharedRuntimePublishedDocument
-  | import("./invitationConfigV1").InvitationConfigV1Published
-  | import("../templates/rosa-ceremonial/v1/schema").RosaPublished
-  | import("../templates/luz-de-gracia/v1/schema").LuzPublished
-  | import("../templates/xv-romantico/v1/schema").XvRomanticoPublished;
+  | import("./authoredConfig").AuthoredRuntimePublished;
 export type RuntimeDraftDocument =
   | PublishedInvitationData
   | SharedRuntimeDraftDocument
-  | import("./invitationConfigV1").InvitationConfigV1Draft
-  | import("../templates/rosa-ceremonial/v1/schema").RosaDraft
-  | import("../templates/luz-de-gracia/v1/schema").LuzDraft
-  | import("../templates/xv-romantico/v1/schema").XvRomanticoDraft;
+  | import("./authoredConfig").AuthoredRuntimeDraft;
 
 export function isLegacyRuntimeDocument(
   document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
@@ -320,22 +320,4 @@ export function isInvitationConfigV1(
   | import("./invitationConfigV1").InvitationConfigV1Draft
   | import("./invitationConfigV1").InvitationConfigV1Published {
   return document.release.implementationKey === "shared-runtime" && document.release.version === 1 && "schemaVersion" in document && "publicFacts" in document;
-}
-
-export function isRosaDocument(
-  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
-): document is import("../templates/rosa-ceremonial/v1/schema").RosaDraft | import("../templates/rosa-ceremonial/v1/schema").RosaPublished | import("../templates/rosa-ceremonial/v1/project").RosaInvitationData {
-  return document.release.implementationKey === "rosa-ceremonial" && document.release.version === 1 && "publicFacts" in document;
-}
-
-export function isXvRomanticoDocument(
-  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
-): document is import("../templates/xv-romantico/v1/schema").XvRomanticoDraft | import("../templates/xv-romantico/v1/schema").XvRomanticoPublished | import("../templates/xv-romantico/v1/project").XvRomanticoInvitationData {
-  return document.release.implementationKey === "xv-romantico" && document.release.version === 1 && "publicFacts" in document;
-}
-
-export function isLuzDocument(
-  document: RuntimePublishedDocument | RuntimeDraftDocument | RuntimeInvitationData,
-): document is import("../templates/luz-de-gracia/v1/schema").LuzDraft | import("../templates/luz-de-gracia/v1/schema").LuzPublished | import("../templates/luz-de-gracia/v1/project").LuzInvitationData {
-  return document.release.implementationKey === "luz-de-gracia" && document.release.version === 1 && "publicFacts" in document;
 }

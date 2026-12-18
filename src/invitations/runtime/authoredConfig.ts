@@ -1,11 +1,15 @@
 import { z } from "zod";
-import { InvitationConfigV1DraftSchema, InvitationConfigV1PublishedSchema } from "./invitationConfigV1";
-import { XvRomanticoDraftSchema, XvRomanticoPublishedSchema } from "../templates/xv-romantico/v1/schema";
-import { RosaDraftSchema, RosaPublishedSchema } from "../templates/rosa-ceremonial/v1/schema";
-import { LuzDraftSchema, LuzPublishedSchema } from "../templates/luz-de-gracia/v1/schema";
+import { templateDefinitions, type AuthoredDraftOf, type AuthoredPublishedOf, type RegisteredTemplate } from "../templates/registry";
+
+export type AuthoredRuntimeDraft = AuthoredDraftOf<RegisteredTemplate>;
+export type AuthoredRuntimePublished = AuthoredPublishedOf<RegisteredTemplate>;
+
+type SchemaUnion<T> = [z.ZodType<T>, ...z.ZodType<T>[]];
+
+/** Each registered release validates with its own documentSchema. */
+export const authoredDraftSchemas = templateDefinitions.map((definition) => definition.documentSchema.draft) as unknown as SchemaUnion<AuthoredRuntimeDraft>;
+export const authoredPublishedSchemas = templateDefinitions.map((definition) => definition.documentSchema.published) as unknown as SchemaUnion<AuthoredRuntimePublished>;
 
 /** Exact authored releases. Transitional/legacy stay at their own boundary. */
-export const AuthoredRuntimeDraftSchema = z.union([InvitationConfigV1DraftSchema, RosaDraftSchema, LuzDraftSchema, XvRomanticoDraftSchema]);
-export const AuthoredRuntimePublishedSchema = z.union([InvitationConfigV1PublishedSchema, RosaPublishedSchema, LuzPublishedSchema, XvRomanticoPublishedSchema]);
-export type AuthoredRuntimeDraft = z.infer<typeof AuthoredRuntimeDraftSchema>;
-export type AuthoredRuntimePublished = z.infer<typeof AuthoredRuntimePublishedSchema>;
+export const AuthoredRuntimeDraftSchema = z.union(authoredDraftSchemas);
+export const AuthoredRuntimePublishedSchema = z.union(authoredPublishedSchemas);
