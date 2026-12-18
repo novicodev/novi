@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatRelative } from "@/lib/human-time";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
+import type { DerivedOrderStatus } from "@/lib/orders/orderStatus";
+import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
 
 export type ProjectCard = {
   id: string;
@@ -20,6 +22,7 @@ export type ProjectCard = {
   lastActivityAt: string | null;
   lastActivityType: string | null;
   paymentSummary: ProjectPaymentSummary | null;
+  orderStatus: DerivedOrderStatus | null;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -221,6 +224,7 @@ export function ProjectListClient({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{p.customerName ?? "Cliente sin nombre"}</p>
                     <p className="truncate font-mono text-xs text-muted-foreground">/{p.slug}</p>
+                    <OrderStatusBadge status={p.orderStatus} className="mt-1.5" />
                   </div>
                   {onboarding && (
                     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-50 px-2 py-1 text-[11px] font-medium text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-zinc-300 dark:ring-zinc-800">

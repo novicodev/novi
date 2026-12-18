@@ -63,6 +63,10 @@ export interface ProjectWorkspaceEvent {
   hasRuntimeDraft: boolean;
   runtimeRelease: z.infer<typeof RuntimeReleaseSchema> | null;
   runtimeLifecycle: RuntimeLifecycleState;
+  /** `runtime_draft_fingerprint`: the saved draft (derived order status, #373). */
+  draftFingerprint: string | null;
+  /** `runtime_published_fingerprint`: what is currently public. */
+  publishedFingerprint: string | null;
 }
 
 export interface ProjectWorkspaceBrief {
@@ -176,6 +180,8 @@ export async function getProjectWorkspace(
               publishedRuntime: event.published_runtime,
               eventStatus: event.status,
             }),
+            draftFingerprint: event.runtime_draft_fingerprint ?? null,
+            publishedFingerprint: event.runtime_published_fingerprint ?? null,
           }
         : null,
       brief: brief

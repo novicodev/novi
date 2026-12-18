@@ -34,6 +34,7 @@ function project(overrides: Partial<ProjectCard> = {}): ProjectCard {
     lastActivityAt: null,
     lastActivityType: null,
     paymentSummary: summary(),
+    orderStatus: null,
     ...overrides,
   };
 }
@@ -93,5 +94,25 @@ describe("project financial signal", () => {
   it("uses an explicit total placeholder for unpriced projects", () => {
     expect(formatCompactCOP(null)).toBe("Total por definir");
     expect(formatCompactCOP(1_250)).toBe("$1,3k");
+  });
+});
+
+describe("project row derived order status", () => {
+  it("shows the single derived status on each row", () => {
+    const html = renderToStaticMarkup(
+      <ProjectListClient
+        projects={[
+          project({ orderStatus: { status: "in_design", label: "En diseño", hasUnpublishedChanges: false } }),
+          project({
+            id: "22222222-2222-4222-8222-222222222222",
+            orderStatus: { status: "published", label: "Publicada", hasUnpublishedChanges: true },
+          }),
+        ]}
+        financialSummaryError={null}
+      />,
+    );
+    expect(html).toContain('data-order-status="in_design"');
+    expect(html).toContain('data-order-status="published"');
+    expect(html).toContain("Cambios sin publicar");
   });
 });
