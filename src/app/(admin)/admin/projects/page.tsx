@@ -1,3 +1,4 @@
+import { deriveOrderStatus, hasUnpublishedRuntimeChanges } from "@/lib/orders/orderStatus";
 import Link from "next/link";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { getProjectPaymentSummaries } from "@/lib/payments/queries";
@@ -48,7 +49,7 @@ export default async function AdminProjectsPage({
 
   const [{ data: projects, error }, { data: events }, { data: onboardings }, { data: activities }] = await Promise.all([
     db.from("projects").select("id, slug, status, updated_at, customer_id, order_id, package_id, template_id").order("updated_at", { ascending: false }),
-    db.from("events").select("project_id, status").not("project_id", "is", null),
+    db.from("events").select("project_id, status, runtime_draft_fingerprint, runtime_published_fingerprint, runtime_draft_stale").not("project_id", "is", null),
     db.from("project_onboarding_access").select("project_id, status, last_used_at, updated_at"),
     db.from("project_activity").select("project_id, occurred_at, event_type").order("occurred_at", { ascending: false }).limit(500),
   ]);
@@ -76,13 +77,15 @@ export default async function AdminProjectsPage({
     customerIds.length ? db.from("customers").select("id, name").in("id", customerIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     packageIds.length ? db.from("packages").select("id, name").in("id", packageIds) : Promise.resolve({ data: [] as { id: string; name: string }[] }),
     templateIds.length ? db.from("templates").select("id, name, definition_ref").in("id", templateIds) : Promise.resolve({ data: [] as { id: string; name: string | null; definition_ref: string }[] }),
-    orderIds.length ? db.from("orders").select("id, total").in("id", orderIds) : Promise.resolve({ data: [] as { id: string; total: number | null }[] }),
+    orderIds.length ? db.from("orders").select("id, total, status").in("id", orderIds) : Promise.resolve({ data: [] as { id: string; total: number | null; status: string }[] }),
   ]);
 
   const customerMap = new Map((customers ?? []).map((c) => [c.id, c.name as string]));
   const packageMap = new Map((packages ?? []).map((p) => [p.id, p.name as string]));
   const orderTotalMap = new Map((orders ?? []).map((order) => [order.id, (order.total as number | null) ?? null]));
   const templateMap = new Map((templates ?? []).map((t) => [t.id, (t.name as string | null) ?? (t.definition_ref as string)]));
+  const orderStatusMap = new Map((orders ?? []).map((order) => [order.id, order.status as string]));
+  const eventRowByProject = new Map((events ?? []).map((ev) => [ev.project_id as string, ev]));
   const eventByProject = new Map((events ?? []).map((ev) => [ev.project_id as string, ev.status as string]));
   const onboardingByProject = new Map((onboardings ?? []).map((o) => [o.project_id as string, o]));
   const lastActivityByProject = new Map<string, { occurred_at: string; event_type: string }>();
@@ -101,6 +104,21 @@ export default async function AdminProjectsPage({
     agreedTotal: orderTotalMap.get(p.order_id as string) ?? null,
     templateName: templateMap.get(p.template_id as string) ?? null,
     eventStatus: eventByProject.get(p.id as string) ?? null,
+    orderStatus: (() => {
+      const ev = eventRowByProject.get(p.id as string);
+      return deriveOrderStatus({
+        orderStatus: p.order_id ? orderStatusMap.get(p.order_id as string) ?? null : null,
+        projectStatus: p.status as string,
+        event: ev ? {
+          status: ev.status as string,
+          hasUnpublishedChanges: hasUnpublishedRuntimeChanges({
+            draftFingerprint: ev.runtime_draft_fingerprint as string | null,
+            publishedFingerprint: ev.runtime_published_fingerprint as string | null,
+            draftStale: ev.runtime_draft_stale as boolean | null,
+          }),
+        } : null,
+      });
+    })(),
     onboardingStatus: (onboardingByProject.get(p.id as string)?.status as string | undefined) ?? null,
     onboardingLastUsedAt: (onboardingByProject.get(p.id as string)?.last_used_at as string | null) ?? null,
     lastActivityAt: lastActivityByProject.get(p.id as string)?.occurred_at ?? null,

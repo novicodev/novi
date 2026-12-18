@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
+import { deriveOrderStatus } from "@/lib/orders/orderStatus";
 import { formatCompactCOP, ProjectListClient, type ProjectCard } from "./ProjectListClient";
 
 const projectId = "11111111-1111-4111-8111-111111111111";
@@ -29,6 +30,7 @@ function project(overrides: Partial<ProjectCard> = {}): ProjectCard {
     agreedTotal: 169_000,
     templateName: "Clásica",
     eventStatus: "draft",
+    orderStatus: deriveOrderStatus({ orderStatus: "deposit_paid", projectStatus: "in_progress", event: { status: "draft" } }),
     onboardingStatus: null,
     onboardingLastUsedAt: null,
     lastActivityAt: null,
@@ -78,6 +80,19 @@ describe("project financial signal", () => {
     expect(html).toContain("$85k / $169k");
     expect(html).toContain("Pagado");
     expect(html).toContain("169.000");
+  });
+
+  it("shows the single order status with unpublished changes on each card", () => {
+    const html = renderToStaticMarkup(
+      <ProjectListClient
+        projects={[project({ orderStatus: deriveOrderStatus({ orderStatus: "deposit_paid", projectStatus: "review", event: { status: "published", hasUnpublishedChanges: true } }) })]}
+        financialSummaryError={null}
+      />,
+    );
+
+    expect(html).toContain('data-testid="order-status"');
+    expect(html).toContain("Publicada");
+    expect(html).toContain("Cambios sin publicar");
   });
 
   it("shows explicit unavailable data instead of inventing a financial value", () => {

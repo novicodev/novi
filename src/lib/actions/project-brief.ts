@@ -23,6 +23,7 @@
  *   all-or-nothing.
  */
 
+import { hasUnpublishedRuntimeChanges } from "@/lib/orders/orderStatus";
 import { z } from "zod";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
@@ -61,6 +62,8 @@ export interface ProjectWorkspaceEvent {
   status: string;
   hasPublishedRuntime: boolean;
   hasRuntimeDraft: boolean;
+  /** Published, but the saved draft differs from what is live (#373). */
+  hasUnpublishedChanges: boolean;
   runtimeRelease: z.infer<typeof RuntimeReleaseSchema> | null;
   runtimeLifecycle: RuntimeLifecycleState;
 }
@@ -157,6 +160,11 @@ export async function getProjectWorkspace(
             name: event.name,
             status: event.status,
             hasRuntimeDraft: event.runtime_draft !== null,
+            hasUnpublishedChanges: hasUnpublishedRuntimeChanges({
+              draftFingerprint: event.runtime_draft_fingerprint,
+              publishedFingerprint: event.runtime_published_fingerprint,
+              draftStale: event.runtime_draft_stale,
+            }),
             hasPublishedRuntime: (() => {
               const parsed = PublishedInvitationDataSchema.safeParse(event.published_runtime);
               return parsed.success && hasRuntimeRelease(parsed.data.release);

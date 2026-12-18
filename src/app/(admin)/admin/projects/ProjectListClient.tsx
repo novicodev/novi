@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { formatRelative } from "@/lib/human-time";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
+import type { OrderStatus } from "@/lib/orders/orderStatus";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 
 export type ProjectCard = {
   id: string;
@@ -15,6 +17,8 @@ export type ProjectCard = {
   agreedTotal: number | null;
   templateName: string | null;
   eventStatus: string | null;
+  /** Single visible order status (#373). */
+  orderStatus: OrderStatus;
   onboardingStatus: string | null;
   onboardingLastUsedAt: string | null;
   lastActivityAt: string | null;
@@ -273,6 +277,7 @@ export function ProjectListClient({
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-1.5">
+                  <OrderStatusBadge status={p.orderStatus} />
                   <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${phaseStyle}`}>{STATUS_LABELS[p.status] ?? p.status}</span>
                   {p.eventStatus && (
                     <span
