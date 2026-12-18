@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { loadTestEnv } from "../tests/helpers/test-env";
+import { seedReactRsvpProject } from "../tests/helpers/react-rsvp-fixture";
+import { rosaFixtureInput } from "../src/invitations/templates/rosa-ceremonial/v1/fixtures";
+import { loginAsAdmin } from "./helpers/auth";
+
+// Same production build as the other specs, served with NOVI_SIMPLE_PRODUCTION=1 (playwright.config.ts).
+test.use({ baseURL: "http://127.0.0.1:3101" });
+
+for (const width of [390, 1440]) {
+  test(`Rosa goes from saved settings to a published previewed revision at ${width}px`, async ({ page, browser }) => {
+    test.setTimeout(150_000);
+    const env = loadTestEnv();
+    const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+    const auth = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { auth: { persistSession: false } });
+    const actor = (await auth.auth.signInWithPassword({ email: env.TEST_ADMIN_EMAIL, password: env.TEST_ADMIN_PASSWORD })).data.user!;
+    const fixture = await seedReactRsvpProject(service, actor.id, "rosa-ceremonial", false);
+    const consoleErrors: string[] = [];
+    page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
+    page.on("pageerror", (error) => consoleErrors.push(error.message));
+    const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    const eventRow = async () => (await service.from("events").select("runtime_revision,runtime_draft_stale,status,published_runtime").eq("id", fixture.eventId).single()).data!;
+    try {
+      await page.setViewportSize({ width, height: 900 });
+      await loginAsAdmin(page);
+
+      // 1. Design panel replaces the generate/approve controls.
+      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await expect(page.getByRole("heading", { name: "Diseño", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Generar (nueva versión|configuración)|Regenerar configuración|Aprobar esta configuración|Publicar configuración aprobada/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
+      await page.getByRole("checkbox", { name: "Confirmo que Tul floral es la variante acordada del pedido." }).check();
+      await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
+      await expect(page.getByText("Ajustes guardados.", { exact: false })).toBeVisible();
+      expect(await noOverflow()).toBe(true);
+
+      // 2. Save draft: private, nothing public yet.
+      await page.getByRole("button", { name: "Guardar borrador" }).click();
+      await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
+      const saved = await eventRow();
+      expect(saved).toMatchObject({ runtime_draft_stale: false, status: expect.not.stringMatching(/^published$/), published_runtime: null });
+      expect((await page.request.get(`/${fixture.slug}`)).status()).toBe(404);
+
+      // 3. Preview shows the revision; anonymous visitors get 404.
+      await page.goto(`/admin/projects/${fixture.projectId}/runtime-preview`);
+      const bar = page.getByTestId("publish-bar");
+      await expect(bar).toContainText(`revisión ${saved.runtime_revision}`);
+      await expect(bar.getByRole("alert")).toHaveCount(0);
+      await expect(page.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();
+      expect(await noOverflow()).toBe(true);
+      const anonymous = await (await browser.newContext({ baseURL: "http://127.0.0.1:3101" })).newPage();
+      expect((await anonymous.goto(`/admin/projects/${fixture.projectId}/runtime-preview`))?.status()).toBe(404);
+      await anonymous.context().close();
+
+      // 4. A source change after saving marks the draft stale; publishing is refused.
+      expect((await service.from("events").update({ form_answers: { ...rosaFixtureInput().correctedAnswers, xvDisplayName: "Lucía Isabel" } }).eq("id", fixture.eventId)).error).toBeNull();
+      await page.reload();
+      await expect(bar.getByRole("alert").first()).toContainText("desactualizado");
+      await bar.getByRole("button", { name: "Publicar esta versión" }).click();
+      await expect(bar.getByRole("alert").last()).toContainText("cambió");
+      expect((await eventRow()).published_runtime).toBeNull();
+
+      // 5. Save again from the workspace and publish exactly that revision.
+      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.getByRole("button", { name: "Guardar borrador" }).click();
+      await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
+      const fresh = await eventRow();
+      expect(fresh.runtime_draft_stale).toBe(false);
+      await page.goto(`/admin/projects/${fixture.projectId}/runtime-preview`);
+      await expect(bar).toContainText(`revisión ${fresh.runtime_revision}`);
+      await expect(bar.getByRole("alert")).toHaveCount(0);
+      await bar.getByRole("button", { name: "Publicar esta versión" }).click();
+      await expect(bar.getByText("Versión publicada.")).toBeVisible();
+      expect((await eventRow()).status).toBe("published");
+      await page.goto(`/${fixture.slug}`);
+      await expect(page.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();
+      expect(await noOverflow()).toBe(true);
+      expect(consoleErrors).toEqual([]);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+}

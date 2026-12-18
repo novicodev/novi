@@ -4,6 +4,8 @@ import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { AuthoredRuntimeDraftSchema } from "@/invitations/runtime/authoredConfig";
 import { hasRuntimeRelease } from "@/invitations/runtime/registry";
 import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
+import { usesSimpleProduction } from "@/invitations/production/flag";
+import { PublishBar } from "./PublishBar";
 
 type Params = { id: string };
 
@@ -15,7 +17,7 @@ export default async function RuntimePreviewPage({ params }: { params: Promise<P
   const { id } = await params;
   const { data: event, error } = await supabase
     .from("events")
-    .select("runtime_draft")
+    .select("runtime_draft, runtime_revision, runtime_draft_stale, status, projects!inner(catalog_design_id)")
     .eq("project_id", id)
     .maybeSingle();
   if (error || !event) notFound();
@@ -63,7 +65,20 @@ export default async function RuntimePreviewPage({ params }: { params: Promise<P
     })),
   });
 
+  const design = (event.projects as { catalog_design_id: string | null } | { catalog_design_id: string | null }[] | null);
+  const catalogDesignId = Array.isArray(design) ? design[0]?.catalog_design_id : design?.catalog_design_id;
+  if (!usesSimpleProduction(catalogDesignId)) return <InvitationRuntime data={data} />;
+
   return (
-    <InvitationRuntime data={data} />
+    <>
+      <PublishBar
+        projectId={id}
+        revision={event.runtime_revision}
+        release={`${parsed.data.release.implementationKey}@${parsed.data.release.version}`}
+        stale={event.runtime_draft_stale}
+        published={event.status === "published"}
+      />
+      <InvitationRuntime data={data} />
+    </>
   );
 }

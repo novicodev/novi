@@ -8,6 +8,7 @@ import { listProjectActivity } from "@/lib/actions/project-activity";
 import { listProjectAssets } from "@/lib/actions/project-assets";
 import { listProjectImplementations } from "@/lib/actions/project-implementations";
 import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
+import { usesSimpleProduction } from "@/invitations/production/flag";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
@@ -155,6 +156,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         organizerAccount={organizerAccount}
         effectiveCapabilities={effectiveCapabilities}
         xvGifts={xvGifts}
+        simpleProduction={usesSimpleProduction(commercialSelection?.catalogDesignId)}
       />
     </div>
   );

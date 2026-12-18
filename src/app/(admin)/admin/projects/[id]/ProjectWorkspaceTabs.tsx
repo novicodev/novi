@@ -26,6 +26,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { ProductionSettings } from "./ProductionSettings";
 import { RuntimeActions } from "./RuntimeActions";
+import { DesignPanel } from "./DesignPanel";
 import { PaymentSection } from "./PaymentSection";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
 
@@ -245,6 +246,7 @@ export function ProjectWorkspaceTabs({
   organizerAccount,
   effectiveCapabilities,
   xvGifts,
+  simpleProduction = false,
 }: {
   initialTab?: "resumen" | "pagos";
   project: { id: string; slug: string; status: string };
@@ -287,6 +289,8 @@ export function ProjectWorkspaceTabs({
   organizerAccount: OrganizerAccountRow | null;
   effectiveCapabilities: string[];
   xvGifts: string | null;
+  /** NOVI_SIMPLE_PRODUCTION is on and this project uses the pilot design (#367). */
+  simpleProduction?: boolean;
 }) {
   const [productionBlocked, setProductionBlocked] = useState(true);
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -395,17 +399,23 @@ export function ProjectWorkspaceTabs({
             {event ? (
               <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Producción de invitación</p>
-                <p className="mt-1 text-xs text-zinc-500">Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión.</p>
-                <ProductionSettings projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
-                <RuntimeActions
-                  productionBlocked={productionBlocked}
-                  projectId={project.id}
-                  publicSlug={project.slug}
-                  hasRuntimeDraft={event.hasRuntimeDraft}
-                  hasPublishedRuntime={event.hasPublishedRuntime}
-                  isEventPublished={event.status === "published"}
-                  lifecycle={event.runtimeLifecycle}
-                />
+                <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
+                {simpleProduction ? (
+                  <DesignPanel projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
+                ) : (
+                  <>
+                    <ProductionSettings projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
+                    <RuntimeActions
+                      productionBlocked={productionBlocked}
+                      projectId={project.id}
+                      publicSlug={project.slug}
+                      hasRuntimeDraft={event.hasRuntimeDraft}
+                      hasPublishedRuntime={event.hasPublishedRuntime}
+                      isEventPublished={event.status === "published"}
+                      lifecycle={event.runtimeLifecycle}
+                    />
+                  </>
+                )}
               </div>
             ) : null}
             {effectiveCapabilities.includes("giftRegistry") ? <div className="mt-4 rounded-lg border bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60"><p className="font-medium">Mesa de regalos Novi</p><p className="mt-1 text-zinc-500">{xvGifts === "novi_registry" ? "Solicitada" : "Disponible"}</p></div> : null}

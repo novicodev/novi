@@ -16,11 +16,12 @@ import { COMMERCIAL_ENTITLEMENT_LABELS } from "@/lib/commercial/entitlements";
 type MediaOption = { id: string; filename: string; mime_type: string; purpose: string | null; usage_consent_at: string | null; asset_intent?: string | null };
 const selectClass = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50";
 
-export function ProductionSettings({ projectId, assets, capabilities = [], onAvailabilityChange }: {
+export function ProductionSettings({ projectId, assets, capabilities = [], onAvailabilityChange, showPresets = false }: {
   projectId: string;
   assets: MediaOption[];
   capabilities?: string[];
   onAvailabilityChange?: (blocked: boolean) => void;
+  showPresets?: boolean;
 }) {
   const router = useRouter();
   const fieldId = useId();
@@ -61,6 +62,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
   return <FieldSet className="my-3 rounded-lg border p-3" disabled={pending}>
     <FieldLegend variant="label" className="px-1">{manifest.label}</FieldLegend>
     <p className="text-sm">{revision ? "Diseño confirmado. Su presentación está definida por el template." : `Confirma que ${variantLabel} es la variante acordada antes de producir.`}</p>
+    {showPresets ? <dl className="grid gap-1 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Paleta</dt><dd>{settings.palette}</dd></div><div><dt className="text-xs text-muted-foreground">Tipografía</dt><dd>{settings.typography}</dd></div></dl> : null}
     {!isLuz && <FieldGroup className="grid gap-3 sm:grid-cols-2">
       <Field data-disabled={pending}>
         <FieldLabel htmlFor={`${fieldId}-hero`}>Fotografía</FieldLabel>

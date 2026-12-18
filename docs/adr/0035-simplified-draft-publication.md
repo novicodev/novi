@@ -49,3 +49,19 @@ revisión que vio el operador es la que se publica, o ninguna.
 - Un cambio de fuentes entre la vista previa y la publicación devuelve conflicto:
   hay que guardar y revisar de nuevo.
 - Retirar el flujo de aprobación queda para un Issue posterior de #360.
+
+## Interfaz (#367)
+
+Detrás de `NOVI_SIMPLE_PRODUCTION` (`1` o `true`, leída en el servidor en cada
+petición) y solo para `rosa-ceremonial`:
+
+- El workspace muestra el panel **Diseño** (`DesignPanel`): reutiliza
+  `ProductionSettings` y `saveProjectProductionSettings` para fotografía y foco,
+  muestra paleta y tipografía como solo lectura (las posee la release; un
+  cambio exigiría migración) y añade **Guardar borrador**. `RuntimeActions` se
+  oculta.
+- `admin/projects/[id]/runtime-preview` añade una barra con la revisión
+  mostrada, el aviso de borrador desactualizado y **Publicar esta versión**,
+  que publica esa revisión o devuelve el conflicto sin publicar.
+- Con la variable apagada, o con otra release, el flujo actual no cambia. El
+  E2E usa un segundo `next start` con la variable activa sobre el mismo build.
