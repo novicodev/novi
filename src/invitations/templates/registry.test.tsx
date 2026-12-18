@@ -1,0 +1,86 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { compileRuntimeConfig, type CompileRuntimeConfigInput } from "@/invitations/runtime/compileRuntimeConfig";
+import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
+import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
+import { PublishedInvitationDataSchema, RuntimeDraftDocumentSchema } from "@/invitations/runtime/schema";
+import { defaultProductionSettings, PrivateProductionSettingsSchema, resolveProductionRecipe } from "@/invitations/runtime/productionSettings";
+import { templateBuilders } from "./builders";
+import { luzDeGraciaFixtureInput } from "./luz-de-gracia/v1/fixtures";
+import { rosaFixtureInput } from "./rosa-ceremonial/v1/fixtures";
+import { sharedRuntimeFixtureInput } from "./shared-runtime/v1/fixtures";
+import { xvRomanticoFixtureInput } from "./xv-romantico/v1/fixtures";
+import { getTemplateDefinition, isProductionTemplate, templateDefinitions, type RegisteredTemplateId } from "./registry";
+
+vi.mock("server-only", () => ({}));
+
+/** Every registered version must provide abundant and reduced fixtures. */
+const fixtures = {
+  "shared-runtime@1": sharedRuntimeFixtureInput,
+  "xv-romantico@1": xvRomanticoFixtureInput,
+  "rosa-ceremonial@1": rosaFixtureInput,
+  "luz-de-gracia@1": luzDeGraciaFixtureInput,
+} satisfies Record<RegisteredTemplateId, (reduced?: boolean) => unknown>;
+
+/** Opaque public paths, as written by publication; signed preview media uses the same projection. */
+function publish(draft: { projectId?: string; assets: Array<{ assetId: string } & Record<string, unknown>> }) {
+  return {
+    ...draft,
+    assets: draft.assets.map(({ assetId, ...asset }) => ({ ...asset, path: `runtime/11111111-1111-4111-8111-111111111111/${assetId}.webp` })),
+  };
+}
+
+describe("template registry", () => {
+  it("registers unique exact identities with a compiler for each", () => {
+    const ids = templateDefinitions.map((definition) => definition.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const definition of templateDefinitions) {
+      expect(definition.id).toBe(`${definition.release.implementationKey}@${definition.release.version}`);
+      expect(getTemplateDefinition(definition.release)).toBe(definition);
+      expect(templateBuilders[definition.id]).toBeDefined();
+    }
+    expect(Object.keys(templateBuilders).sort()).toEqual([...ids].sort());
+  });
+
+  it("keeps at most one production recipe per commercial design", () => {
+    const keys = templateDefinitions.filter(isProductionTemplate).map((definition) => definition.release.implementationKey);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it.each(templateDefinitions.filter(isProductionTemplate).map((definition) => [definition.id, definition] as const))(
+    "%s defaults are valid confirmed settings",
+    (_id, definition) => {
+      const settings = defaultProductionSettings(definition);
+      expect(PrivateProductionSettingsSchema.parse(settings)).toEqual(settings);
+      expect(resolveProductionRecipe(definition.release.implementationKey, settings)).toEqual({ status: "ready", settings });
+    },
+  );
+
+  describe.each(templateDefinitions.map((definition) => [definition.id, definition] as const))("%s", (id, definition) => {
+    it.each([false, true])("parses its fixtures and renders reduced=%s", async (reduced) => {
+      const sources = fixtures[id](reduced);
+      const compiled = compileRuntimeConfig({ release: definition.release, sources } as CompileRuntimeConfigInput);
+      if (!compiled.ok) throw new Error(JSON.stringify(compiled.errors));
+
+      const draft = definition.documentSchema.draft.parse(compiled.data);
+      expect(draft).toMatchObject({ release: definition.release });
+      expect(RuntimeDraftDocumentSchema.safeParse(draft).success).toBe(true);
+
+      const published = definition.documentSchema.published.parse(publish(compiled.data as Parameters<typeof publish>[0]));
+      expect(PublishedInvitationDataSchema.safeParse(published).success).toBe(true);
+
+      const assets = (published as { assets: Array<{ path: string; role: "hero" | "gallery" | "decoration"; alt: string }> }).assets
+        .map((asset) => ({ ...asset, src: `/${asset.path}` }));
+      const data = renderRuntimeConfig({ config: published as Parameters<typeof renderRuntimeConfig>[0]["config"], assets });
+      const markup = renderToStaticMarkup(await InvitationRuntime({ data }));
+      expect(markup).toMatch(new RegExp(`data-(?:runtime-)?release="${id}"`));
+    });
+
+    it("does not compile another template's sources", () => {
+      const other = templateDefinitions.find((candidate) => candidate.id !== id && !templateBuilders[definition.id].accepts(fixtures[candidate.id]()));
+      if (!other) return;
+      const result = compileRuntimeConfig({ release: definition.release, sources: fixtures[other.id]() } as CompileRuntimeConfigInput);
+      expect(result.ok).toBe(false);
+    });
+  });
+});

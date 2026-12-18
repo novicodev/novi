@@ -1,31 +1,48 @@
-import { LuzProductionSettingsSchema } from "../templates/luz-de-gracia/v1/schema";
-import { luzDeGraciaManifest } from "../templates/luz-de-gracia/v1/manifest";
 import { z } from "zod";
-import { XvRomanticoProductionSettingsSchema } from "../templates/xv-romantico/v1/schema";
-import { xvRomanticoManifest } from "../templates/xv-romantico/v1/manifest";
-import { RosaProductionSettingsSchema } from "../templates/rosa-ceremonial/v1/schema";
-import { rosaCeremonialManifest } from "../templates/rosa-ceremonial/v1/manifest";
+import {
+  getProductionTemplate,
+  productionTemplateForDesign,
+  productionTemplates,
+  type ProductionTemplate,
+} from "../templates/registry";
+import type { RuntimeRelease } from "./types";
 
+type SchemaUnion<T> = [z.ZodType<T>, ...z.ZodType<T>[]];
+export type ReleaseProductionSettings = z.output<ProductionTemplate["production"]["settingsSchema"]>;
+export type PrivateProductionSettings = z.output<ProductionTemplate["production"]["privateSettingsSchema"]>;
+
+/** Release settings handed to each recipe's compiler. */
+export const ReleaseProductionSettingsSchema = z.union(
+  productionTemplates.map((definition) => definition.production.settingsSchema) as unknown as SchemaUnion<ReleaseProductionSettings>,
+);
 /** Private project input; the compiler receives the release settings and scoped media separately. */
-export const ReleaseProductionSettingsSchema = z.union([RosaProductionSettingsSchema, XvRomanticoProductionSettingsSchema, LuzProductionSettingsSchema]);
-export const PrivateProductionSettingsSchema = z.union([
-  LuzProductionSettingsSchema.extend({ heroAssetId: z.null(), heroFocalPoint: z.literal("center") }).strict(),
-  RosaProductionSettingsSchema.extend({ heroAssetId: z.uuid().nullable() }).strict(),
-  XvRomanticoProductionSettingsSchema.extend({ heroAssetId: z.uuid().nullable() }).strict(),
-]);
-export type PrivateProductionSettings = z.infer<typeof PrivateProductionSettingsSchema>;
+export const PrivateProductionSettingsSchema = z.union(
+  productionTemplates.map((definition) => definition.production.privateSettingsSchema) as unknown as SchemaUnion<PrivateProductionSettings>,
+);
 
-export function defaultRosaSettings(): PrivateProductionSettings {
-  return { revision: 1, release: rosaCeremonialManifest.release, variant: rosaCeremonialManifest.variant,
-    ...rosaCeremonialManifest.defaults, heroAssetId: null };
+export function defaultProductionSettings(definition: ProductionTemplate): PrivateProductionSettings {
+  return { revision: 1, release: definition.release, variant: definition.production.variant, ...definition.production.defaults } as PrivateProductionSettings;
 }
 
-export function defaultXvRomanticoSettings(): PrivateProductionSettings {
-  return { revision: 1, release: xvRomanticoManifest.release, variant: xvRomanticoManifest.variant, ...xvRomanticoManifest.defaults, heroAssetId: null };
+function defaultsFor(design: string): PrivateProductionSettings {
+  const definition = productionTemplateForDesign(design);
+  if (!definition) throw new Error(`No production recipe registered for ${design}`);
+  return defaultProductionSettings(definition);
 }
 
-export function defaultLuzSettings(): PrivateProductionSettings {
-  return { revision: 1, release: luzDeGraciaManifest.release, variant: luzDeGraciaManifest.variant, ...luzDeGraciaManifest.defaults, heroAssetId: null, heroFocalPoint: "center" };
+/** @deprecated Prefer defaultProductionSettings with the registered definition. */
+export const defaultRosaSettings = () => defaultsFor("rosa-ceremonial");
+/** @deprecated Prefer defaultProductionSettings with the registered definition. */
+export const defaultXvRomanticoSettings = () => defaultsFor("xv-romantico");
+/** @deprecated Prefer defaultProductionSettings with the registered definition. */
+export const defaultLuzSettings = () => defaultsFor("luz-de-gracia");
+
+/** Release settings of a confirmed private recipe: only the keys its compiler accepts. */
+export function releaseSettingsFor(settings: PrivateProductionSettings): ReleaseProductionSettings {
+  const definition = getProductionTemplate(settings.release);
+  if (!definition) throw new Error("Unregistered production release");
+  const keys = Object.keys(definition.production.settingsSchema.shape);
+  return ReleaseProductionSettingsSchema.parse(Object.fromEntries(Object.entries(settings).filter(([key]) => keys.includes(key))));
 }
 
 export type ProductionRecipe =
@@ -36,21 +53,32 @@ export type ProductionRecipe =
 /** A commercial family never implicitly falls back to the historical Shared adapter. */
 export function resolveProductionRecipe(catalogDesignId: string | null, stored: unknown): ProductionRecipe {
   if (!catalogDesignId) return { status: stored == null ? "shared" : "invalid" };
-  if (!productionManifestForDesign(catalogDesignId)) return { status: "pending" };
-  if (stored == null) return catalogDesignId === "rosa-ceremonial" ? { status: "confirmation-required" } : { status: "confirmation-required", settings: catalogDesignId === "luz-de-gracia" ? defaultLuzSettings() : defaultXvRomanticoSettings() };
+  const definition = productionTemplateForDesign(catalogDesignId);
+  if (!definition) return { status: "pending" };
+  if (stored == null) {
+    return definition.production.prefillConfirmation
+      ? { status: "confirmation-required", settings: defaultProductionSettings(definition) }
+      : { status: "confirmation-required" };
+  }
   const parsed = PrivateProductionSettingsSchema.safeParse(stored);
   return parsed.success && parsed.data.release.implementationKey === catalogDesignId ? { status: "ready", settings: parsed.data } : { status: "invalid" };
 }
 
-function productionManifestForDesign(design: string) {
-  return design === rosaCeremonialManifest.release.implementationKey ? rosaCeremonialManifest
-    : design === xvRomanticoManifest.release.implementationKey ? xvRomanticoManifest
-      : design === luzDeGraciaManifest.release.implementationKey ? luzDeGraciaManifest : null;
-}
+export type ProductionRecipeSummary = {
+  release: ProductionTemplate["release"];
+  label: string;
+  variant: string;
+  supportedCapabilities: readonly string[];
+};
 
 /** Exact identity of an existing production recipe; no commercial/default fallback. */
-export function productionManifestForSelection(design: string, variant: string, release?: { implementationKey: string; version: number }) {
-  const manifest = productionManifestForDesign(design);
-  if (!manifest || manifest.variant !== variant || (release && (release.implementationKey !== manifest.release.implementationKey || release.version !== manifest.release.version))) return null;
-  return manifest;
+export function productionManifestForSelection(design: string, variant: string, release?: RuntimeRelease): ProductionRecipeSummary | null {
+  const definition = productionTemplateForDesign(design);
+  if (!definition || definition.production.variant !== variant || (release && (release.implementationKey !== definition.release.implementationKey || release.version !== definition.release.version))) return null;
+  return {
+    release: definition.release,
+    label: definition.label,
+    variant: definition.production.variant,
+    supportedCapabilities: definition.production.supportedCapabilities,
+  };
 }

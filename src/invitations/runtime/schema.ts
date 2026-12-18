@@ -1,7 +1,6 @@
-import { XvRomanticoDraftSchema, XvRomanticoPublishedSchema } from "../templates/xv-romantico/v1/schema";
-import { RosaDraftSchema, RosaPublishedSchema } from "../templates/rosa-ceremonial/v1/schema";
-import { LuzDraftSchema, LuzPublishedSchema } from "../templates/luz-de-gracia/v1/schema";
 import { z } from "zod";
+import { templateDefinitions } from "../templates/registry";
+import { authoredDraftSchemas, authoredPublishedSchemas } from "./authoredConfig";
 import {
   RUNTIME_CAPABILITIES,
   SHARED_RUNTIME_COLOR_PALETTES,
@@ -13,10 +12,6 @@ import {
 import { isSharedRuntimeLayoutTupleAllowed } from "./layouts/catalog";
 import { resolveSharedRuntimeTheme } from "./theme";
 import { validatePersistedSharedRuntimeCapabilities } from "./capabilities";
-import {
-  InvitationConfigV1DraftSchema,
-  InvitationConfigV1PublishedSchema,
-} from "./invitationConfigV1";
 
 export const RuntimeReleaseSchema = z.object({
   implementationKey: z
@@ -38,8 +33,13 @@ const SharedRuntimeRsvpSchema = z
   })
   .strict();
 
+/** Implementation keys whose releases accept only their exact authored schema. */
+const AUTHORED_ONLY_KEYS: readonly string[] = templateDefinitions
+  .filter((definition) => !definition.legacyDocuments)
+  .map((definition) => definition.release.implementationKey);
+
 export const LegacyPublishedInvitationDataSchema = z.object({
-  release: RuntimeReleaseSchema.refine((release) => !["rosa-ceremonial", "xv-romantico", "luz-de-gracia"].includes(release.implementationKey), "Authored releases require their exact schema"),
+  release: RuntimeReleaseSchema.refine((release) => !AUTHORED_ONLY_KEYS.includes(release.implementationKey), "Authored releases require their exact schema"),
   theme: z
     .object({
       background: z.string().min(1).max(200).optional(),
@@ -372,10 +372,7 @@ export const SharedRuntimeDocumentSchema = SharedRuntimeDraftDocumentSchema;
 export const RuntimeDraftDocumentSchema = z.union([
   LegacyPublishedInvitationDataSchema,
   SharedRuntimeDraftDocumentSchema,
-  InvitationConfigV1DraftSchema,
-  RosaDraftSchema,
-  LuzDraftSchema,
-  XvRomanticoDraftSchema,
+  ...authoredDraftSchemas,
 ]);
 
 /**
@@ -385,10 +382,7 @@ export const RuntimeDraftDocumentSchema = z.union([
 export const PublishedInvitationDataSchema = z.union([
   LegacyPublishedInvitationDataSchema,
   SharedRuntimePublishedDocumentSchema,
-  InvitationConfigV1PublishedSchema,
-  RosaPublishedSchema,
-  LuzPublishedSchema,
-  XvRomanticoPublishedSchema,
+  ...authoredPublishedSchemas,
 ]);
 
 export const RuntimeDocumentSchema = PublishedInvitationDataSchema;
