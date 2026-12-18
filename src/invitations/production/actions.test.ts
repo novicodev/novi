@@ -28,6 +28,7 @@ type Options = {
   persistError?: Error;
   orderDesign?: string;
   xv?: boolean;
+  projectAlreadyMoved?: boolean;
 };
 
 function harness(options: Options = {}) {
@@ -89,7 +90,13 @@ function harness(options: Options = {}) {
       }),
     }),
   };
+  const rpc = vi.fn().mockResolvedValue(
+    options.projectAlreadyMoved
+      ? { data: null, error: { message: "Project status changed concurrently; reload and retry", code: "P0001" } }
+      : { data: { project_id: projectId, status: "in_progress" }, error: null },
+  );
   const client = {
+    rpc,
     from: vi.fn((table: string) => {
       if (table === "projects") return selectOne({ id: projectId, slug: "lucia-xv", project_mode: "shared-runtime", catalog_design_id: design, production_settings: settings, order_id: "order", orders: null });
       if (table === "orders") return selectOne({ commercial_snapshot: { design: { id: options.orderDesign ?? design } } });
@@ -103,7 +110,7 @@ function harness(options: Options = {}) {
       throw new Error(`Unexpected table ${table}`);
     }),
   };
-  return { client, updates };
+  return { client, updates, rpc };
 }
 
 function serviceWithStorage(ready = true) {
@@ -160,6 +167,37 @@ describe("simplified production actions", () => {
     expect(updates[0].payload).not.toHaveProperty("published_runtime");
     expect(updates[0].payload).not.toHaveProperty("status");
     expect(updates[0].filters).toContainEqual(["runtime_revision", 4]);
+  });
+
+  it("moves a ready project to in_progress through the audited RPC after the draft is saved (#374)", async () => {
+    const { client, rpc } = harness();
+    getAuthorizedClient.mockResolvedValue(client);
+    const { saveInvitationDraft } = await import("./actions");
+
+    expect(await saveInvitationDraft(projectId)).toMatchObject({ success: true });
+    expect(rpc).toHaveBeenCalledWith("transition_project_status", {
+      p_project_id: projectId,
+      p_target_status: "in_progress",
+      p_expected_status: "ready",
+    });
+  });
+
+  it("keeps the saved draft when the project already left ready", async () => {
+    const { client, rpc } = harness({ projectAlreadyMoved: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { saveInvitationDraft } = await import("./actions");
+
+    expect(await saveInvitationDraft(projectId)).toMatchObject({ success: true, data: { revision: 5 } });
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not touch the project status when the draft save conflicts", async () => {
+    const { client, rpc } = harness({ conflict: true });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { saveInvitationDraft } = await import("./actions");
+
+    expect(await saveInvitationDraft(projectId)).toMatchObject({ success: false, code: "CONFLICT" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("reports a conflict when the revision moved between reading and saving", async () => {

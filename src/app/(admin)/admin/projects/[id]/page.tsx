@@ -2,7 +2,6 @@ import { DeliverySchema } from "@/lib/commercial/delivery";
 import Link from "next/link";
 import { getProjectClientInformation } from "@/lib/actions/project-client-information";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
-import { validTargets } from "@/lib/project-workspace/lifecycle";
 import { listProjectTasks } from "@/lib/actions/project-tasks";
 import { listProjectActivity } from "@/lib/actions/project-activity";
 import { listProjectAssets } from "@/lib/actions/project-assets";
@@ -10,7 +9,9 @@ import { listProjectImplementations } from "@/lib/actions/project-implementation
 import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
 import { usesSimpleProduction } from "@/invitations/production/flag";
 import { deriveOrderStatus } from "@/lib/orders/orderStatus";
-import { OrderStatusBadge } from "@/components/orders/OrderStatusBadge";
+import { OrderHeader } from "@/components/orders/OrderHeader";
+import { formatEventHeadline, nextOrderAction } from "@/lib/orders/orderHeader";
+import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
@@ -38,7 +39,6 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
   const { project, event, brief, indicators } = result.data;
   const activationResult = await getProjectActivationEvidence(project.id);
   const clientInformation = await getProjectClientInformation(project.id);
-  const targets = validTargets(project.status);
 
   const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult, paymentSummaryResult, paymentHistoryResult] = await Promise.all([
     listProjectTasks(project.id),
@@ -128,16 +128,27 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
           : null,
       });
 
+  const simpleProduction = usesSimpleProduction(commercialSelection?.catalogDesignId);
+  const nextAction = nextOrderAction(orderStatus?.status ?? null, {
+    projectId: project.id,
+    publicPath: buildProjectPublicInvitationPath(project.slug),
+    simpleProduction,
+  });
+
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Proyectos</Link>
-        <h1 className="mt-2 break-all text-2xl font-semibold tracking-tight">/{project.slug}</h1>
-        <OrderStatusBadge status={orderStatus} className="mt-2" />
-        <p className="mt-1 text-xs text-zinc-500">{indicators.summary}</p>
-        <p className="mt-1 text-sm">Destino de entrega: {deliveryLabel}</p>
-        {deliveryDetail && <p className="mt-1 text-sm">{deliveryDetail}</p>}
-        {deliveryEvidence && <p className="mt-1 whitespace-pre-wrap text-sm">Disponibilidad Astro confirmada: {deliveryEvidence}</p>}
+      <Link href="/admin/projects" className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200">← Proyectos</Link>
+      <OrderHeader
+        customerName={customerName}
+        slug={project.slug}
+        eventHeadline={formatEventHeadline(event?.eventType ?? null, event?.eventDate ?? null)}
+        status={orderStatus}
+        action={nextAction}
+      />
+      <div className="text-sm">
+        <p>Destino de entrega: {deliveryLabel}</p>
+        {deliveryDetail && <p className="mt-1">{deliveryDetail}</p>}
+        {deliveryEvidence && <p className="mt-1 whitespace-pre-wrap">Disponibilidad Astro confirmada: {deliveryEvidence}</p>}
       </div>
 
       <ProjectWorkspaceTabs
@@ -147,7 +158,6 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         event={event}
         brief={brief as never}
         indicators={indicators}
-        targets={targets}
         activationEvidence={activationResult.success ? activationResult.data : null}
         activationError={activationResult.success ? commercialError : activationResult.error}
         onboardingError={onboardingResult.success ? null : onboardingResult.error}
@@ -174,7 +184,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         organizerAccount={organizerAccount}
         effectiveCapabilities={effectiveCapabilities}
         xvGifts={xvGifts}
-        simpleProduction={usesSimpleProduction(commercialSelection?.catalogDesignId)}
+        simpleProduction={simpleProduction}
       />
     </div>
   );

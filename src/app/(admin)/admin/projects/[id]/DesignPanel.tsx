@@ -5,12 +5,15 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { saveInvitationDraft } from "@/invitations/production/actions";
 import { ProductionSettings } from "./ProductionSettings";
+import { SendToReviewButton } from "./SendToReviewButton";
 
 type Assets = React.ComponentProps<typeof ProductionSettings>["assets"];
 
 /** Simplified production (#367): template settings, then save draft, then preview. */
-export function DesignPanel({ projectId, assets, capabilities, hasRuntimeDraft }: {
+export function DesignPanel({ projectId, projectStatus, assets, capabilities, hasRuntimeDraft }: {
   projectId: string;
+  /** `projects.status`, for "Enviar a revisión" (#374). */
+  projectStatus: string;
   assets: Assets;
   capabilities: string[];
   hasRuntimeDraft: boolean;
@@ -49,6 +52,7 @@ export function DesignPanel({ projectId, assets, capabilities, hasRuntimeDraft }
             Previsualizar borrador
           </a>
         ) : null}
+        {saved ? <SendToReviewButton projectId={projectId} projectStatus={projectStatus} /> : null}
       </div>
       {blocked ? <p className="text-xs text-muted-foreground">Guarda los ajustes de la plantilla antes de guardar el borrador.</p> : null}
       {message ? <p role={message.ok ? "status" : "alert"} className="text-xs">{message.text}</p> : null}
