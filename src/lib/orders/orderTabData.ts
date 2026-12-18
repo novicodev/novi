@@ -1,0 +1,37 @@
+import { ORDER_TAB_LOADS, type OrderLoad, type OrderTab } from "./orderTabs";
+
+/**
+ * Loaders are injected so the page can pass the real server actions and tests
+ * can prove which reads each tab performs (#375).
+ */
+export type OrderTabLoaders<
+  TActivation = unknown, TOnboarding = unknown, TClientInformation = unknown, TAssets = unknown,
+  TCorrection = unknown, TOrganizer = unknown, TAgreedTotal = unknown, TPaymentSummary = unknown, TPaymentHistory = unknown,
+> = {
+  activation: (projectId: string) => Promise<TActivation>;
+  onboarding: (projectId: string) => Promise<TOnboarding>;
+  clientInformation: (projectId: string) => Promise<TClientInformation>;
+  assets: (projectId: string) => Promise<TAssets>;
+  correction: (eventId: string) => Promise<TCorrection>;
+  organizer: (projectId: string) => Promise<TOrganizer>;
+  agreedTotal: (projectId: string) => Promise<TAgreedTotal>;
+  paymentSummary: (projectId: string) => Promise<TPaymentSummary>;
+  paymentHistory: (projectId: string) => Promise<TPaymentHistory>;
+};
+
+type Loaded<L> = { [K in keyof L]?: L[K] extends (...args: never[]) => Promise<infer R> ? R : never };
+
+export async function loadOrderTabData<L extends OrderTabLoaders>(
+  tab: OrderTab,
+  { projectId, eventId }: { projectId: string; eventId: string | null },
+  loaders: L,
+): Promise<Loaded<L>> {
+  const loads = ORDER_TAB_LOADS[tab];
+  const entries = await Promise.all(
+    loads.map(async (load: OrderLoad) => {
+      if (load === "correction") return [load, eventId ? await loaders.correction(eventId) : null] as const;
+      return [load, await loaders[load](projectId)] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as Loaded<L>;
+}

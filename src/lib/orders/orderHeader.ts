@@ -1,3 +1,4 @@
+import { orderTabHref } from "./orderTabs";
 /**
  * Order header (#374): the five-step bar and the single next action shown on
  * top of `/admin/projects/[id]`, derived from `deriveOrderStatus` (#373).
@@ -30,20 +31,19 @@ export interface OrderNextActionContext {
 }
 
 /**
- * One action per status. Anchors point at the Resumen sections that hold the
- * work today; #375/#377 move them into their own tabs.
+ * One action per status. Links open the tab that holds the work (#375).
  */
 export function nextOrderAction(status: OrderStatus | null, { projectId, publicPath, simpleProduction }: OrderNextActionContext): OrderNextAction | null {
   const page = `/admin/projects/${projectId}`;
   switch (status) {
     case "pending_payment":
-      return { label: "Registrar pago", href: `${page}?tab=pagos`, external: false };
+      return { label: "Registrar pago", href: orderTabHref(projectId, "pagos"), external: false };
     case "collecting_data":
-      return { label: "Copiar link del formulario", href: `${page}#formulario-privado`, external: false };
+      return { label: "Copiar link del formulario", href: orderTabHref(projectId, "datos", "formulario-privado"), external: false };
     case "in_design":
-      return { label: "Abrir diseño", href: `${page}#produccion`, external: false };
+      return { label: "Abrir diseño", href: orderTabHref(projectId, "diseno", "produccion"), external: false };
     case "in_review":
-      return { label: "Publicar", href: simpleProduction ? `${page}/runtime-preview` : `${page}#produccion`, external: false };
+      return { label: "Publicar", href: simpleProduction ? `${page}/runtime-preview` : orderTabHref(projectId, "diseno", "produccion"), external: false };
     case "published":
       return { label: "Ver invitación", href: publicPath, external: true };
     default:

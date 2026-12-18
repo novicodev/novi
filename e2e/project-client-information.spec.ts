@@ -22,15 +22,14 @@ for (const flow of ["legacy", "catalog"] as const) {
       expect((await page.request.get(`/api/admin/projects/${project.id}/assets/${id}`)).status()).toBe(403);
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${project.id}`);
-      await page.getByRole("button", { name: "Contenido", exact: true }).click();
+      await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Información del cliente" })).toBeVisible();
-      await expect(page.getByText(flow === "legacy" ? "Respuesta histórica" : "Persona sintética", { exact: true })).toBeVisible();
-      await expect(page.getByText("Sin brief histórico registrado.", { exact: false })).toBeVisible();
+      await expect(page.getByText(flow === "legacy" ? "Respuesta histórica" : "Persona sintética", { exact: true }).first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Brief visual" })).toHaveCount(0);
       await page.screenshot({ path: testInfo.outputPath(`${flow}-information-desktop.png`), fullPage: true });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: testInfo.outputPath(`${flow}-information-mobile.png`), fullPage: true });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await page.getByRole("button", { name: "Archivos & Actividad" }).click();
       await expect(page.getByRole("listitem").getByText("Solo referencia", { exact: true })).toBeVisible();
       const image = page.getByRole("img", { name: "original-sintetico.png" });
       await expect(image).toBeVisible();
@@ -43,10 +42,10 @@ for (const flow of ["legacy", "catalog"] as const) {
       const download = await page.request.get(`/api/admin/projects/${project.id}/assets/${id}?download=1`);
       expect(download.ok()).toBe(true);
       expect(Buffer.from(await download.body())).toEqual(bytes);
-      await page.getByRole("button", { name: "Contenido", exact: true }).click();
       await page.getByRole("link", { name: "Corregir información", exact: true }).focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByTestId("correction-panel")).toBeVisible();
+      await expect(page).toHaveURL(/tab=datos#correccion$/);
+      await expect(page.getByTestId("correction-panel")).toBeInViewport();
       const after = await db.from("events").select("form_answers").eq("id", event.data!.id).single();
       expect(after.data!.form_answers).toEqual(answers);
     } finally {

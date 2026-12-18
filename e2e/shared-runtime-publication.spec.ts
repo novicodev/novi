@@ -138,7 +138,7 @@ test.describe("InvitationConfigV1 publication", () => {
         })).error).toBeNull();
 
         await loginAsAdmin(page);
-        await page.goto(`/admin/projects/${projectId}`);
+        await page.goto(`/admin/projects/${projectId}?tab=diseno`);
         await page.getByRole("button", { name: "Generar configuración" }).click();
         await expect(page.getByText("Configuración generada. Revísala antes de aprobar.", { exact: true })).toBeVisible();
         await expect(page.getByText("Generada", { exact: true })).toBeVisible();
@@ -256,7 +256,7 @@ test.describe("InvitationConfigV1 publication", () => {
           revision: 2,
           summary: "La dirección creativa cambió",
         }).eq("project_id", projectId)).error).toBeNull();
-        await page.goto(`/admin/projects/${projectId}`);
+        await page.goto(`/admin/projects/${projectId}?tab=diseno`);
         await expect(page.getByText("Desactualizada", { exact: true })).toBeVisible();
         await expect(page.getByRole("button", { name: "Regenerar configuración" })).toBeVisible();
         // Staleness revokes the approval for the next publish, never the

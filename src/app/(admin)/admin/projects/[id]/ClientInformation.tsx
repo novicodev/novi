@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { AnswerSummarySection } from "@/lib/onboarding/answer-summary";
 import type { ActionResult } from "@/lib/actions/events";
 
-export function ClientInformation({ information, eventId }: { information: ActionResult<AnswerSummarySection[] | null>; eventId?: string }) {
+export function ClientInformation({ information, correctionHref }: { information: ActionResult<AnswerSummarySection[] | null>; correctionHref?: string }) {
   const router = useRouter();
   return (
     <section className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
@@ -20,7 +20,7 @@ export function ClientInformation({ information, eventId }: { information: Actio
           </div>)}</dl>
         </section>)
       )}
-      {eventId && <Link className="text-sm underline" href={`/admin/events/${eventId}/edit`}>Corregir información</Link>}
+      {correctionHref && <Link className="text-sm underline" href={correctionHref}>Corregir información</Link>}
     </section>
   );
 }

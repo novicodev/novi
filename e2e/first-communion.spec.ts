@@ -59,7 +59,7 @@ for (const mode of ["ceremony", "reception", "both"] as const) {
     await page.getByTestId("complete-onboarding").click();
     await expect(page.getByRole("heading", { name: "Información recibida" })).toBeVisible();
     await loginAsAdmin(page);
-    await page.goto(`/admin/projects/${projectId}`);
+    await page.goto(`/admin/projects/${projectId}?tab=diseno`);
     await page.getByRole("checkbox", { name: "Confirmo que Arco eucarístico es la variante acordada del pedido." }).check();
     await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
     await expect(page.getByText("Ajustes guardados. Genera y revisa la invitación antes de aprobarla.")).toBeVisible();

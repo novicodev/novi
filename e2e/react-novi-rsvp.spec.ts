@@ -21,7 +21,7 @@ test("React releases integrate existing RSVP with paid lifecycle, privacy and re
     for (const design of ["rosa-ceremonial", "xv-romantico"] as const) {
       const fixture = await seedReactRsvpProject(service, actor.id, design);
       fixtures.push(fixture);
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await page.getByRole("checkbox", { name: `Confirmo que ${design === "rosa-ceremonial" ? "Tul floral" : "Jardín floral"} es la variante acordada del pedido.` }).check();
       await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
       await expect(page.getByText("Ajustes guardados.", { exact: false })).toBeVisible();
@@ -33,7 +33,7 @@ test("React releases integrate existing RSVP with paid lifecycle, privacy and re
       expect(draft.capabilities.whatsappRsvp).toBeUndefined();
       await page.goto(`/admin/projects/${fixture.projectId}/runtime-preview`);
       await expect(page.locator("[data-novi-rsvp]")).toContainText("Abre tu enlace personalizado");
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await page.getByRole("button", { name: "Aprobar esta configuración" }).click();
       await page.getByRole("button", { name: "Publicar configuración aprobada" }).click();
       await expect(page.getByText("La configuración aprobada quedó publicada.", { exact: true })).toBeVisible();
@@ -105,7 +105,7 @@ test("React releases integrate existing RSVP with paid lifecycle, privacy and re
       await form.getByRole("button", { name: "Volver a intentar" }).click();
       await expect(form).toContainText(fixture.guestName);
       // Regeneration keeps old publication until the reviewed replacement is published.
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await page.getByRole("button", { name: "Generar nueva versión", exact: true }).click();
       await expect(page.getByRole("button", { name: "Aprobar esta configuración" })).toBeVisible();
       expect((await service.from("events").select("published_runtime,runtime_published_fingerprint").eq("id", fixture.eventId).single()).data).toEqual(snapshot);

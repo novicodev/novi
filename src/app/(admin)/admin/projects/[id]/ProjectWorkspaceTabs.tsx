@@ -2,20 +2,16 @@
 
 import type { PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { User, Users, Settings } from "lucide-react";
-import { BriefEditForm } from "./BriefEditForm";
-import { TaskSection } from "./TaskSection";
+import { useRouter } from "next/navigation";
 import { AssetSection } from "./AssetSection";
-import { ImplementationSection } from "./ImplementationSection";
 import { InternalGrantsForm } from "./InternalGrantsForm";
 import { OnboardingAccessSection } from "./OnboardingAccessSection";
-import { formatRelative, formatDateEsCO } from "@/lib/human-time";
+import { formatRelative } from "@/lib/human-time";
 import { ClientInformation } from "./ClientInformation";
 import type { ProjectOnboardingAccessRow } from "@/lib/actions/project-onboarding-admin";
 import type { InvitationConfig } from "@/lib/validation/invitation";
-import { PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
 import { divergedBannerMessage, type WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import { ActivationProgressCard } from "./ActivationProgressCard";
 import type { ActivationEvidence } from "@/lib/payments/activationProgress";
@@ -28,224 +24,59 @@ import { RuntimeActions } from "./RuntimeActions";
 import { SendToReviewButton } from "./SendToReviewButton";
 import { DesignPanel } from "./DesignPanel";
 import { PaymentSection } from "./PaymentSection";
-import type { ProjectPaymentSummary } from "@/lib/payments/types";
+import { ProjectEventCorrection } from "@/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection";
+import type { ProjectEventCorrectionProps } from "@/app/(admin)/admin/events/[id]/edit/projectEventCorrectionProps";
+import type { ProjectPayment, ProjectPaymentSummary } from "@/lib/payments/types";
+import type { ProjectAssetRow } from "@/lib/actions/project-assets";
+import type { ActionResult } from "@/lib/actions/events";
+import type { AnswerSummarySection } from "@/lib/onboarding/answer-summary";
+import { ORDER_TABS, orderTabHref, type OrderTab } from "@/lib/orders/orderTabs";
 
-type Tab = "resumen" | "contenido" | "pagos" | "tareas" | "archivos";
+const money = (value: number | null | undefined) =>
+  value == null ? "Por definir" : new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
 
-type ActivityItem = {
-  id: string;
-  event_type: string;
-  occurred_at: string;
-  metadata: Record<string, unknown>;
-  actor_kind?: string | null;
-  actor_user_id?: string | null;
-};
+type Brief = { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string };
 
-function humanEventType(t: string): string {
-  const map: Record<string, string> = {
-    project_created_from_request: "Proyecto creado desde solicitud",
-    project_created_directly: "Proyecto creado directamente",
-    project_created: "Proyecto creado",
-    project_status_changed: "Estado del proyecto actualizado",
-    client_onboarding_completed: "Cliente completó onboarding",
-    task_created: "Tarea creada",
-    task_updated: "Tarea actualizada",
-    task_deleted: "Tarea eliminada",
-    brief_updated: "Brief actualizado",
-    brief_created: "Brief creado",
-  };
-  return map[t] ?? t.replace(/_/g, " ");
-}
-
-function humanActivityMessage(item: ActivityItem): string {
-  const m = item.metadata as Record<string, unknown>;
-  switch (item.event_type) {
-    case "project_created_from_request":
-      return "Proyecto creado desde una solicitud del cliente";
-    case "project_created_directly":
-      return m.reason ? `Proyecto creado directamente — motivo: ${String(m.reason).slice(0, 80)}` : "Proyecto creado directamente por el equipo";
-    case "project_created":
-      return m.slug ? `Proyecto creado · /${String(m.slug)}` : "Proyecto creado";
-    case "project_status_changed": {
-      const from = (m.from as string) ?? "—";
-      const to = (m.to as string) ?? "—";
-      const fromLabel = (PROJECT_STATUS_LABELS as Record<string, string>)[from] ?? from;
-      const toLabel = (PROJECT_STATUS_LABELS as Record<string, string>)[to] ?? to;
-      return `Estado: ${fromLabel} → ${toLabel}`;
-    }
-    case "client_onboarding_completed":
-      return "Cliente completó el onboarding y el proyecto pasó a listo";
-    case "task_created":
-      return m.title ? `Tarea creada: “${String(m.title).slice(0, 80)}”` : "Tarea creada";
-    case "task_updated": {
-      const parts: string[] = [];
-      if (m.status) parts.push(`estado → ${String(m.status)}`);
-      if (m.assignee_from !== undefined || m.assignee_to !== undefined) parts.push("responsable reasignado");
-      if (parts.length === 0) return "Tarea actualizada";
-      return `Tarea actualizada · ${parts.join(" · ")}`;
-    }
-    case "task_deleted":
-      return "Tarea eliminada";
-    case "brief_updated":
-      return m.title ? `Brief actualizado: “${String(m.title).slice(0, 60)}”` : "Brief actualizado";
-    case "brief_created":
-      return "Brief creado";
-    default: {
-      const keys = Object.keys(m);
-      if (keys.length === 0) return humanEventType(item.event_type);
-      // compact summary for unknown types
-      const hint = keys
-        .slice(0, 2)
-        .map((k) => `${k}: ${String(m[k]).slice(0, 30)}`)
-        .join(" · ");
-      return `${humanEventType(item.event_type)} · ${hint}`;
-    }
-  }
-}
-
-function actorIcon(kind?: string | null) {
-  const cls = "h-4 w-4 text-zinc-500 dark:text-zinc-400";
-  if (kind === "client") return <User className={cls} aria-hidden />;
-  if (kind === "admin") return <Users className={cls} aria-hidden />;
-  if (kind === "system") return <Settings className={cls} aria-hidden />;
-  if (kind === "legacy") return <Settings className={cls} aria-hidden />;
-  return <span className="text-[11px] text-zinc-500 dark:text-zinc-400">•</span>;
-}
-
-function actorLabel(kind?: string | null): string {
-  if (kind === "client") return "Cliente";
-  if (kind === "admin") return "Equipo";
-  if (kind === "system") return "Sistema";
-  if (kind === "legacy") return "Sistema";
-  return "—";
-}
-
-function ActivityTimeline({ activity }: { activity: ActivityItem[] }) {
-  const [filter, setFilter] = useState<"all" | "client" | "admin" | "system">("all");
-  const [visible, setVisible] = useState(10);
-
-  const filtered = useMemo(() => {
-    if (filter === "all") return activity;
-    if (filter === "client") return activity.filter((a) => a.actor_kind === "client");
-    if (filter === "admin") return activity.filter((a) => a.actor_kind === "admin");
-    return activity.filter((a) => a.actor_kind === "system" || a.actor_kind === "legacy");
-  }, [activity, filter]);
-
-  const slice = filtered.slice(0, visible);
-  const canMore = visible < filtered.length;
-
-  const tabBtn = (k: typeof filter, label: string) => (
-    <button
-      onClick={() => {
-        setFilter(k);
-        setVisible(10);
-      }}
-      className={
-        filter === k
-          ? "rounded-full bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-zinc-900"
-          : "rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
-      }
-    >
-      {label}
-    </button>
-  );
-
-  if (activity.length === 0) {
-    return <p className="mt-3 text-sm text-zinc-500">Sin actividad aún.</p>;
-  }
-
-  return (
-    <div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {tabBtn("all", "Todas")}
-        {tabBtn("client", "Cliente")}
-        {tabBtn("admin", "Equipo")}
-        {tabBtn("system", "Sistema")}
-      </div>
-      {filtered.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-dashed p-6 text-center text-sm text-zinc-500 dark:border-zinc-800">
-          Sin actividad para este filtro.
-        </p>
-      ) : (
-        <div className="relative mt-4">
-          {/* vertical line */}
-          <div className="absolute bottom-0 left-[15px] top-2 w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
-          <ul className="space-y-3">
-            {slice.map((a) => (
-              <li key={a.id} className="relative flex gap-3">
-                <div
-                  className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-zinc-100 border-zinc-200 text-xs shadow-sm dark:bg-zinc-800 dark:border-zinc-700"
-                  title={actorLabel(a.actor_kind)}
-                >
-                  {actorIcon(a.actor_kind)}
-                </div>
-                <div className="min-w-0 flex-1 rounded-xl border bg-white p-3 shadow-sm dark:bg-zinc-900 dark:border-zinc-800">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="text-xs font-semibold">{humanEventType(a.event_type)}</p>
-                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                      {actorLabel(a.actor_kind)}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm leading-snug text-zinc-700 dark:text-zinc-300">{humanActivityMessage(a)}</p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-zinc-500">
-                    <span>{formatRelative(a.occurred_at)}</span>
-                    <span className="hidden sm:inline">·</span>
-                    <span className="hidden sm:inline">{formatDateEsCO(a.occurred_at)}</span>
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {canMore && (
-        <button
-          onClick={() => setVisible((v) => v + 10)}
-          className="mt-4 w-full rounded-xl border bg-white px-4 py-2.5 text-sm font-medium hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-800 dark:hover:bg-zinc-800"
-        >
-          Ver más ({filtered.length - visible} restantes)
-        </button>
-      )}
-      <p className="mt-3 text-xs text-zinc-500">
-        Mostrando {Math.min(visible, filtered.length)} de {filtered.length} · {activity.length} totales
-      </p>
-    </div>
-  );
-}
-
+/**
+ * Tabs of the order page (#375). Each tab is a link to `?tab=`; the server
+ * loads only the open tab's data, so the per-tab props are optional and only
+ * the open tab's are set.
+ */
 export function ProjectWorkspaceTabs({
-  initialTab = "resumen",
+  tab,
   project,
   event,
   brief,
   indicators,
-  onboarding,
-  activationEvidence, activationError, onboardingError, organizerError,
-  commercialSelection,
-  paymentConfiguration,
-  activity,
-  assets,
-  assetsError,
-  clientInformation,
-  tasks,
-  implementations,
-  assignees,
-  // enriched
   customerName,
   packageName,
-  agreedTotal,
-  paymentSummary,
-  paymentSummaryError,
-  paymentHistory,
-  paymentHistoryError,
   templateName,
   derivedConfig,
-  organizerAccount,
+  delivery,
+  commercialError,
+  commercialSelection,
   effectiveCapabilities,
   xvGifts,
   simpleProduction = false,
+  activationEvidence = null,
+  activationError = null,
+  onboarding = null,
+  onboardingError = null,
+  agreedTotal = null,
+  paymentSummary = null,
+  paymentSummaryError = null,
+  paymentConfiguration = null,
+  paymentHistory = null,
+  paymentHistoryError = null,
+  clientInformation,
+  assets = [],
+  assetsError = null,
+  correction = null,
+  correctionError = null,
+  organizerAccount = null,
+  organizerError = null,
 }: {
-  initialTab?: "resumen" | "pagos";
+  tab: OrderTab;
   project: { id: string; slug: string; status: string };
   event: {
     id: string;
@@ -257,45 +88,59 @@ export function ProjectWorkspaceTabs({
     runtimeRelease: { implementationKey: string; version: number } | null;
     runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState;
   } | null;
-  brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
+  brief: Brief | null;
   indicators: WorkspaceIndicators;
-  activationEvidence: ActivationEvidence | null;
-  activationError: string | null;
-  onboardingError: string | null;
-  organizerError: string | null;
-  onboarding: ProjectOnboardingAccessRow | null;
-  paymentConfiguration?: PaymentConfiguration | null;
-  commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
-  activity: ActivityItem[];
-  assets: import("@/lib/actions/project-assets").ProjectAssetRow[];
-  assetsError: string | null;
-  clientInformation: import("@/lib/actions/events").ActionResult<import("@/lib/onboarding/answer-summary").AnswerSummarySection[] | null>;
-  tasks: unknown[];
-  implementations: unknown[];
-  assignees: string[];
   customerName: string | null;
   packageName: string | null;
-  agreedTotal: number | null;
-  paymentSummary: ProjectPaymentSummary | null;
-  paymentSummaryError: string | null;
-  paymentHistory: import("@/lib/payments/types").ProjectPayment[] | null;
-  paymentHistoryError: string | null;
   templateName: string | null;
   derivedConfig: InvitationConfig | null;
-  organizerAccount: OrganizerAccountRow | null;
+  delivery: { label: string; detail: string | null; evidence: string | null };
+  commercialError: string | null;
+  commercialSelection?: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null };
   effectiveCapabilities: string[];
   xvGifts: string | null;
   /** NOVI_SIMPLE_PRODUCTION is on and this project uses the pilot design (#367). */
   simpleProduction?: boolean;
+  activationEvidence?: ActivationEvidence | null;
+  activationError?: string | null;
+  onboarding?: ProjectOnboardingAccessRow | null;
+  onboardingError?: string | null;
+  agreedTotal?: number | null;
+  paymentSummary?: ProjectPaymentSummary | null;
+  paymentSummaryError?: string | null;
+  paymentConfiguration?: PaymentConfiguration | null;
+  paymentHistory?: ProjectPayment[] | null;
+  paymentHistoryError?: string | null;
+  clientInformation?: ActionResult<AnswerSummarySection[] | null>;
+  assets?: ProjectAssetRow[];
+  assetsError?: string | null;
+  correction?: ProjectEventCorrectionProps | null;
+  correctionError?: string | null;
+  organizerAccount?: OrganizerAccountRow | null;
+  organizerError?: string | null;
 }) {
+  const router = useRouter();
   const [productionBlocked, setProductionBlocked] = useState(true);
-  const [tab, setTab] = useState<Tab>(initialTab);
-
-  const openAccess = () => { setTab("resumen"); requestAnimationFrame(() => document.getElementById("formulario-privado")?.focus()); };
-  const activationCard = <ActivationProgressCard evidence={activationEvidence} summary={paymentSummary} error={activationError || paymentSummaryError || onboardingError} hasAccess={!!onboarding} onPayments={() => setTab("pagos")} onAccess={openAccess} />;
+  const openAccess = () => router.push(orderTabHref(project.id, "datos", "formulario-privado"));
+  const activationCard = (
+    <ActivationProgressCard
+      evidence={activationEvidence}
+      summary={paymentSummary}
+      error={activationError || paymentSummaryError || onboardingError}
+      hasAccess={!!onboarding}
+      onPayments={() => router.push(orderTabHref(project.id, "pagos"))}
+      onAccess={openAccess}
+    />
+  );
 
   const bannerMessage = divergedBannerMessage(indicators);
 
+  // Links such as "Gestionar formulario" open another tab with an anchor; move
+  // focus there so keyboard users land on the section they asked for.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (id) document.getElementById(id)?.focus();
+  }, [tab]);
 
   // Read the browser origin after hydration. Rendering it conditionally during
   // SSR made CopyButton appear only on the client and caused a hydration
@@ -305,47 +150,122 @@ export function ProjectWorkspaceTabs({
     () => window.location.origin,
     () => "",
   );
-  const editorUrl = `${siteOrigin}/admin/events/${event?.id ?? ""}/edit`;
-  const publicPath = buildProjectPublicInvitationPath(
-    project.slug,
-  );
+  const publicPath = buildProjectPublicInvitationPath(project.slug);
   const publicUrl = `${siteOrigin}${publicPath}`;
-
-  // brief derived chips
+  const guestManagement = effectiveCapabilities.includes("guestManagement");
+  const liveAssets = assets.filter((asset) => !asset.recovery_state);
   const content = (brief?.content ?? {}) as Record<string, unknown>;
-  const visualPreferences = Array.isArray(content.visualPreferences) ? content.visualPreferences as string[] : [];
-  const palette = Array.isArray(content.palette) ? content.palette as string[] : [];
-  const typography = (content.typography as string | undefined) ?? null;
-  const references = Array.isArray(content.references) ? content.references as string[] : [];
-  const desiredElements = Array.isArray(content.desiredElements) ? content.desiredElements as string[] : [];
-  const avoidElements = Array.isArray(content.avoidElements) ? content.avoidElements as string[] : [];
-  const freeStyle = (content.freeStyle as string | undefined) ?? null;
-
-  const tareasLabel = `Tareas · ${tasks.length}`;
-  const tabBtn = (k: Tab, label: string) => (
-    <button
-      onClick={() => setTab(k)}
-      className={
-        tab === k
-          ? "rounded-full bg-zinc-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
-          : "rounded-full bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
-      }
-    >
-      {label}
-    </button>
-  );
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-        {tabBtn("resumen", "Resumen")}
-        {tabBtn("contenido", "Contenido")}
-        {tabBtn("pagos", "Pagos")}
-        {tabBtn("tareas", tareasLabel)}
-        {tabBtn("archivos", "Archivos & Actividad")}
-      </div>
+      <nav aria-label="Secciones del pedido" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {ORDER_TABS.map(({ id, label }) => (
+          <Link
+            key={id}
+            href={orderTabHref(project.id, id)}
+            aria-current={tab === id ? "page" : undefined}
+            className={
+              tab === id
+                ? "rounded-full bg-zinc-900 px-4 py-2 text-center text-sm font-medium text-white dark:bg-white dark:text-zinc-900"
+                : "rounded-full bg-zinc-100 px-4 py-2 text-center text-sm font-medium text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {tab === "resumen" && (
+        <div className="space-y-4">
+          {activationCard}
+          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Ficha</h2>
+            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="text-xs text-zinc-500">Cliente</dt><dd className="font-medium">{customerName ?? "—"}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Plantilla</dt><dd className="font-medium">{templateName ?? "—"}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Total acordado</dt><dd className="font-medium">{money(agreedTotal)}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Saldo</dt><dd className="font-medium">{paymentSummary ? money(paymentSummary.balance) : "Por confirmar"}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Paquete</dt><dd className="font-medium">{packageName ?? "—"}</dd></div>
+              <div><dt className="text-xs text-zinc-500">Slug</dt><dd className="break-all font-mono text-xs">/{project.slug}</dd></div>
+            </dl>
+            {effectiveCapabilities.includes("giftRegistry") ? <div className="mt-4 rounded-lg border bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60"><p className="font-medium">Mesa de regalos Novi</p><p className="mt-1 text-zinc-500">{xvGifts === "novi_registry" ? "Solicitada" : "Disponible"}</p></div> : null}
+            <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
+              <div className="mt-2 space-y-2 text-xs">
+                {event?.status === "published" ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <a href={publicUrl} target="_blank" rel="noreferrer" className="font-medium underline">Invitación publicada</a>
+                    {siteOrigin ? <CopyButton value={publicUrl} label="Copiar enlace" /> : null}
+                  </div>
+                ) : (
+                  <p className="text-zinc-500">El enlace público aparecerá cuando la invitación esté publicada.</p>
+                )}
+                {event?.hasRuntimeDraft ? (
+                  <a href={`/admin/projects/${project.id}/runtime-preview`} target="_blank" rel="noreferrer" className="block font-medium underline">Vista previa del borrador</a>
+                ) : null}
+                <Link href={orderTabHref(project.id, "datos", "formulario-privado")} className="block font-medium underline">Formulario privado del cliente</Link>
+                {event && guestManagement ? <Link href={`/admin/events/${event.id}/guests`} className="block font-medium underline">Gestionar invitados</Link> : null}
+              </div>
+            </div>
+            {bannerMessage && (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                {bannerMessage}
+              </div>
+            )}
+            <details className="mt-4 text-xs">
+              <summary className="cursor-pointer text-zinc-500">Destino de entrega: {delivery.label}</summary>
+              <div className="mt-2 space-y-1">
+                {delivery.detail && <p>{delivery.detail}</p>}
+                {delivery.evidence && <p className="whitespace-pre-wrap">Disponibilidad Astro confirmada: {delivery.evidence}</p>}
+              </div>
+            </details>
+          </section>
+        </div>
+      )}
+
+      {tab === "datos" && (
+        <div className="space-y-4">
+          {clientInformation && <ClientInformation information={clientInformation} correctionHref={correction ? "#correccion" : undefined} />}
+
+          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Fotos y archivos</h2>
+            <p className="mt-1 text-xs text-zinc-500">Imágenes y PDFs, agrupados por tipo, con su consentimiento de uso.</p>
+            <div className="mt-4">
+              <AssetSection projectId={project.id} initialAssets={assets} loadError={assetsError} />
+            </div>
+          </section>
+
+          {activationCard}
+
+          <section id="formulario-privado" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
+            <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
+            <div id="activacion" className="scroll-mt-6">
+              <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} evidence={activationEvidence} loadError={onboardingError || activationError || paymentSummaryError} />
+            </div>
+          </section>
+
+          {(correction || correctionError) && (
+            <section id="correccion" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+              <h2 className="text-sm font-semibold">Corregir respuestas</h2>
+              {correctionError ? (
+                <p role="alert" className="mt-2 text-sm text-red-600">{correctionError}. Recarga antes de corregir.</p>
+              ) : correction ? (
+                <div className="mt-3"><ProjectEventCorrection {...correction} /></div>
+              ) : null}
+            </section>
+          )}
+
+          {brief && (
+            <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+              <h2 className="text-sm font-semibold">Brief visual</h2>
+              <BriefReadOnly brief={brief} />
+            </section>
+          )}
+        </div>
+      )}
+
+      {tab === "diseno" && (
         <div className="space-y-4">
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Ficha para diseño</h2>
@@ -355,156 +275,70 @@ export function ProjectWorkspaceTabs({
               <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Archivos autorizados</p><p className="mt-1">{assets.filter((asset) => !asset.recovery_state && asset.purpose === "invitation" && asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Ninguno"}</p></div>
               <div><p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Referencias y pendientes</p><p className="mt-1">{assets.filter((asset) => asset.recovery_state || asset.purpose !== "invitation" || !asset.usage_consent_at).map((asset) => asset.filename).join(", ") || "Sin archivos pendientes"}</p></div>
             </div>
+            {assetsError && <p role="alert" className="mt-3 text-sm text-red-600">No pudimos cargar los archivos: {assetsError}</p>}
           </section>
-          {activationCard}
-          {/* Ficha */}
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Ficha</h2>
-            <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
-              <div><dt className="text-xs text-zinc-500">Cliente</dt><dd className="font-medium">{customerName ?? "—"}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Paquete</dt><dd className="font-medium">{packageName ?? "—"}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Precio acordado</dt><dd className="font-medium">{agreedTotal == null ? "Por definir" : new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(agreedTotal)}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Plantilla</dt><dd className="font-medium">{templateName ?? "—"}</dd></div>
-              <div><dt className="text-xs text-zinc-500">Slug</dt><dd className="break-all font-mono text-xs">/{project.slug}</dd></div>
-            </dl>
-            {event && (
-              <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                <span className="rounded-full bg-zinc-100 px-2 py-1 dark:bg-zinc-800">{indicators.project.label}</span>
-                <span className="rounded-full bg-zinc-100 px-2 py-1 dark:bg-zinc-800">{indicators.event.label}</span>
-              </div>
-            )}
-            {event ? (
-              <div id="produccion" tabIndex={-1} className="mt-4 scroll-mt-40 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Producción de invitación</p>
-                <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
-                {simpleProduction ? (
-                  <DesignPanel projectId={project.id} projectStatus={project.status} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
-                ) : (
-                  <>
-                    <ProductionSettings projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
-                    <RuntimeActions
-                      productionBlocked={productionBlocked}
-                      projectId={project.id}
-                      publicSlug={project.slug}
-                      hasRuntimeDraft={event.hasRuntimeDraft}
-                      hasPublishedRuntime={event.hasPublishedRuntime}
-                      isEventPublished={event.status === "published"}
-                      lifecycle={event.runtimeLifecycle}
-                    />
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <SendToReviewButton projectId={project.id} projectStatus={project.status} />
-                    </div>
-                  </>
-                )}
-              </div>
-            ) : null}
-            {effectiveCapabilities.includes("giftRegistry") ? <div className="mt-4 rounded-lg border bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/60"><p className="font-medium">Mesa de regalos Novi</p><p className="mt-1 text-zinc-500">{xvGifts === "novi_registry" ? "Solicitada" : "Disponible"}</p></div> : null}
-            <p className="mt-2 text-xs text-zinc-500">{indicators.summary}</p>
-            <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
-              <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Enlaces</p>
-              <div className="mt-2 space-y-2 text-xs">
-                {event ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/admin/events/${event.id}/edit`} className="font-medium underline">Boceto (editor)</Link>
-                    {effectiveCapabilities.includes("guestManagement") ? <Link href={`/admin/events/${event.id}/guests`} className="font-medium underline">Gestionar invitados</Link> : null}
-                    {siteOrigin ? <CopyButton value={editorUrl} label="Copiar enlace" /> : null}
-                    <span className="text-zinc-500">Solo para el equipo</span>
+          {event ? (
+            <section id="produccion" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+              <h2 className="text-sm font-semibold">Producción de invitación</h2>
+              <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
+              {commercialError && <p role="alert" className="mt-2 text-sm text-red-600">{commercialError}</p>}
+              {simpleProduction ? (
+                <DesignPanel projectId={project.id} projectStatus={project.status} assets={liveAssets} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
+              ) : (
+                <>
+                  <ProductionSettings projectId={project.id} assets={liveAssets} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
+                  <RuntimeActions
+                    productionBlocked={productionBlocked}
+                    projectId={project.id}
+                    publicSlug={project.slug}
+                    hasRuntimeDraft={event.hasRuntimeDraft}
+                    hasPublishedRuntime={event.hasPublishedRuntime}
+                    isEventPublished={event.status === "published"}
+                    lifecycle={event.runtimeLifecycle}
+                  />
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <SendToReviewButton projectId={project.id} projectStatus={project.status} />
                   </div>
-                ) : null}
-                {event?.status === "published" ? (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a href={publicUrl} target="_blank" rel="noreferrer" className="font-medium underline">Invitación publicada</a>
-                    {siteOrigin ? <CopyButton value={publicUrl} label="Copiar enlace" /> : null}
-                  </div>
-                ) : (
-                  <p className="text-zinc-500">El enlace público aparecerá cuando la invitación esté publicada.</p>
-                )}
-              </div>
-            </div>
-            {bannerMessage && (
-              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-                {bannerMessage}
-              </div>
-            )}
-          </section>
-          {(activationEvidence?.guestAllowed || activationEvidence?.confirmedAddons?.includes("novi-rsvp") || effectiveCapabilities.includes("guestManagement") || organizerAccount || organizerError || activationError) && <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} evidence={activationEvidence} effective={effectiveCapabilities.includes("guestManagement")} loadError={organizerError || activationError} onActivation={openAccess} />}
+                </>
+              )}
+            </section>
+          ) : (
+            <p className="rounded-xl border border-dashed p-6 text-center text-sm text-zinc-500 dark:border-zinc-800">Este pedido todavía no tiene evento.</p>
+          )}
+        </div>
+      )}
 
-          <section id="formulario-privado" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
-            <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
-            <div id="activacion" className="scroll-mt-6">
-              <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} evidence={activationEvidence} loadError={onboardingError || activationError || paymentSummaryError} />
-            </div>
+      {tab === "pagos" && (
+        <div className="space-y-4">
+          {activationCard}
+          <PaymentSection
+            projectId={project.id}
+            agreedTotal={agreedTotal}
+            paymentConfiguration={paymentConfiguration}
+            summary={paymentSummary}
+            summaryError={paymentSummaryError}
+            paymentHistory={paymentHistory}
+            paymentHistoryError={paymentHistoryError}
+          />
+          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+            <h2 className="text-sm font-semibold">Permisos internos</h2>
             <InternalGrantsForm projectId={project.id} capabilities={effectiveCapabilities} />
           </section>
         </div>
       )}
 
-      {tab === "contenido" && (
+      {tab === "invitados" && (
         <div className="space-y-4">
-          <ClientInformation information={clientInformation} eventId={event?.id} />
-
-          {/* Brief */}
+          {(activationEvidence?.guestAllowed || activationEvidence?.confirmedAddons?.includes("novi-rsvp") || guestManagement || organizerAccount || organizerError || activationError) && (
+            <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} evidence={activationEvidence} effective={guestManagement} loadError={organizerError || activationError} onActivation={openAccess} />
+          )}
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Brief visual</h2>
-            {!brief ? (
-              <div className="mt-3">
-                <p className="text-sm text-zinc-500">Sin brief histórico registrado.{commercialSelection?.production ? " El flujo de catálogo no requiere un brief adicional." : ""}</p>
-                {!commercialSelection?.production && <BriefEditForm projectId={project.id} brief={null} defaultTitle="" defaultSummary="" expectedRevision={0} />}
-
-              </div>
+            <h2 className="text-sm font-semibold">Invitados</h2>
+            {guestManagement && event ? (
+              <p className="mt-2 text-sm"><Link href={`/admin/events/${event.id}/guests`} className="font-medium underline">Gestionar invitados</Link></p>
             ) : (
-              <BriefReadableWithEdit projectId={project.id} brief={brief} visualPreferences={visualPreferences} palette={palette} typography={typography} references={references} desiredElements={desiredElements} avoidElements={avoidElements} freeStyle={freeStyle} />
+              <p className="mt-2 text-sm text-zinc-500">Este pedido no incluye gestión de invitados: el RSVP va por WhatsApp.</p>
             )}
-          </section>
-        </div>
-      )}
-
-      {tab === "tareas" && (
-        <div className="space-y-4">
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Tareas</h2>
-            <p className="mt-1 text-xs text-zinc-500">Checklist del proyecto — crea y marca tareas sin salir de esta pestaña.</p>
-            <div className="mt-4">
-              <TaskSection projectId={project.id} initialTasks={tasks as never[]} initialAssignees={assignees} />
-            </div>
-          </section>
-        </div>
-      )}
-
-      {tab === "pagos" && (
-        <div className="space-y-4">{activationCard}<PaymentSection
-          projectId={project.id}
-          agreedTotal={agreedTotal}
-          paymentConfiguration={paymentConfiguration}
-          summary={paymentSummary}
-          summaryError={paymentSummaryError}
-          paymentHistory={paymentHistory}
-          paymentHistoryError={paymentHistoryError}
-        /></div>
-      )}
-
-      {tab === "archivos" && (
-        <div className="space-y-4">
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Archivos</h2>
-            <p className="mt-1 text-xs text-zinc-500">Imágenes y PDFs — agrupados por tipo, con vista previa grande.</p>
-            <div className="mt-4">
-              <AssetSection projectId={project.id} initialAssets={assets} loadError={assetsError} />
-            </div>
-          </section>
-
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Actividad</h2>
-            <p className="mt-1 text-xs text-zinc-500">Historial humano con filtros y línea de tiempo · usa fecha relativa</p>
-            <ActivityTimeline activity={activity as ActivityItem[]} />
-          </section>
-
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Implementación</h2>
-            <div className="mt-3">
-              <ImplementationSection projectId={project.id} initialImplementations={implementations as never[]} />
-            </div>
           </section>
         </div>
       )}
@@ -512,32 +346,34 @@ export function ProjectWorkspaceTabs({
   );
 }
 
-function BriefReadableWithEdit({ projectId, brief, visualPreferences, palette, typography, references, desiredElements, avoidElements, freeStyle }: { projectId: string; brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string }; visualPreferences: string[]; palette: string[]; typography: string | null; references: string[]; desiredElements: string[]; avoidElements: string[]; freeStyle: string | null }) {
-  const [editing, setEditing] = useState(false);
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+
+/** Historical brief, read-only: the catalog flow no longer asks for one (#375). */
+function BriefReadOnly({ brief }: { brief: Brief }) {
+  const content = brief.content ?? {};
+  const visualPreferences = stringList(content.visualPreferences);
+  const palette = stringList(content.palette);
+  const typography = typeof content.typography === "string" ? content.typography : null;
+  const references = stringList(content.references);
+  const desiredElements = stringList(content.desiredElements);
+  const avoidElements = stringList(content.avoidElements);
+  const freeStyle = typeof content.freeStyle === "string" ? content.freeStyle : null;
   return (
     <div className="mt-3 space-y-3">
-      {!editing ? (
-        <>
-          <dl className="grid gap-3 text-sm">
-            <div><dt className="text-xs text-zinc-500">Título</dt><dd className="font-medium">{brief.title ?? "—"}</dd></div>
-            <div><dt className="text-xs text-zinc-500">Resumen</dt><dd>{brief.summary ?? "—"}</dd></div>
-          </dl>
-          {visualPreferences.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Preferencias visuales</p><div className="mt-1 flex flex-wrap gap-1.5">{visualPreferences.map((v)=><span key={v} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs dark:bg-zinc-800">{v}</span>)}</div></div>}
-          {palette.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Paleta</p><div className="mt-1 flex flex-wrap gap-1.5">{palette.map((c)=><span key={c} className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs dark:border-zinc-700"><span className="h-3 w-3 rounded-full border" style={{ background: c.startsWith("#") ? c : "#ddd" }} />{c}</span>)}</div></div>}
-          {typography && <div><p className="text-xs font-medium text-zinc-500">Tipografía</p><p className="text-sm">{typography}</p></div>}
-          {references.length>0 && <div><p className="text-xs font-medium text-zinc-500">Referencias</p><ul className="mt-1 space-y-1">{references.map((u)=><li key={u}><a href={u} target="_blank" rel="noreferrer" className="text-xs text-blue-600 underline break-all">{u}</a></li>)}</ul></div>}
-          {desiredElements.length>0 && <div><p className="text-xs font-medium text-zinc-500">Elementos deseados</p><div className="mt-1 flex flex-wrap gap-1.5">{desiredElements.map((e)=><span key={e} className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">{e}</span>)}</div></div>}
-          {avoidElements.length>0 && <div><p className="text-xs font-medium text-zinc-500">Evitar</p><div className="mt-1 flex flex-wrap gap-1.5">{avoidElements.map((e)=><span key={e} className="rounded-full bg-red-50 px-2.5 py-1 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300">{e}</span>)}</div></div>}
-          {freeStyle && <div><p className="text-xs font-medium text-zinc-500">Estilo libre</p><p className="text-sm whitespace-pre-wrap">{freeStyle}</p></div>}
-          <p className="text-xs text-zinc-400">Revisión #{brief.revision} · {formatRelative(brief.updated_at)}</p>
-          <button onClick={()=>setEditing(true)} className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">Editar brief</button>
-        </>
-      ) : (
-        <>
-          <BriefEditForm projectId={projectId} brief={brief} defaultTitle={brief.title ?? ""} defaultSummary={brief.summary ?? ""} expectedRevision={brief.revision} />
-          <button onClick={()=>setEditing(false)} className="text-xs underline">Cancelar edición</button>
-        </>
-      )}
+      <dl className="grid gap-3 text-sm">
+        <div><dt className="text-xs text-zinc-500">Título</dt><dd className="font-medium">{brief.title ?? "—"}</dd></div>
+        <div><dt className="text-xs text-zinc-500">Resumen</dt><dd>{brief.summary ?? "—"}</dd></div>
+      </dl>
+      {visualPreferences.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Preferencias visuales</p><div className="mt-1 flex flex-wrap gap-1.5">{visualPreferences.map((v) => <span key={v} className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs dark:bg-zinc-800">{v}</span>)}</div></div>}
+      {palette.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Paleta</p><div className="mt-1 flex flex-wrap gap-1.5">{palette.map((c) => <span key={c} className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs dark:border-zinc-700"><span className="h-3 w-3 rounded-full border" style={{ background: c.startsWith("#") ? c : "#ddd" }} />{c}</span>)}</div></div>}
+      {typography && <div><p className="text-xs font-medium text-zinc-500">Tipografía</p><p className="text-sm">{typography}</p></div>}
+      {references.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Referencias</p><ul className="mt-1 space-y-1">{references.map((u) => <li key={u}><a href={u} target="_blank" rel="noreferrer" className="break-all text-xs text-blue-600 underline">{u}</a></li>)}</ul></div>}
+      {desiredElements.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Elementos deseados</p><div className="mt-1 flex flex-wrap gap-1.5">{desiredElements.map((e) => <span key={e} className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300">{e}</span>)}</div></div>}
+      {avoidElements.length > 0 && <div><p className="text-xs font-medium text-zinc-500">Evitar</p><div className="mt-1 flex flex-wrap gap-1.5">{avoidElements.map((e) => <span key={e} className="rounded-full bg-red-50 px-2.5 py-1 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300">{e}</span>)}</div></div>}
+      {freeStyle && <div><p className="text-xs font-medium text-zinc-500">Estilo libre</p><p className="whitespace-pre-wrap text-sm">{freeStyle}</p></div>}
+      <p className="text-xs text-zinc-400">Revisión #{brief.revision} · {formatRelative(brief.updated_at)}</p>
     </div>
   );
 }

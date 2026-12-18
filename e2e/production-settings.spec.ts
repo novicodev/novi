@@ -112,7 +112,7 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     expect(mediaRows.error).toBeNull();
     const mediaId = mediaRows.data!.id;
     records.push({ projectId, eventId, slug: project.slug, mediaId });
-    await page.goto(`/admin/projects/${projectId}`);
+    await page.goto(`/admin/projects/${projectId}?tab=diseno`);
     await expect(page.getByRole("checkbox", { name: `Confirmo que ${variant} es la variante acordada del pedido.` })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Paleta", exact: true })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Tipografía", exact: true })).toHaveCount(0);
@@ -215,9 +215,9 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
   const [a, b] = records;
   const publicBefore = (await service.from("events").select("published_runtime").eq("id", a.eventId).single()).data!.published_runtime;
   const bBefore = (await service.from("events").select("published_runtime,runtime_approved_fingerprint").eq("id", b.eventId).single()).data!;
-  await page.goto(`/admin/projects/${a.projectId}`);
+  await page.goto(`/admin/projects/${a.projectId}?tab=diseno`);
   const stalePage = await page.context().newPage();
-  await stalePage.goto(`/admin/projects/${a.projectId}`);
+  await stalePage.goto(`/admin/projects/${a.projectId}?tab=diseno`);
   await expect(stalePage.getByRole("combobox", { name: "Foco de la fotografía", exact: true })).toHaveValue("center");
   await page.getByRole("combobox", { name: "Foco de la fotografía", exact: true }).selectOption("top");
   await expect(page.getByRole("button", { name: "Generar nueva versión" })).toBeDisabled();
@@ -251,7 +251,7 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     .toEqual({ published_runtime: aAfter, runtime_approved_fingerprint: null });
   await publicPage.goto(`/${a.slug}`);
   await expect(publicPage.getByRole("heading", { name: "Jardín corregido de los Encuentros", exact: true, level: 2 })).toHaveCount(0);
-  await page.goto(`/admin/projects/${a.projectId}`);
+  await page.goto(`/admin/projects/${a.projectId}?tab=diseno`);
   await page.getByRole("button", { name: "Regenerar configuración" }).click();
   await page.getByRole("button", { name: "Aprobar esta configuración" }).click();
   await page.getByRole("button", { name: "Publicar configuración aprobada" }).click();
@@ -272,7 +272,7 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     expect(disabled.form_answers.hasOrganizedTransport).toBe("no");
     expect(disabled.form_answers.transportMeetingPoint).toBeUndefined();
     expect(disabled.published_runtime).toEqual(revised.published_runtime);
-    await page.goto(`/admin/projects/${a.projectId}`);
+    await page.goto(`/admin/projects/${a.projectId}?tab=diseno`);
     await page.getByRole("button", { name: "Regenerar configuración" }).click();
     await expect(page.getByRole("button", { name: "Aprobar esta configuración" })).toBeVisible();
     expect((await service.from("events").select("runtime_draft").eq("id", a.eventId).single()).data!.runtime_draft.content.transport).toBeUndefined();

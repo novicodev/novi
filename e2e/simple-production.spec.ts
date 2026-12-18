@@ -26,7 +26,7 @@ for (const width of [390, 1440]) {
       await loginAsAdmin(page);
 
       // 1. Design panel replaces the generate/approve controls.
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await expect(page.getByRole("heading", { name: "Diseño", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: /Generar (nueva versión|configuración)|Regenerar configuración|Aprobar esta configuración|Publicar configuración aprobada/ })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
@@ -62,7 +62,7 @@ for (const width of [390, 1440]) {
       expect((await eventRow()).published_runtime).toBeNull();
 
       // 5. Save again from the workspace and publish exactly that revision.
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await page.getByRole("button", { name: "Guardar borrador" }).click();
       await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
       const fresh = await eventRow();

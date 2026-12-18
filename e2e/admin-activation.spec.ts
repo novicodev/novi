@@ -30,9 +30,13 @@ for (const width of [390, 1440]) {
     const progress = page.getByRole("region", { name: "Pago y formulario", exact: true });
     const organizer = page.locator("section").filter({ has: page.getByRole("heading", { name: "Acceso del organizador", exact: true }) });
     await expect(progress).toContainText("Registrar pago confirmado");
+    // The organizer access lives in Invitados and the private form in Datos y fotos (#375).
+    await page.getByRole("link", { name: "Invitados", exact: true }).click();
     await expect(organizer).toContainText("Pendiente de activación");
     await expect(organizer.getByRole("button", { name: "Crear acceso", exact: true })).toBeDisabled();
+    await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
     await expect(page.getByRole("button", { name: "Habilitar formulario", exact: true })).toBeDisabled();
+    await page.getByRole("link", { name: "Resumen", exact: true }).click();
     await progress.getByRole("button", { name: "Ir a Pagos", exact: true }).focus();
     await page.keyboard.press("Enter");
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
@@ -48,11 +52,12 @@ for (const width of [390, 1440]) {
     const privateLink = page.getByText(/^http:\/\/127\.0\.0\.1:3100\/start\//);
     await expect(privateLink).toBeVisible();
     const firstUrl = (await privateLink.textContent())!;
-    await expect(organizer.getByRole("button", { name: "Crear acceso", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Copiar enlace", exact: true }).last().click();
     await expect(page.getByRole("link", { name: "Enviar por WhatsApp", exact: true })).toHaveAttribute("href", new RegExp(encodeURIComponent(firstUrl)));
     await page.screenshot({ path: `docs/verification/admin-activation/ready-${width}.png`, fullPage: true });
-    await page.reload();
+    await page.getByRole("link", { name: "Invitados", exact: true }).click();
+    await expect(organizer.getByRole("button", { name: "Crear acceso", exact: true })).toBeEnabled();
+    await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
     await expect(privateLink).toHaveCount(0);
     await expect(page.getByText(/no puede recuperarse desde su hash/)).toBeVisible();
     await page.getByRole("button", { name: "Generar enlace nuevo", exact: true }).click();
@@ -97,8 +102,6 @@ for (const width of [390, 1440]) {
     await expect(form.getByRole("link", { name: "Enviar por WhatsApp", exact: true })).toHaveCount(0);
     await expect(form.getByRole("button", { name: "Confirmar rotar", exact: true })).toBeDisabled();
     await expect(form.getByRole("button", { name: "Revocar enlace", exact: true })).toBeEnabled();
-    await expect(organizer).toContainText("Bloqueada por los controles actuales");
-    await expect(organizer.getByRole("button", { name: "Crear acceso", exact: true })).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `docs/verification/admin-activation/activation-${width}.png`, fullPage: true });
     expect(await accessSnapshot()).toEqual(issued);
@@ -114,12 +117,17 @@ for (const width of [390, 1440]) {
       expect(audit.data).toMatchObject({ actor_user_id: actor.id, metadata: { reason: "Convenio de prueba aprobado por administración" } });
       expect(await accessSnapshot()).toEqual(issued);
     } else {
+      // Organizer access lives in Invitados (#375) and is blocked by the same evidence.
+      await page.getByRole("link", { name: "Invitados", exact: true }).click();
+      await expect(organizer).toContainText("Bloqueada por los controles actuales");
+      await expect(organizer.getByRole("button", { name: "Crear acceso", exact: true })).toBeDisabled();
+      await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
       await form.getByRole("button", { name: "Revocar enlace", exact: true }).click();
       await form.getByRole("button", { name: "Confirmar revocar", exact: true }).click();
       await expect(form).toContainText("Enlace revocado.");
       const revoked = await accessSnapshot();
       expect(revoked).toEqual({ ...issued, status: "revoked", revision: issued.revision + 1 });
-      await page.getByRole("button", { name: "Pagos", exact: true }).click();
+      await page.getByRole("link", { name: "Pagos", exact: true }).click();
       await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
       await page.locator("#payment-receipt").setInputFiles({ name: "restored.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
       await page.getByRole("button", { name: "Guardar pago", exact: true }).click();

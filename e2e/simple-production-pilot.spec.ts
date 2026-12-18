@@ -72,7 +72,7 @@ for (const withNoviRsvp of [false, true]) {
 
       // 2. Design panel: variant, photo, save. No generate/approve steps exist.
       await loginAsAdmin(page);
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await expect(page.getByRole("heading", { name: "Diseño", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: /Generar (nueva versión|configuración)|Regenerar configuración|Aprobar esta configuración|Publicar configuración aprobada/ })).toHaveCount(0);
       await page.getByRole("checkbox", { name: "Confirmo que Tul floral es la variante acordada del pedido." }).check();
@@ -137,7 +137,7 @@ for (const withNoviRsvp of [false, true]) {
         await page.getByRole("button", { name: "Crear invitados" }).click();
         await expect(page.getByText("Familia Gómez", { exact: true })).toBeVisible();
         const minted = (await service.from("guests").select("token,name").eq("slug", fixture.slug).eq("name", "Familia Gómez").single()).data!;
-        await page.goto(`/admin/projects/${fixture.projectId}`);
+        await page.goto(`/admin/projects/${fixture.projectId}?tab=invitados`);
         await page.getByRole("button", { name: "Crear acceso" }).click();
         const credentials = page.locator("code.font-semibold");
         await expect(credentials).toHaveCount(2);
@@ -180,7 +180,7 @@ for (const withNoviRsvp of [false, true]) {
       const stale = await (await guest.request.get(`/${fixture.slug}`)).text();
       expect(stale).toContain("Capilla San José");
       expect(stale).not.toContain("Catedral Metropolitana");
-      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await page.getByRole("button", { name: "Guardar borrador" }).click();
       await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
       const stillOld = await (await guest.request.get(`/${fixture.slug}`)).text();
