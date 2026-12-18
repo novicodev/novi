@@ -3,8 +3,9 @@
  * request time so the same build serves both flows; never a NEXT_PUBLIC value.
  */
 export function isSimpleProductionEnabled(env: Record<string, string | undefined> = process.env) {
+  // On by default since the pilot (#368); only an explicit off value disables it.
   const value = env.NOVI_SIMPLE_PRODUCTION?.trim().toLowerCase();
-  return value === "1" || value === "true";
+  return value !== "0" && value !== "false" && value !== "off";
 }
 
 /** The pilot release is the only one the simplified actions accept. */

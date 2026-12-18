@@ -65,3 +65,9 @@ petición) y solo para `rosa-ceremonial`:
   que publica esa revisión o devuelve el conflicto sin publicar.
 - Con la variable apagada, o con otra release, el flujo actual no cambia. El
   E2E usa un segundo `next start` con la variable activa sobre el mismo build.
+
+## Activación por defecto (#368)
+
+Tras el piloto de staging (`docs/qa/piloto-produccion-simple/`), la variable
+queda **activa por defecto**: solo `0`, `false` u `off` la apagan. Sigue
+limitada a `rosa-ceremonial`; el E2E de la rama anterior usa `0` en :3100.

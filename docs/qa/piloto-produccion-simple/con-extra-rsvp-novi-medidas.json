@@ -1,0 +1,19 @@
+{
+  "variant": "con-extra-rsvp-novi",
+  "revision": 14,
+  "publicPages": [
+    {
+      "width": 390,
+      "fits": true,
+      "naturalWidth": 1100,
+      "complete": true
+    },
+    {
+      "width": 1440,
+      "fits": true,
+      "naturalWidth": 1100,
+      "complete": true
+    }
+  ],
+  "photoBytes": 167906
+}

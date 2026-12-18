@@ -41,7 +41,7 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
       // PORT pins `next start` to :3100 (dev :3000 stays untouched).
-      env: { ...process.env, ...testEnv, PORT: "3100", NOVI_SIMPLE_PRODUCTION: "" },
+      env: { ...process.env, ...testEnv, PORT: "3100", NOVI_SIMPLE_PRODUCTION: "0" },
     },
     {
       // Same production build, flag on (#367): NOVI_SIMPLE_PRODUCTION is read
