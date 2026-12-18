@@ -1,0 +1,51 @@
+# ADR 0035: Producción simplificada: guardar borrador y publicar la revisión vista (#365)
+
+- Estado: propuesto en #365, 2026-12-18; piloto local con Rosa Ceremonial, sin UI ni despliegue.
+- Simplifica el ciclo de ADR 0030/0032 sin retirarlo. Seguimiento del piloto en #360.
+
+## Contexto
+
+Producir una invitación React exige generar, aprobar por fingerprint y publicar
+lo aprobado (`generateInvitationConfigV1`, `approveInvitationConfigV1`,
+`publishApprovedInvitationConfigV1`). La aprobación recompila las fuentes y
+compara fingerprints para detectar cambios. Los triggers de invalidación ya
+marcan `runtime_draft_stale = true` y avanzan `runtime_revision` ante cualquier
+cambio de hechos, settings, brief, media, grants o pagos, y ante toda escritura
+del ciclo de vida.
+
+## Decisión
+
+El piloto reduce el ciclo a **guardar borrador → previsualizar → publicar la
+revisión vista**, con `runtime_revision` como único token de frescura:
+
+- `saveInvitationDraft(projectId)` resuelve las fuentes con
+  `resolveProjectRuntimeBuild`, compila con la release fijada y escribe
+  `runtime_draft`, su fingerprint y `runtime_draft_stale = false` con CAS sobre
+  la revisión leída. Limpia una aprobación heredada y devuelve la revisión nueva.
+- `publishInvitationDraft(projectId, revision)` revalida acceso comercial
+  (`onboarding_commercial_ready`) y la coincidencia con el pedido, exige que la
+  revisión guardada sea exactamente la vista y no esté obsoleta, copia la media
+  con `publishInvitationConfigV1Snapshot` y escribe `published_runtime`,
+  `status = 'published'` y `published_at` con
+  `where runtime_revision = :revision and runtime_draft_stale = false`.
+  Si la escritura falla, la compensación existente elimina las copias.
+
+La aprobación manual pasa a ser el acto de publicar lo previsualizado: la
+revisión que vio el operador es la que se publica, o ninguna.
+
+## Alcance y límites
+
+- Solo `rosa-ceremonial` usa estas acciones; las demás releases las rechazan y
+  siguen en el flujo de aprobación. Ampliar el piloto requiere otra decisión.
+- `resolveProjectRuntimeBuild` sale de `runtime/actions.ts` a un módulo
+  `server-only` para no exponerse como Server Action; su comportamiento no cambia.
+- Las acciones actuales siguen intactas. Sin UI ni migraciones; no cambia el
+  formato de los documentos de Rosa.
+
+## Consecuencias
+
+- Menos estado y una comparación menos por publicación; la garantía de frescura
+  depende de que todo origen de datos invalide vía trigger, como ya exige ADR 0032.
+- Un cambio de fuentes entre la vista previa y la publicación devuelve conflicto:
+  hay que guardar y revisar de nuevo.
+- Retirar el flujo de aprobación queda para un Issue posterior de #360.
