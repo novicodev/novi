@@ -1,0 +1,218 @@
+/* Layered paper envelope. Every moving part is DOM/CSS so palette, names and
+   monogram stay data-driven. 3D ancestors never use overflow/filter/opacity
+   (they would flatten the rig); relief lives on the faces themselves. */
+.root {
+  --tip: 54%;
+  --seam: 47%;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' d='M0 0h200v200H0z'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' d='M0 0h260v260H0z'/%3E%3C/svg%3E");
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  height: 100dvh;
+  overflow: clip;
+  color: var(--eo-ink);
+  background: var(--eo-bg);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.root[hidden] { display: none; }
+.root[data-variant="fullscreen"] { --tip: 50%; --seam: 43%; }
+
+/* ── Backdrop ─────────────────────────────────────────────── */
+.backdrop {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 30% 18%, var(--eo-light), transparent 62%),
+    radial-gradient(ellipse 120% 80% at 50% 110%, var(--eo-vignette), transparent 70%),
+    var(--eo-bg);
+}
+.backdrop::after {
+  content: ""; position: absolute; inset: 0; opacity: .06; mix-blend-mode: multiply;
+  background-image: var(--grain);
+}
+.root[data-variant="fullscreen"] .backdrop { display: none; }
+
+.intro {
+  position: absolute; z-index: 3; top: max(28px, env(safe-area-inset-top)); left: 20px; right: 20px;
+  text-align: center; pointer-events: none;
+}
+.brand { font: 400 18px/1.2 var(--eo-serif); letter-spacing: .2em; color: var(--eo-accent); }
+.brand i { font-size: .8em; padding: 0 .15em; }
+.title { margin: 10px 0 0; font: 400 clamp(20px, 5.4vw, 30px)/1.2 var(--eo-serif); letter-spacing: -.01em; }
+.title em { color: var(--eo-accent); }
+.root[data-variant="fullscreen"] .intro { display: none; }
+
+.caption {
+  position: absolute; z-index: 3; left: 0; right: 0; text-align: center; pointer-events: none;
+  bottom: max(86px, calc(env(safe-area-inset-bottom) + 70px));
+}
+.hint { margin: 0; font: 600 15px/1.4 var(--eo-sans); letter-spacing: .06em; }
+.rule { display: block; width: 26px; height: 1px; margin: 8px auto; background: var(--eo-accent); opacity: .6; }
+.date { margin: 0; font: 400 10px/1 var(--eo-sans); letter-spacing: .26em; color: var(--eo-accent); }
+.root[data-variant="fullscreen"] .caption {
+  bottom: max(64px, calc(env(safe-area-inset-bottom) + 50px)); z-index: 40;
+  color: var(--eo-paper-text); text-shadow: 0 1px 2px rgb(0 0 0 / .28);
+}
+.root[data-variant="fullscreen"] .rule, .root[data-variant="fullscreen"] .date { display: none; }
+
+/* ── Stage / rig ──────────────────────────────────────────── */
+.stage { position: absolute; inset: 0; perspective: 1500px; perspective-origin: 50% 38%; }
+.root[data-variant="stationery"] .stage {
+  inset: auto; left: 50%; top: 48%;
+  width: min(90vw, 480px, 86dvh * 1.55); aspect-ratio: 1.55;
+  transform: translate(-50%, -50%);
+}
+.groundShadow {
+  position: absolute; left: 4%; right: 0; bottom: -9%; height: 14%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse, rgb(30 36 24 / .34), rgb(30 36 24 / .1) 55%, transparent 72%);
+  filter: blur(7px);
+}
+.root[data-variant="fullscreen"] .groundShadow { display: none; }
+.rig, .float, .press, .envelope { position: absolute; inset: 0; transform-style: preserve-3d; }
+.rig { transform: rotateX(4deg) rotateY(-3deg) rotateZ(-1.5deg); }
+.root[data-variant="fullscreen"] .rig { transform: none; }
+
+.envelope { --pa: var(--eo-paper); --hi: var(--eo-paper-hi); --lo: var(--eo-paper-lo); }
+.face {
+  position: absolute; inset: 0; pointer-events: none;
+}
+/* Paper grain + long fibres, per face, so no two faces share the same pattern. */
+.face::after, .cardPaper::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+  background-image: var(--fibre), var(--grain); background-size: 260px 260px, 200px 200px;
+  opacity: calc(var(--eo-grain, .5) * .16);
+}
+.pocketL::after { background-position: 40px 20px, 10px 70px; }
+.pocketR::after { background-position: -60px 90px, 80px -20px; }
+.pocketB::after { background-position: 120px -40px, -30px 55px; }
+
+.back {
+  background: linear-gradient(135deg, var(--hi), var(--lo));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), 0 14px 36px -16px rgb(25 30 20 / .55);
+  border-radius: 3px; transform: translateZ(0);
+}
+.root[data-variant="fullscreen"] .back { border-radius: 0; box-shadow: none; }
+
+/* Interior: tinted lining with a quiet repeating lattice. */
+.liner {
+  transform: translateZ(1px); inset: 2px; border-radius: 2px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 6l16 16-16 16L6 22z' fill='none' stroke='%23ffffff' stroke-opacity='.34'/%3E%3Ccircle cx='22' cy='22' r='1.6' fill='%23ffffff' fill-opacity='.4'/%3E%3C/svg%3E"),
+    linear-gradient(165deg, var(--eo-liner-lo), var(--eo-liner-hi) 42%, var(--eo-liner));
+  background-size: 44px 44px, auto;
+}
+.root[data-variant="fullscreen"] .liner { inset: 0; border-radius: 0; }
+.linerShade {
+  transform: translateZ(2px); inset: 2px; background: linear-gradient(180deg, rgb(20 24 16 / .62), rgb(20 24 16 / .1) 70%);
+  opacity: .6;
+}
+.root[data-variant="fullscreen"] .linerShade { inset: 0; }
+
+/* ── Letter ───────────────────────────────────────────────── */
+.card {
+  position: absolute; left: 6.5%; top: 4%; width: 87%; height: 92%;
+  transform: translateZ(4px); display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+}
+.root[data-variant="fullscreen"] .card { left: 7%; top: 9%; width: 86%; height: 78%; }
+.cardPaper {
+  position: absolute; inset: 0; background: var(--eo-card);
+  border: 1px solid var(--eo-card-line);
+  box-shadow: 0 6px 18px rgb(30 36 24 / .2), inset 0 0 0 1px rgb(255 255 255 / .55);
+  transform-origin: 50% 50%;
+}
+.cardPaper::before { content: ""; position: absolute; inset: 14px; border: 1px solid var(--eo-accent-line); }
+.cardText { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; line-height: 1; }
+.kicker { font: 400 9px/1 var(--eo-sans); letter-spacing: .22em; color: var(--eo-accent); margin-bottom: 4%; white-space: nowrap; }
+.name { display: block; font: 400 clamp(40px, 12vw, 84px)/.95 var(--eo-script); color: var(--eo-accent); white-space: nowrap; }
+.amp { font: italic 400 clamp(20px, 5vw, 32px)/1 var(--eo-serif); color: var(--eo-ink); margin: 3% 0; }
+.cardDate { font: 400 9px/1 var(--eo-sans); letter-spacing: .16em; margin-top: 5%; color: var(--eo-ink); white-space: nowrap; }
+.root[data-variant="fullscreen"] .name { font-size: clamp(54px, 17vw, 96px); }
+.root[data-variant="fullscreen"] .kicker, .root[data-variant="fullscreen"] .cardDate { font-size: 10px; }
+
+/* ── Pocket (three folds) ─────────────────────────────────── */
+.pocket { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.pocketL { transform: translateZ(8px); clip-path: polygon(0 0, calc(var(--seam) + 7%) var(--seam), 0 100%);
+  background: linear-gradient(118deg, var(--hi) 0%, var(--pa) 55%, var(--lo) 100%); }
+.pocketR { transform: translateZ(9px); clip-path: polygon(100% 0, calc(100% - var(--seam) - 7%) var(--seam), 100% 100%);
+  background: linear-gradient(242deg, var(--hi) 0%, var(--pa) 55%, var(--lo) 100%); }
+.pocketB { transform: translateZ(10px); clip-path: polygon(0 100%, 50% calc(var(--seam) - 3%), 100% 100%);
+  background: linear-gradient(0deg, var(--lo) 0%, var(--pa) 62%, var(--hi) 100%); }
+/* Fold crease catches a hairline of light. */
+.pocketL::before, .pocketR::before, .pocketB::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(var(--crease-angle), transparent 49.4%, rgb(255 255 255 / .55) 49.7%, rgb(40 50 30 / .22) 50.1%, transparent 50.5%);
+}
+.pocketL { --crease-angle: 117deg; }
+.pocketR { --crease-angle: 243deg; }
+.pocketB { --crease-angle: 0deg; }
+.pocketB::before { background: none; }
+.pocketEdge {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px; transform: translateZ(11px);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .5), transparent);
+}
+
+/* Shadow the closed flap casts on the pocket, fading as it lifts. */
+.flapCast { transform: translateZ(10.5px); filter: blur(9px); opacity: .55; }
+.flapCast::before { content: ""; position: absolute; inset: 0; transform: translateY(2.2%); clip-path: polygon(0 0, 100% 0, 50% calc(var(--tip) + 1%)); background: rgb(22 27 16 / .6); }
+
+/* ── Flap: two faces, hinged on its top edge ──────────────── */
+.flap { position: absolute; inset: 0; transform-origin: 50% 0; transform: translateZ(12px); transform-style: preserve-3d; pointer-events: none; }
+.flapFace { position: absolute; inset: 0; backface-visibility: hidden; }
+.flapBack { clip-path: polygon(0 0, 100% 0, 50% var(--tip)); }
+.flapFront { transform: translateZ(.3px); filter: drop-shadow(0 2px 1.5px rgb(25 30 18 / .45)) drop-shadow(0 9px 8px rgb(25 30 18 / .28)); }
+.flapFrontShape { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% var(--tip));
+  background: linear-gradient(176deg, var(--hi) 0%, var(--pa) 42%, color-mix(in srgb, var(--pa) 82%, var(--lo)) 100%); }
+.flapFrontShape::after { content: ""; position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none;
+  background-image: var(--fibre), var(--grain); background-size: 260px 260px, 200px 200px; opacity: calc(var(--eo-grain, .5) * .16); }
+.flapBack { transform: rotateY(180deg) translateZ(.3px);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cpath d='M22 6l16 16-16 16L6 22z' fill='none' stroke='%23ffffff' stroke-opacity='.34'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--eo-liner-lo), var(--eo-liner-hi) 30%, var(--eo-liner)); background-size: 44px 44px, auto; }
+.flapShade { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% var(--tip)); opacity: 0; background: #1b2013; backface-visibility: hidden; transform: translateZ(.6px); }
+
+/* ── Wax seal: three shards that fit together ─────────────── */
+.sealWrap { position: absolute; left: 50%; top: var(--tip); width: 0; height: 0; transform: translateZ(16px); }
+.seal { position: absolute; width: var(--eo-seal, 80px); aspect-ratio: 1; left: calc(var(--eo-seal, 80px) / -2); top: calc(var(--eo-seal, 80px) / -2); }
+.root[data-variant="fullscreen"] .seal { --eo-seal: 96px; }
+.sealContact {
+  position: absolute; width: calc(var(--eo-seal, 80px) * 1.25); aspect-ratio: 1; left: calc(var(--eo-seal, 80px) * -.62); top: calc(var(--eo-seal, 80px) * -.52);
+  border-radius: 50%; background: radial-gradient(ellipse, rgb(25 30 18 / .45), rgb(25 30 18 / .1) 62%, transparent 72%); transform: translateZ(-1px);
+}
+.shard { position: absolute; inset: 0; will-change: transform; }
+.shard1 { clip-path: polygon(0 0, 62% 0, 44% 38%, 58% 100%, 0 100%); }
+.shard2 { clip-path: polygon(62% 0, 100% 0, 100% 62%, 44% 38%); }
+.shard3 { clip-path: polygon(44% 38%, 100% 62%, 100% 100%, 58% 100%); }
+.wax {
+  position: absolute; inset: 0; display: grid; place-items: center; color: var(--eo-wax-text);
+  border-radius: 43% 48% 45% 46% / 47% 43% 48% 43%;
+  background: radial-gradient(ellipse at 31% 21%, var(--eo-wax-hi), var(--eo-wax) 48%, var(--eo-wax-lo) 80%, var(--eo-wax-hi));
+  box-shadow: 0 2px 2px rgb(30 24 10 / .5), 0 8px 12px rgb(30 24 10 / .22), inset 0 2px 3px rgb(255 255 255 / .45), inset 0 -3px 4px rgb(30 24 10 / .45);
+}
+.wax::before { content: ""; position: absolute; inset: 9%; border-radius: 49%; border: 1px solid rgb(255 255 255 / .4); box-shadow: 0 1px 1px rgb(255 255 255 / .3), inset 0 2px 2px rgb(30 24 10 / .4); }
+.wax span { font: 400 calc(var(--eo-seal, 80px) * .33)/1 var(--eo-serif); letter-spacing: -.04em; text-shadow: 0 1px 1px rgb(255 255 255 / .4); }
+.flash { position: absolute; left: calc(var(--eo-seal, 80px) * -1.5); top: calc(var(--eo-seal, 80px) * -1.5); width: calc(var(--eo-seal, 80px) * 3); aspect-ratio: 1; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 244 210 / .9), rgb(255 244 210 / 0) 62%); mix-blend-mode: screen; }
+
+/* ── Interaction layers ───────────────────────────────────── */
+.trigger { position: absolute; inset: 0; z-index: 50; border: 0; padding: 0; background: transparent; cursor: pointer; touch-action: none; }
+.trigger:focus-visible { outline: 3px solid var(--eo-accent); outline-offset: -8px; }
+.controls { position: absolute; z-index: 60; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; justify-content: center; }
+.skip { min-height: 44px; padding: 0 18px; border: 0; background: none; font: 400 11px/1 var(--eo-sans); letter-spacing: .06em; color: inherit; border-bottom: 1px solid currentColor; cursor: pointer; }
+.root[data-variant="fullscreen"] .skip { color: var(--eo-paper-text); text-shadow: 0 1px 2px rgb(0 0 0 / .3); border: 0; }
+.skip:focus-visible { outline: 2px solid var(--eo-accent); outline-offset: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 380px) {
+  .root[data-variant="stationery"] .name { font-size: clamp(30px, 11vw, 40px); }
+  .root[data-variant="stationery"] .amp { font-size: 18px; margin: 1% 0; }
+  .root[data-variant="stationery"] .kicker { margin-bottom: 3%; }
+  .root[data-variant="stationery"] .cardDate { margin-top: 3%; }
+}
+@media (max-height: 640px) {
+  .intro { top: 12px; } .brand { font-size: 15px; } .title { font-size: 18px; margin-top: 4px; } .rule, .date { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .root { display: none !important; } }

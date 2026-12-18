@@ -1,0 +1,12 @@
+.lab { min-height: 100dvh; }
+.hero { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.hero[data-opened="false"] { visibility: visible; }
+.kicker { font: 400 10px/1 var(--font-sans), sans-serif; letter-spacing: .22em; margin: 0 0 4%; color: inherit; }
+.names { display: flex; flex-direction: column; align-items: center; margin: 0; font-weight: 400; line-height: .95; }
+.names span { display: block; font: 400 clamp(54px, 17vw, 96px)/.95 var(--font-serif), Georgia, serif; }
+.names em { font: italic 400 clamp(20px, 5vw, 32px)/1 var(--font-serif), Georgia, serif; margin: 3% 0; }
+.date { font: 400 10px/1 var(--font-sans), sans-serif; letter-spacing: .16em; margin: 5% 0 0; }
+.note { position: absolute; bottom: 14px; font-size: 11px; opacity: .55; }
+.panel { position: fixed; z-index: 200; right: 10px; top: 10px; display: grid; gap: 8px; padding: 10px 12px; background: #1e2418ee; color: #f3f1e6; font: 12px/1.3 system-ui, sans-serif; border-radius: 8px; max-width: 220px; }
+.panel label { display: grid; gap: 4px; }
+.panel select, .panel button { min-height: 32px; }
