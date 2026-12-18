@@ -29,7 +29,7 @@ Diseño (variante, foto) → Guardar borrador → preview → Publicar esta vers
 | `legacy-edit-publish`, `shared-runtime-publication`, `public-invitation-token` | Pass |
 | `published-isolation` | **Falla, preexistente**: espera el botón "+ Crear evento", que ya no existe en `src/`; el login aterriza en `/admin/projects`. No relacionado con este cambio; requiere actualizar el spec |
 | Revisión visual a 390 y 1440 px con media real | Pass: sin desbordes, foto nítida en el arco, CTA visible. A 1440 px la invitación es una columna centrada (diseño de la release) |
-| `NOVI_SIMPLE_PRODUCTION` activa por defecto | Hecho: solo `0`/`false`/`off` la apagan |
+| `NOVI_SIMPLE_PRODUCTION` activa por defecto | Hecho: solo `0`/`false`/`off`/`no` la apagan |
 
 ## Validación
 

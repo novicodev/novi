@@ -9,6 +9,7 @@ describe("simplified production flag", () => {
     expect(isSimpleProductionEnabled({ NOVI_SIMPLE_PRODUCTION: "0" })).toBe(false);
     expect(isSimpleProductionEnabled({ NOVI_SIMPLE_PRODUCTION: " FALSE " })).toBe(false);
     expect(isSimpleProductionEnabled({ NOVI_SIMPLE_PRODUCTION: "off" })).toBe(false);
+    expect(isSimpleProductionEnabled({ NOVI_SIMPLE_PRODUCTION: " No " })).toBe(false);
   });
 
   it("applies only to the pilot design", () => {

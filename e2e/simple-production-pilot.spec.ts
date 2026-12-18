@@ -34,8 +34,6 @@ for (const withNoviRsvp of [false, true]) {
     page.on("pageerror", (error) => consoleErrors.push(error.message));
     const measurements: unknown[] = [];
     const event = async () => (await service.from("events").select("status,form_answers,runtime_revision,runtime_draft_stale,runtime_draft,published_runtime").eq("id", fixture.eventId).single()).data!;
-    const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-    const shoot = async (name: string) => page.screenshot({ path: `${EVIDENCE}/${label}-${name}.png`, fullPage: true });
     try {
       // 1. Onboarding /start/[token] with the hero photo and consent.
       await page.setViewportSize({ width: 390, height: 900 });
@@ -191,12 +189,10 @@ for (const withNoviRsvp of [false, true]) {
       await expect(bar.getByRole("alert")).toHaveCount(0);
       await bar.getByRole("button", { name: "Publicar esta versión" }).click();
       await expect(bar.getByText(/^Versión publicada\./)).toBeVisible();
-      const row = await event();
       const after = await (await guest.request.get(`/${fixture.slug}`)).text();
       expect(after).toContain("Catedral Metropolitana");
       expect(after).not.toContain("project-assets");
       expect(consoleErrors).toEqual([]);
-      void shoot;
       writeFileSync(`${EVIDENCE}/${label}-medidas.json`, JSON.stringify({ variant: label, revision: (await event()).runtime_revision, publicPages: measurements, photoBytes: readFileSync(PHOTO).length }, null, 2));
       await guestContext.close();
     } finally {
