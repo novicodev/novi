@@ -27,9 +27,9 @@ describe("ORDER_PROGRESS_STEPS", () => {
 describe("nextOrderAction", () => {
   it.each([
     ["pending_payment", "Registrar pago", `/admin/projects/${projectId}?tab=pagos`],
-    ["collecting_data", "Copiar link del formulario", `/admin/projects/${projectId}#formulario-privado`],
-    ["in_design", "Abrir diseño", `/admin/projects/${projectId}#produccion`],
-    ["in_review", "Publicar", `/admin/projects/${projectId}#produccion`],
+    ["collecting_data", "Copiar link del formulario", `/admin/projects/${projectId}?tab=datos#formulario-privado`],
+    ["in_design", "Abrir diseño", `/admin/projects/${projectId}?tab=diseno#produccion`],
+    ["in_review", "Publicar", `/admin/projects/${projectId}?tab=diseno#produccion`],
   ] as const)("offers one action for %s", (status, label, href) => {
     expect(nextOrderAction(status, base)).toEqual({ label, href, external: false });
   });

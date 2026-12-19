@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { orderTabHref } from "@/lib/orders/orderTabs";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { getDashboardCommercialSteps } from "@/lib/actions/dashboard-commercial-steps";
@@ -241,7 +242,7 @@ export default async function AdminDashboardPage({ searchParams }: {
       key: `commercial-${p.id}`, urgencyDays: daysBetween(p.updated_at, nowMs),
       title: `Proyecto ${customerMap.get(p.customer_id ?? "") ?? p.slug}`,
       subtitle: step.reason, ctaLabel: step.ctaLabel, tone: "amber",
-      href: `/admin/projects/${p.id}?tab=${step.destination === "pagos" ? "pagos" : "resumen"}${step.destination === "activacion" ? "#activacion" : ""}`,
+      href: step.destination === "pagos" ? orderTabHref(p.id, "pagos") : step.destination === "activacion" ? orderTabHref(p.id, "datos", "activacion") : orderTabHref(p.id, "resumen"),
     });
   }
 

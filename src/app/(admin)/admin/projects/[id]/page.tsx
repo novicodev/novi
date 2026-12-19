@@ -2,10 +2,10 @@ import { DeliverySchema } from "@/lib/commercial/delivery";
 import Link from "next/link";
 import { getProjectClientInformation } from "@/lib/actions/project-client-information";
 import { getProjectWorkspace } from "@/lib/actions/project-brief";
-import { listProjectTasks } from "@/lib/actions/project-tasks";
-import { listProjectActivity } from "@/lib/actions/project-activity";
 import { listProjectAssets } from "@/lib/actions/project-assets";
-import { listProjectImplementations } from "@/lib/actions/project-implementations";
+import { loadProjectEventCorrection } from "@/app/(admin)/admin/events/[id]/edit/loadProjectEventCorrection";
+import { parseOrderTab } from "@/lib/orders/orderTabs";
+import { loadOrderTabData } from "@/lib/orders/orderTabData";
 import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/actions/project-onboarding-admin";
 import { usesSimpleProduction } from "@/invitations/production/flag";
 import { deriveOrderStatus } from "@/lib/orders/orderStatus";
@@ -26,9 +26,9 @@ export const dynamic = "force-dynamic";
 
 interface Params { id: string; }
 
-export default async function ProjectWorkspacePage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ tab?: string }> }) {
+export default async function ProjectWorkspacePage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ tab?: string | string[] }> }) {
   const { id } = await params;
-  const initialTab = (await searchParams).tab === "pagos" ? "pagos" : "resumen";
+  const tab = parseOrderTab((await searchParams).tab);
   const result = await getProjectWorkspace(id);
   if (!result.success) {
     if (result.code === "NOT_FOUND") {
@@ -37,28 +37,22 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     return <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/30"><p className="text-sm text-red-700 dark:text-red-300">{result.error} {result.code ? `(${result.code})` : ""}</p></div>;
   }
   const { project, event, brief, indicators } = result.data;
-  const activationResult = await getProjectActivationEvidence(project.id);
-  const clientInformation = await getProjectClientInformation(project.id);
-
-  const [tasksResult, activityResult, assetsResult, implementationsResult, onboardingResult, organizerResult, agreedTotalResult, paymentSummaryResult, paymentHistoryResult] = await Promise.all([
-    listProjectTasks(project.id),
-    listProjectActivity(project.id, 100),
-    listProjectAssets(project.id),
-    listProjectImplementations(project.id),
-    getProjectOnboardingAccess(project.id),
-    getOrganizerAccountForProject(project.id),
-    getProjectAgreedTotal(project.id),
-    getProjectPaymentSummary(project.id),
-    getProjectPayments(project.id),
-  ]);
-
-  const tasks = tasksResult.success ? tasksResult.data : [];
-  const activity = activityResult.success ? activityResult.data : [];
-  const assets = assetsResult.success ? assetsResult.data : [];
-  const implementations = implementationsResult.success ? implementationsResult.data : [];
-  const onboarding = onboardingResult.success ? onboardingResult.data : null;
-  const organizerAccount = organizerResult.success ? organizerResult.data : null;
-  const assignees = Array.from(new Set(tasks.map((t) => t.assignee_user_id).filter((v): v is string => !!v)));
+  // Only the open tab's reads run (#375). Tasks, activity and implementations
+  // are no longer shown; their tables stay and project_activity is still written.
+  const tabData = await loadOrderTabData(tab, { projectId: project.id, eventId: event?.id ?? null }, {
+    activation: getProjectActivationEvidence,
+    onboarding: getProjectOnboardingAccess,
+    clientInformation: getProjectClientInformation,
+    assets: listProjectAssets,
+    correction: loadProjectEventCorrection,
+    organizer: getOrganizerAccountForProject,
+    agreedTotal: getProjectAgreedTotal,
+    paymentSummary: getProjectPaymentSummary,
+    paymentHistory: getProjectPayments,
+  });
+  const { activation: activationResult, onboarding: onboardingResult, assets: assetsResult, correction: correctionResult, organizer: organizerResult, agreedTotal: agreedTotalResult, paymentSummary: paymentSummaryResult, paymentHistory: paymentHistoryResult } = tabData;
+  const onboarding = onboardingResult?.success ? onboardingResult.data : null;
+  const errorOf = (result: { success: boolean; error?: string } | null | undefined) => result && !result.success ? (result.error ?? "Error") : null;
 
   // Enriched: customer/package/template + derived config
   let deliveryLabel = "Por confirmar";
@@ -145,46 +139,40 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         status={orderStatus}
         action={nextAction}
       />
-      <div className="text-sm">
-        <p>Destino de entrega: {deliveryLabel}</p>
-        {deliveryDetail && <p className="mt-1">{deliveryDetail}</p>}
-        {deliveryEvidence && <p className="mt-1 whitespace-pre-wrap">Disponibilidad Astro confirmada: {deliveryEvidence}</p>}
-      </div>
 
       <ProjectWorkspaceTabs
-        key={`${project.id}-${initialTab}`}
-        initialTab={initialTab}
+        tab={tab}
         project={project}
         event={event}
         brief={brief as never}
         indicators={indicators}
-        activationEvidence={activationResult.success ? activationResult.data : null}
-        activationError={activationResult.success ? commercialError : activationResult.error}
-        onboardingError={onboardingResult.success ? null : onboardingResult.error}
-        organizerError={organizerResult.success ? null : organizerResult.error}
-        onboarding={onboarding}
-        commercialSelection={commercialSelection}
-        activity={activity as never[]}
-        assets={assets}
-        assetsError={assetsResult.success ? null : assetsResult.error}
-        clientInformation={clientInformation}
-        tasks={tasks as never[]}
-        implementations={implementations as never[]}
-        assignees={assignees}
         customerName={customerName}
         packageName={packageName}
-        agreedTotal={agreedTotalResult.success ? agreedTotalResult.data.total : null}
-        paymentConfiguration={paymentConfiguration}
-        paymentSummary={paymentSummaryResult.success ? paymentSummaryResult.data : null}
-        paymentSummaryError={paymentSummaryResult.success ? null : paymentSummaryResult.error}
-        paymentHistory={paymentHistoryResult.success ? paymentHistoryResult.data : null}
-        paymentHistoryError={paymentHistoryResult.success ? null : paymentHistoryResult.error}
         templateName={templateName}
         derivedConfig={derivedConfig}
-        organizerAccount={organizerAccount}
+        delivery={{ label: deliveryLabel, detail: deliveryDetail, evidence: deliveryEvidence }}
+        commercialError={commercialError}
+        commercialSelection={commercialSelection}
         effectiveCapabilities={effectiveCapabilities}
         xvGifts={xvGifts}
         simpleProduction={simpleProduction}
+        activationEvidence={activationResult?.success ? activationResult.data : null}
+        activationError={activationResult ? (activationResult.success ? commercialError : activationResult.error) : commercialError}
+        onboarding={onboarding}
+        onboardingError={errorOf(onboardingResult)}
+        agreedTotal={agreedTotalResult?.success ? agreedTotalResult.data.total : null}
+        paymentSummary={paymentSummaryResult?.success ? paymentSummaryResult.data : null}
+        paymentSummaryError={errorOf(paymentSummaryResult)}
+        paymentConfiguration={paymentConfiguration}
+        paymentHistory={paymentHistoryResult?.success ? paymentHistoryResult.data : null}
+        paymentHistoryError={errorOf(paymentHistoryResult)}
+        clientInformation={tabData.clientInformation}
+        assets={assetsResult?.success ? assetsResult.data : []}
+        assetsError={errorOf(assetsResult)}
+        correction={correctionResult?.success ? correctionResult.data : null}
+        correctionError={errorOf(correctionResult)}
+        organizerAccount={organizerResult?.success ? organizerResult.data : null}
+        organizerError={errorOf(organizerResult)}
       />
     </div>
   );

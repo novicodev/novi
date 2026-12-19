@@ -6,10 +6,7 @@ import { InvitationConfigSchema } from "@/lib/validation/invitation";
 import { migrateConfig } from "@/lib/validation/migrations/invitationConfig";
 import { EditorClientWrapper } from "./EditorClientWrapper";
 import { ProjectEventCorrection } from "./ProjectEventCorrection";
-import { buildCorrectedEventState, resolveProjectEventTemplateKey } from "@/lib/onboarding/correction";
-import { resolveFormDefinition } from "@/lib/onboarding/filter";
-import { evaluateRoute } from "@/lib/onboarding/graph";
-import type { AnswersTree } from "@/lib/onboarding/types";
+import { buildProjectEventCorrectionProps } from "./projectEventCorrectionProps";
 
 export const dynamic = "force-dynamic";
 
@@ -49,74 +46,10 @@ export default async function EditEventPage({
   // transforms — unidirectional deterministic sync (ADR-0008 invariant 3;
   // invitation-editor R1.1). Legacy events (project_id null) keep the editor.
   if (event.project_id) {
-    const eventType = event.type ?? "otro";
-    // Template: events.template (RPC v2 fix) with the join fallback for
-    // pre-fix rows (design D8 — never the hardcoded default for project events).
-    const templateKey = resolveProjectEventTemplateKey({
-      eventTemplate: event.template,
-      projectTemplateRef:
-        (event.projects as { templates?: { definition_ref?: string | null } | null } | null)
-          ?.templates?.definition_ref ?? null,
-    });
-    const initialAnswers = (event.form_answers ?? {}) as AnswersTree;
     let commercial;
     try { commercial = await loadProjectCommercialAccess(createServiceRoleClient(), event.project_id); }
     catch { notFound(); }
-    const capabilities = commercial.onboardingCapabilities;
-    const catalogDesignId = commercial.production ? commercial.catalogDesignId : null;
-    // The read-only derived display re-runs the transform at read time (same
-    // pure output as the stored blob; '{}' drafts degrade to default + identity).
-    const {
-      invitation_config: derivedConfig,
-      form_answers: canonicalInitialAnswers,
-    } = buildCorrectedEventState({
-      eventType,
-      templateKey,
-      answers: initialAnswers,
-      eventIdentity: { name: event.name, slug: event.slug },
-      capabilities,
-      catalogDesignId,
-    });
-    // Use the exact same registry pipeline as the client onboarding. This
-    // excludes compatibility-only sections and package-ineligible questions.
-    const resolvedDefinition = resolveFormDefinition(eventType, capabilities, catalogDesignId);
-    const correctionRoute = evaluateRoute(resolvedDefinition, canonicalInitialAnswers);
-    const routeSectionIds = new Set(
-      correctionRoute.path.map(
-        (nodeId) => resolvedDefinition.graph?.nodes.find((node) => node.id === nodeId)?.sectionId ?? nodeId,
-      ),
-    );
-    const fields = {
-      ...resolvedDefinition,
-      sections: resolvedDefinition.sections.filter((section) => routeSectionIds.has(section.id)),
-    };
-    // Lucide component references cannot cross the Server -> Client boundary.
-    const serializableFields = {
-      ...fields,
-      sections: fields.sections.map((section) => ({
-        ...section,
-        fields: section.fields.map((field) => ({
-          ...field,
-          options: field.options?.map((option) => ({
-            value: option.value,
-            label: option.label,
-            description: option.description,
-            illustration: option.illustration,
-          })),
-        })),
-      })),
-    };
-
-    return (
-      <ProjectEventCorrection
-        eventId={event.id}
-        eventType={eventType}
-        fields={serializableFields}
-        initialAnswers={canonicalInitialAnswers}
-        initialConfig={derivedConfig}
-        eventName={event.name}
-      />
-    );
+    return <ProjectEventCorrection {...buildProjectEventCorrectionProps(event, commercial)} />;
   }
 
   // Migrator at the draft READ boundary (spec: config-migration), then a

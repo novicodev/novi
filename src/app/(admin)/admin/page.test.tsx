@@ -54,6 +54,12 @@ describe("dashboard recommendation presentation", () => {
     expect(html).not.toContain("— listo para diseñar");
     expect(html).not.toContain("— onboarding esperando");
   });
+  it("sends the activation step to the private form in Datos y fotos (#375)", async () => {
+    data.projects = [project];
+    mocks.commercial.mockResolvedValue({ success: true, data: { p: { reason: "Formulario sin habilitar", destination: "activacion", ctaLabel: "Habilitar formulario" } } });
+    const html = await render();
+    expect(html).toContain("/admin/projects/p?tab=datos#activacion");
+  });
   it("preserves an explicit retry notice instead of empty or optimistic recommendations on failure", async () => {
     data.projects = [project];
     mocks.commercial.mockResolvedValue({ success: false, error: "No disponible: acceso" });

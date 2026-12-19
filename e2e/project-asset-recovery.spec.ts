@@ -39,8 +39,7 @@ for (const surface of ["admin", "onboarding"] as const) {
       expect((await service.from("project_onboarding_access").update({ current_step: "assets" }).eq("project_id", projectId!)).error).toBeNull();
       sql(`alter table public.project_assets add constraint ${checkName} check(filename <> '${filename}') not valid;`);
       if (surface === "admin") {
-        await loginAsAdmin(page); await page.goto(`/admin/projects/${projectId}`);
-        await page.getByRole("button", { name: "Archivos & Actividad" }).click();
+        await loginAsAdmin(page); await page.goto(`/admin/projects/${projectId}?tab=datos`);
         await page.getByLabel("Subir archivo", { exact: true }).setInputFiles({ name: filename, mimeType: "image/png", buffer: bytes });
         await page.getByLabel("Uso del archivo").selectOption("reference");
       } else {

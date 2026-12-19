@@ -60,7 +60,7 @@ test.describe("admin payment journey", () => {
 
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${projectId}`);
-      await page.getByRole("button", { name: "Pagos" }).click();
+      await page.getByRole("link", { name: "Pagos", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Registrar pago manual" })).toBeVisible();
       await expect(page.getByLabel("Historial de pagos")).toContainText("Aún no hay pagos registrados");
 
@@ -95,7 +95,7 @@ test.describe("admin payment journey", () => {
       await expect(receipt).toHaveAttribute("href", new RegExp(`^/admin/projects/${projectId}/payments/[0-9a-f-]+/receipt$`));
 
       await page.reload();
-      await page.getByRole("button", { name: "Pagos" }).click();
+      await page.getByRole("link", { name: "Pagos", exact: true }).click();
       await expect(page.getByLabel("Historial de pagos")).toContainText(copAmount("50\\.000"));
       await expect(page.getByText("Anticipo del 50%", { exact: false })).toBeVisible();
       await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
@@ -108,7 +108,7 @@ test.describe("admin payment journey", () => {
       await expect(page.getByLabel("Historial de pagos")).toContainText(copAmount("60\\.000"));
 
       await page.reload();
-      await page.getByRole("button", { name: "Pagos" }).click();
+      await page.getByRole("link", { name: "Pagos", exact: true }).click();
       await expect(page.getByLabel("Historial de pagos")).toContainText(copAmount("60\\.000"));
 
       const payment = await service.from("project_payments").select("id, amount, revision").eq("project_id", projectId).single();

@@ -49,7 +49,7 @@ for (const width of [390, 1440]) {
       await expect(page.getByRole("heading", { name: "Registrar pago manual" })).toBeVisible();
       await page.goto("/admin?steps=all");
       await item(fixture.activation.name).getByRole("link", { name: "Revisar activación" }).click();
-      await expect(page).toHaveURL(/tab=resumen#activacion$/);
+      await expect(page).toHaveURL(/tab=datos#activacion$/);
       await expect(page.locator("#activacion")).toBeInViewport();
       await expect(page.locator("#activacion")).toContainText("Sin enlace generado");
       const accesses = await service.from("project_onboarding_access").select("project_id").in("project_id", [fixture.unpaid.id, fixture.activation.id]);
