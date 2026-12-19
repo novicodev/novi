@@ -70,6 +70,16 @@ export async function saveInvitationDraft(
   if (result.error) return { success: false, error: result.error.message, code: "DB_ERROR" };
   if (!result.data) return { success: false, error: "El evento cambió mientras se guardaba el borrador.", code: "CONFLICT" };
 
+  // #374: the first saved draft moves a `ready` project to `in_progress`
+  // through the audited RPC. Its status guard makes this a no-op once the
+  // project has left `ready`; the draft is already saved either way, so a
+  // failed transition never fails the save.
+  await supabase.rpc("transition_project_status", {
+    p_project_id: projectId,
+    p_target_status: "in_progress",
+    p_expected_status: "ready",
+  });
+
   return {
     success: true,
     data: { revision: result.data.runtime_revision, release: releaseLabel(context), savedAt: context.candidate.provenance.capturedAt },

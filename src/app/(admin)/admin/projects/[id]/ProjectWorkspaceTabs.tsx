@@ -5,7 +5,6 @@ import type { PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { User, Users, Settings } from "lucide-react";
-import { ProjectStatusForm } from "./ProjectStatusForm";
 import { BriefEditForm } from "./BriefEditForm";
 import { TaskSection } from "./TaskSection";
 import { AssetSection } from "./AssetSection";
@@ -16,7 +15,7 @@ import { formatRelative, formatDateEsCO } from "@/lib/human-time";
 import { ClientInformation } from "./ClientInformation";
 import type { ProjectOnboardingAccessRow } from "@/lib/actions/project-onboarding-admin";
 import type { InvitationConfig } from "@/lib/validation/invitation";
-import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
+import { PROJECT_STATUS_LABELS } from "@/lib/project-workspace/lifecycle";
 import { divergedBannerMessage, type WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import { ActivationProgressCard } from "./ActivationProgressCard";
 import type { ActivationEvidence } from "@/lib/payments/activationProgress";
@@ -26,6 +25,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { ProductionSettings } from "./ProductionSettings";
 import { RuntimeActions } from "./RuntimeActions";
+import { SendToReviewButton } from "./SendToReviewButton";
 import { DesignPanel } from "./DesignPanel";
 import { PaymentSection } from "./PaymentSection";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
@@ -213,15 +213,12 @@ function ActivityTimeline({ activity }: { activity: ActivityItem[] }) {
   );
 }
 
-const VISIBLE_STATUSES = ["draft", "ready", "in_progress", "review", "approved"] as const;
-
 export function ProjectWorkspaceTabs({
   initialTab = "resumen",
   project,
   event,
   brief,
   indicators,
-  targets,
   onboarding,
   activationEvidence, activationError, onboardingError, organizerError,
   commercialSelection,
@@ -262,7 +259,6 @@ export function ProjectWorkspaceTabs({
   } | null;
   brief: { revision: number; title: string | null; summary: string | null; content: Record<string, unknown>; updated_at: string } | null;
   indicators: WorkspaceIndicators;
-  targets: string[];
   activationEvidence: ActivationEvidence | null;
   activationError: string | null;
   onboardingError: string | null;
@@ -298,26 +294,7 @@ export function ProjectWorkspaceTabs({
   const openAccess = () => { setTab("resumen"); requestAnimationFrame(() => document.getElementById("formulario-privado")?.focus()); };
   const activationCard = <ActivationProgressCard evidence={activationEvidence} summary={paymentSummary} error={activationError || paymentSummaryError || onboardingError} hasAccess={!!onboarding} onPayments={() => setTab("pagos")} onAccess={openAccess} />;
 
-  const timeline = useMemo(() => {
-    const createdAt = activity.find((a) => a.event_type.includes("project_created"))?.occurred_at ?? null;
-    // Directly-created projects use `project_created`; request conversions use
-    // the more specific event names. All of them mean the project exists.
-    const hasCreated = !!createdAt;
-    const onboardingCompleted = activity.find((a) => a.event_type === "client_onboarding_completed")?.occurred_at ?? onboarding?.completed_at ?? null;
-    const approved = activity.find((a) => a.event_type === "project_status_changed" && (a.metadata as { to?: string })?.to === "approved")?.occurred_at ?? (project.status === "approved" ? new Date().toISOString() : null);
-    const datosCompletos = PROJECT_STATUSES.indexOf(project.status as (typeof PROJECT_STATUSES)[number]) >= PROJECT_STATUSES.indexOf("ready");
-    const recopilandoDone = !!onboardingCompleted || datosCompletos;
-    return [
-      { label: "Solicitud", done: hasCreated, at: createdAt },
-      { label: "Convertido", done: !!createdAt, at: createdAt },
-      { label: "Recopilando info", done: recopilandoDone, at: onboardingCompleted, active: onboarding?.status === "active", checkLabel: datosCompletos ? "✓ Brief recibido · listo para diseñar" : null } as { label: string; done: boolean; at: string | null; active?: boolean; checkLabel?: string | null },
-      { label: "Aprobado", done: !!approved, at: approved },
-    ];
-  }, [activity, onboarding, project.status]);
-
-  const statusIndex = PROJECT_STATUSES.indexOf(project.status as (typeof PROJECT_STATUSES)[number]);
   const bannerMessage = divergedBannerMessage(indicators);
-  const datosCompletosForStepper = statusIndex >= PROJECT_STATUSES.indexOf("ready");
 
 
   // Read the browser origin after hydration. Rendering it conditionally during
@@ -397,11 +374,11 @@ export function ProjectWorkspaceTabs({
               </div>
             )}
             {event ? (
-              <div className="mt-4 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
+              <div id="produccion" tabIndex={-1} className="mt-4 scroll-mt-40 rounded-lg border bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/60">
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Producción de invitación</p>
                 <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
                 {simpleProduction ? (
-                  <DesignPanel projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
+                  <DesignPanel projectId={project.id} projectStatus={project.status} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
                 ) : (
                   <>
                     <ProductionSettings projectId={project.id} assets={assets.filter((asset) => !asset.recovery_state)} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
@@ -414,6 +391,9 @@ export function ProjectWorkspaceTabs({
                       isEventPublished={event.status === "published"}
                       lifecycle={event.runtimeLifecycle}
                     />
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <SendToReviewButton projectId={project.id} projectStatus={project.status} />
+                    </div>
                   </>
                 )}
               </div>
@@ -449,80 +429,7 @@ export function ProjectWorkspaceTabs({
           </section>
           {(activationEvidence?.guestAllowed || activationEvidence?.confirmedAddons?.includes("novi-rsvp") || effectiveCapabilities.includes("guestManagement") || organizerAccount || organizerError || activationError) && <OrganizerAccessSection projectId={project.id} slug={project.slug} initial={organizerAccount} evidence={activationEvidence} effective={effectiveCapabilities.includes("guestManagement")} loadError={organizerError || activationError} onActivation={openAccess} />}
 
-          {/* Timeline */}
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Recorrido del proyecto</h2>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
-              Aquí puedes ver de dónde viene el proyecto y qué hitos ya completó. No es una lista de tareas: muestra el avance general desde la solicitud hasta la aprobación.
-            </p>
-            <div className="mt-4 flex items-start gap-0 overflow-x-auto pb-2">
-              {timeline.map((step, i) => (
-                <div key={step.label} className="flex flex-1 items-start">
-                  <div className="flex flex-col items-center">
-                    <div className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${step.done ? "bg-emerald-600 text-white" : step.active ? "bg-amber-500 text-white" : "bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"}`}>{step.done ? "✓" : i + 1}</div>
-                    <p className="mt-1 text-center text-xs font-medium">{step.label}</p>
-                    <p className="text-[11px] text-zinc-500 whitespace-nowrap">{step.at ? formatRelative(step.at) : "—"}</p>
-                    {(step as { checkLabel?: string | null }).checkLabel && (
-                      <p className="mt-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">{(step as { checkLabel?: string | null }).checkLabel}</p>
-                    )}
-                  </div>
-                  {i < timeline.length - 1 && <div className={`mx-2 mt-4 h-0.5 flex-1 ${timeline[i + 1].done || (timeline[i+1] as { active?: boolean }).active ? "bg-emerald-500" : "bg-zinc-200 dark:bg-zinc-700"}`} />}
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-500">
-              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-600" />Completado</span>
-              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />En curso</span>
-              <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-zinc-300 dark:bg-zinc-700" />Pendiente</span>
-            </div>
-          </section>
-
-          {/* Stepper estado */}
-          <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-            <h2 className="text-sm font-semibold">Estado del proyecto</h2>
-            <p className="mt-1 text-xs text-zinc-500">Actualiza la fase del proyecto conforme avance el trabajo.</p>
-            <div className="mt-4 flex items-center gap-1 overflow-x-auto pb-2">
-              {VISIBLE_STATUSES.map((s, idx) => {
-                let done = false;
-                let current = false;
-                if (statusIndex === -1) {
-                  done = false;
-                  current = false;
-                } else {
-                  const stepIndex = PROJECT_STATUSES.indexOf(s as (typeof PROJECT_STATUSES)[number]);
-                  done = statusIndex > stepIndex;
-                  current = statusIndex === stepIndex;
-                }
-                const subtext =
-                  s === "draft"
-                    ? datosCompletosForStepper
-                      ? "✓ Datos completos"
-                      : onboarding?.status === "active"
-                        ? "Esperando datos del cliente"
-                        : null
-                    : null;
-                return (
-                  <div key={s} className="flex items-center">
-                    <div className="flex flex-col items-center gap-1">
-                      <div className={`flex h-9 w-9 items-center justify-center rounded-full border text-xs font-semibold ${done ? "bg-emerald-600 text-white border-emerald-600" : current ? "bg-zinc-900 text-white border-zinc-900 dark:bg-white dark:text-zinc-900" : "bg-white text-zinc-400 border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700"}`}>{done ? "✓" : idx + 1}</div>
-                      <span className={`text-[11px] ${current ? "font-semibold text-zinc-900 dark:text-white" : "text-zinc-500"}`}>{PROJECT_STATUS_LABELS[s as keyof typeof PROJECT_STATUS_LABELS]}</span>
-                      {subtext && <span className="text-[10px] leading-none text-zinc-500 dark:text-zinc-400">{subtext}</span>}
-                    </div>
-                    {idx < VISIBLE_STATUSES.length - 1 && <div className={`mx-1 h-0.5 w-6 sm:w-10 ${done ? "bg-emerald-500" : "bg-zinc-200 dark:bg-zinc-700"}`} />}
-                  </div>
-                );
-              })}
-            </div>
-            {targets.length > 0 ? (
-              <div className="mt-4">
-                <ProjectStatusForm projectId={project.id} targets={targets} currentLabel={indicators.project.label} />
-              </div>
-            ) : (
-              <p className="mt-3 text-xs text-emerald-600">Proyecto en estado final.</p>
-            )}
-          </section>
-
-          <section id="formulario-privado" tabIndex={-1} className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
+          <section id="formulario-privado" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
             <div id="activacion" className="scroll-mt-6">

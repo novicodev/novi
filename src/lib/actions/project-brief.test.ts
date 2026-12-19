@@ -212,6 +212,8 @@ describe("getProjectWorkspace — workspace DTO", () => {
         published_runtime: null,
         runtime_draft_fingerprint: "draft-fp",
         runtime_published_fingerprint: "published-fp",
+        type: "boda",
+        date: "2027-02-14",
       },
       error: null,
     });
@@ -223,6 +225,9 @@ describe("getProjectWorkspace — workspace DTO", () => {
     if (!result.success) return;
     expect(result.data.event?.draftFingerprint).toBe("draft-fp");
     expect(result.data.event?.publishedFingerprint).toBe("published-fp");
+    // The order header (#374) reads the event type and date from the same row.
+    expect(result.data.event?.eventType).toBe("boda");
+    expect(result.data.event?.eventDate).toBe("2027-02-14");
   });
 
   it("returns the brief and diverged indicators for approved + unpublished", async () => {
@@ -439,6 +444,76 @@ describe("transitionProjectStatus", () => {
       expect(result.code).toBe("CONFLICT");
       expect(result.error).toContain("reload and retry");
     }
+  });
+});
+
+// ── Send to review (#374): forward-only, existing RPC, stale sessions conflict ─
+
+describe("sendProjectToReview", () => {
+  const projectId = "11111111-1111-4111-8111-111111111111";
+
+  it("moves in_progress to review through transition_project_status with the status the admin saw", async () => {
+    mockAdminAuth();
+    mockTables({ projects: {}, project_activity: {} });
+    rpc.mockResolvedValue({ data: { project_id: projectId, status: "review" }, error: null });
+
+    const { sendProjectToReview } = await import("./project-brief");
+    const result = await sendProjectToReview(projectId, "in_progress");
+
+    expect(result).toEqual({ success: true, data: { project_id: projectId, status: "review" } });
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("transition_project_status", {
+      p_project_id: projectId,
+      p_target_status: "review",
+      p_expected_status: "in_progress",
+      p_actor_user_id: "admin-user-1",
+    });
+  });
+
+  it("also starts from ready: two audited steps, ready → in_progress → review", async () => {
+    mockAdminAuth();
+    mockTables({ projects: {}, project_activity: {} });
+    rpc.mockResolvedValue({ data: { project_id: projectId, status: "review" }, error: null });
+
+    const { sendProjectToReview } = await import("./project-brief");
+    expect(await sendProjectToReview(projectId, "ready")).toMatchObject({ success: true, data: { status: "review" } });
+
+    expect(rpc.mock.calls.map(([, args]) => [args.p_expected_status, args.p_target_status])).toEqual([
+      ["ready", "in_progress"],
+      ["in_progress", "review"],
+    ]);
+  });
+
+  it("returns the existing CONFLICT error when another session already moved the project", async () => {
+    mockAdminAuth();
+    mockTables({ projects: {}, project_activity: {} });
+    rpc.mockResolvedValue({ data: null, error: { message: "Project status changed concurrently; reload and retry", code: "P0001" } });
+
+    const { sendProjectToReview } = await import("./project-brief");
+    const result = await sendProjectToReview(projectId, "ready");
+
+    expect(result).toMatchObject({ success: false, code: "CONFLICT" });
+    if (!result.success) expect(result.error).toContain("reload and retry");
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["draft", "review", "approved", "published", "bogus"])("never moves backward or sideways from %s", async (status) => {
+    mockAdminAuth();
+    mockTables({ projects: {}, project_activity: {} });
+
+    const { sendProjectToReview } = await import("./project-brief");
+    expect(await sendProjectToReview(projectId, status)).toMatchObject({ success: false, code: "INVALID_TRANSITION" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("gates on admin and validates the project id before any write", async () => {
+    mockNonAdminAuth();
+    const { sendProjectToReview } = await import("./project-brief");
+    expect(await sendProjectToReview(projectId, "in_progress")).toMatchObject({ success: false });
+    mockAdminAuth();
+    mockTables({ projects: {} });
+    expect(await sendProjectToReview("not-a-uuid", "in_progress")).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

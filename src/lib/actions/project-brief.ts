@@ -67,6 +67,10 @@ export interface ProjectWorkspaceEvent {
   draftFingerprint: string | null;
   /** `runtime_published_fingerprint`: what is currently public. */
   publishedFingerprint: string | null;
+  /** `events.type` (boda, xv, …) for the order header (#374). */
+  eventType: string | null;
+  /** `events.date`, a calendar date (YYYY-MM-DD), for the order header (#374). */
+  eventDate: string | null;
 }
 
 export interface ProjectWorkspaceBrief {
@@ -128,7 +132,7 @@ export async function getProjectWorkspace(
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, slug, name, status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_published_fingerprint")
+    .select("id, slug, name, status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_published_fingerprint, type, date")
     .eq("project_id", projectId)
     .maybeSingle();
 
@@ -182,6 +186,8 @@ export async function getProjectWorkspace(
             }),
             draftFingerprint: event.runtime_draft_fingerprint ?? null,
             publishedFingerprint: event.runtime_published_fingerprint ?? null,
+            eventType: typeof event.type === "string" ? event.type : null,
+            eventDate: typeof event.date === "string" ? event.date : null,
           }
         : null,
       brief: brief
@@ -296,4 +302,65 @@ export async function transitionProjectStatus(
     success: true,
     data: { project_id: projectId, status: (rpcData?.status ?? target) as ProjectStatus },
   };
+}
+
+// ── Send to review (#374) ──────────────────────────────────────────────────
+
+const SendToReviewSchema = z.object({
+  projectId: z.uuid(),
+  expectedStatus: z.string(),
+});
+
+/**
+ * "Enviar a revisión": move a project in diseño (`ready` or `in_progress`)
+ * to `review` through the existing atomic RPC, one audited step at a time.
+ * The expected status is the one the admin's screen showed, so a second
+ * session with stale data hits the RPC's status guard and gets the existing
+ * CONFLICT error instead of moving the project from a state it never saw.
+ * Forward-only: any other source status is rejected before any write.
+ */
+export async function sendProjectToReview(
+  projectId: string,
+  expectedStatus: string,
+): Promise<ActionResult<{ project_id: string; status: ProjectStatus }>> {
+  const gate = await requireAdminGate();
+  if (!gate.authorized) {
+    return { success: false, error: gate.error, code: gate.code };
+  }
+
+  const parsed = SendToReviewSchema.safeParse({ projectId, expectedStatus });
+  if (!parsed.success) {
+    return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
+  }
+
+  const steps: Array<[ProjectStatus, ProjectStatus]> =
+    expectedStatus === "ready" ? [["ready", "in_progress"], ["in_progress", "review"]]
+      : expectedStatus === "in_progress" ? [["in_progress", "review"]]
+        : [];
+  if (steps.length === 0) {
+    return { success: false, error: `No se puede enviar a revisión desde "${expectedStatus}"`, code: "INVALID_TRANSITION" };
+  }
+
+  let supabase;
+  try {
+    supabase = createServiceRoleClient();
+  } catch {
+    return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
+  }
+
+  for (const [from, to] of steps) {
+    const { error } = await supabase.rpc("transition_project_status", {
+      p_project_id: projectId,
+      p_target_status: to,
+      p_expected_status: from,
+      p_actor_user_id: gate.data.user_id,
+    });
+    if (error) {
+      return error.code === "P0001"
+        ? { success: false, error: error.message || "Project status changed concurrently; reload and retry", code: "CONFLICT" }
+        : { success: false, error: error.message, code: "DB_ERROR" };
+    }
+  }
+
+  return { success: true, data: { project_id: projectId, status: "review" } };
 }
