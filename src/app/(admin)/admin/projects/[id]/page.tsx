@@ -10,6 +10,7 @@ import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/
 import { usesSimpleProduction } from "@/invitations/production/flag";
 import { deriveOrderStatus } from "@/lib/orders/orderStatus";
 import { OrderHeader } from "@/components/orders/OrderHeader";
+import { chatwootConfig, chatwootContactUrl } from "@/lib/chatwoot/config";
 import { formatEventHeadline, nextOrderAction } from "@/lib/orders/orderHeader";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
@@ -61,6 +62,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
   let deliveryDetail: string | null = null;
   let deliveryEvidence: string | null = null;
   let customerName: string | null = null;
+  let conversationUrl: string | null = null;
   let packageName: string | null = null;
   let effectiveCapabilities: string[] = [];
   let commercialError: string | null = null;
@@ -78,11 +80,14 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     if (projectReadError || !projRow) throw new Error("Project evidence unavailable");
     if (projRow) {
       const [c, p, t] = await Promise.all([
-        projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
+        projRow.customer_id ? sb.from("customers").select("name, chatwoot_contact_id").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
         projRow.package_id ? sb.from("packages").select("name").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
         projRow.template_id ? sb.from("templates").select("name, definition_ref").eq("id", projRow.template_id).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       customerName = (c as { data?: { name?: string } })?.data?.name ?? null;
+      const contactId = (c as { data?: { chatwoot_contact_id?: number | null } })?.data?.chatwoot_contact_id ?? null;
+      const chatwoot = chatwootConfig();
+      conversationUrl = chatwoot && contactId ? chatwootContactUrl(chatwoot, contactId) : null;
       packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
       const commercial = await loadProjectCommercialAccess(sb, project.id);
       effectiveCapabilities = commercial.onboardingCapabilities;
@@ -140,6 +145,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         eventHeadline={formatEventHeadline(event?.eventType ?? null, event?.eventDate ?? null)}
         status={orderStatus}
         action={nextAction}
+        conversationUrl={conversationUrl}
       />
 
       <ProjectWorkspaceTabs

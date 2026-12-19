@@ -35,6 +35,7 @@ const conversation = z.object({
 }).passthrough();
 const conversationsResponse = z.object({ payload: z.array(conversation) });
 const idResponse = z.object({ id: z.number().int() }).passthrough();
+const labelsResponse = z.object({ payload: z.array(z.string()) });
 const anyPayload = z.object({ payload: z.unknown() }).passthrough();
 
 const toContact = (value: z.infer<typeof contact>): ChatwootContact => ({ id: value.id, phoneNumber: value.phone_number ?? null });
@@ -97,6 +98,11 @@ export function createChatwootClient(config: ChatwootConfig, fetchImpl: FetchLik
         inbox_id: config.inboxId, contact_id: input.contactId, source_id: whatsappSourceId(input.phoneNumber),
       });
       return { id: created.id };
+    },
+
+    async getConversationLabels(conversationId: number): Promise<string[]> {
+      const { payload } = await request(labelsResponse, `/conversations/${conversationId}/labels`);
+      return payload;
     },
 
     async setConversationLabels(conversationId: number, labels: string[]): Promise<void> {

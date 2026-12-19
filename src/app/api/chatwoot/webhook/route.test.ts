@@ -1,9 +1,12 @@
 import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+const { link, db } = vi.hoisted(() => ({ link: vi.fn(), db: { tag: "db" } }));
+vi.mock("@/lib/chatwoot/linkConversation", () => ({ linkConversationToOrder: link }));
+vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient: () => db }));
 import { POST } from "./route";
 
 const secret = "s".repeat(32);
-const env = { CHATWOOT_BASE_URL: "https://chat.example", CHATWOOT_ACCOUNT_ID: "42", CHATWOOT_API_TOKEN: "tok", CHATWOOT_INBOX_ID: "7", CHATWOOT_WEBHOOK_SECRET: secret };
+const env = { NEXT_PUBLIC_SITE_URL: "https://invitanovi.com", CHATWOOT_BASE_URL: "https://chat.example", CHATWOOT_ACCOUNT_ID: "42", CHATWOOT_API_TOKEN: "tok", CHATWOOT_INBOX_ID: "7", CHATWOOT_WEBHOOK_SECRET: secret };
 const url = "https://novi.test/api/chatwoot/webhook";
 
 function signed(body: string, opts: { key?: string; timestamp?: number } = {}) {
@@ -19,7 +22,7 @@ const incoming = JSON.stringify({
 
 let info: ReturnType<typeof vi.spyOn>;
 beforeEach(() => { info = vi.spyOn(console, "info").mockImplementation(() => {}); });
-afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); link.mockReset(); });
 
 it("does not exist while Chatwoot is not configured", async () => {
   expect((await POST(signed(incoming))).status).toBe(404);
@@ -54,4 +57,30 @@ it("ignores events from other inboxes and unknown events", async () => {
   expect(await (await POST(signed(other))).json()).toEqual({ received: "ignored" });
   expect(await (await POST(signed(JSON.stringify({ event: "conversation_typing_on", id: 1 })))).json()).toEqual({ received: "ignored" });
   expect(await (await POST(signed("not json"))).json()).toEqual({ received: "ignored" });
+});
+
+it("links incoming customer messages to their order", async () => {
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  link.mockResolvedValue({ linked: "project" });
+  await POST(signed(incoming));
+  expect(link).toHaveBeenCalledTimes(1);
+  expect(link.mock.calls[0][0]).toEqual({ contactId: 9, conversationId: 11, senderPhone: "+573001234567" });
+  expect(link.mock.calls[0][1]).toMatchObject({ appUrl: "https://invitanovi.com" });
+});
+
+it("does not link outgoing messages or private notes", async () => {
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  const base = JSON.parse(incoming);
+  await POST(signed(JSON.stringify({ ...base, message_type: "outgoing", sender: { id: 2, type: "user" } })));
+  await POST(signed(JSON.stringify({ ...base, private: true })));
+  expect(link).not.toHaveBeenCalled();
+});
+
+it("still answers 200 when linking fails, without logging personal data", async () => {
+  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  link.mockRejectedValue(new Error("+573001234567 broke"));
+  const response = await POST(signed(incoming));
+  expect(response.status).toBe(200);
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("3001234567");
 });

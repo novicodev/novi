@@ -23,3 +23,8 @@ export function chatwootConfig(): ChatwootConfig | null {
   if (url.protocol !== "https:") return null;
   return { baseUrl: url.origin + url.pathname.replace(/\/+$/, ""), accountId, apiToken, inboxId, webhookSecret };
 }
+
+/** Contact page in the Chatwoot app; it lists every conversation of the contact. */
+export function chatwootContactUrl(config: ChatwootConfig, contactId: number): string {
+  return `${config.baseUrl}/app/accounts/${config.accountId}/contacts/${contactId}`;
+}

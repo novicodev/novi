@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { chatwootConfig } from "./config";
+import { chatwootConfig, chatwootContactUrl } from "./config";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -35,4 +35,9 @@ it("returns a normalized configuration", () => {
     inboxId: 7,
     webhookSecret: "w".repeat(32),
   });
+});
+
+it("builds the Chatwoot contact page URL", () => {
+  expect(chatwootContactUrl({ baseUrl: "https://app.chatwoot.com", accountId: 42, apiToken: "t", inboxId: 7, webhookSecret: "s" }, 9))
+    .toBe("https://app.chatwoot.com/app/accounts/42/contacts/9");
 });
