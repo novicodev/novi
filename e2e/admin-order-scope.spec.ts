@@ -68,7 +68,7 @@ for (const width of [390, 1440]) {
     await page.screenshot({ path: testInfo.outputPath(`admin-adjusted-${width}.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await confirm.click({ clickCount: 2 });
-    await expect(order.getByRole("link", { name: "Abrir proyecto" })).toBeVisible();
+    await expect(order.getByRole("link", { name: "Abrir pedido" })).toBeVisible();
     const converted = await service.from("service_requests").select("project_id,status,requested_addons,catalog_design_id").eq("id", request.data!.id).single();
     expect(converted.data).toMatchObject({ status: "converted", requested_addons: ["novi-rsvp"], catalog_design_id: "jardin-encantado" });
     const projects = await service.from("projects").select("order_id,catalog_design_id").eq("id", converted.data!.project_id);

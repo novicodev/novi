@@ -116,3 +116,27 @@ describe("project row derived order status", () => {
     expect(html).toContain("Cambios sin publicar");
   });
 });
+
+describe("order list filtered by single status (#378)", () => {
+  const rows = [
+    project({ customerName: "Cliente Pago", orderStatus: { status: "pending_payment", label: "Pendiente de pago", hasUnpublishedChanges: false } }),
+    project({ id: "33333333-3333-4333-8333-333333333333", customerName: "Cliente Diseño", orderStatus: { status: "in_design", label: "En diseño", hasUnpublishedChanges: false } }),
+  ];
+
+  it("offers one filter per single order status instead of project phases", () => {
+    const html = renderToStaticMarkup(<ProjectListClient projects={rows} financialSummaryError={null} />);
+    for (const label of ["Todos", "Pendiente de pago", "Recopilando datos", "En diseño", "En revisión", "Publicada", "Cancelado"]) {
+      expect(html).toContain(`>${label}</button>`);
+    }
+    expect(html).not.toContain(">Listo</button>");
+    expect(html).not.toContain(">Aprobado</button>");
+    expect(html).toContain("2 pedidos");
+  });
+
+  it("opens pre-filtered on the dashboard's status", () => {
+    const html = renderToStaticMarkup(<ProjectListClient projects={rows} initialStatus="in_design" financialSummaryError={null} />);
+    expect(html).toContain("Cliente Diseño");
+    expect(html).not.toContain("Cliente Pago");
+    expect(html).toContain("1 pedido<");
+  });
+});

@@ -69,7 +69,7 @@ for (const scenario of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`admin-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
-    const openProject = page.getByRole("link", { name: "Abrir proyecto", exact: true });
+    const openProject = page.getByRole("link", { name: "Abrir pedido", exact: true });
     await expect(openProject).toBeVisible();
     const projectId = (await openProject.getAttribute("href"))!.split("/").at(-1)!;
     await openProject.click();

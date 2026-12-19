@@ -46,7 +46,7 @@ export default async function AdminRequestsPage({
     }
     return <p role="alert">No se pudieron cargar las solicitudes. ({result.code})</p>;
   }
-  let requests = result.data as Array<{ id: string; public_ref: string; status: string; contact_name: string; event_type: string; created_at: string }>;
+  let requests = result.data as Array<{ id: string; public_ref: string; status: string; contact_name: string; event_type: string; created_at: string; project_id?: string | null }>;
   const isPorCalificar = filter === "por-calificar";
   if (isPorCalificar) {
     requests = requests.filter((r) => r.status === "new" || r.status === "contacted");
@@ -56,7 +56,7 @@ export default async function AdminRequestsPage({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Solicitudes</h1>
-          <p className="mt-1 text-sm text-zinc-500">Revisa las solicitudes recibidas y conviértelas en proyectos.</p>
+          <p className="mt-1 text-sm text-zinc-500">Revisa las solicitudes recibidas y conviértelas en pedidos.</p>
           {isPorCalificar && <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">Mostrando solicitudes que requieren seguimiento — <Link href="/admin/requests" className="underline">ver todas</Link></p>}
         </div>
         <Link href="/admin/requests/new" className="inline-flex shrink-0 items-center justify-center rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">Nueva solicitud</Link>
@@ -78,11 +78,12 @@ export default async function AdminRequestsPage({
                 <div><dt className="text-xs text-zinc-500">Recibida</dt><dd className="mt-0.5 text-zinc-600 dark:text-zinc-400">{formatRelative(request.created_at)}</dd></div>
               </dl>
               <Link className="mt-4 inline-flex w-full items-center justify-center rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90" href={`/admin/requests/${request.id}`}>Ver detalle</Link>
+              {request.status === "converted" && request.project_id && <Link className="mt-2 inline-flex w-full items-center justify-center rounded-lg border px-3 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900" href={`/admin/projects/${request.project_id}`}>Ver pedido</Link>}
             </article>
           ))}
         </div>
         <div className="hidden overflow-x-auto rounded-xl border bg-white dark:border-zinc-800 dark:bg-zinc-950 sm:block">
-          <table className="w-full min-w-[700px] text-sm"><thead><tr className="border-b bg-zinc-50 text-left dark:bg-zinc-900"><th className="p-3">Solicitud</th><th className="p-3">Contacto</th><th className="p-3">Evento</th><th className="p-3">Recibida</th><th className="p-3">Estado</th><th className="p-3">Acción</th></tr></thead><tbody>{requests.map((request) => <tr key={request.id} className="border-b last:border-0"><td className="p-3 font-mono text-xs">{request.public_ref}</td><td className="p-3 font-medium">{request.contact_name}</td><td className="p-3">{EVENT_LABELS[request.event_type] ?? request.event_type}</td><td className="p-3 text-xs text-zinc-500">{formatRelative(request.created_at)}</td><td className="p-3"><span className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${statusClass(request.status)}`}>{STATUS_LABELS[request.status] ?? request.status}</span></td><td className="p-3"><Link className="font-medium text-primary underline-offset-4 hover:underline" href={`/admin/requests/${request.id}`}>Ver detalle</Link></td></tr>)}</tbody></table>
+          <table className="w-full min-w-[700px] text-sm"><thead><tr className="border-b bg-zinc-50 text-left dark:bg-zinc-900"><th className="p-3">Solicitud</th><th className="p-3">Contacto</th><th className="p-3">Evento</th><th className="p-3">Recibida</th><th className="p-3">Estado</th><th className="p-3">Acción</th></tr></thead><tbody>{requests.map((request) => <tr key={request.id} className="border-b last:border-0"><td className="p-3 font-mono text-xs">{request.public_ref}</td><td className="p-3 font-medium">{request.contact_name}</td><td className="p-3">{EVENT_LABELS[request.event_type] ?? request.event_type}</td><td className="p-3 text-xs text-zinc-500">{formatRelative(request.created_at)}</td><td className="p-3"><span className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${statusClass(request.status)}`}>{STATUS_LABELS[request.status] ?? request.status}</span></td><td className="p-3"><span className="flex flex-wrap gap-x-3 gap-y-1"><Link className="font-medium text-primary underline-offset-4 hover:underline" href={`/admin/requests/${request.id}`}>Ver detalle</Link>{request.status === "converted" && request.project_id && <Link className="font-medium text-primary underline-offset-4 hover:underline" href={`/admin/projects/${request.project_id}`}>Ver pedido</Link>}</span></td></tr>)}</tbody></table>
         </div>
       </>}
     </div>

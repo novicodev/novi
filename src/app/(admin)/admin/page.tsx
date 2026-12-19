@@ -4,7 +4,8 @@ import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { getDashboardCommercialSteps } from "@/lib/actions/dashboard-commercial-steps";
 import { requestCommercialReason } from "@/lib/project-workspace/nextCommercialStep";
-import { formatRelative } from "@/lib/human-time";
+import { countOrderStatuses, deriveProjectOrderStatuses } from "@/lib/orders/orderList";
+import { OrderStatusCounters } from "@/components/orders/OrderStatusCounters";
 
 export const dynamic = "force-dynamic";
 
@@ -46,29 +47,6 @@ function daysBetween(iso: string | null | undefined, nowMs: number): number {
   return Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
 }
 
-function actorLabel(kind: string | null | undefined): string {
-  if (kind === "admin") return "Admin";
-  if (kind === "client") return "Cliente";
-  if (kind === "system") return "Sistema";
-  if (kind === "legacy") return "—";
-  return kind ?? "—";
-}
-
-function eventLabel(eventType: string): string {
-  const map: Record<string, string> = {
-    project_created: "Proyecto creado",
-    project_created_from_request: "Proyecto desde solicitud",
-    project_created_directly: "Proyecto directo",
-    project_status_changed: "Estado cambiado",
-    client_onboarding_completed: "Onboarding completado",
-    task_created: "Tarea creada",
-    task_updated: "Tarea actualizada",
-    task_deleted: "Tarea eliminada",
-    brief_updated: "Brief actualizado",
-  };
-  return map[eventType] ?? eventType;
-}
-
 export default async function AdminDashboardPage({ searchParams }: {
   searchParams: Promise<{ steps?: string }>;
 }) {
@@ -105,7 +83,8 @@ export default async function AdminDashboardPage({ searchParams }: {
     { data: serviceRequests, error: srError, count: srCount },
     { data: projects, error: projError, count: projCount },
     { data: onboardings, error: onboardError, count: onboardCount },
-    { data: activities, error: actError },
+    { data: orders, error: orderError },
+    { data: events, error: eventError },
   ] = await Promise.all([
     db
       .from("service_requests")
@@ -113,22 +92,22 @@ export default async function AdminDashboardPage({ searchParams }: {
       .order("created_at", { ascending: true }),
     db
       .from("projects")
-      .select("id, slug, status, updated_at, customer_id", { count: "exact" })
+      .select("id, slug, status, updated_at, customer_id, order_id", { count: "exact" })
       .order("updated_at", { ascending: false }),
     db
       .from("project_onboarding_access")
       .select("project_id, status, last_used_at, created_at, updated_at", { count: "exact" }),
+    db.from("orders").select("id, status"),
     db
-      .from("project_activity")
-      .select("id, project_id, actor_kind, event_type, occurred_at, metadata")
-      .order("occurred_at", { ascending: false })
-      .limit(5),
+      .from("events")
+      .select("project_id, status, runtime_draft_fingerprint, runtime_published_fingerprint")
+      .not("project_id", "is", null),
   ]);
 
-  const hasError = srError || projError || onboardError || actError;
+  const hasError = srError || projError || onboardError || orderError || eventError;
   if (hasError) {
     const msg =
-      (srError?.message ?? projError?.message ?? onboardError?.message ?? actError?.message) ??
+      (srError?.message ?? projError?.message ?? onboardError?.message ?? orderError?.message ?? eventError?.message) ??
       "Error desconocido";
     return (
       <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900 dark:bg-red-950/30">
@@ -154,6 +133,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     status: string;
     updated_at: string;
     customer_id: string | null;
+    order_id: string | null;
   }>;
 
   const allOnboardings = (onboardings ?? []) as Array<{
@@ -164,19 +144,12 @@ export default async function AdminDashboardPage({ searchParams }: {
     updated_at: string;
   }>;
 
-  const recentActivity = (activities ?? []) as Array<{
-    id: string;
-    project_id: string;
-    actor_kind: string | null;
-    event_type: string;
-    occurred_at: string;
-    metadata: Record<string, unknown> | null;
-  }>;
-
-  // KPI counts
-  const porCalificarCount = allRequests.filter(
-    (r) => r.status === "new" || r.status === "contacted",
-  ).length;
+  // KPI: one counter per single order status (#378)
+  const orderStatusCounts = countOrderStatuses(deriveProjectOrderStatuses({
+    projects: allProjects.map((p) => ({ id: p.id, status: p.status, order_id: p.order_id ?? null })),
+    orders: (orders ?? []) as Array<{ id: string; status: string }>,
+    events: (events ?? []) as Array<{ project_id: string | null; status: string; runtime_draft_fingerprint: string | null; runtime_published_fingerprint: string | null }>,
+  }).values());
 
   // Onboardings esperando >1 día: last_used_at null or < oneDayAgo
   const onboardingsWaiting = allOnboardings.filter((o) => {
@@ -186,9 +159,6 @@ export default async function AdminDashboardPage({ searchParams }: {
     return new Date(ref).toISOString() < oneDayAgoIso;
   });
 
-  const readyCount = allProjects.filter((p) => p.status === "ready").length;
-  const reviewCount = allProjects.filter((p) => p.status === "review").length;
-  const activeOnboardingCount = allOnboardings.filter((o) => o.status === "active").length;
 
   // Enrichment for next steps: customer names, project slugs
   const customerIds = [...new Set(allProjects.map((p) => p.customer_id).filter(Boolean as unknown as (v: string | null) => v is string))];
@@ -201,7 +171,7 @@ export default async function AdminDashboardPage({ searchParams }: {
   const commercialSteps: Record<string, import("@/lib/project-workspace/nextCommercialStep").CommercialStep> = {};
   const commercialErrors: string[] = [];
   if ((srCount ?? 0) > allRequests.length || (projCount ?? 0) > allProjects.length || (onboardCount ?? 0) > allOnboardings.length) {
-    commercialErrors.push("No disponible: la consulta devolvió una lista parcial; revisa Solicitudes y Proyectos");
+    commercialErrors.push("No disponible: la consulta devolvió una lista parcial; revisa Solicitudes y Pedidos");
   }
   for (let offset = 0; offset < allProjects.length; offset += 500) {
     const result = await getDashboardCommercialSteps(allProjects.slice(offset, offset + 500).map((p) => p.id));
@@ -240,7 +210,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     if (!step) continue;
     nextSteps.push({
       key: `commercial-${p.id}`, urgencyDays: daysBetween(p.updated_at, nowMs),
-      title: `Proyecto ${customerMap.get(p.customer_id ?? "") ?? p.slug}`,
+      title: `Pedido ${customerMap.get(p.customer_id ?? "") ?? p.slug}`,
       subtitle: step.reason, ctaLabel: step.ctaLabel, tone: "amber",
       href: step.destination === "pagos" ? orderTabHref(p.id, "pagos") : step.destination === "activacion" ? orderTabHref(p.id, "datos", "activacion") : orderTabHref(p.id, "resumen"),
     });
@@ -255,7 +225,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     nextSteps.push({
       key: `onb-${o.project_id}`,
       urgencyDays: d,
-      title: `Proyecto ${customerName} — onboarding esperando`,
+      title: `Pedido ${customerName} — onboarding esperando`,
       subtitle: d === 0 ? "esperando info" : `esperando hace ${d} día${d !== 1 ? "s" : ""}`,
       href: `/admin/projects/${o.project_id}`,
       ctaLabel: "Abrir",
@@ -269,7 +239,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     nextSteps.push({
       key: `ready-${p.id}`,
       urgencyDays: Math.max(0, d - 0.5), // slight de-priority vs waiting items
-      title: `Proyecto ${customerName} — listo para diseñar`,
+      title: `Pedido ${customerName} — listo para diseñar`,
       subtitle: "listo para pasar a diseño",
       href: `/admin/projects/${p.id}`,
       ctaLabel: "Abrir",
@@ -279,20 +249,6 @@ export default async function AdminDashboardPage({ searchParams }: {
 
   nextSteps.sort((a, b) => b.urgencyDays - a.urgencyDays);
   const topSteps = showAllSteps ? nextSteps : nextSteps.slice(0, 5);
-
-  // Project slug map for activity (fallback to short id)
-  const activityProjectIds = [...new Set(recentActivity.map((a) => a.project_id))];
-  const extraProjectIds = activityProjectIds.filter((id) => !projectById.has(id));
-  let extraProjectMap = new Map<string, { slug: string }>();
-  if (extraProjectIds.length) {
-    const { data: extraProjects } = await db
-      .from("projects")
-      .select("id, slug")
-      .in("id", extraProjectIds);
-    extraProjectMap = new Map(
-      ((extraProjects ?? []) as Array<{ id: string; slug: string }>).map((p) => [p.id, { slug: p.slug }]),
-    );
-  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -304,62 +260,8 @@ export default async function AdminDashboardPage({ searchParams }: {
         </p>
       </div>
 
-      {/* KPIs grid */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Link
-          href="/admin/projects"
-          className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
-        >
-          <p className="text-xs font-medium text-muted-foreground">Proyectos</p>
-          <p className="mt-1 text-2xl font-semibold">{allProjects.length}</p>
-          <p className="mt-1 text-xs text-zinc-500">en producción</p>
-        </Link>
-
-        <Link
-          href="/admin/requests"
-          className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
-        >
-          <p className="text-xs font-medium text-muted-foreground">Solicitudes</p>
-          <p className="mt-1 text-2xl font-semibold">{allRequests.length}</p>
-          <p className="mt-1 text-xs text-zinc-500">recibidas en total</p>
-        </Link>
-
-        <Link
-          href="/admin/requests?filter=por-calificar"
-          className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
-        >
-          <p className="text-xs font-medium text-muted-foreground">Solicitudes por calificar</p>
-          <p className="mt-1 text-2xl font-semibold">{porCalificarCount}</p>
-          <p className="mt-1 text-xs text-zinc-500">requieren seguimiento</p>
-        </Link>
-
-        <Link
-          href="/admin/projects?filter=onboarding-activo"
-          className="rounded-xl bg-amber-50 p-4 ring-1 ring-amber-200 transition hover:bg-amber-100 dark:bg-amber-950/20 dark:ring-amber-900 dark:hover:bg-amber-950/30"
-        >
-          <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Onboardings esperando info</p>
-          <p className="mt-1 text-2xl font-semibold text-amber-800 dark:text-amber-200">{activeOnboardingCount}</p>
-          <p className="mt-1 text-xs text-amber-700/70 dark:text-amber-300/70">pendientes de completar</p>
-        </Link>
-
-        <Link
-          href="/admin/projects?filter=listo"
-          className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950/20 dark:ring-emerald-900 dark:hover:bg-emerald-950/30"
-        >
-          <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Listos para diseñar</p>
-          <p className="mt-1 text-2xl font-semibold text-emerald-800 dark:text-emerald-200">{readyCount}</p>
-          <p className="mt-1 text-xs text-emerald-700/70 dark:text-emerald-300/70">pueden pasar a diseño</p>
-        </Link>
-
-        <Link
-          href="/admin/projects?filter=revision"
-          className="rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition hover:bg-accent/50 hover:ring-foreground/20"
-        >
-          <p className="text-xs font-medium text-muted-foreground">En revisión</p>
-          <p className="mt-1 text-2xl font-semibold">{reviewCount}</p>
-          <p className="mt-1 text-xs text-zinc-500">pendientes de revisión</p>
-        </Link>
-      </div>
+      {/* Un contador por estado del pedido */}
+      <OrderStatusCounters counts={orderStatusCounts} />
 
       {/* Próximos pasos */}
       <section id="proximos-pasos" className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
@@ -413,42 +315,6 @@ export default async function AdminDashboardPage({ searchParams }: {
         )}
       </section>
 
-      {/* Actividad reciente */}
-      <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-        <h2 className="text-sm font-semibold">Actividad reciente</h2>
-        <p className="mt-0.5 text-xs text-muted-foreground">Cambios recientes en tus proyectos.</p>
-
-        {recentActivity.length === 0 ? (
-          <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">Aún no hay actividad registrada.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-zinc-100 dark:divide-zinc-800">
-            {recentActivity.map((a) => {
-              const proj = projectById.get(a.project_id) ?? extraProjectMap.get(a.project_id);
-              const slug = proj?.slug ?? a.project_id.slice(0, 8);
-              return (
-                <li key={a.id} className="flex items-start justify-between gap-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm">
-                      <span className="font-medium">{eventLabel(a.event_type)}</span>
-                      <span className="text-zinc-500 dark:text-zinc-400"> · /{slug}</span>
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {actorLabel(a.actor_kind)} · {formatRelative(a.occurred_at)}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/admin/projects/${a.project_id}`}
-                    className="shrink-0 text-xs font-medium text-primary underline-offset-4 hover:underline"
-                  >
-                    Ver
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
       {/* Atajos */}
       <div className="flex flex-wrap gap-2">
         <Link
@@ -461,7 +327,7 @@ export default async function AdminDashboardPage({ searchParams }: {
           href="/admin/projects"
           className="inline-flex items-center justify-center rounded-xl border bg-white px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-800 dark:hover:bg-zinc-800"
         >
-          Ver proyectos
+          Ver pedidos
         </Link>
       </div>
     </div>

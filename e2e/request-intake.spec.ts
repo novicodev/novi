@@ -33,7 +33,7 @@ for (const width of [390, 1440]) {
     await page.getByLabel("Confirmo el alcance final, incluso si es base sin addons").check();
     await page.screenshot({ path: testInfo.outputPath(`admin-scope-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
-    await expect(page.getByRole("link", { name: "Abrir proyecto", exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "Abrir pedido", exact: true }).first()).toBeVisible();
     const converted = await service.from("service_requests").select("project_id").eq("id",request.data!.id).single();
     const projectId = converted.data!.project_id;
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id",projectId)).data).toEqual([]);
