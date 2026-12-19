@@ -7,6 +7,7 @@ import { ORDER_TAB_LOADS, type OrderLoad, type OrderTab } from "./orderTabs";
 export type OrderTabLoaders<
   TActivation = unknown, TOnboarding = unknown, TClientInformation = unknown, TAssets = unknown,
   TCorrection = unknown, TOrganizer = unknown, TAgreedTotal = unknown, TPaymentSummary = unknown, TPaymentHistory = unknown,
+  TGuests = unknown,
 > = {
   activation: (projectId: string) => Promise<TActivation>;
   onboarding: (projectId: string) => Promise<TOnboarding>;
@@ -17,6 +18,8 @@ export type OrderTabLoaders<
   agreedTotal: (projectId: string) => Promise<TAgreedTotal>;
   paymentSummary: (projectId: string) => Promise<TPaymentSummary>;
   paymentHistory: (projectId: string) => Promise<TPaymentHistory>;
+  /** Guest list of the project's event, for the Invitados tab (#376). */
+  guests: (eventId: string) => Promise<TGuests>;
 };
 
 type Loaded<L> = { [K in keyof L]?: L[K] extends (...args: never[]) => Promise<infer R> ? R : never };
@@ -29,7 +32,7 @@ export async function loadOrderTabData<L extends OrderTabLoaders>(
   const loads = ORDER_TAB_LOADS[tab];
   const entries = await Promise.all(
     loads.map(async (load: OrderLoad) => {
-      if (load === "correction") return [load, eventId ? await loaders.correction(eventId) : null] as const;
+      if (load === "correction" || load === "guests") return [load, eventId ? await loaders[load](eventId) : null] as const;
       return [load, await loaders[load](projectId)] as const;
     }),
   );

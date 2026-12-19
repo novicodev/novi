@@ -30,6 +30,8 @@ import type { ProjectPayment, ProjectPaymentSummary } from "@/lib/payments/types
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
 import type { ActionResult } from "@/lib/actions/events";
 import type { AnswerSummarySection } from "@/lib/onboarding/answer-summary";
+import { GuestManager } from "@/components/guests/GuestManager";
+import type { EventGuestList } from "@/lib/guests/eventGuestList";
 import { ORDER_TABS, orderTabHref, type OrderTab } from "@/lib/orders/orderTabs";
 
 const money = (value: number | null | undefined) =>
@@ -75,6 +77,7 @@ export function ProjectWorkspaceTabs({
   correctionError = null,
   organizerAccount = null,
   organizerError = null,
+  guestList = null,
 }: {
   tab: OrderTab;
   project: { id: string; slug: string; status: string };
@@ -118,6 +121,7 @@ export function ProjectWorkspaceTabs({
   correctionError?: string | null;
   organizerAccount?: OrganizerAccountRow | null;
   organizerError?: string | null;
+  guestList?: ActionResult<EventGuestList> | null;
 }) {
   const router = useRouter();
   const [productionBlocked, setProductionBlocked] = useState(true);
@@ -204,7 +208,7 @@ export function ProjectWorkspaceTabs({
                   <a href={`/admin/projects/${project.id}/runtime-preview`} target="_blank" rel="noreferrer" className="block font-medium underline">Vista previa del borrador</a>
                 ) : null}
                 <Link href={orderTabHref(project.id, "datos", "formulario-privado")} className="block font-medium underline">Formulario privado del cliente</Link>
-                {event && guestManagement ? <Link href={`/admin/events/${event.id}/guests`} className="block font-medium underline">Gestionar invitados</Link> : null}
+                {event && guestManagement ? <Link href={orderTabHref(project.id, "invitados")} className="block font-medium underline">Gestionar invitados</Link> : null}
               </div>
             </div>
             {bannerMessage && (
@@ -335,7 +339,11 @@ export function ProjectWorkspaceTabs({
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Invitados</h2>
             {guestManagement && event ? (
-              <p className="mt-2 text-sm"><Link href={`/admin/events/${event.id}/guests`} className="font-medium underline">Gestionar invitados</Link></p>
+              <div className="mt-4">
+                <GuestManager eventId={event.id} list={guestList ?? { success: false, error: "No se pudo leer la lista" }} />
+              </div>
+            ) : guestManagement ? (
+              <p className="mt-2 text-sm text-zinc-500">Este pedido aún no tiene evento: los invitados aparecerán cuando se cree.</p>
             ) : (
               <p className="mt-2 text-sm text-zinc-500">Este pedido no incluye gestión de invitados: el RSVP va por WhatsApp.</p>
             )}

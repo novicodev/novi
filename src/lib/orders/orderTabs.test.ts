@@ -38,6 +38,7 @@ function fakeLoaders(): OrderTabLoaders {
     agreedTotal: ok({ total: 100 }) as never,
     paymentSummary: ok({ paidAmount: 0 }) as never,
     paymentHistory: ok([]) as never,
+    guests: ok({ rows: [], counts: { pending: 0, confirmed: 0, declined: 0, total: 0 } }) as never,
   };
 }
 
@@ -76,5 +77,24 @@ describe("loadOrderTabData", () => {
     const data = await loadOrderTabData("datos", { projectId: "p1", eventId: null }, loaders);
     expect(loaders.correction).not.toHaveBeenCalled();
     expect(data.correction).toBeNull();
+  });
+});
+
+describe("Invitados tab data (#376)", () => {
+  it("loads the guest list of the project's event only on Invitados", async () => {
+    for (const tab of ORDER_TABS.map((t) => t.id)) {
+      const loaders = fakeLoaders();
+      await loadOrderTabData(tab, { projectId: "p1", eventId: "e1" }, loaders);
+      if (tab === "invitados") expect(loaders.guests).toHaveBeenCalledWith("e1");
+      else expect(loaders.guests).not.toHaveBeenCalled();
+    }
+  });
+
+  it("skips the guest list when the project has no event", async () => {
+    const loaders = fakeLoaders();
+    const data = await loadOrderTabData("invitados", { projectId: "p1", eventId: null }, loaders);
+    expect(loaders.guests).not.toHaveBeenCalled();
+    expect(data.guests).toBeNull();
+    expect(loaders.organizer).toHaveBeenCalledWith("p1");
   });
 });
