@@ -3,6 +3,11 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   availablePortfolioDemos,
+  designCode,
+  designLabel,
+  selectionLabel,
+  storedSelectionLabel,
+  variantCode,
   getPortfolioFamily,
   portfolioFamilies,
   portfolioFamilySlugs,
@@ -126,5 +131,36 @@ describe("portfolio family catalog", () => {
     expect(getPortfolioFamily("bosque-luminoso")).toBeUndefined();
     expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
     expect(getPortfolioFamily("unknown")).toBeUndefined();
+  });
+});
+
+describe("public design numbering", () => {
+  it("gives every family a unique two-digit number", () => {
+    const numbers = portfolioFamilies.map(({ number }) => number);
+    expect(numbers.every((number) => /^\d{2}$/.test(number))).toBe(true);
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  it("keeps the published numbers stable", () => {
+    expect(Object.fromEntries(portfolioFamilies.map(({ slug, number }) => [slug, number]))).toEqual({
+      "jardin-encantado": "01", "vino-editorial": "02", "cielo-de-ensueno": "03", "tierra-editorial": "04",
+      "rosa-ceremonial": "05", "xv-romantico": "06", "ritual-dorado": "07", "cielo-floral": "08", "luz-de-gracia": "09",
+    });
+  });
+
+  it("formats design, variant and selection labels", () => {
+    const family = getPortfolioFamily("jardin-encantado")!;
+    const atardecer = family.variants.find(({ slug }) => slug === "atardecer")!;
+    expect(designCode(family)).toBe("N°01");
+    expect(designLabel(family)).toBe("N°01 Jardín verde");
+    expect(variantCode(family, "bosque-luminoso")).toBe("01-A");
+    expect(variantCode(family, "atardecer")).toBe("01-B");
+    expect(selectionLabel(family, atardecer)).toBe("N°01 Jardín verde · 01-B Atardecer");
+  });
+
+  it("falls back to stored names for designs that left the catalog", () => {
+    expect(storedSelectionLabel({ id: "retired", name: "Antiguo" }, { id: "x", name: "Clásico" })).toBe("Antiguo · Clásico");
+    expect(storedSelectionLabel({ id: "cielo-floral", name: "Cielo floral" }, { id: "cielo-luminoso", name: "Cielo luminoso" }))
+      .toBe("N°08 Cielo floral · 08-A Cielo luminoso");
   });
 });

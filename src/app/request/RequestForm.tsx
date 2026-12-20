@@ -15,7 +15,7 @@ import { LocalizedDateInput } from "@/components/ui/localized-date-input";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ServiceRequestSchema } from "@/lib/validation/service-request";
-import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { getPortfolioFamily, selectionLabel, storedSelectionLabel } from "@/lib/portfolio/catalog";
 import { submitServiceRequest } from "@/lib/actions/service-requests";
 
 const eventLabels = { boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro" } as const;
@@ -74,7 +74,7 @@ export function RequestForm({
   const isEmail = channel === "email";
   const selectedVariant = selectedFamily?.variants.find(({ slug }) => slug === selectedDesign?.variantSlug);
   const messageMaxLength = selectedFamily && selectedVariant
-    ? 500 - `Diseño elegido: ${selectedFamily.name} · ${selectedVariant.name}\n\n`.length
+    ? 500 - `Diseño elegido: ${selectionLabel(selectedFamily, selectedVariant)}\n\n`.length
     : 500;
 
   async function onSubmit(values: FormValues) {
@@ -177,7 +177,7 @@ export function RequestForm({
       <label className="absolute -left-[9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" {...register("website")} /></label>
       {quote && <section aria-label="Resumen de tu solicitud" className="flex flex-col gap-4 border-t border-border pt-6">
         <h2 className="text-xl font-medium">Revisa tu solicitud</h2>
-        <p>{quote.design.name} · {quote.variant.name}</p>
+        <p>{storedSelectionLabel(quote.design, quote.variant)}</p>
         <p className="text-sm text-muted-foreground">{quote.addons.some((addon) => addon.id === "novi-rsvp") ? "RSVP Novi sustituye la confirmación por WhatsApp." : "Confirmación por WhatsApp incluida."}</p>
         <dl className="flex flex-col gap-2 text-sm" aria-live="polite">
           <div className="flex justify-between gap-3"><dt>Evento</dt><dd>{{ boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro" }[values.eventType ?? "boda"]}</dd></div>

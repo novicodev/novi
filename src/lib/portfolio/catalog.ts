@@ -42,9 +42,10 @@ export type PortfolioVariant = {
 
 export type PortfolioFamily = {
   slug: PortfolioFamilySlug;
+  /** Public catalog number ("01"). Permanent: never reassigned, even if the design is retired. */
+  number: string;
+  /** Short descriptive tag shown next to the number; not the design's identity. */
   name: string;
-  /** Main color shown on the catalog card; detail and request keep `name`. */
-  catalogLabel?: string;
   eventType: string;
   /** Editorial discovery only; grants no commercial or production eligibility. */
   catalogEventType: PortfolioEventType;
@@ -72,8 +73,8 @@ export type PortfolioFamily = {
 export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "jardin-encantado",
+    number: "01",
     name: "Jardín verde",
-    catalogLabel: "Verde",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv", "boda"],
@@ -102,8 +103,8 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "vino-editorial",
+    number: "02",
     name: "Vino moderno",
-    catalogLabel: "Vino",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
@@ -126,8 +127,8 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "cielo-de-ensueno",
+    number: "03",
     name: "Azul lavanda",
-    catalogLabel: "Morado",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
@@ -162,6 +163,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "tierra-editorial",
+    number: "04",
     name: "Neutro moderno",
     eventType: "XV años · Cumpleaños",
     catalogEventType: "xv",
@@ -185,8 +187,8 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "rosa-ceremonial",
+    number: "05",
     name: "Rosa floral",
-    catalogLabel: "Rosa",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
@@ -220,7 +222,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
   },
   {
-    slug: "xv-romantico", name: "XV romántico", eventType: "XV años", catalogEventType: "xv", requestEventTypes: ["xv"],
+    slug: "xv-romantico", number: "06", name: "XV romántico", eventType: "XV años", catalogEventType: "xv", requestEventTypes: ["xv"],
     description: "Papelería floral, fecha protagonista y fotografía editorial.", tags: ["Romántica", "Floral"],
     thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Flores rosas y tul sobre papel marfil, sin datos de clientes.",
     primaryVariant: "jardin-floral", variants: [{ slug: "jardin-floral", name: "Jardín floral", thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Arte floral sintético de la release romántica." }],
@@ -228,6 +230,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "ritual-dorado",
+    number: "07",
     name: "Azul y dorado",
     eventType: "XV años",
     catalogEventType: "xv",
@@ -251,8 +254,8 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "cielo-floral",
+    number: "08",
     name: "Cielo floral",
-    catalogLabel: "Azul",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
@@ -275,6 +278,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "luz-de-gracia",
+    number: "09",
     name: "Luz de Gracia",
     eventType: "Primera Comunión",
     catalogEventType: "first-communion",
@@ -300,8 +304,44 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
 ];
 
+/** Public design code, e.g. "N°01". */
+export function designCode(family: Pick<PortfolioFamily, "number">) {
+  return `N°${family.number}`;
+}
+
+/** Public variant code, e.g. "01-A"; letters follow the family's variant order. */
+export function variantCode(family: Pick<PortfolioFamily, "number" | "variants">, variantSlug: string) {
+  const index = family.variants.findIndex(({ slug }) => slug === variantSlug);
+  return index < 0 ? designCode(family) : `${family.number}-${String.fromCharCode(65 + index)}`;
+}
+
+/** Label used wherever a design is named: "N°01 Jardín verde". */
+export function designLabel(family: Pick<PortfolioFamily, "number" | "name">) {
+  return `${designCode(family)} ${family.name}`;
+}
+
+/** Variant label: "01-A Bosque luminoso". */
+export function variantLabel(family: Pick<PortfolioFamily, "number" | "variants">, variant: Pick<PortfolioVariant, "slug" | "name">) {
+  return `${variantCode(family, variant.slug)} ${variant.name}`;
+}
+
+/** Full selection label: "N°01 Jardín verde · 01-A Bosque luminoso". */
+export function selectionLabel(family: Pick<PortfolioFamily, "number" | "name" | "variants">, variant: Pick<PortfolioVariant, "slug" | "name">) {
+  return `${designLabel(family)} · ${variantLabel(family, variant)}`;
+}
+
 export function getPortfolioFamily(slug: string) {
   return portfolioFamilies.find((family) => family.slug === slug);
+}
+
+/**
+ * Display label for a stored design/variant pair (for example a request quote).
+ * Falls back to the stored names when the design is no longer in the catalog.
+ */
+export function storedSelectionLabel(design: { id: string; name: string }, variant: { id: string; name: string }) {
+  const family = getPortfolioFamily(design.id);
+  const match = family?.variants.find(({ slug }) => slug === variant.id);
+  return family && match ? selectionLabel(family, match) : `${design.name} · ${variant.name}`;
 }
 
 /** Designs with a verified public demo, with the featured designs first. */

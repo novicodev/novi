@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addInternalNote, updateServiceRequestStatus } from "@/lib/actions/service-request-admin";
 import { convertServiceRequest } from "@/lib/actions/project-onboarding-admin";
-import { availablePortfolioDemos, getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos, designLabel, getPortfolioFamily, variantLabel } from "@/lib/portfolio/catalog";
 import { COMMERCIAL_ADDONS, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
 import { BASE_INVITATION, invitationSelectionPrice } from "@/lib/commercial/pricing";
 import type { RequestQuote } from "@/lib/commercial/quote";
@@ -138,14 +138,14 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
           <label className="block space-y-2 text-sm font-medium"><span>Diseño seleccionado</span><select required value={design} onChange={(event) => { setDesign(event.target.value); setVariant(""); }} className={inputClass}>
             <option value="">Selecciona un diseño</option>
             {initialDesign && !availablePortfolioDemos.some((item) => item.slug === initialDesign) && <option value={initialDesign}>{quote?.design.name ?? getPortfolioFamily(initialDesign)?.name ?? initialDesign}</option>}
-            {availablePortfolioDemos.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+            {availablePortfolioDemos.map((item) => <option key={item.slug} value={item.slug}>{designLabel(item)}</option>)}
           </select></label>
           <FieldGroup key={destination}>
             <Field>
               <FieldLabel htmlFor="confirmed-variant">Variante confirmada{destination === "astro" ? " (opcional)" : ""}</FieldLabel>
               <NativeSelect id="confirmed-variant" required={destination === "novi"} className="w-full [&>select]:min-h-11" value={variant} onChange={(event) => { setVariant(event.target.value); }}>
                 <option value="">{destination === "astro" ? "Sin variante acordada" : "Selecciona una variante"}</option>
-                {getPortfolioFamily(design)?.variants.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                {(() => { const family = getPortfolioFamily(design); return family?.variants.map((item) => <option key={item.slug} value={item.slug}>{variantLabel(family, item)}</option>); })()}
               </NativeSelect>
             </Field>
             <Field>

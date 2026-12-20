@@ -8,8 +8,8 @@ describe("PortfolioPage", () => {
     const html = renderToStaticMarkup(await PortfolioPage());
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
     expect(cards).toHaveLength(5);
-    expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)<\/h2>/)?.[1])).toEqual([
-      "Verde", "Rosa", "Azul", "Vino", "Morado",
+    expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)/)?.[1])).toEqual([
+      "N°01", "N°05", "N°08", "N°02", "N°03",
     ]);
     cards.forEach((card, index) => {
       expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
