@@ -5,6 +5,7 @@ import { HistoryIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LocalizedDateInput } from "@/components/ui/localized-date-input";
+import { LocalizedTimeInput } from "@/components/ui/localized-time-input";
 import {
   Select,
   SelectContent,
@@ -66,17 +67,18 @@ function renderControl(
           onChange={rhf.onChange}
           onBlur={rhf.onBlur}
           invalid={invalid}
+          title={field.label}
         />
       );
     case "time":
       return (
-        <Input
+        <LocalizedTimeInput
           id={field.id}
-          type="time"
           value={typeof rhf.value === "string" ? rhf.value : ""}
-          onChange={(e) => rhf.onChange(e.target.value)}
+          onChange={rhf.onChange}
           onBlur={rhf.onBlur}
-          aria-invalid={invalid}
+          invalid={invalid}
+          title={field.label}
         />
       );
     case "select":

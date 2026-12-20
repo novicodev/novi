@@ -159,7 +159,7 @@ export function RequestForm({
           <Field data-invalid={Boolean(errors.eventDate)}>
             <FieldLabel htmlFor="request-date">Fecha aproximada (opcional)</FieldLabel>
             <input type="hidden" {...register("eventDate")} />
-            <Controller control={control} name="eventDate" render={({ field }) => <LocalizedDateInput id="request-date" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} invalid={Boolean(errors.eventDate)} />} />
+            <Controller control={control} name="eventDate" render={({ field }) => <LocalizedDateInput id="request-date" value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} invalid={Boolean(errors.eventDate)} title="Fecha aproximada del evento" />} />
             <FieldDescription>Si todavía no la sabes, puedes dejarla pendiente.</FieldDescription>
             <FieldError errors={[errors.eventDate]} />
           </Field>
