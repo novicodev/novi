@@ -44,11 +44,11 @@ describe("portfolio family route", () => {
 
       const metadata = await generateMetadata({ params });
       expect(metadata.metadataBase).toEqual(new URL("https://novi.com.co"));
-      expect(metadata.title).toBe(`${family.name} — Novi`);
+      expect(metadata.title).toBe(`N°${family.number} ${family.name} — Novi`);
       expect(metadata.description).toBe(family.description);
       expect(metadata.alternates).toEqual({ canonical: family.familyRoute });
       expect(metadata.openGraph).toMatchObject({
-        title: `${family.name} — Invitación digital Novi`,
+        title: `N°${family.number} ${family.name} — Invitación digital Novi`,
         description: family.description,
         url: family.familyRoute,
         locale: "es_ES",

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPortfolioFamily, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { designCode, designLabel, getPortfolioFamily, portfolioFamilySlugs, variantCode } from "@/lib/portfolio/catalog";
 
 type FamilyPageProps = {
   params: Promise<{ familySlug: string }>;
@@ -34,11 +34,11 @@ export async function generateMetadata({ params }: FamilyPageProps): Promise<Met
   const selectedVariant = getSelectedVariant(family);
   return {
     metadataBase: new URL("https://novi.com.co"),
-    title: `${family.name} — Novi`,
+    title: `${designLabel(family)} — Novi`,
     description: family.description,
     alternates: { canonical: family.familyRoute },
     openGraph: {
-      title: `${family.name} — Invitación digital Novi`,
+      title: `${designLabel(family)} — Invitación digital Novi`,
       description: family.description,
       url: family.familyRoute,
       locale: "es_ES",
@@ -96,8 +96,12 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
               {family.eventType}
             </p>
             <h1 className="mt-4 max-w-xl text-4xl font-medium leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
-              {family.name}
+              {designCode(family)}<span className="sr-only">: {family.name}</span>
             </h1>
+            <p aria-hidden="true" className="mt-3 text-lg text-[var(--muted-warm)] sm:text-xl">
+              {family.name}
+              {family.variants.length > 1 && <> · {variantCode(family, selectedVariant.slug)} {selectedVariant.name}</>}
+            </p>
             <p className="mt-6 max-w-xl text-base leading-7 text-[var(--muted-warm)] sm:text-lg sm:leading-8">
               {family.description}
             </p>

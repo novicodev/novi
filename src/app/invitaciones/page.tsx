@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Wordmark } from "@/components/landing/Wordmark";
-import { availablePortfolioDemos, previewPortfolioDemos } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos, designCode, previewPortfolioDemos } from "@/lib/portfolio/catalog";
+import { buildContactWhatsAppUrl } from "@/lib/commercial/requestHandoff";
 import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "@/lib/portfolio/catalogFilters";
 import { configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
 
@@ -23,13 +24,19 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
   const categories = visibleCatalogCategories([...availablePortfolioDemos, ...previewPortfolioDemos]);
   const available = filterCatalogFamilies(availablePortfolioDemos, eventType);
   const previews = filterCatalogFamilies(previewPortfolioDemos, eventType);
+  const whatsappUrl = buildContactWhatsAppUrl(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
   const selectedLabel = catalogEventCategories.find(({ id }) => id === eventType)?.label ?? "Todos";
   return (
     <main className="landing min-h-screen">
-      <header className="mx-auto flex w-full max-w-6xl items-center px-5 py-6 sm:px-8 sm:py-8">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-6 sm:px-8 sm:py-8">
         <Link href="/" aria-label="Ir al inicio de Novi" className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">
           <Wordmark />
         </Link>
+        <nav aria-label="Navegación principal" className="flex items-center gap-4 sm:gap-7">
+          <Link href="/" className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">Inicio</Link>
+          <Link href="/#preguntas" className="inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">FAQ</Link>
+          {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-[var(--ink)] px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">WhatsApp<span className="sr-only"> (abre en otra pestaña)</span></a>}
+        </nav>
       </header>
 
       <section className="mx-auto w-full max-w-6xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16">
@@ -83,8 +90,9 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
                   {family.eventType}
                 </p>
                 <h2 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-                  {family.catalogLabel ?? family.name}
+                  {designCode(family)}<span className="sr-only">: {family.name}</span>
                 </h2>
+                <p aria-hidden="true" className="mt-1 text-base text-[var(--muted-warm)]">{family.name}</p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a
                     href={family.demoRoute}
@@ -143,8 +151,9 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
                     </span>
                   </div>
                   <h3 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-                    {family.name}
+                    {designCode(family)}<span className="sr-only">: {family.name}</span>
                   </h3>
+                  <p aria-hidden="true" className="mt-1 text-base text-[var(--muted-warm)]">{family.name}</p>
                   <p className="mt-4 max-w-lg text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
                     {family.description}
                   </p>

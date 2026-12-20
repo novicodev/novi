@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
-import { buildRequestWhatsAppUrl } from "./requestHandoff";
+import { buildContactWhatsAppUrl, buildRequestWhatsAppUrl } from "./requestHandoff";
 
 const quote = buildRequestQuote("cielo-floral", "cielo-luminoso", ["music", "photo-gallery"]);
 describe("persisted request WhatsApp handoff", () => {
@@ -19,5 +19,15 @@ describe("persisted request WhatsApp handoff", () => {
   });
   it.each([undefined, "", "   ", "abc", "abc573244196436", "123", "0123456789", "1234567890123456"])("omits invalid destination %s", (number) => {
     expect(buildRequestWhatsAppUrl(number, "sol-original", quote)).toBeUndefined();
+  });
+});
+
+describe("public WhatsApp contact link", () => {
+  it("builds a generic contact link only for a valid configured number", () => {
+    expect(buildContactWhatsAppUrl("+57 324 419 6436")).toBe(
+      `https://wa.me/573244196436?text=${encodeURIComponent("Hola, quiero información sobre las invitaciones de Novi.")}`,
+    );
+    expect(buildContactWhatsAppUrl(undefined)).toBeUndefined();
+    expect(buildContactWhatsAppUrl("not-a-number")).toBeUndefined();
   });
 });

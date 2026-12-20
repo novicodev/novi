@@ -41,8 +41,8 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Novi — Invitaciones Digitales",
-  description: "Crea, edita y publica invitaciones digitales. Gestiona eventos en /admin y compártelos en /{slug}.",
+  title: "Novi — Invitaciones digitales",
+  description: "Invitaciones digitales para tu celebración. Elige un diseño, personalízalo y compártelo con tus invitados en un enlace.",
 };
 
 export default function RootLayout({

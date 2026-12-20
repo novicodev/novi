@@ -5,11 +5,14 @@ import { Wordmark } from "./Wordmark";
 import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
 import { BASE_INVITATION } from "@/lib/commercial/pricing";
 import { COMMERCIAL_ADDONS, formatAddonPrice } from "@/lib/commercial/addons";
+import { buildContactWhatsAppUrl } from "@/lib/commercial/requestHandoff";
+import { designCode } from "@/lib/portfolio/catalog";
 import styles from "./commercialLanding.module.css";
 
 const basePrice = formatAddonPrice(BASE_INVITATION.price);
 const featured = availablePortfolioDemos.slice(0, 3);
 const showcase = featured[0];
+const whatsappUrl = buildContactWhatsAppUrl(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER);
 const steps = [
   ["Elige", "Encuentra tu diseño entre las demos del catálogo."],
   ["Personaliza", "Elige extras y envía la solicitud. Tras confirmar el pedido, completa tus datos, fotos y textos."],
@@ -37,7 +40,7 @@ export function CommercialLanding() {
       <header className={styles.header}>
         <Link href="/" aria-label="Novi, inicio"><Wordmark /></Link>
         <nav aria-label="Navegación principal" className={styles.nav}>
-          <Link href="/invitaciones">Diseños</Link><a href="#como-funciona">Cómo funciona</a><a href="#preguntas">FAQ</a>
+          <Link href="/invitaciones">Diseños</Link><a href="#como-funciona">Cómo funciona</a><a href="#preguntas">FAQ</a>{whatsappUrl && <a href={whatsappUrl} className={styles.navContact} target="_blank" rel="noopener noreferrer">WhatsApp<span className="sr-only"> (abre en otra pestaña)</span></a>}
         </nav>
       </header>
       <main id="contenido">
@@ -66,11 +69,11 @@ export function CommercialLanding() {
 
         <section className={styles.catalogSurface} aria-labelledby="designs-title">
           <div className={styles.container}>
-            <div className={styles.sectionHeading}><h2 id="designs-title">Así puede empezar<br />tu celebración.</h2><p>Encuentra el diseño que va contigo.</p></div>
+            <div className={styles.sectionHeading}><h2 id="designs-title">Así puede empezar{" "}<br />tu celebración.</h2><p>Encuentra el diseño que va contigo.</p></div>
             <div className={styles.designs} tabIndex={0} role="region" aria-label="Diseños destacados; desliza para explorar">
               {featured.map((design) => <article key={design.slug}>
                 <a href={design.demoRoute} className={styles.designImage} aria-label={`Ver diseño ${design.name}`}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 260px, 400px" className={styles.cover} /></a>
-                <div className={styles.designCaption}><h3>{design.name}</h3><Link href={design.familyRoute} className={styles.textLink}>Ver diseño<span className="sr-only">: {design.name}</span> ↗</Link></div>
+                <div className={styles.designCaption}><h3><span className={styles.designNumber}>{designCode(design)}</span> {design.name}</h3><Link href={design.familyRoute} className={styles.textLink}>Ver diseño<span className="sr-only">: {design.name}</span> ↗</Link></div>
               </article>)}
             </div>
             <div className={styles.catalogFoot}><p>Abre las demos y explora antes de elegir.</p><Link href="/invitaciones" className={styles.textLink}>Ver todos los diseños ↗</Link></div>
@@ -83,32 +86,32 @@ export function CommercialLanding() {
         </section>
 
         <section className={styles.includesSurface} aria-labelledby="includes-title"><div className={`${styles.container} ${styles.includes}`}>
-          <div><h2 id="includes-title">Todo lo esencial<br />incluido.</h2><p className={styles.price}>Desde {basePrice} <span>COP</span></p><p>Tu diseño, los detalles de tu evento<br />y un enlace listo para compartir.</p></div>
+          <div><h2 id="includes-title">Todo lo esencial{" "}<br />incluido.</h2><p className={styles.price}>Desde {basePrice} <span>COP</span></p><p>Tu diseño, los detalles de tu evento{" "}<br />y un enlace listo para compartir.</p></div>
           <ul>{included.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
         </div></section>
 
         <section className={styles.extrasSurface} aria-labelledby="extras-title"><div className={`${styles.container} ${styles.extrasLayout}`}>
-          <div><h2 id="extras-title">Hazla más tuya.</h2><p>Empieza con lo esencial.<br />Agrega solo lo que quieras.</p></div>
+          <div><h2 id="extras-title">Hazla más tuya.</h2><p>Empieza con lo esencial.{" "}<br />Agrega solo lo que quieras.</p></div>
           <div className={styles.extras}>{COMMERCIAL_ADDONS.map((addon) => <article key={addon.id}><div><h3>{addon.name}</h3><p>{addon.shortDescription}</p></div><span className={styles.extraPrice}>+{formatAddonPrice(addon.price)} <small>COP</small></span></article>)}
             <p className={styles.note}>Elige los extras al configurar. Confirmamos el alcance y el total al revisar tu solicitud.</p>
           </div>
         </div></section>
 
         {showcase && <section className={styles.dark} aria-labelledby="product-title"><div className={`${styles.container} ${styles.product}`}>
-          <div className={styles.productCopy}><p className={styles.kicker}>Una página para tu celebración</p><h2 id="product-title">Así la reciben<br />tus invitados.</h2><p>Abren el enlace en su navegador. Recorren tu invitación, consultan los detalles y encuentran cómo confirmar.</p><p className={styles.tryIt}>Pruébala aquí: toca «Abrir invitación» y desliza dentro de la pantalla.</p><a href={showcase.demoRoute} className={styles.button}>Ver invitación completa ↗</a><p className={styles.note}>Demo con datos de ejemplo. Puede mostrar extras opcionales.</p></div>
+          <div className={styles.productCopy}><p className={styles.kicker}>Una página para tu celebración</p><h2 id="product-title">Así la reciben{" "}<br />tus invitados.</h2><p>Abren el enlace en su navegador. Recorren tu invitación, consultan los detalles y encuentran cómo confirmar.</p><p className={styles.tryIt}>Pruébala aquí: toca «Abrir invitación» y desliza dentro de la pantalla.</p><a href={showcase.demoRoute} className={styles.button}>Ver invitación completa ↗</a><p className={styles.note}>Demo con datos de ejemplo. Puede mostrar extras opcionales.</p></div>
           <div className={styles.liveDevice}><div className={styles.browserBar}><span aria-hidden="true">↗</span> invitanovi.com <span>Demo</span></div>
-            <iframe src={`https://invitanovi.com${showcase.demoRoute}`} title={`Demo interactiva de ${showcase.name}`} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
+            <iframe src={showcase.demoRoute} title={`Demo interactiva de ${showcase.name}`} loading="lazy" referrerPolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" />
             <a href={showcase.demoRoute} className={styles.deviceAction}>Abrir en pantalla completa ↗</a>
           </div>
         </div></section>}
 
-        <section className={`${styles.container} ${styles.rsvpSection}`} aria-labelledby="rsvp-title"><h2 id="rsvp-title">¿Quieres saber<br />quién viene?</h2><div className={styles.rsvp}>
+        <section className={`${styles.container} ${styles.rsvpSection}`} aria-labelledby="rsvp-title"><h2 id="rsvp-title">¿Quieres saber{" "}<br />quién viene?</h2><div className={styles.rsvp}>
           <article><span className={styles.optionLabel}>Incluido</span><h3>Confirmación por WhatsApp</h3><p>Recibe la respuesta directamente de tu invitado por WhatsApp.</p></article>
           <article><span className={styles.optionLabel}>Opcional</span><h3>Gestión de invitados</h3><p>Controla invitados, cupos y confirmaciones desde Novi.</p><p className={styles.note}>Sustituye la confirmación básica por WhatsApp.</p></article>
         </div></section>
 
-        <section id="preguntas" className={styles.faqSurface} aria-labelledby="faq-title"><div className={`${styles.container} ${styles.faq}`}><h2 id="faq-title">Preguntas<br />frecuentes.</h2><div>{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></div></section>
-        <section className={`${styles.dark} ${styles.closing}`} aria-labelledby="closing-title"><div className={styles.container}><h2 id="closing-title">Encuentra el diseño<br /><em>que se sienta tuyo.</em></h2><Link href="/invitaciones" className={styles.button}>Ver diseños ↗</Link></div></section>
+        <section id="preguntas" className={styles.faqSurface} aria-labelledby="faq-title"><div className={`${styles.container} ${styles.faq}`}><h2 id="faq-title">Preguntas{" "}<br />frecuentes.</h2><div>{faqs.map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></div></section>
+        <section className={`${styles.dark} ${styles.closing}`} aria-labelledby="closing-title"><div className={styles.container}><h2 id="closing-title">Encuentra el diseño<br /><em>que se sienta tuyo.</em></h2><div className={styles.closingActions}><Link href="/invitaciones" className={styles.button}>Ver diseños ↗</Link>{whatsappUrl && <a href={whatsappUrl} className={styles.textLink} target="_blank" rel="noopener noreferrer">¿Dudas? Escríbenos por WhatsApp ↗<span className="sr-only"> (abre en otra pestaña)</span></a>}</div></div></section>
       </main>
       <footer className={`${styles.container} ${styles.footer}`}><Wordmark /><p>Invitaciones digitales · Colombia</p><span>La marca permanece, los eventos cambian.</span><Link href="/privacidad" className={styles.textLink}>Privacidad</Link><PrivacyPreferences /></footer>
     </div>

@@ -35,7 +35,7 @@ describe("commercial request navigation", () => {
     const page = await RequestPage({ searchParams: Promise.resolve({ design: "jardin-encantado", variant: "atardecer", eventType, configured: "1" }) });
     const html = renderToStaticMarkup(page);
     expect(html).toContain(`<dt>Evento</dt><dd>${eventType === "xv" ? "15 años" : "Boda"}</dd>`);
-    expect(html).toContain("Jardín verde · Atardecer");
+    expect(html).toContain("N°01 Jardín verde · 01-B Atardecer");
   });
   it("returns unknown addon values to configuration", async () => {
     await expect(RequestPage({ searchParams: Promise.resolve({ family: "cielo-floral", configured: "1", addons: "giftRegistry" }) })).rejects.toThrow("/configurar");

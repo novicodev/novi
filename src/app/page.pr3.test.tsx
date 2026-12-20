@@ -26,7 +26,7 @@ describe("commercial landing journey", () => {
     expect(html.match(/<iframe /g)).toHaveLength(1);
     expect(html).toContain('title="Demo interactiva de Jardín verde"');
     expect(html).toContain('loading="lazy"');
-    expect(html).toContain('src="https://invitanovi.com/invitaciones/jardin-encantado/demo"');
+    expect(html).toContain('src="/invitaciones/jardin-encantado/demo"');
     expect(html).toContain("Abrir en pantalla completa");
     expect(html).toContain('aria-label="Diseños destacados; desliza para explorar"');
   });
