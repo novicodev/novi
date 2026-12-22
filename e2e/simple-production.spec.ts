@@ -42,36 +42,38 @@ for (const width of [390, 1440]) {
       expect(saved).toMatchObject({ runtime_draft_stale: false, status: expect.not.stringMatching(/^published$/), published_runtime: null });
       expect((await page.request.get(`/${fixture.slug}`)).status()).toBe(404);
 
-      // 3. Preview shows the revision; anonymous visitors get 404.
-      await page.goto(`/admin/projects/${fixture.projectId}/runtime-preview`);
+      // 3. The same tab previews that revision (#377); anonymous visitors get 404.
       const bar = page.getByTestId("publish-bar");
+      const preview = page.frameLocator('iframe[title^="Vista previa de la revisión"]');
+      const release = 'main[data-release="rosa-ceremonial@1"]';
       await expect(bar).toContainText(`revisión ${saved.runtime_revision}`);
       await expect(bar.getByRole("alert")).toHaveCount(0);
-      await expect(page.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();
+      await expect(preview.locator(release)).toBeVisible();
       expect(await noOverflow()).toBe(true);
       const anonymous = await (await browser.newContext({ baseURL: "http://127.0.0.1:3101" })).newPage();
-      expect((await anonymous.goto(`/admin/projects/${fixture.projectId}/runtime-preview`))?.status()).toBe(404);
+      for (const path of ["runtime-preview", `runtime-preview/embed?revision=${saved.runtime_revision}`]) {
+        expect((await anonymous.goto(`/admin/projects/${fixture.projectId}/${path}`))?.status()).toBe(404);
+      }
       await anonymous.context().close();
 
-      // 4. A source change after saving marks the draft stale; publishing is refused.
+      // 4. The source changes after the preview: publishing from the open tab is refused.
       expect((await service.from("events").update({ form_answers: { ...rosaFixtureInput().correctedAnswers, xvDisplayName: "Lucía Isabel" } }).eq("id", fixture.eventId)).error).toBeNull();
-      await page.reload();
-      await expect(bar.getByRole("alert").first()).toContainText("desactualizado");
       await bar.getByRole("button", { name: "Publicar esta versión" }).click();
-      await expect(bar.getByRole("alert").last()).toContainText("cambió");
+      await expect(bar.getByRole("alert").last()).toContainText("El borrador cambió desde la vista previa");
+      await expect(bar.getByRole("alert").first()).toContainText("desactualizado");
       expect((await eventRow()).published_runtime).toBeNull();
 
-      // 5. Save again from the workspace and publish exactly that revision.
-      await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
+      // 5. Save again and publish exactly that revision, without leaving the tab.
       await page.getByRole("button", { name: "Guardar borrador" }).click();
-      await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
+      // The first save's message is still on screen, so wait for the bar to drop the stale notice.
+      await expect(bar.getByRole("alert")).toHaveCount(0);
       const fresh = await eventRow();
       expect(fresh.runtime_draft_stale).toBe(false);
-      await page.goto(`/admin/projects/${fixture.projectId}/runtime-preview`);
       await expect(bar).toContainText(`revisión ${fresh.runtime_revision}`);
-      await expect(bar.getByRole("alert")).toHaveCount(0);
+      await expect(preview.locator(release)).toContainText("Lucía Isabel");
       await bar.getByRole("button", { name: "Publicar esta versión" }).click();
       await expect(bar.getByText("Versión publicada.")).toBeVisible();
+      expect(new URL(page.url()).search).toBe("?tab=diseno");
       expect((await eventRow()).status).toBe("published");
       await page.goto(`/${fixture.slug}`);
       await expect(page.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();

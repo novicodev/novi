@@ -62,6 +62,9 @@ export interface ProjectWorkspaceEvent {
   hasPublishedRuntime: boolean;
   hasRuntimeDraft: boolean;
   runtimeRelease: z.infer<typeof RuntimeReleaseSchema> | null;
+  /** `runtime_revision` read with the draft: the revision Diseño previews and publishes (#377). */
+  runtimeRevision: number;
+  runtimeDraftStale: boolean;
   runtimeLifecycle: RuntimeLifecycleState;
   /** `runtime_draft_fingerprint`: the saved draft (derived order status, #373). */
   draftFingerprint: string | null;
@@ -132,7 +135,7 @@ export async function getProjectWorkspace(
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, slug, name, status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_published_fingerprint, type, date")
+    .select("id, slug, name, status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_draft_stale, runtime_revision, runtime_approved_fingerprint, runtime_published_fingerprint, type, date")
     .eq("project_id", projectId)
     .maybeSingle();
 
@@ -175,6 +178,8 @@ export async function getProjectWorkspace(
               );
               return parsed.success ? parsed.data : null;
             })(),
+            runtimeRevision: event.runtime_revision ?? 0,
+            runtimeDraftStale: event.runtime_draft_stale ?? true,
             runtimeLifecycle: resolveRuntimeLifecycleState({
               draft: event.runtime_draft,
               draftFingerprint: event.runtime_draft_fingerprint,

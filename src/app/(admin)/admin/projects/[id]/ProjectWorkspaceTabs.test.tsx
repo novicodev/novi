@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("./DesignPanel", () => ({ DesignPanel: () => <div>stub-design-panel</div> }));
+vi.mock("./DesignPanel", () => ({ DesignPanel: ({ draft }: { draft: unknown }) => <div>stub-design-panel {draft ? Object.values(draft).join("|") : "sin-borrador"}</div> }));
 vi.mock("./ProductionSettings", () => ({ ProductionSettings: () => <div>stub-production-settings</div> }));
 vi.mock("./RuntimeActions", () => ({ RuntimeActions: () => <div>stub-runtime-actions</div> }));
 vi.mock("./SendToReviewButton", () => ({ SendToReviewButton: () => <div>stub-send-to-review</div> }));
@@ -27,7 +27,7 @@ const base: Props = {
   project: { id: "p1", slug: "ana-luis", status: "ready" },
   event: {
     id: "e1", slug: "ana-luis", name: "Ana y Luis", status: "draft",
-    hasPublishedRuntime: false, hasRuntimeDraft: false, runtimeRelease: null, runtimeLifecycle: "none" as never,
+    hasPublishedRuntime: false, hasRuntimeDraft: false, runtimeRelease: null, runtimeRevision: 0, runtimeDraftStale: true, runtimeLifecycle: "none" as never,
   },
   brief: null,
   indicators: { project: { status: "ready", valid: true, label: "Listo" }, event: { status: "draft", label: "Borrador" }, diverged: false, summary: "" } as never,
@@ -104,6 +104,21 @@ describe("order page tabs (#375)", () => {
     const html = render({ tab: "diseno", assets: [], assetsError: null });
     expect(html).toContain('id="produccion"');
     expect(html).toContain("stub-production-settings");
+    expect(html).toContain("stub-runtime-actions");
+    expect(html).not.toContain("stub-design-panel");
+    expect(html).not.toContain("/admin/events/e1/edit");
+  });
+
+  it("Diseño links legacy events to their editor (#377)", () => {
+    expect(render({ tab: "diseno", legacyEvent: true })).toContain('href="/admin/events/e1/edit"');
+  });
+
+  it("Diseño hands the pilot panel the exact saved revision (#377)", () => {
+    const event = { ...base.event!, hasRuntimeDraft: true, runtimeRelease: { implementationKey: "rosa-ceremonial", version: 1 }, runtimeRevision: 7, runtimeDraftStale: false };
+    const html = render({ tab: "diseno", simpleProduction: true, event });
+    expect(html).toContain("stub-design-panel 7|rosa-ceremonial@1|false|false");
+    expect(html).not.toContain("stub-runtime-actions");
+    expect(render({ tab: "diseno", simpleProduction: true })).toContain("stub-design-panel sin-borrador");
   });
 
   it("Invitados explains RSVP by WhatsApp without the guest extra", () => {
