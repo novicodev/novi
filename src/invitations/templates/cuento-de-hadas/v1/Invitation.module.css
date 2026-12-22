@@ -61,7 +61,7 @@
 .nightStage { display: grid; justify-items: center; align-content: center; gap: 1.1rem; min-height: 100vh; min-height: 100svh; padding: 2.5rem 1.25rem; text-align: center;
   background: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 82% 12%, #fff, transparent), radial-gradient(2px 2px at 91% 38%, #ffe7b0, transparent), radial-gradient(1px 1px at 7% 52%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 91%, #ffe7b0, transparent), radial-gradient(1px 1px at 88% 76%, #fff, transparent), radial-gradient(1px 1px at 48% 5%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 94%, #fff, transparent); }
 .night h2 { max-width: 13ch; font-size: clamp(2.2rem, 9.4vw, 3.6rem); }
-.night h2 em { display: block; color: var(--gold); font: 400 1.35em/1.05 var(--script); letter-spacing: 0; white-space: nowrap; }
+.night h2 em { display: block; color: var(--gold); font: 400 1.35em/1.05 var(--script); letter-spacing: 0; white-space: nowrap; width: max-content; margin-left: 50%; translate: -50% 0; }
 .clock { width: min(72vw, 40svh, 25rem); overflow: visible; }
 .clockRim { fill: #0a1733; stroke: var(--gold); stroke-width: 2.5; }
 .clockHairline { fill: none; stroke: #e6c07888; stroke-width: .7; }

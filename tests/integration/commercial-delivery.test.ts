@@ -63,6 +63,14 @@ describe("commercial delivery persistence", () => {
       expect((await service.from("customers").select("id").eq("email", base.contact)).data).toEqual([]);
     }
   });
+  it("accepts a Novi release of any registered template and only for its own design", async () => {
+    const order = (design: string, implementationKey: string) => ({ ...historicalOrder({ eventName: scope.eventName, catalogDesignId: design as "rosa-ceremonial", confirmedAddonIds: [] }),
+      variant: { id: "castillo", name: "Castillo" }, delivery: { destination: "novi", release: { implementationKey, version: 1 } } });
+    const confirm = async (snapshot: ReturnType<typeof order>) => service.rpc("confirm_base_invitation_request", { ...(await args(snapshot as never)).rpc });
+    expect((await confirm(order("cuento-de-hadas", "cuento-de-hadas"))).error).toBeNull();
+    expect((await confirm(order("cuento-de-hadas", "rosa-ceremonial"))).error?.message).toContain("Undeliverable commercial scope");
+    expect((await confirm(order("rosa-ceremonial", "rosa-ceremonial"))).error?.message).toContain("Undeliverable commercial scope");
+  });
   it.each([
     { addons: [], variantSlug: undefined, evidence: false },
     { addons: ["music", "photo-gallery"], variantSlug: null, evidence: false },

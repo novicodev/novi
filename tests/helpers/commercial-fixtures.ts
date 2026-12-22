@@ -32,7 +32,8 @@ export function syntheticAstroOrder(input: FixtureScope) {
 /** Frozen synthetic legacy snapshot: represents an already agreed order, not a new sale. */
 export function historicalOrder(input: Omit<z.input<typeof OrderScopeInputSchema>, "variantSlug" | "delivery">) {
   const price = commercialPriceEvidence(input.confirmedAddonIds);
-  const family = getPortfolioFamily(input.catalogDesignId)!;
+  // A registered template can be exercised before its family is sold.
+  const family = getPortfolioFamily(input.catalogDesignId) ?? { slug: input.catalogDesignId, name: input.catalogDesignId };
   const total = input.agreedTotal ?? price.total;
   const mode = input.paymentMode ?? "full";
   return { version: 1, design: { id: family.slug, name: family.name }, base: price.base, basePrice: price.base.price,

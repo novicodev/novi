@@ -1,7 +1,8 @@
 import { seedHistoricalClosure } from "../helpers/historical-closure";
 import { beforeAll, describe, expect, it } from "vitest";
 import { adminClient, anonClient, plainUserClient, serviceClient } from "./helpers";
-import { defaultLuzSettings, defaultXvRomanticoSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
+import { defaultLuzSettings, defaultProductionSettings, defaultXvRomanticoSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
+import { productionTemplateForDesign } from "@/invitations/templates/registry";
 import { historicalOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 
@@ -30,7 +31,7 @@ async function fixture(design = "rosa-ceremonial", paid = true, variant?: string
 
 describe.sequential("private pinned production settings", () => {
   it("requires confirmed family, commercial readiness and explicit operator activation", async () => {
-    expect((await (await fixture("vino-editorial")).save()).error?.message).toContain("pending adaptation");
+    expect((await (await fixture("vino-editorial")).save()).error?.message).toContain("Invalid production settings");
     expect((await (await fixture("rosa-ceremonial", false)).save()).error?.message).toContain("Confirmed scope");
     const f = await fixture();
     expect((await service.from("projects").select("production_settings").eq("id", f.projectId).single()).data?.production_settings).toBeNull();
@@ -211,5 +212,27 @@ describe.sequential("Luz production boundary", () => {
     expect((await service.from("events").update({ published_runtime: snapshot, runtime_draft_stale: false }).eq("id", event.id)).error).toBeNull();
     expect((await service.from("events").update({ form_answers: { type: "first-communion", celebrationMoments: "reception", celebrant: "Ana" } }).eq("id", event.id)).error).toBeNull();
     expect((await f.event()).data).toMatchObject({ published_runtime: snapshot, runtime_draft_stale: true });
+  });
+});
+
+describe.sequential("templates without a pinned database recipe", () => {
+  const cuento = () => defaultProductionSettings(productionTemplateForDesign("cuento-de-hadas")!);
+  it("confirms a registered template with no migration of its own", async () => {
+    const f = await fixture("cuento-de-hadas");
+    expect((await f.save(0, cuento())).error).toBeNull();
+    expect((await f.save(1, { ...cuento(), revision: 2, heroFocalPoint: "top" })).error).toBeNull();
+  });
+  it("still requires payment, the ordered design, its variant, stable presets and own media", async () => {
+    expect((await (await fixture("cuento-de-hadas", false)).save(0, cuento())).error?.message).toContain("Confirmed scope");
+    expect((await (await fixture()).save(0, cuento())).error?.message).toContain("Invalid production settings");
+    expect((await (await fixture("cuento-de-hadas", true, "otra-variante")).save(0, cuento())).error?.message).toContain("Confirmed variant");
+    const f = await fixture("cuento-de-hadas");
+    expect((await f.save(0, defaultRosaSettings())).error?.message).toContain("Invalid production settings");
+    expect((await f.save(0, { ...cuento(), extra: true } as never)).error?.message).toContain("Invalid production settings");
+    expect((await f.save(0, { ...cuento(), palette: "Azul; drop" } as never)).error?.message).toContain("Invalid production settings");
+    expect((await f.save(0, { ...cuento(), heroAssetId: crypto.randomUUID() })).error?.message).toContain("Unauthorized hero asset");
+    expect((await f.save(0, cuento())).error).toBeNull();
+    expect((await f.save(1, { ...cuento(), revision: 2, palette: "otra" } as never)).error?.message).toContain("Release owns visual presets");
+    expect((await f.save(0, cuento())).error?.message).toContain("Production revision conflict");
   });
 });

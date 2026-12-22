@@ -1,7 +1,9 @@
 # Cuento de hadas: propuesta de diseño
 
-Solo diseño. La plantilla no está en `templates/registry.ts` ni en el catálogo, y su
-única ruta (`/dev/cuento-de-hadas`) responde 404 fuera de desarrollo.
+Registrada en `templates/registry.ts` y habilitada en el flujo de guardar, revisar y
+publicar. **No está en el catálogo**, así que ningún pedido puede elegirla: falta su
+ilustración propia en `public/invitation-releases/cuento-de-hadas/v1/castillo.webp`, y
+`release.test.tsx` impide venderla sin ese archivo.
 
 - **Idea:** el invitado entra al castillo y la tarde se vuelve noche. Una sola ilustración cuenta toda la historia: portada, lugar y cierre nocturno.
 - **Recorrido:** entrada al castillo → página del libro → reloj que avanza hasta la hora confirmada → lugar → detalles ilustrados → el mismo castillo de noche con la confirmación.
@@ -12,7 +14,7 @@ Solo diseño. La plantilla no está en `templates/registry.ts` ni en el catálog
 
 `arte-provisional.webp` se hizo para una invitación vendida. Sirve para comparar
 calidad, pero **debe reemplazarse por arte propio de la plantilla antes de venderla**.
-Al cambiarlo solo se ajustan las coordenadas de `StoryArtwork`.
+Al cambiarlo solo se ajustan las coordenadas de `castleArtwork` en `manifest.ts`.
 
 ![Recorrido en 390 px](recorrido-390.webp)
 
