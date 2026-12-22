@@ -4,15 +4,16 @@ import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { projectNarrative } from "@/invitations/runtime/narrative";
-import type { XvRomanticoInvitationData } from "@/invitations/templates/xv-romantico/v1/project";
 import { frameArtwork, type StoryArtwork } from "./artwork";
 import { Butterfly, LitParagraph, StoryClock } from "./components";
+import { castleArtwork } from "./manifest";
+import type { CuentoDeHadasInvitationData } from "./project";
 import styles from "./Invitation.module.css";
 import { StoryDetails } from "./StoryDetails";
 import { readClock } from "./storyTime";
 
-/** Same facts the onboarding already produces for XV; this design adds no fields. */
-export type CuentoDeHadasData = Pick<XvRomanticoInvitationData, "content" | "publicFacts" | "capabilities" | "assets" | "guest">;
+/** What the design reads of the compiled document: the XV facts, with no fields of its own. */
+export type CuentoDeHadasData = Pick<CuentoDeHadasInvitationData, "content" | "publicFacts" | "capabilities" | "assets" | "guest"> & { design: Pick<CuentoDeHadasInvitationData["design"], "heroFocalPoint"> };
 
 const TIME_ZONE = "America/Bogota";
 function datePart(date: string, options: Intl.DateTimeFormatOptions) {
@@ -21,7 +22,7 @@ function datePart(date: string, options: Intl.DateTimeFormatOptions) {
 const hourOf = (date: string) => datePart(date, { hour: "numeric", minute: "2-digit" });
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-export default function Invitation({ data, artwork }: { data: CuentoDeHadasData; artwork: StoryArtwork }) {
+export default function Invitation({ data, artwork = castleArtwork }: { data: CuentoDeHadasData; artwork?: StoryArtwork }) {
   const { content, publicFacts, capabilities } = data;
   const name = content.hero.protagonist;
   const start = publicFacts.event.startsAt;
@@ -36,7 +37,7 @@ export default function Invitation({ data, artwork }: { data: CuentoDeHadasData;
   const rsvpUrl = rsvp ? buildWhatsAppRsvpUrl({ ...rsvp, guestName: data.guest?.name }) : null;
   const door = { "--door-x": `${artwork.door.x * 100}%`, "--door-y": `${artwork.door.y * 100}%`, "--art-ratio": artwork.width / artwork.height } as CSSProperties;
 
-  return <main className={styles.invitation} data-template="cuento-de-hadas@1">
+  return <main className={styles.invitation} data-release="cuento-de-hadas@1">
     <section className={styles.cover} data-beat="hero" aria-labelledby="cuento-title" style={door}>
       <div className={styles.stage}>
         <div className={styles.backdrop} style={{ backgroundImage: `url("${artwork.src}")` }} />
@@ -69,7 +70,7 @@ export default function Invitation({ data, artwork }: { data: CuentoDeHadasData;
           {block.attribution && <p className={styles.signature}>{block.attribution}</p>}
         </div>)}
       </div>
-      {portrait && <figure className={styles.portrait} data-beat="portrait"><img src={portrait.src} alt={portrait.alt} width={820} height={1000} loading="lazy" decoding="async" /></figure>}
+      {portrait && <figure className={styles.portrait} data-beat="portrait"><img src={portrait.src} alt={portrait.alt} style={{ objectPosition: data.design.heroFocalPoint }} width={820} height={1000} loading="lazy" decoding="async" /></figure>}
     </section>
 
     <section className={styles.night} data-beat="date" aria-labelledby="cuento-date">

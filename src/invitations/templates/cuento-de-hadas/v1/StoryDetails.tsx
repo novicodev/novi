@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
 import { renderDetails } from "@/invitations/runtime/contentDetails";
-import type { XvRomanticoInvitationData } from "@/invitations/templates/xv-romantico/v1/project";
 import { Butterfly, type ButterflyTone } from "./components";
 import { Envelope, GiftBox, Lantern, Wardrobe } from "./detailArt";
 import styles from "./Invitation.module.css";
+import type { CuentoDeHadasInvitationData } from "./project";
 
-type Details = XvRomanticoInvitationData["content"]["details"];
+type Details = CuentoDeHadasInvitationData["content"]["details"];
 
 const COLOR_NAMES: Record<ButterflyTone, string> = { white: "Blanco", gold: "Dorado", pink: "Rosado", black: "Negro", red: "Rojo", blue: "Azul" };
 

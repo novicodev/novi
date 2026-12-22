@@ -1,6 +1,9 @@
 /** Fictitious sources for visual review; never a production selection source. */
+import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { CuentoDeHadasData } from "./Invitation";
 import type { StoryArtwork } from "./artwork";
+import type { CompileCuentoDeHadasInput } from "./compile";
+import { castleArtwork, cuentoDeHadasManifest } from "./manifest";
 
 const map = { provider: "google-maps", href: "https://maps.google.com/?q=Medellin" } as const;
 
@@ -19,6 +22,7 @@ export const cuentoFixture: CuentoDeHadasData = {
   } as unknown as CuentoDeHadasData["capabilities"],
   assets: [],
   guest: null,
+  design: { heroFocalPoint: "center" },
 };
 
 /** Long name, ceremony, transport, every detail and an irregular hour. */
@@ -34,10 +38,11 @@ export const cuentoAbundantFixture: CuentoDeHadasData = {
   },
 };
 
-/** Coordinates of the provisional illustration, measured on the image. */
-export const provisionalArtwork = (src: string): StoryArtwork => ({
-  src, width: 941, height: 1672,
-  alt: "Ilustración de una quinceañera de espaldas, con vestido azul, frente a un castillo",
-  door: { x: 0.623, y: 0.294 },
-  windows: { venue: { x: 0.64, y: 0.15 } },
-});
+/** The provisional client art shares the measured coordinates of the pending one. */
+export const provisionalArtwork = (src: string): StoryArtwork => ({ ...castleArtwork, src });
+
+/** The same synthetic onboarding answers as any XV template, confirmed for this design. */
+export function cuentoDeHadasFixtureInput(reduced = false): CompileCuentoDeHadasInput {
+  const { release, variant, defaults } = cuentoDeHadasManifest;
+  return { ...xvRomanticoFixtureInput(reduced), settings: { revision: 1, release, variant, ...defaults } };
+}
