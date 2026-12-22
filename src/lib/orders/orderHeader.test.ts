@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ORDER_PROGRESS_STEPS, formatEventHeadline, nextOrderAction, orderProgressIndex } from "./orderHeader";
 
 const projectId = "11111111-1111-4111-8111-111111111111";
-const base = { projectId, publicPath: "/ana-y-luis", simpleProduction: false };
+const base = { projectId, publicPath: "/ana-y-luis" };
 
 describe("ORDER_PROGRESS_STEPS", () => {
   it("lists the five visible steps in order, without Cancelado", () => {
@@ -32,14 +32,6 @@ describe("nextOrderAction", () => {
     ["in_review", "Publicar", `/admin/projects/${projectId}?tab=diseno#produccion`],
   ] as const)("offers one action for %s", (status, label, href) => {
     expect(nextOrderAction(status, base)).toEqual({ label, href, external: false });
-  });
-
-  it("sends Publicar to the previewed revision when the project uses simplified production", () => {
-    expect(nextOrderAction("in_review", { ...base, simpleProduction: true })).toEqual({
-      label: "Publicar",
-      href: `/admin/projects/${projectId}/runtime-preview`,
-      external: false,
-    });
   });
 
   it("opens the public invitation once published", () => {

@@ -26,15 +26,12 @@ export interface OrderNextAction {
 export interface OrderNextActionContext {
   projectId: string;
   publicPath: string;
-  /** The project publishes from the runtime preview (NOVI_SIMPLE_PRODUCTION, #367). */
-  simpleProduction: boolean;
 }
 
 /**
  * One action per status. Links open the tab that holds the work (#375).
  */
-export function nextOrderAction(status: OrderStatus | null, { projectId, publicPath, simpleProduction }: OrderNextActionContext): OrderNextAction | null {
-  const page = `/admin/projects/${projectId}`;
+export function nextOrderAction(status: OrderStatus | null, { projectId, publicPath }: OrderNextActionContext): OrderNextAction | null {
   switch (status) {
     case "pending_payment":
       return { label: "Registrar pago", href: orderTabHref(projectId, "pagos"), external: false };
@@ -43,7 +40,7 @@ export function nextOrderAction(status: OrderStatus | null, { projectId, publicP
     case "in_design":
       return { label: "Abrir diseño", href: orderTabHref(projectId, "diseno", "produccion"), external: false };
     case "in_review":
-      return { label: "Publicar", href: simpleProduction ? `${page}/runtime-preview` : orderTabHref(projectId, "diseno", "produccion"), external: false };
+      return { label: "Publicar", href: orderTabHref(projectId, "diseno", "produccion"), external: false };
     case "published":
       return { label: "Ver invitación", href: publicPath, external: true };
     default:

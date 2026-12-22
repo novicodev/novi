@@ -66,6 +66,16 @@ activa por defecto desde #368, ver abajo) y solo para `rosa-ceremonial`:
 - Con la variable apagada, o con otra release, el flujo actual no cambia. El
   E2E usa un segundo `next start` con la variable activa sobre el mismo build.
 
+### Pestaña Diseño (#377)
+
+Guardar, previsualizar y publicar ocurren en `?tab=diseno`. La barra
+`PublishBar` y un iframe reciben la misma `runtime_revision`; la ruta del
+iframe (`runtime-preview/embed?revision=N`) solo dibuja el borrador si su
+revisión es N, así que Publicar nunca apunta a una versión que no se mostró.
+`runtime-preview` sigue disponible a pantalla completa en otra pestaña. Los
+pedidos sin plantilla piloto conservan `ProductionSettings` + `RuntimeActions`,
+más un enlace a `/admin/events/[id]/edit` para los eventos legacy.
+
 ## Activación por defecto (#368)
 
 Tras el piloto de staging (`docs/qa/piloto-produccion-simple/`), la variable

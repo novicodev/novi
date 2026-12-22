@@ -60,6 +60,7 @@ export function ProjectWorkspaceTabs({
   effectiveCapabilities,
   xvGifts,
   simpleProduction = false,
+  legacyEvent = false,
   activationEvidence = null,
   activationError = null,
   onboarding = null,
@@ -89,6 +90,8 @@ export function ProjectWorkspaceTabs({
     hasPublishedRuntime: boolean;
     hasRuntimeDraft: boolean;
     runtimeRelease: { implementationKey: string; version: number } | null;
+    runtimeRevision: number;
+    runtimeDraftStale: boolean;
     runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState;
   } | null;
   brief: Brief | null;
@@ -104,6 +107,8 @@ export function ProjectWorkspaceTabs({
   xvGifts: string | null;
   /** NOVI_SIMPLE_PRODUCTION is on and this project uses the pilot design (#367). */
   simpleProduction?: boolean;
+  /** `project_mode` is not `shared-runtime`: the event is edited at /admin/events/[id]/edit. */
+  legacyEvent?: boolean;
   activationEvidence?: ActivationEvidence | null;
   activationError?: string | null;
   onboarding?: ProjectOnboardingAccessRow | null;
@@ -287,7 +292,12 @@ export function ProjectWorkspaceTabs({
               <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
               {commercialError && <p role="alert" className="mt-2 text-sm text-red-600">{commercialError}</p>}
               {simpleProduction ? (
-                <DesignPanel projectId={project.id} projectStatus={project.status} assets={liveAssets} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
+                <DesignPanel projectId={project.id} projectStatus={project.status} assets={liveAssets} capabilities={effectiveCapabilities} draft={event.runtimeRelease ? {
+                  revision: event.runtimeRevision,
+                  release: `${event.runtimeRelease.implementationKey}@${event.runtimeRelease.version}`,
+                  stale: event.runtimeDraftStale,
+                  published: event.status === "published",
+                } : null} />
               ) : (
                 <>
                   <ProductionSettings projectId={project.id} assets={liveAssets} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
@@ -302,6 +312,7 @@ export function ProjectWorkspaceTabs({
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <SendToReviewButton projectId={project.id} projectStatus={project.status} />
+                    {legacyEvent ? <Link href={`/admin/events/${event.id}/edit`} className="rounded-md border px-3 py-1.5 text-xs font-medium">Abrir editor del evento</Link> : null}
                   </div>
                 </>
               )}

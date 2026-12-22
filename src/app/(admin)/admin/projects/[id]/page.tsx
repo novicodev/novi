@@ -67,6 +67,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
   let commercialSelection: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null } | undefined;
   let paymentConfiguration: PaymentConfiguration | null = null;
   let xvGifts: string | null = null;
+  let legacyEvent = false;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
   // undefined = order evidence could not be read; null = project has no order.
@@ -77,6 +78,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     const { data: projRow, error: projectReadError } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode, order_id").eq("id", project.id).maybeSingle();
     if (projectReadError || !projRow) throw new Error("Project evidence unavailable");
     if (projRow) {
+      legacyEvent = projRow.project_mode !== "shared-runtime";
       const [c, p, t] = await Promise.all([
         projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
         projRow.package_id ? sb.from("packages").select("name").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -128,7 +130,6 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
   const nextAction = nextOrderAction(orderStatus?.status ?? null, {
     projectId: project.id,
     publicPath: buildProjectPublicInvitationPath(project.slug),
-    simpleProduction,
   });
 
   return (
@@ -158,6 +159,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         effectiveCapabilities={effectiveCapabilities}
         xvGifts={xvGifts}
         simpleProduction={simpleProduction}
+        legacyEvent={legacyEvent}
         activationEvidence={activationResult?.success ? activationResult.data : null}
         activationError={activationResult ? (activationResult.success ? commercialError : activationResult.error) : commercialError}
         onboarding={onboarding}
