@@ -3,12 +3,12 @@ import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
-import { renderDetails } from "@/invitations/runtime/contentDetails";
 import { projectNarrative } from "@/invitations/runtime/narrative";
 import type { XvRomanticoInvitationData } from "@/invitations/templates/xv-romantico/v1/project";
 import { frameArtwork, type StoryArtwork } from "./artwork";
 import { Butterfly, LitParagraph, StoryClock } from "./components";
 import styles from "./Invitation.module.css";
+import { StoryDetails } from "./StoryDetails";
 import { readClock } from "./storyTime";
 
 /** Same facts the onboarding already produces for XV; this design adds no fields. */
@@ -31,12 +31,10 @@ export default function Invitation({ data, artwork }: { data: CuentoDeHadasData;
   const reception = content.moments.at(-1)!;
   const ceremony = content.moments.length > 1 ? content.moments[0] : null;
   const { transport } = content;
-  const details = renderDetails(content.details);
   const noviRsvp = Boolean(capabilities.noviRsvp);
   const rsvp = capabilities.whatsappRsvp?.payload;
   const rsvpUrl = rsvp ? buildWhatsAppRsvpUrl({ ...rsvp, guestName: data.guest?.name }) : null;
   const door = { "--door-x": `${artwork.door.x * 100}%`, "--door-y": `${artwork.door.y * 100}%`, "--art-ratio": artwork.width / artwork.height } as CSSProperties;
-  const windowFor = { "dress-code": artwork.windows.dressCode, gifts: artwork.windows.gifts, note: artwork.windows.note };
 
   return <main className={styles.invitation} data-template="cuento-de-hadas@1">
     <section className={styles.cover} data-beat="hero" aria-labelledby="cuento-title" style={door}>
@@ -109,13 +107,7 @@ export default function Invitation({ data, artwork }: { data: CuentoDeHadasData;
       {transport.instructions && <p>{transport.instructions}</p>}
     </section>}
 
-    {details.length > 0 && <section className={styles.details} data-beat="details" aria-labelledby="cuento-details">
-      <h2 id="cuento-details">Antes de que suenen las campanas</h2>
-      {details.map((detail, index) => <article key={index} className={styles.detail}>
-        <div className={styles.arch}><div style={frameArtwork(artwork, windowFor[detail.kind as keyof typeof windowFor] ?? artwork.windows.note, 2.6, 0.72)} /></div>
-        <div><h3>{detail.title}</h3>{detail.body.split(" · ").map((line, lineIndex) => <p key={lineIndex}>{line}</p>)}</div>
-      </article>)}
-    </section>}
+    <StoryDetails details={content.details} protagonist={name} />
 
     <section className={styles.ending} data-beat="rsvp" aria-labelledby="cuento-ending" style={door}>
       <div className={styles.endingArt} aria-hidden="true"><div className={styles.endingScene}><img src={artwork.src} alt="" width={artwork.width} height={artwork.height} loading="lazy" /><i className={styles.doorLight} /></div></div>

@@ -5,7 +5,7 @@ export type ArtworkPoint = { x: number; y: number };
 
 /**
  * One illustration tells the whole story, so it is described once: where the
- * scroll enters, and which corners are worth framing in the inner windows.
+ * scroll enters, and which corner is worth framing for the venue.
  */
 export type StoryArtwork = {
   src: string;
@@ -14,7 +14,7 @@ export type StoryArtwork = {
   height: number;
   /** The door the opening scene travels through. */
   door: ArtworkPoint;
-  windows: { venue: ArtworkPoint; dressCode: ArtworkPoint; gifts: ArtworkPoint; note: ArtworkPoint };
+  windows: { venue: ArtworkPoint };
 };
 
 const clamp = (value: number) => Math.min(100, Math.max(0, value));

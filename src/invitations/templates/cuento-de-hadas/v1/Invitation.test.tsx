@@ -29,6 +29,19 @@ describe("Cuento de hadas design", () => {
     expect(markup).not.toMatch(/data-beat="details"|Falta un personaje|Tiempo hasta la celebración/);
     expect(markup).toContain('id="cuento-ending"');
   });
+  it("draws each confirmed detail and keeps its answer as text", () => {
+    const markup = html(cuentoAbundantFixture);
+    expect(text(markup)).toContain("Código de vestuarioFormalVestido largo y traje oscuro.");
+    expect(text(markup)).toMatch(/Colores reservados.*Blanco.*Dorado.*Azul.*Tampoco lila/);
+    expect(text(markup)).toContain("Lluvia de sobresTu presencia es el mejor regalo.");
+    expect(markup.match(/data-detail="/g)).toHaveLength(4);
+  });
+  it("shows only the details that exist, whatever their answer", () => {
+    const only = (details: CuentoDeHadasData["content"]["details"]) => html({ ...cuentoFixture, content: { ...cuentoFixture.content, details } });
+    expect(only({ note: "Hay parqueadero." }).match(/data-detail="[^"]+"/g)).toEqual(['data-detail="note"']);
+    expect(text(only({ gifts: { mode: "none" } }))).toContain("Sin regalos");
+    expect(text(only({ dressCode: { code: "unspecified" } }))).toContain("Por confirmar");
+  });
   it("shows the portrait only when the client authorized one", () => {
     expect(html(cuentoFixture)).not.toContain('data-beat="portrait"');
     const portrait = { role: "hero", src: "/portrait.webp", alt: "Retrato" } as CuentoDeHadasData["assets"][number];

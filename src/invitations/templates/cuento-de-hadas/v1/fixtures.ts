@@ -10,7 +10,7 @@ export const cuentoFixture: CuentoDeHadasData = {
     hero: { title: "Los XV de Isabella", protagonist: "Isabella", hosts: "La familia Rivera te invita a celebrar los XV años de" },
     narrative: { opening: { paragraphs: ["Quiero compartir contigo la noche en que mi cuento comienza. Tu presencia hará que este recuerdo brille para siempre."], attribution: "Isabella" } },
     moments: [{ kind: "reception", date: "2027-10-16", time: "19:00", venue: { name: "Jardín de Cristal", address: "Avenida de muestra 12, Medellín", map } }],
-    details: { dressCode: { code: "formal", notes: "El azul cielo queda reservado para la quinceañera." }, gifts: { mode: "cash_envelopes", details: "Tu presencia es el mejor regalo." } },
+    details: { dressCode: { code: "formal", notes: "Vestido largo y traje oscuro." }, reservedColors: { tokens: ["blue"] }, gifts: { mode: "cash_envelopes", details: "Tu presencia es el mejor regalo." } },
     footer: { hashtag: "#LosXVdeIsabella" },
   },
   capabilities: {
@@ -29,7 +29,7 @@ export const cuentoAbundantFixture: CuentoDeHadasData = {
     ...cuentoFixture.content,
     hero: { ...cuentoFixture.content.hero, protagonist: "María Alejandra de los Ángeles" },
     moments: [{ kind: "ceremony", date: "2027-10-16", time: "16:20", venue: { name: "Parroquia de la Colina", address: "Calle de muestra 8, Medellín", map } }, ...cuentoFixture.content.moments],
-    details: { ...cuentoFixture.content.details, reservedColors: { tokens: ["blue", "gold"] }, note: "El salón cuenta con parqueadero para invitados." },
+    details: { ...cuentoFixture.content.details, reservedColors: { tokens: ["white", "gold", "blue"], other: "Tampoco lila" }, note: "El salón cuenta con parqueadero para invitados." },
     transport: { meetingPoint: { name: "Plaza de las Acacias", address: "Calle de muestra 5, Medellín", mapsUrl: map.href }, departureAt: "2027-10-16T17:45:00-05:00", instructions: "Llega diez minutos antes de la salida." },
   },
 };
@@ -39,5 +39,5 @@ export const provisionalArtwork = (src: string): StoryArtwork => ({
   src, width: 941, height: 1672,
   alt: "Ilustración de una quinceañera de espaldas, con vestido azul, frente a un castillo",
   door: { x: 0.623, y: 0.294 },
-  windows: { venue: { x: 0.64, y: 0.15 }, dressCode: { x: 0.36, y: 0.75 }, gifts: { x: 0.95, y: 0.4 }, note: { x: 0.05, y: 0.06 } },
+  windows: { venue: { x: 0.64, y: 0.15 } },
 });

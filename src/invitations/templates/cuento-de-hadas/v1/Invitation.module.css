@@ -79,7 +79,7 @@
 
 /* 4. The castle */
 .venue { padding: 5rem 0 4.5rem; background: linear-gradient(var(--paper), var(--mist)); text-align: center; }
-.archWide, .arch { overflow: hidden; border-radius: 50vw 50vw 0 0; }
+.archWide { overflow: hidden; border-radius: 50vw 50vw 0 0; }
 .archWide { width: min(88vw, 34rem); margin: auto; box-shadow: 0 0 0 .5rem var(--paper), 0 0 0 calc(.5rem + 1px) #c8a663; }
 .archWide > div { mask-image: linear-gradient(#000 70%, transparent); }
 .venueCopy { position: relative; display: grid; justify-items: center; gap: .5rem; margin-top: 1.6rem; padding: 0 1.5rem; }
@@ -96,14 +96,34 @@
 .route li { position: relative; padding-bottom: 2rem; } .route li:last-child { padding-bottom: 0; }
 .route li::before { content: ""; position: absolute; left: -2.2rem; top: .45rem; width: 1rem; height: 1rem; border: 2px solid #c8a663; border-radius: 50%; background: var(--paper); }
 
-/* 5. Windows */
-.details { display: grid; gap: 3rem; max-width: 46rem; margin: auto; padding: 5rem 1.25rem; }
-.details h2 { max-width: 13ch; }
-.detail { display: grid; grid-template-columns: 42% 1fr; gap: 1.4rem; align-items: center; }
-.detail:nth-of-type(even) { grid-template-columns: 1fr 42%; text-align: right; } .detail:nth-of-type(even) .arch { order: 1; }
-.detail h3 { margin-bottom: .5rem; font-size: clamp(1.8rem, 7.6vw, 2.6rem); line-height: 1; }
-.detail p + p { margin-top: .4rem; }
-.arch { box-shadow: 0 0 0 .3rem var(--paper), 0 0 0 calc(.3rem + 1px) #c8a663; }
+/* 5. Drawn answers: two by day, two by night, so the page arrives dark at the ending */
+.details { background: var(--mist); text-align: center; }
+.details h2 { max-width: 13ch; margin: auto; padding: 2.5rem 1.25rem 0; }
+.scene { display: grid; justify-items: center; gap: 1.6rem; padding: 3rem 1.25rem 4rem; overflow-x: clip; }
+.sceneCopy { display: grid; justify-items: center; gap: .5rem; width: 100%; max-width: 34rem; font-size: 1.4rem; }
+.scene h3 { font: 400 2.1rem/1.2 var(--script); letter-spacing: 0; color: var(--gold-deep); }
+.sceneValue { font: 500 clamp(3.2rem, 14.5vw, 5rem)/.95 var(--serif); letter-spacing: -.03em; text-wrap: balance; }
+.sceneCopy > p:not(.sceneValue) { max-width: 26ch; text-wrap: balance; }
+.sceneValue + p { margin-top: .5rem; }
+.goldLine { fill: none; stroke: #b98f45; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.wardrobe { width: min(100%, 30rem); overflow: visible; }
+.colors { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.8rem 2rem; margin: 1rem 0 .4rem; padding: 0; list-style: none; }
+.colors li { position: relative; width: 112px; padding-top: 104px; font-size: 1.5rem; font-weight: 600; }
+.colors .butterfly::after { content: ""; position: absolute; left: 50%; top: 34%; width: 6%; height: 50%; translate: -50% 0; border-radius: 50%; background: #3a4358; }
+.butterfly[data-tone="white"] .wing svg { fill: #fff; stroke: #7f93b0; }
+.butterfly[data-tone="pink"] .wing svg { fill: #f0a3bd; stroke: #97405f; }
+.butterfly[data-tone="black"] .wing svg { fill: #23262e; stroke: #0a0b0e; }
+.butterfly[data-tone="red"] .wing svg { fill: #c9303c; stroke: #6d131c; }
+.scene:is([data-detail="gifts"], [data-detail="note"]) { background: var(--night); color: #f2f6ff; }
+.scene:is([data-detail="gifts"], [data-detail="note"]) h3 { color: var(--gold); }
+.scene:not([data-detail="gifts"]) + .scene[data-detail="note"], .scene[data-detail="gifts"], .details h2 + .scene[data-detail="note"] { padding-top: 8rem; background: linear-gradient(var(--mist), #6f8fc0 5rem, var(--night-2) 13rem, var(--night) 24rem); }
+.rain { position: relative; width: min(100%, 32rem); aspect-ratio: 1 / .92; }
+.rain span { position: absolute; rotate: var(--tilt); }
+.envelope { display: block; width: 100%; filter: drop-shadow(0 .5rem .7rem #050d2170); }
+.seal { fill: #6f4a12; font: 400 17px var(--script); }
+.object { position: relative; width: min(64vw, 17rem); aspect-ratio: 1; display: grid; place-items: center; }
+.object > svg { width: 100%; }
+.lantern { width: 10rem; overflow: visible; transform-origin: 50% 0; animation: swing 4s ease-in-out infinite alternate; }
 
 /* 6. The camera pulls back: the opening image again, now at night */
 .ending { position: relative; overflow: hidden; background: var(--night); color: #f2f6ff; text-align: center; --ending-width: min(100vw, 44rem); }
@@ -157,8 +177,10 @@
     .clockHour { animation-name: turnHour; } .clockMinute { animation-name: turnMinute; }
     .night h2 em { animation: rise linear both; animation-timeline: --night; animation-range: contain 60% contain 80%; }
 
-    .archWide > div, .arch > div { animation: drawNear linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
-    .detail { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+    .archWide > div { animation: drawNear linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+    .wardrobe, .sceneCopy { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    .rain { view-timeline: --rain block; }
+    .rain span { animation: fall linear both; animation-timeline: --rain; animation-range: entry 10% cover 58%; }
     .route { view-timeline: --route block; } .route::before { animation: draw linear both; animation-timeline: --route; animation-range: entry 50% cover 60%; }
     .ending { view-timeline: --ending block; }
     .endingScene { animation: rest linear both; animation-timeline: --ending; animation-range: cover 10% cover 62%; }
@@ -166,8 +188,10 @@
 }
 /* Too short to pin a full clock: let it scroll. */
 @media (max-height: 640px) { .invitation .night { height: auto; } .invitation .nightStage { position: static; } }
-@media (prefers-reduced-motion: reduce) { .butterfly, .wing { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .butterfly, .wing, .lantern { animation: none; } }
 
+@keyframes swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes fall { from { opacity: 0; transform: translateY(var(--fall)) rotate(calc(var(--tilt) * -3)); } 30% { opacity: 1; } to { transform: none; } }
 @keyframes approach { to { translate: calc(-1 * var(--door-x)) calc(45svh - var(--door-y)); transform: scale(3.4); } }
 @keyframes leave { to { opacity: 0; transform: translateY(5rem); visibility: hidden; } }
 @keyframes scatter { to { opacity: 0; transform: translateY(-9rem) scale(1.5); } }

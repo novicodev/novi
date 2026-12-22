@@ -3,8 +3,10 @@ import styles from "./Invitation.module.css";
 
 const WING = "M50 42C46 28 37 10 20 8 7 7 1 17 4 30 7 44 19 49 39 48 25 51 13 58 14 70 26 71 40 61 50 50Z";
 
+export type ButterflyTone = "white" | "gold" | "pink" | "black" | "red" | "blue";
+
 /** Decorative; the flight is CSS and stops with reduced motion. */
-export function Butterfly({ tone, x, y, size, delay }: { tone: "gold" | "blue"; x: number; y: number; size: number; delay: number }) {
+export function Butterfly({ tone, x, y, size, delay }: { tone: ButterflyTone; x: number; y: number; size: number; delay: number }) {
   const style = { left: `${x}%`, top: `${y}%`, width: size, "--delay": `${delay}s` } as CSSProperties;
   const wing = <svg viewBox="0 0 50 82"><path d={WING} /><path className={styles.wingSpot} d="M21 18C14 17 10 22 12 28 14 33 20 34 26 30 28 25 26 20 21 18ZM29 42C23 39 18 42 18 47 20 51 27 52 33 48Z" /></svg>;
   return <span className={styles.butterfly} data-tone={tone} style={style} aria-hidden="true">
