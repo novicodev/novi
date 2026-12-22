@@ -34,7 +34,7 @@ export function DesignPanel({ projectId, projectStatus, assets, capabilities, dr
   return (
     <section aria-labelledby={`design-${projectId}`} className="mt-3 space-y-2">
       <h3 id={`design-${projectId}`} className="text-sm font-semibold">Diseño</h3>
-      <ProductionSettings projectId={projectId} assets={assets} capabilities={capabilities} onAvailabilityChange={setBlocked} showPresets />
+      <ProductionSettings projectId={projectId} assets={assets} capabilities={capabilities} onAvailabilityChange={setBlocked} simpleProduction />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"

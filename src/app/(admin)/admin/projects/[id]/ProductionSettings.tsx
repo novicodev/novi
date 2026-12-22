@@ -13,12 +13,12 @@ import { COMMERCIAL_ENTITLEMENT_LABELS } from "@/lib/commercial/entitlements";
 type MediaOption = { id: string; filename: string; mime_type: string; purpose: string | null; usage_consent_at: string | null; asset_intent?: string | null };
 const selectClass = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50";
 
-export function ProductionSettings({ projectId, assets, capabilities = [], onAvailabilityChange, showPresets = false }: {
+export function ProductionSettings({ projectId, assets, capabilities = [], onAvailabilityChange, simpleProduction = false }: {
   projectId: string;
   assets: MediaOption[];
   capabilities?: string[];
   onAvailabilityChange?: (blocked: boolean) => void;
-  showPresets?: boolean;
+  simpleProduction?: boolean;
 }) {
   const router = useRouter();
   const fieldId = useId();
@@ -59,7 +59,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
   return <FieldSet className="my-3 rounded-lg border p-3" disabled={pending}>
     <FieldLegend variant="label" className="px-1">{template.label}</FieldLegend>
     <p className="text-sm">{revision ? "Diseño confirmado. Su presentación está definida por el template." : `Confirma que ${variantLabel} es la variante acordada antes de producir.`}</p>
-    {showPresets ? <dl className="grid gap-1 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Paleta</dt><dd>{settings.palette}</dd></div><div><dt className="text-xs text-muted-foreground">Tipografía</dt><dd>{settings.typography}</dd></div></dl> : null}
+    {simpleProduction ? <dl className="grid gap-1 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted-foreground">Paleta</dt><dd>{settings.palette}</dd></div><div><dt className="text-xs text-muted-foreground">Tipografía</dt><dd>{settings.typography}</dd></div></dl> : null}
     {heroPhoto && <FieldGroup className="grid gap-3 sm:grid-cols-2">
       <Field data-disabled={pending}>
         <FieldLabel htmlFor={`${fieldId}-hero`}>Fotografía</FieldLabel>
@@ -81,13 +81,13 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
       <FieldLabel htmlFor={`${fieldId}-confirm`}>Confirmo que {variantLabel} es la variante acordada del pedido.</FieldLabel>
     </Field> : null}
     {unsupported.length ? <p className="text-sm text-muted-foreground">Servicios contratados que esta versión no ejecuta: {unsupported.join(", ")}. Requieren revisión antes de la entrega.</p> : null}
-    {dirty ? <p className="text-sm">Guarda la fotografía y su foco antes de generar o aprobar.</p> : null}
+    {dirty ? <p className="text-sm">{simpleProduction ? "Guarda la fotografía y su foco antes de guardar el borrador." : "Guarda la fotografía y su foco antes de generar o aprobar."}</p> : null}
     <Button type="button" variant="outline" size="sm" disabled={pending || (!revision && !confirmed) || (revision > 0 && !dirty)} className="w-fit" onClick={() => startTransition(async () => {
       setMessage("");
       const result = await saveProjectProductionSettings(projectId, revision, { ...settings, ...media, revision: revision + 1 });
       if (result.success) {
         setSettings(result.data); setStatus("ready"); setConfirmed(false); setConflict(false);
-        setMessage("Ajustes guardados. Genera y revisa la invitación antes de aprobarla."); router.refresh();
+        setMessage(simpleProduction ? "Ajustes guardados. Guarda el borrador y revisa la vista previa antes de publicar." : "Ajustes guardados. Genera y revisa la invitación antes de aprobarla."); router.refresh();
       } else { setMessage(result.error); setConflict(result.code === "CONFLICT"); }
     })}>{pending ? "Guardando…" : revision ? "Guardar fotografía y foco" : "Confirmar diseño y guardar"}</Button>
     {message ? <p role="status" className="text-sm">{message}</p> : null}

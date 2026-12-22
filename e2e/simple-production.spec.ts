@@ -32,7 +32,7 @@ for (const width of [390, 1440]) {
       await expect(page.getByRole("button", { name: "Guardar borrador" })).toBeDisabled();
       await page.getByRole("checkbox", { name: "Confirmo que Tul floral es la variante acordada del pedido." }).check();
       await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
-      await expect(page.getByText("Ajustes guardados.", { exact: false })).toBeVisible();
+      await expect(page.getByText("Ajustes guardados. Guarda el borrador y revisa la vista previa antes de publicar.")).toBeVisible();
       expect(await noOverflow()).toBe(true);
 
       // 2. Save draft: private, nothing public yet.
