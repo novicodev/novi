@@ -20,7 +20,7 @@ describe("PortfolioPage", () => {
       expect(card).not.toContain(availablePortfolioDemos[index].description);
       expect(card).toContain(availablePortfolioDemos[index].eventType);
     });
-    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(6);
+    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(7);
     expect(cards[0]).toContain("XV años");
     expect(cards[0]).not.toContain("Boda");
     expect(html).not.toContain("Tierra editorial");
