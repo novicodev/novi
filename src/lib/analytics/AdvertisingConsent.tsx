@@ -13,7 +13,7 @@ export function PrivacyPreferences() {
 }
 export function PrivacyFooter() {
   const pathname = usePathname();
-  if (pathname === "/" || (!publicAnalyticsPath(pathname) && pathname !== "/privacidad")) return null;
+  if (pathname === "/" || pathname === "/invitaciones" || (!publicAnalyticsPath(pathname) && pathname !== "/privacidad")) return null;
   return <footer className="flex flex-wrap justify-center gap-6 border-t px-4 py-4 text-sm"><Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacidad</Link><PrivacyPreferences /></footer>;
 }
 

@@ -88,12 +88,12 @@ describe("portfolio family catalog", () => {
 
   it("uses finished thumbnails for every currently available demo", () => {
     expect(availablePortfolioDemos.map(({ slug }) => slug)).toEqual([
+      "cuento-de-hadas",
       "jardin-encantado",
-      "rosa-ceremonial",
-      "cielo-floral",
       "vino-editorial",
       "cielo-de-ensueno",
-      "cuento-de-hadas",
+      "rosa-ceremonial",
+      "cielo-floral",
     ]);
 
     for (const family of availablePortfolioDemos) {

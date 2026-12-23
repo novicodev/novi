@@ -146,14 +146,14 @@ describe("public-landing source contracts (R8)", () => {
     });
   });
 
-  describe("case 7 — landing components are server-only (R6)", () => {
-    it('zero "use client" directives under src/components/landing/**', () => {
+  describe("case 7 — only the event carousel is a client component (R6)", () => {
+    it('no other "use client" directive under src/components/landing/**', () => {
       const clientFiles = listSources("src/components/landing").filter(
         (file) =>
           /\.tsx?$/.test(file) &&
           /['"]use client['"]/.test(stripJsComments(readRepo(file)))
       );
-      expect(clientFiles).toEqual([]);
+      expect(clientFiles).toEqual(["src/components/landing/EventCarousel.tsx"]);
     });
   });
 });

@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     description,
     locale: "es_CO",
     type: "website",
+    images: ["/brand/og.png"],
   },
 };
 
