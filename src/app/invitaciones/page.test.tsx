@@ -7,9 +7,9 @@ describe("PortfolioPage", () => {
   it("renders one card per available demo with direct demo and request links", async () => {
     const html = renderToStaticMarkup(await PortfolioPage());
     const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
-    expect(cards).toHaveLength(5);
+    expect(cards).toHaveLength(6);
     expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)/)?.[1])).toEqual([
-      "N°01", "N°05", "N°08", "N°02", "N°03",
+      "N°01", "N°05", "N°08", "N°02", "N°03", "N°10",
     ]);
     cards.forEach((card, index) => {
       expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
@@ -76,15 +76,15 @@ describe("celebration URL filters", () => {
     expect(html).not.toContain('href="/invitaciones?evento=cumpleanos"');
     expect(html).toContain('role="status"');
     expect(html).not.toContain('href="/invitaciones?evento=boda"');
-    expect(html).toContain("XV años: 5 diseños");
-    expect((html.match(/<article\b/g) ?? [])).toHaveLength(5);
+    expect(html).toContain("XV años: 6 diseños");
+    expect((html.match(/<article\b/g) ?? [])).toHaveLength(6);
     expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=xv"');
     expect(html).not.toContain("/invitaciones/luz-de-gracia/demo");
   });
 
   it("preserves XV intent for the primary category and does not duplicate cards", async () => {
     const html = await render("xv");
-    expect((html.match(/<article\b/g) ?? [])).toHaveLength(5);
+    expect((html.match(/<article\b/g) ?? [])).toHaveLength(6);
     expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=xv"');
     expect(html).not.toContain("disenos-en-preparacion");
   });

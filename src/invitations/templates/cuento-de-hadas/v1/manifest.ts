@@ -10,9 +10,8 @@ export const cuentoDeHadasManifest = {
 } as const;
 
 /**
- * The template's own illustration. The file is still pending: until it exists
- * the family must stay out of the catalog, which `release.test.tsx` enforces.
- * Coordinates are those of the provisional art and must be measured again.
+ * The template's own illustration, shared by every invitation of the family.
+ * The coordinates belong to this file: measure them again if it changes.
  */
 export const castleArtwork: StoryArtwork = {
   src: "/invitation-releases/cuento-de-hadas/v1/castillo.webp",

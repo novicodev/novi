@@ -25,6 +25,7 @@ const expectedFamilies = [
   ["ritual-dorado", "Azul y dorado", "azul-ceremonial", ["Azul ceremonial"]],
   ["cielo-floral", "Cielo floral", "cielo-luminoso", ["Cielo luminoso"]],
   ["luz-de-gracia", "Luz de Gracia", "arco-eucaristico", ["Arco eucarístico"]],
+  ["cuento-de-hadas", "Cuento de hadas", "castillo", ["Castillo"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -46,7 +47,7 @@ describe("portfolio family catalog", () => {
 
     expect(new Set(familySlugs).size).toBe(familySlugs.length);
     expect(new Set(variantSlugs).size).toBe(variantSlugs.length);
-    expect(variantSlugs).toHaveLength(14);
+    expect(variantSlugs).toHaveLength(15);
     expect(portfolioVariantSlugs).toEqual(variantSlugs);
     expect(portfolioFamilies.every(({ primaryVariant, variants }) => (
       variants.some(({ slug }) => slug === primaryVariant)
@@ -92,6 +93,7 @@ describe("portfolio family catalog", () => {
       "cielo-floral",
       "vino-editorial",
       "cielo-de-ensueno",
+      "cuento-de-hadas",
     ]);
 
     for (const family of availablePortfolioDemos) {
@@ -144,7 +146,7 @@ describe("public design numbering", () => {
   it("keeps the published numbers stable", () => {
     expect(Object.fromEntries(portfolioFamilies.map(({ slug, number }) => [slug, number]))).toEqual({
       "jardin-encantado": "01", "vino-editorial": "02", "cielo-de-ensueno": "03", "tierra-editorial": "04",
-      "rosa-ceremonial": "05", "xv-romantico": "06", "ritual-dorado": "07", "cielo-floral": "08", "luz-de-gracia": "09",
+      "rosa-ceremonial": "05", "xv-romantico": "06", "ritual-dorado": "07", "cielo-floral": "08", "luz-de-gracia": "09", "cuento-de-hadas": "10",
     });
   });
 

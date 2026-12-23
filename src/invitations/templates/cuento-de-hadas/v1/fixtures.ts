@@ -1,9 +1,8 @@
 /** Fictitious sources for visual review; never a production selection source. */
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { CuentoDeHadasData } from "./Invitation";
-import type { StoryArtwork } from "./artwork";
 import type { CompileCuentoDeHadasInput } from "./compile";
-import { castleArtwork, cuentoDeHadasManifest } from "./manifest";
+import { cuentoDeHadasManifest } from "./manifest";
 
 const map = { provider: "google-maps", href: "https://maps.google.com/?q=Medellin" } as const;
 
@@ -37,9 +36,6 @@ export const cuentoAbundantFixture: CuentoDeHadasData = {
     transport: { meetingPoint: { name: "Plaza de las Acacias", address: "Calle de muestra 5, Medellín", mapsUrl: map.href }, departureAt: "2027-10-16T17:45:00-05:00", instructions: "Llega diez minutos antes de la salida." },
   },
 };
-
-/** The provisional client art shares the measured coordinates of the pending one. */
-export const provisionalArtwork = (src: string): StoryArtwork => ({ ...castleArtwork, src });
 
 /** The same synthetic onboarding answers as any XV template, confirmed for this design. */
 export function cuentoDeHadasFixtureInput(reduced = false): CompileCuentoDeHadasInput {

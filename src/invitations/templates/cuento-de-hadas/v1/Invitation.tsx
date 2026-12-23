@@ -4,7 +4,7 @@ import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { projectNarrative } from "@/invitations/runtime/narrative";
-import { frameArtwork, type StoryArtwork } from "./artwork";
+import { frameArtwork } from "./artwork";
 import { Butterfly, LitParagraph, StoryClock } from "./components";
 import { castleArtwork } from "./manifest";
 import type { CuentoDeHadasInvitationData } from "./project";
@@ -22,7 +22,8 @@ function datePart(date: string, options: Intl.DateTimeFormatOptions) {
 const hourOf = (date: string) => datePart(date, { hour: "numeric", minute: "2-digit" });
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-export default function Invitation({ data, artwork = castleArtwork }: { data: CuentoDeHadasData; artwork?: StoryArtwork }) {
+export default function Invitation({ data }: { data: CuentoDeHadasData }) {
+  const artwork = castleArtwork;
   const { content, publicFacts, capabilities } = data;
   const name = content.hero.protagonist;
   const start = publicFacts.event.startsAt;

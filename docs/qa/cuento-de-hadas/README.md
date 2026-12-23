@@ -1,9 +1,8 @@
-# Cuento de hadas: propuesta de diseño
+# Cuento de hadas
 
-Registrada en `templates/registry.ts` y habilitada en el flujo de guardar, revisar y
-publicar. **No está en el catálogo**, así que ningún pedido puede elegirla: falta su
-ilustración propia en `public/invitation-releases/cuento-de-hadas/v1/castillo.webp`, y
-`release.test.tsx` impide venderla sin ese archivo.
+Diseño N°10 del catálogo, con demo propia en `/invitaciones/cuento-de-hadas/demo`.
+Usa el flujo de guardar, revisar y publicar. En producción requiere la migración
+`20261222234500_open_template_recipes.sql` **aplicada antes de desplegar este código**.
 
 - **Idea:** el invitado entra al castillo y la tarde se vuelve noche. Una sola ilustración cuenta toda la historia: portada, lugar y cierre nocturno.
 - **Recorrido:** entrada al castillo → página del libro → reloj que avanza hasta la hora confirmada → lugar → detalles ilustrados → el mismo castillo de noche con la confirmación.
@@ -12,9 +11,9 @@ ilustración propia en `public/invitation-releases/cuento-de-hadas/v1/castillo.w
 - **Movimiento:** CSS ligado al scroll dentro de `@supports`. Sin soporte, o con movimiento reducido, la página queda completa y estática.
 - **Casos de revisión:** `/dev/cuento-de-hadas` y `?fixture=abundante` (nombre largo, ceremonia, transporte, hora irregular).
 
-`arte-provisional.webp` se hizo para una invitación vendida. Sirve para comparar
-calidad, pero **debe reemplazarse por arte propio de la plantilla antes de venderla**.
-Al cambiarlo solo se ajustan las coordenadas de `castleArtwork` en `manifest.ts`.
+La ilustración, `public/invitation-releases/cuento-de-hadas/v1/castillo.webp`, pertenece
+a la plantilla (confirmado por Emilio el 22 de diciembre de 2026). Si cambia, se vuelven
+a medir las coordenadas de `castleArtwork` en `manifest.ts`.
 
 ![Recorrido en 390 px](recorrido-390.webp)
 

@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { frameArtwork } from "./artwork";
-import { cuentoAbundantFixture, cuentoFixture, provisionalArtwork } from "./fixtures";
+import { castleArtwork } from "./manifest";
+import { cuentoAbundantFixture, cuentoFixture } from "./fixtures";
 import Invitation, { type CuentoDeHadasData } from "./Invitation";
 
-const artwork = provisionalArtwork("/art.webp");
-const html = (data: CuentoDeHadasData) => renderToStaticMarkup(<Invitation data={data} artwork={artwork} />);
+const html = (data: CuentoDeHadasData) => renderToStaticMarkup(<Invitation data={data} />);
 const text = (markup: string) => markup.replace(/<[^>]+>/g, "");
 
 describe("Cuento de hadas design", () => {
@@ -48,6 +48,6 @@ describe("Cuento de hadas design", () => {
     expect(html({ ...cuentoFixture, assets: [portrait] })).toContain('src="/portrait.webp"');
   });
   it("frames artwork windows inside the image bounds", () => {
-    expect(frameArtwork(artwork, { x: 0, y: 1 }, 2, 1)).toMatchObject({ backgroundPosition: "0.00% 100.00%", backgroundSize: "200% auto" });
+    expect(frameArtwork(castleArtwork, { x: 0, y: 1 }, 2, 1)).toMatchObject({ backgroundPosition: "0.00% 100.00%", backgroundSize: "200% auto" });
   });
 });
