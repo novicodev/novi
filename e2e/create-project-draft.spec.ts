@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
  */
 test.describe("public wizard draft flow (deprecated)", () => {
   test("request page shows RequestForm not the wizard", async ({ page }) => {
-    await page.goto("/request");
+    await page.goto("/request?family=rosa-ceremonial&variant=tul-floral&configured=1");
     await expect(page.getByRole("heading", { name: /Solicita tu invitación/i })).toBeVisible();
     await expect(page.getByTestId("type-screen")).toHaveCount(0);
     await expect(page.getByTestId("wizard-shell")).toHaveCount(0);

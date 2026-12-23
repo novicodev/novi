@@ -59,6 +59,7 @@ for (const scenario of [
     await page.getByLabel("Estado de la solicitud").selectOption("qualified");
     await expect(page.getByRole("button", { name: "Confirmar pedido", exact: true })).toBeVisible();
     await expect(page.getByLabel("Diseño seleccionado")).toHaveValue(scenario.family);
+    await page.getByLabel("Nombre del evento").fill("XV Handoff");
     await page.getByLabel("Destino de entrega").selectOption(scenario.destination);
     if (scenario.destination === "astro") {
       if (width === 390) await page.getByLabel("Variante confirmada").selectOption("");
@@ -73,9 +74,10 @@ for (const scenario of [
     await expect(openProject).toBeVisible();
     const projectId = (await openProject.getAttribute("href"))!.split("/").at(-1)!;
     await openProject.click();
+    await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
     await expect(page.getByRole("button", { name: "Habilitar formulario", exact: true })).toBeDisabled();
     expect((await service.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
-    await page.getByRole("button", { name: "Pagos", exact: true }).click();
+    await page.getByRole("link", { name: "Pagos", exact: true }).click();
     await page.getByRole("button", { name: "Registrar pago", exact: true }).click();
     await expect(page.locator("#payment-amount")).toHaveValue(scenario.depositInput);
     await page.locator("#payment-amount").fill("10.000");
@@ -101,7 +103,7 @@ for (const scenario of [
     await page.screenshot({ path: testInfo.outputPath(`payment-${width}.png`), fullPage: true });
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id", projectId)).data).toEqual([]);
     expect((await service.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
-    await page.getByRole("button", { name: "Resumen", exact: true }).click();
+    await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
     await page.getByRole("button", { name: "Habilitar formulario", exact: true }).click();
     await expect(page.getByText("Enlace listo.", { exact: true })).toBeVisible();
     const privateLink = page.getByText(/^http:\/\/127\.0\.0\.1:3100\/start\//);
