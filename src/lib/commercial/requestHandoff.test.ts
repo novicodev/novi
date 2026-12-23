@@ -27,6 +27,7 @@ describe("public WhatsApp contact link", () => {
     expect(buildContactWhatsAppUrl("+57 324 419 6436")).toBe(
       `https://wa.me/573244196436?text=${encodeURIComponent("Hola, quiero información sobre las invitaciones de Novi.")}`,
     );
+    expect(new URL(buildContactWhatsAppUrl("573244196436", "Hola, boda N°11")!).searchParams.get("text")).toBe("Hola, boda N°11");
     expect(buildContactWhatsAppUrl(undefined)).toBeUndefined();
     expect(buildContactWhatsAppUrl("not-a-number")).toBeUndefined();
   });

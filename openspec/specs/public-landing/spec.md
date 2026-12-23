@@ -6,51 +6,53 @@ La ruta `/` es la superficie pública comercial de Novi. Mantiene los límites d
 
 ## Commercial landing requirements
 
+### Brand direction (#364)
+
+Dirección aprobada el 2026-12-23: arco como símbolo, logotipo «novi» en minúsculas cuya «n» es el arco, vino como único acento y Fraunces como letra de títulos. El lema es «Tu celebración empieza con la invitación».
+
 ### Product and primary action
 
-El hero MUST explicar que Novi vende invitaciones digitales, mostrar el precio base desde la fuente canónica y ofrecer `Ver diseños` hacia `/invitaciones`. La acción secundaria abre una demo disponible. El CTA final vuelve al catálogo. No promete creación autónoma en minutos ni diseño desde cero.
+El hero MUST mostrar el lema, explicar que Novi vende invitaciones digitales, mostrar el precio base desde la fuente canónica y ofrecer `Ver todos los diseños` hacia `/invitaciones`. El cierre invita a escribir por WhatsApp. No promete creación autónoma en minutos ni diseño desde cero.
 
-### Catalog reuse
+### Events and catalog reuse
 
-La landing MUST consumir `availablePortfolioDemos` y mostrar aproximadamente tres diseños disponibles, sus imágenes reales, demo y detalle existentes, desde donde se puede elegir y configurar. En móvil usa scroll horizontal nativo con scroll-snap y foco por teclado; en escritorio, una composición asimétrica. No crea otro catálogo. Los datos de ejemplo y posibles extras de las demos MUST identificarse. No presenta demos como testimonios o eventos reales de clientes.
+El carrusel del hero presenta tipos de evento, no diseños: muestra solo «XV», «Boda», etc., y enlaza a `/invitaciones?evento=…`. MUST leer `availablePortfolioDemos` y `madeToOrderDesigns`, con un diseño por evento primero y hasta cinco en total. Un evento MUST aparecer solo cuando tiene al menos un diseño. No presenta demos como testimonios o eventos reales de clientes.
+
+`/invitaciones` agrupa los diseños por evento y filtra con enlaces reales. Los diseños por encargo (`madeToOrderDesigns`) no tienen demo, cotización ni configurador: su única acción es WhatsApp y su precio se confirma allí. Los diseños en preparación no se muestran.
 
 ### Commercial accuracy
 
 El precio base proviene de `BASE_INVITATION`; nombres, descripciones y precios de extras provienen de `COMMERCIAL_ADDONS`. Se reutiliza `formatAddonPrice`. No se duplican importes ni se crea un segundo sistema de pricing.
 
-La base y sus contenidos siguen ADR 0024. WhatsApp es la confirmación básica incluida. Gestión de invitados es opcional y sustituye ese canal por confirmaciones y cupos desde Novi.
-
-El recorrido se explica como elegir → personalizar → compartir, indicando solicitud y confirmación del pedido antes de completar los datos privados. No se cambia el configurador, la revisión humana, el pago/anticipo, el onboarding ni la autorización.
+La base y sus contenidos siguen ADR 0024. WhatsApp es la confirmación básica incluida. Gestión de invitados es opcional y sustituye ese canal por confirmaciones y cupos desde Novi. No se cambia el configurador, la revisión humana, el pago/anticipo, el onboarding ni la autorización.
 
 ### Composition
 
-Orden: header breve → hero y precio → diseños destacados → proceso → base incluida → extras → muestra visual y confianza basada en demos → RSVP → FAQ → CTA final.
+Orden: header → hero con carrusel y precio → base incluida y extras, como dos listas → FAQ → cierre por WhatsApp → pie.
 
-La navegación contiene Diseños, Cómo funciona y FAQ. La FAQ resuelve proceso, demo, cambios, base, confirmaciones, plazo y entrega. Los plazos y rondas de cambios no confirmados se identifican expresamente; no se inventan métricas, testimonios, soporte ni políticas.
+La FAQ resuelve proceso, demo, cambios, base, confirmaciones, plazo y entrega. Los plazos y rondas de cambios no confirmados se identifican expresamente; no se inventan métricas, testimonios, soporte ni políticas.
 
 ### Rendering and accessibility
 
-Página estática RSC sin consultas a base de datos, nuevas dependencias o estado cliente propio. Una única demo pública existente se muestra en iframe con carga diferida, título accesible, sandbox y enlace externo de respaldo. La interacción y el scroll son manuales; la landing no reproduce audio ni anima el contenido automáticamente. Metadata comercial con locale es_CO. Los tokens siguen confinados a `.landing`; estilos particulares en CSS Module. No cambia fuentes ni variables globales.
+Página estática RSC sin consultas a base de datos ni nuevas dependencias. El único estado cliente propio es el del carrusel (`EventCarousel`): avanza cada 4,5 s, se pausa con hover o foco, se detiene en la primera interacción y no avanza solo con `prefers-reduced-motion`. Metadata comercial con locale es_CO; la imagen para compartir se declara en `/` y `/invitaciones`, nunca en la raíz, para que las invitaciones no la hereden. Los tokens siguen confinados a `.landing`; estilos particulares en CSS Modules. Fraunces se carga solo en las páginas públicas de marca.
 
-El contenido MUST ser visible sin JavaScript. FAQ nativa mediante details/summary; navegación por anclas; foco visible; enlace para saltar al contenido; alt en imágenes. La página mantiene un único scroll documental, sin overflow horizontal en móvil. La portada usa carga prioritaria; otras imágenes y el iframe usan carga diferida. Las superficies oscuras reutilizan tinta; no se toma el verde de una invitación como token global de marca. La serif se reserva para hero y cierre.
+El contenido MUST ser visible sin JavaScript. FAQ nativa mediante details/summary; foco visible; enlace para saltar al contenido; alt en imágenes. La página mantiene un único scroll documental, sin overflow horizontal en móvil.
 
 ### Verification
 
-Proteger precio canónico, selección de demos disponibles, destinos de catálogo/configuración, copy de proceso, preview diferido y políticas pendientes mediante pruebas de la página. Mantener guardas de aislamiento de tokens, fuentes, registro de templates y ausencia de datos privados. Revisar visualmente 390 y 1440 px y comprobar anchuras intermedias, FAQ, enlaces y funcionamiento sin JavaScript.
-
-Los componentes de la landing editorial anterior permanecen disponibles pero ya no se montan en `/`; sus pruebas de componente no definen el contenido actual de la página.
+Proteger precio canónico, eventos mostrados, destinos de catálogo/configuración, diseños por encargo y políticas pendientes mediante pruebas de la página. Mantener guardas de aislamiento de tokens, fuentes, registro de templates y ausencia de datos privados. Revisar visualmente 390 y 1440 px y comprobar anchuras intermedias.
 
 ## Existing platform safeguards
 
 ### Requirement: Scoped Brand Token Contract
 
-Las constantes de marca MUST existir SOLO como custom properties scopeadas al bloque `.landing` de globals.css: `--ivory:#F7F4EE`, `--ink:#171717`, `--muted-warm:#8A857C`, `--line:#E3DDD1`; cero color de acento. MUST NOT editarse `:root` ni tokens shadcn; el gris cálido MUST nombrarse `--muted-warm` (nunca `--muted`, que sombrearía el token shadcn). Todo literal hex crudo de globals.css MUST vivir únicamente dentro del bloque `.landing {…}`. Los bloques vecinos `.template-editorial-calida*`, `[data-reveal]` y scroll-lock (`html.js-ready…`) MUST permanecer intactos.
+Las constantes de marca MUST existir SOLO como custom properties scopeadas al bloque `.landing` de globals.css: `--ivory:#F6F1E9`, `--ink:#1B1714`, `--ink-soft:#4A423C`, `--muted-warm:#6B6159`, `--line:#D5C8B6` y un solo acento, vino (`--wine:#7A2E3A`, `--wine-deep:#5C1F2A`). MUST NOT editarse `:root` ni tokens shadcn; el gris cálido MUST nombrarse `--muted-warm` (nunca `--muted`, que sombrearía el token shadcn). Todo literal hex crudo de globals.css MUST vivir únicamente dentro del bloque `.landing {…}`. Los bloques vecinos `.template-editorial-calida*`, `[data-reveal]` y scroll-lock (`html.js-ready…`) MUST permanecer intactos.
 
 #### Scenario: Tokens scoped to .landing
 
 - GIVEN el root div `.landing`
 - WHEN computa estilos
-- THEN background marfil/texto tinta vía las 4 vars, definidas solo dentro del bloque `.landing`
+- THEN background marfil/texto tinta vía las vars de marca, definidas solo dentro del bloque `.landing`
 
 #### Scenario: Published invitations unaffected
 
@@ -149,7 +151,7 @@ Una suite vitest (`src/components/landing/source-contracts.test.ts`; lecturas fs
 | 4 | Hex confinado | Todo hex crudo de globals.css dentro del bloque `.landing {…}` (brace-depth scan; ≥4 dentro, 0 fuera) |
 | 5 | Moodboard ausente | `!exists("public/moodboard.html")` ∧ snapshot presente (change folder o glob archivado) |
 | 6 | TemplateIdSchema intacto | `TemplateIdSchema.options` deep-equals the shipped template ids (registry parity — the landing introduces none) |
-| 7 | Pureza de landing | Cero directivas `"use client"` bajo `src/components/landing/**` |
+| 7 | Pureza de landing | Única directiva `"use client"` bajo `src/components/landing/**`: `EventCarousel.tsx` |
 
 #### Scenario: Self-reference guard detects violation
 
@@ -191,4 +193,4 @@ Una suite vitest (`src/components/landing/source-contracts.test.ts`; lecturas fs
 
 - GIVEN `src/components/landing/**`
 - WHEN corre caso 7
-- THEN pasa solo con cero `"use client"` en todo el árbol
+- THEN pasa solo si `EventCarousel.tsx` es el único archivo con `"use client"`

@@ -11,8 +11,8 @@ function renderText(): string {
   // Visible-text view: markup-independent so inline accents (e.g. the
   // serif-italic span in the hero) can't hide drift.
   return renderToStaticMarkup(<LandingPage />)
-    .replace(/<br\s*\/?\s*>/g, " ")
-    .replace(/<[^>]+>/g, "");
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ");
 }
 
 function countOccurrences(haystack: string, needle: string): number {
@@ -37,18 +37,14 @@ describe("landing shell renders inside the scoped root (R1/R2)", () => {
     expect(rootClass).not.toContain("overflow-x-hidden");
   });
 
-  it("renders the NOVI wordmark", () => {
-    expect(html()).toContain(">NOVI<");
+  it("renders the Novi logotype", () => {
+    expect(html()).toContain('aria-label="Novi"');
   });
 
   it("shows the verbatim hero claim", () => {
     expect(renderText()).toContain(
-      "Invitaciones digitales que se sienten tuyas."
+      "Tu celebración empieza con la invitación."
     );
-  });
-
-  it("keeps the brand signoff present", () => {
-    expect(renderText()).toContain("La marca permanece");
   });
 
   it("renders content without waiting for a reveal script", () => {
@@ -60,6 +56,10 @@ describe("landing shell renders inside the scoped root (R1/R2)", () => {
 describe("static metadata overrides root for / (R1)", () => {
   it("exports es_CO openGraph metadata", () => {
     expect(metadata.openGraph?.locale).toBe("es_CO");
+  });
+
+  it("shares the brand image only from its own metadata", () => {
+    expect(metadata.openGraph?.images).toEqual(["/brand/og.png"]);
   });
 
   it("declares its own title and description", () => {

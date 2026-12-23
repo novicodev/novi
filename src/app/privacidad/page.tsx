@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { Wordmark } from "@/components/landing/Wordmark";
 import type { Metadata } from "next";
 import styles from "./privacy.module.css";
 
 export const metadata: Metadata = { title: "Privacidad | Novi", robots: { index: false, follow: true } };
 export default function PrivacyPage() {
   return <main className={`landing ${styles.page}`}>
-    <header><Link href="/" className={styles.brand}>novi</Link><Link href="/">Volver a Novi</Link></header>
+    <header><Link href="/" aria-label="Novi, inicio"><Wordmark /></Link><Link href="/">Volver a Novi</Link></header>
     <article>
       <p className={styles.eyebrow}>Tus datos, tu elección</p>
       <h1>Política de <em>privacidad</em></h1>

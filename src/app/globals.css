@@ -141,12 +141,13 @@
    global re-skins; published invitations depend on the shadcn tokens).
    Landing keyframes/helpers must stay landing-* prefixed and hexless. ── */
 .landing {
-  --ivory: #F7F4EE;
-  --ink: #171717;
-  --muted-warm: #8A857C; /* NOT "--muted": must not shadow shadcn's token */
-  --line: #E3DDD1;
-  /* Pure white surface for the landing catalog and cards. */
-  --inv-white: #FFFFFF;
+  --ivory: #F6F1E9;
+  --ink: #1B1714;
+  --wine: #7A2E3A;
+  --wine-deep: #5C1F2A;
+  --ink-soft: #4A423C;
+  --muted-warm: #6B6159; /* NOT "--muted": must not shadow shadcn's token */
+  --line: #D5C8B6;
 
   background: var(--ivory);
   color: var(--ink);

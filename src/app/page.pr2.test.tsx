@@ -7,15 +7,13 @@ import { COMMERCIAL_ADDONS, formatAddonPrice } from "@/lib/commercial/addons";
 
 describe("commercial landing catalog and pricing", () => {
   const html = renderToStaticMarkup(<LandingPage />);
-  it("features three available designs with demo and design detail links", () => {
-    for (const design of availablePortfolioDemos.slice(0, 3)) {
-      expect(html).toContain(`href="${design.demoRoute}"`);
-      expect(html).toContain(`href="${design.familyRoute}"`);
-      expect(html).toContain(design.thumbnail.replaceAll("/", "%2F"));
-    }
-    for (const design of availablePortfolioDemos.slice(3)) {
-      expect(html).not.toContain(`href="${design.demoRoute}"`);
-    }
+  it("shows one design per event first and links each event to its designs", () => {
+    const slides = [...html.matchAll(/<a[^>]*data-pos[^>]*>/g)].map(([tag]) => tag.match(/href="([^"]+)"/)?.[1]);
+    expect(slides).toHaveLength(5);
+    expect(slides.slice(0, 2)).toEqual(["/invitaciones?evento=xv", "/invitaciones?evento=boda"]);
+    expect(html).toContain(availablePortfolioDemos[0].thumbnail.replaceAll("/", "%2F"));
+    expect(html).toContain("Ver diseños de XV");
+    expect(html).not.toContain("Primera Comunión");
   });
   it("uses canonical prices in visible copy and metadata", () => {
     expect(html).toContain(formatAddonPrice(BASE_INVITATION.price));

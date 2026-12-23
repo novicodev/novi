@@ -9,10 +9,10 @@ function whatsAppDigits(number: string | undefined): string | undefined {
 }
 
 /** General contact link for public pages; undefined when no valid number is configured. */
-export function buildContactWhatsAppUrl(number: string | undefined): string | undefined {
+export function buildContactWhatsAppUrl(number: string | undefined, message = "Hola, quiero información sobre las invitaciones de Novi."): string | undefined {
   const digits = whatsAppDigits(number);
   if (!digits) return undefined;
-  return `https://wa.me/${digits}?text=${encodeURIComponent("Hola, quiero información sobre las invitaciones de Novi.")}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
 /** Only commercial evidence is shared. Contact, notes and private access stay internal. */

@@ -373,9 +373,9 @@ export function storedSelectionLabel(design: { id: string; name: string }, varia
 
 /** Designs with a verified public demo, with the featured designs first. */
 const featuredDemoSlugs: readonly PortfolioFamilySlug[] = [
+  "cuento-de-hadas",
   "jardin-encantado",
-  "rosa-ceremonial",
-  "cielo-floral",
+  "vino-editorial",
 ];
 
 const readyPortfolioDemos = portfolioFamilies.filter((family) => family.readiness === "ready");
