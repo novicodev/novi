@@ -8,6 +8,7 @@ export const portfolioFamilySlugs = [
   "ritual-dorado",
   "cielo-floral",
   "luz-de-gracia",
+  "cuento-de-hadas",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -25,6 +26,7 @@ export const portfolioVariantSlugs = [
   "azul-ceremonial",
   "cielo-luminoso",
   "arco-eucaristico",
+  "castillo",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -301,6 +303,31 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "preparing",
     demoKind: "native",
     requestEnabled: false,
+  },
+  {
+    slug: "cuento-de-hadas",
+    number: "10",
+    name: "Cuento de hadas",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Un castillo que se abre al bajar y una tarde azul que termina de noche.",
+    tags: ["Mágica", "Animada", "Azul"],
+    thumbnail: "/portfolio/cuento-de-hadas.webp",
+    alt: "Portada de Cuento de hadas: quinceañera ilustrada de espaldas frente a un castillo azul y el nombre ficticio Isabella.",
+    primaryVariant: "castillo",
+    variants: [
+      {
+        slug: "castillo",
+        name: "Castillo",
+        thumbnail: "/portfolio/cuento-de-hadas.webp",
+        alt: "Portada de Castillo con una quinceañera ilustrada frente a un castillo y caligrafía azul.",
+      },
+    ],
+    familyRoute: "/invitaciones/cuento-de-hadas",
+    demoRoute: "/invitaciones/cuento-de-hadas/demo",
+    readiness: "ready",
+    demoKind: "native",
   },
 ];
 

@@ -150,9 +150,14 @@ reducido por versión, que compilen, validen como draft y publicado, y renderice
 
 Siguen siendo explícitos, fuera del alcance de #366: la familia comercial en
 `lib/portfolio/catalog.ts`; reglas de onboarding por diseño
-(`lib/onboarding/filter.ts`, `lib/actions/project-onboarding.ts`); el alcance
-del piloto de producción simplificada (`production/actions.ts`, #365); y los
-literales de release en SQL, que requieren migración tras el inventario de #363.
+(`lib/onboarding/filter.ts`, `lib/actions/project-onboarding.ts`); y los diseños
+que usan la producción simplificada (`production/flag.ts`, #365). Desde #400 una
+familia nueva no requiere migración: la base comprueba pago, alcance, revisión,
+dueño del archivo y que la release sea la del diseño pedido, y la receta exacta
+la valida la aplicación. Las tres familias anteriores (Rosa, XV romántico y Luz)
+conservan sus reglas v1 en SQL; una v2 de ellas sí la requiere. Una plantilla de
+XV reutiliza documento y compilador de `templates/xvRecipe/` y solo declara su
+aspecto.
 Una versión nueva de un diseño existente (v2) se registra igual; la anterior
 queda con `selectable: false` y `production: null`, de modo que sigue
 renderizando sus snapshots y solo hay una receta de producción por diseño.

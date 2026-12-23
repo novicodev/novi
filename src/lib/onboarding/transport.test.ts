@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { isGoogleMapsUrl, resolveOrganizedTransport } from "./transport";
 import { EventFormAnswersSchema } from "./answersSchema";
+import { productionTemplates } from "@/invitations/templates/registry";
+import { ORGANIZED_TRANSPORT_DESIGN_IDS } from "./filter";
 import { productionDefinition, validateProductionAnswers } from "./production";
 const answers = { hasOrganizedTransport: "yes", transportMeetingPoint: "Plaza sintética", transportAddress: "Calle de prueba 1", transportMapsUrl: "https://maps.app.goo.gl/Synthetic", transportDepartureDate: "2027-10-16", transportDepartureTime: "17:00" };
 describe("organized transport capture and public contract", () => {
@@ -24,5 +26,9 @@ describe("organized transport capture and public contract", () => {
     expect(resolveOrganizedTransport({ ...answers, transportDepartureDate: "2027-02-30" }).ok).toBe(false);
     expect(validateProductionAnswers("xv", [], { hasOrganizedTransport: "yes" }, "xv-romantico").map((issue) => issue.path)).toContain("transportDepartureTime");
     expect(validateProductionAnswers("xv", [], { hasOrganizedTransport: "no" }, "xv-romantico").map((issue) => issue.path)).not.toContain("transportDepartureTime");
+  });
+  it("asks for transport exactly in the designs that show it", () => {
+    const shown = productionTemplates.filter((template) => template.production.organizedTransport).map((template) => template.release.implementationKey);
+    expect([...ORGANIZED_TRANSPORT_DESIGN_IDS].sort()).toEqual(shown.sort());
   });
 });

@@ -6,6 +6,7 @@ import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 import { PublishedInvitationDataSchema, RuntimeDraftDocumentSchema } from "@/invitations/runtime/schema";
 import { defaultProductionSettings, PrivateProductionSettingsSchema, resolveProductionRecipe } from "@/invitations/runtime/productionSettings";
 import { templateBuilders } from "./builders";
+import { cuentoDeHadasFixtureInput } from "./cuento-de-hadas/v1/fixtures";
 import { luzDeGraciaFixtureInput } from "./luz-de-gracia/v1/fixtures";
 import { rosaFixtureInput } from "./rosa-ceremonial/v1/fixtures";
 import { sharedRuntimeFixtureInput } from "./shared-runtime/v1/fixtures";
@@ -20,6 +21,7 @@ const fixtures = {
   "xv-romantico@1": xvRomanticoFixtureInput,
   "rosa-ceremonial@1": rosaFixtureInput,
   "luz-de-gracia@1": luzDeGraciaFixtureInput,
+  "cuento-de-hadas@1": cuentoDeHadasFixtureInput,
 } satisfies Record<RegisteredTemplateId, (reduced?: boolean) => unknown>;
 
 /** Opaque public paths, as written by publication; signed preview media uses the same projection. */

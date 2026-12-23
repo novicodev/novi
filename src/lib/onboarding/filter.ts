@@ -2,6 +2,9 @@ import type { AnswersTree, EventFormDefinition, FormSection } from "./types";
 import { getEventFormDefinition } from "./registry";
 import { normalizeCapabilities } from "./capabilities";
 
+/** Matches `production.organizedTransport` of the registered templates (see transport.test.ts). */
+export const ORGANIZED_TRANSPORT_DESIGN_IDS: readonly string[] = ["xv-romantico", "cuento-de-hadas"];
+
 /**
  * Capability filter (R2 / package-catalog delta, design D4).
  *
@@ -27,9 +30,9 @@ export function filterFormDefinition(
     ...section,
     fields: section.fields
       .filter((field) => !field.capability || effective.has(field.capability))
-      // Only this confirmed production design can represent organized transport.
+      // Only these confirmed production designs can represent organized transport.
       // Legacy/public wizards provide no design context and omit the whole branch.
-      .filter((field) => catalogDesignId === "xv-romantico" || !(field.id === "hasOrganizedTransport" || field.id.startsWith("transport")))
+      .filter((field) => (catalogDesignId != null && ORGANIZED_TRANSPORT_DESIGN_IDS.includes(catalogDesignId)) || !(field.id === "hasOrganizedTransport" || field.id.startsWith("transport")))
       .map((field) => ({
         ...field,
         options: field.options?.filter((option) => !option.capability || effective.has(option.capability)),

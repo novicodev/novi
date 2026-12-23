@@ -11,6 +11,7 @@ import {
   resolveProjectRuntimeBuild,
   type RuntimeBuildContext,
 } from "@/invitations/runtime/projectRuntimeBuild";
+import { SIMPLE_PRODUCTION_DESIGN_IDS } from "./flag";
 import { publishInvitationConfigV1Snapshot } from "@/invitations/runtime/publishOperation";
 
 /**
@@ -18,8 +19,6 @@ import { publishInvitationConfigV1Snapshot } from "@/invitations/runtime/publish
  * previewed revision. `runtime_revision` is the only freshness token; source
  * invalidation triggers advance it and mark the draft stale.
  */
-const PILOT_IMPLEMENTATION_KEYS: readonly string[] = ["rosa-ceremonial"];
-
 const ProjectIdSchema = z.uuid();
 const RevisionSchema = z.number().int().nonnegative();
 
@@ -31,12 +30,12 @@ function releaseLabel(context: RuntimeBuildContext) {
   return `${context.candidate.release.implementationKey}@${context.candidate.release.version}`;
 }
 
-async function resolvePilotBuild(projectId: string) {
+async function resolveSimpleBuild(projectId: string) {
   const supabase = await getAuthorizedClient();
   if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" } as const;
   const built = await resolveProjectRuntimeBuild(supabase, projectId);
   if (!built.success) return built;
-  if (!PILOT_IMPLEMENTATION_KEYS.includes(built.data.candidate.release.implementationKey)) {
+  if (!SIMPLE_PRODUCTION_DESIGN_IDS.includes(built.data.candidate.release.implementationKey)) {
     return { success: false, error: "Esta plantilla aún usa el flujo de aprobación.", code: "VALIDATION_ERROR" } as const;
   }
   return { success: true, data: { supabase, context: built.data } } as const;
@@ -46,7 +45,7 @@ export async function saveInvitationDraft(
   projectId: string,
 ): Promise<ActionResult<{ revision: number; release: string; savedAt: string }>> {
   if (!ProjectIdSchema.safeParse(projectId).success) return invalidInput();
-  const resolved = await resolvePilotBuild(projectId);
+  const resolved = await resolveSimpleBuild(projectId);
   if (!resolved.success) return resolved;
   const { supabase, context } = resolved.data;
 
@@ -92,7 +91,7 @@ export async function publishInvitationDraft(
 ): Promise<ActionResult<{ revision: number; release: string; publicPath: string; publishedAt: string }>> {
   if (!ProjectIdSchema.safeParse(projectId).success || !RevisionSchema.safeParse(revision).success) return invalidInput();
   // Revalidates payment readiness and the ordered design before any media copy.
-  const resolved = await resolvePilotBuild(projectId);
+  const resolved = await resolveSimpleBuild(projectId);
   if (!resolved.success) return resolved;
   const { supabase, context } = resolved.data;
 

@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { RuntimeRelease } from "@/invitations/runtime/types";
+import { cuentoDeHadasV1 } from "./cuento-de-hadas/v1/definition";
 import { luzDeGraciaV1 } from "./luz-de-gracia/v1/definition";
 import { rosaCeremonialV1 } from "./rosa-ceremonial/v1/definition";
 import { sharedRuntimeV1 } from "./shared-runtime/v1/definition";
@@ -17,6 +18,7 @@ export const templateDefinitions = [
   xvRomanticoV1,
   rosaCeremonialV1,
   luzDeGraciaV1,
+  cuentoDeHadasV1,
 ] as const;
 
 export type RegisteredTemplate = (typeof templateDefinitions)[number];
