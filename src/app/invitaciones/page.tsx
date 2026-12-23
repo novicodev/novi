@@ -12,6 +12,7 @@ import { formatAddonPrice } from "@/lib/commercial/addons";
 import { configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
 import styles from "./catalog.module.css";
 
+const basePrice = formatAddonPrice(BASE_INVITATION.price);
 const title = "Diseños de invitación — Novi";
 const description = "Explora demos de invitaciones digitales Novi y elige un diseño para tu evento.";
 
@@ -54,7 +55,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
     <SiteFrame current="designs" closing={<>¿No encuentras la tuya? <em>Cuéntanos qué imaginas.</em></>}>
       <div className={`${site.container} ${styles.intro}`}>
         <h1>Elige <em>la tuya.</em></h1>
-        <p>Cambiamos los colores, los datos, las fotos y los textos por los de tu celebración. Desde <strong>{formatAddonPrice(BASE_INVITATION.price)}</strong> COP.</p>
+        <p>Cambiamos los colores, los datos, las fotos y los textos por los de tu celebración. Desde <strong>{basePrice}</strong> COP.</p>
         <nav aria-label="Filtrar por celebración" className={styles.tabs}>
           {[{ id: undefined, label: "Todos" }, ...categories].map(({ id, label }) => (
             <Link key={id ?? "all"} href={id ? `/invitaciones?evento=${id}` : "/invitaciones"} aria-current={selected === id ? "page" : undefined} scroll={false}>{label}</Link>
@@ -77,6 +78,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
                 <div className={styles.wideCopy}>
                   <h3>{designCode(design)}</h3>
                   <p>{design.description}</p>
+                  <p>Desde <strong>{basePrice}</strong> COP.</p>
                   <WhatsAppLink className={site.button} message={design.whatsappMessage}>Pedir la mía por WhatsApp</WhatsAppLink>
                 </div>
               </article>

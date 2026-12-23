@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import PortfolioPage, { metadata } from "./page";
 import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
+import { BASE_INVITATION } from "@/lib/commercial/pricing";
+import { formatAddonPrice } from "@/lib/commercial/addons";
 
 async function render(evento?: string | string[]) {
   return renderToStaticMarkup(await PortfolioPage({ searchParams: Promise.resolve({ evento }) }));
@@ -31,7 +33,7 @@ describe("PortfolioPage", () => {
 
   it("offers weddings made to order through WhatsApp only", async () => {
     const [wedding] = cardsOf(await render("boda"));
-    expect(wedding).toContain("Te confirmamos el precio por WhatsApp.");
+    expect(wedding).toContain(`Desde <strong>${formatAddonPrice(BASE_INVITATION.price)}</strong> COP`);
     expect(wedding).toContain("https://wa.me/573000000000?text=");
     expect(wedding).not.toContain("/configurar");
     expect(wedding).not.toContain("/demo");
