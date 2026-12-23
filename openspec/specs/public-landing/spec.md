@@ -18,7 +18,7 @@ El hero MUST mostrar el lema, explicar que Novi vende invitaciones digitales, mo
 
 El carrusel del hero presenta tipos de evento, no diseños: muestra solo «XV», «Boda», etc., y enlaza a `/invitaciones?evento=…`. MUST leer `availablePortfolioDemos` y `madeToOrderDesigns`, con un diseño por evento primero y hasta cinco en total. Un evento MUST aparecer solo cuando tiene al menos un diseño. No presenta demos como testimonios o eventos reales de clientes.
 
-`/invitaciones` agrupa los diseños por evento y filtra con enlaces reales. Los diseños por encargo (`madeToOrderDesigns`) no tienen demo, cotización ni configurador: su única acción es WhatsApp y su precio se confirma allí. Los diseños en preparación no se muestran.
+`/invitaciones` agrupa los diseños por evento y filtra con enlaces reales. Los diseños por encargo (`madeToOrderDesigns`) parten del mismo precio base (`BASE_INVITATION`), pero no tienen demo ni configurador: su única acción es WhatsApp. Los diseños en preparación no se muestran.
 
 ### Commercial accuracy
 
