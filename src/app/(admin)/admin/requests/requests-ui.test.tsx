@@ -21,7 +21,10 @@ describe("admin requests UI contract", () => {
   });
   it("preselects requested addons and shows their canonical total and commercial names", () => {
     const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" contactName="XV Alma" catalogDesignId="cielo-floral" requestedAddons={["novi-rsvp"]} expectedUpdatedAt="2026-10-01T00:00:00Z" />);
-    expect(html).toContain('value="xv-alma"');
+    // The contact is not the event: neither the name nor the address may default to it.
+    expect(html).not.toContain('value="XV Alma"');
+    expect(html).not.toContain('value="xv-alma"');
+    expect(html).toContain("La solicitud la envió XV Alma.");
     expect(html).toContain('checked=""');
     expect(html).toContain("Gestión de invitados");
     expect(html).toContain("$89.800");

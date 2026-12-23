@@ -76,6 +76,7 @@ export function ProductionSettings({ projectId, assets, capabilities = [], onAva
         </select>
       </Field> : null}
     </FieldGroup>}
+    {heroPhoto && heroes.length > 0 && !media.heroAssetId ? <p role="status" className="text-sm font-medium text-amber-800 dark:text-amber-200">El cliente envió una foto principal y no está elegida. La invitación saldrá con el arte del diseño.</p> : null}
     {!revision ? <Field orientation="horizontal" data-disabled={pending}>
       <Checkbox id={`${fieldId}-confirm`} checked={confirmed} disabled={pending} onCheckedChange={(checked) => setConfirmed(checked === true)} />
       <FieldLabel htmlFor={`${fieldId}-confirm`}>Confirmo que {variantLabel} es la variante acordada del pedido.</FieldLabel>

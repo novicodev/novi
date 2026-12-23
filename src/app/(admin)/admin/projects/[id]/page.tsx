@@ -21,6 +21,7 @@ import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts"
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
 import { getProjectPaymentSummary, getProjectPayments } from "@/lib/payments/queries";
 
+import { activationProgress } from "@/lib/payments/activationProgress";
 import { readPaymentConfiguration, type PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 
 export const dynamic = "force-dynamic";
@@ -122,14 +123,29 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         order: orderForStatus,
         project: { status: project.status },
         event: event
-          ? { status: event.status, draftFingerprint: event.draftFingerprint, publishedFingerprint: event.publishedFingerprint }
+          ? { status: event.status, draftFingerprint: event.draftFingerprint, publishedFingerprint: event.publishedFingerprint, draftStale: event.runtimeDraftStale }
           : null,
       });
 
   const simpleProduction = usesSimpleProduction(commercialSelection?.catalogDesignId);
+  // The header's next step depends on the payment, whatever tab is open.
+  let readyToActivate = false;
+  if (orderStatus?.status === "pending_payment") {
+    const [activation, summary] = await Promise.all([
+      activationResult ?? getProjectActivationEvidence(project.id),
+      paymentSummaryResult ?? getProjectPaymentSummary(project.id),
+    ]);
+    readyToActivate = activationProgress(
+      activation.success ? activation.data : null,
+      summary.success ? summary.data.paidAmount : null,
+      false,
+    ).next === "activate";
+  }
   const nextAction = nextOrderAction(orderStatus?.status ?? null, {
     projectId: project.id,
     publicPath: buildProjectPublicInvitationPath(project.slug),
+    readyToActivate,
+    hasUnpublishedChanges: orderStatus?.hasUnpublishedChanges,
   });
 
   return (

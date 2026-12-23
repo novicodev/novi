@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { publishInvitationDraft } from "@/invitations/production/actions";
 
 /** Publishes exactly the revision rendered next to it (ADR 0035). `embedded` drops the page-top sticky for the Diseño tab (#377). */
-export function PublishBar({ projectId, revision, release, stale, published, embedded = false }: {
+export function PublishBar({ projectId, revision, release, stale, published, balanceNotice = null, embedded = false }: {
   projectId: string;
   revision: number;
   release: string;
   stale: boolean;
   published: boolean;
+  /** From `publishBalanceNotice`; the Diseño tab shows it above the panel instead. */
+  balanceNotice?: string | null;
   embedded?: boolean;
 }) {
   const router = useRouter();
@@ -26,6 +28,7 @@ export function PublishBar({ projectId, revision, release, stale, published, emb
           Borrador desactualizado: cambiaron hechos, ajustes o fotos. Guarda un borrador nuevo.
         </span>
       ) : null}
+      {balanceNotice ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">{balanceNotice}</span> : null}
       {published && !message?.ok ? <span className="text-xs text-emerald-700">Ya hay una versión publicada.</span> : null}
       <button
         type="button"

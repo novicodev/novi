@@ -1,5 +1,6 @@
 "use client";
 
+import { publishBalanceNotice } from "@/lib/payments/publishBalanceNotice";
 import type { PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -142,6 +143,7 @@ export function ProjectWorkspaceTabs({
     />
   );
 
+  const balanceNotice = publishBalanceNotice(paymentSummary);
   const bannerMessage = divergedBannerMessage(indicators);
 
   // Links such as "Gestionar formulario" open another tab with an anchor; move
@@ -291,6 +293,7 @@ export function ProjectWorkspaceTabs({
               <h2 className="text-sm font-semibold">Producción de invitación</h2>
               <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
               {commercialError && <p role="alert" className="mt-2 text-sm text-red-600">{commercialError}</p>}
+              {balanceNotice && <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{balanceNotice}</p>}
               {simpleProduction ? (
                 <DesignPanel projectId={project.id} projectStatus={project.status} assets={liveAssets} capabilities={effectiveCapabilities} draft={event.runtimeRelease ? {
                   revision: event.runtimeRevision,

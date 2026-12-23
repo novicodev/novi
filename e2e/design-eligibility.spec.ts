@@ -85,6 +85,7 @@ test("admin cannot close incompatible historical intent into a new hierarchy", a
   expect(saved.error).toBeNull();
   await loginAsAdmin(page);
   await page.goto(`/admin/requests/${saved.data!.id}`);
+  await page.getByLabel("Nombre del evento", { exact: true }).fill("Boda de prueba");
   await page.getByLabel("Variante confirmada").selectOption("vino-tipografico");
   await page.getByLabel("Destino de entrega").selectOption("astro");
   await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();

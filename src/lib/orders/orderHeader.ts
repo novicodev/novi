@@ -26,14 +26,19 @@ export interface OrderNextAction {
 export interface OrderNextActionContext {
   projectId: string;
   publicPath: string;
+  /** The payment to start is covered (or excepted) and only enabling the form is left. */
+  readyToActivate?: boolean;
+  /** From `deriveOrderStatus`: what is public is older than the order's data. */
+  hasUnpublishedChanges?: boolean;
 }
 
 /**
  * One action per status. Links open the tab that holds the work (#375).
  */
-export function nextOrderAction(status: OrderStatus | null, { projectId, publicPath }: OrderNextActionContext): OrderNextAction | null {
+export function nextOrderAction(status: OrderStatus | null, { projectId, publicPath, readyToActivate = false, hasUnpublishedChanges = false }: OrderNextActionContext): OrderNextAction | null {
   switch (status) {
     case "pending_payment":
+      if (readyToActivate) return { label: "Habilitar formulario", href: orderTabHref(projectId, "datos", "formulario-privado"), external: false };
       return { label: "Registrar pago", href: orderTabHref(projectId, "pagos"), external: false };
     case "collecting_data":
       return { label: "Copiar link del formulario", href: orderTabHref(projectId, "datos", "formulario-privado"), external: false };
@@ -42,6 +47,7 @@ export function nextOrderAction(status: OrderStatus | null, { projectId, publicP
     case "in_review":
       return { label: "Publicar", href: orderTabHref(projectId, "diseno", "produccion"), external: false };
     case "published":
+      if (hasUnpublishedChanges) return { label: "Revisar y publicar cambios", href: orderTabHref(projectId, "diseno", "produccion"), external: false };
       return { label: "Ver invitación", href: publicPath, external: true };
     default:
       return null;
