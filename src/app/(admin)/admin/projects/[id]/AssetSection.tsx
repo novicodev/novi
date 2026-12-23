@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { fitUpload } from "@/lib/storage/fit-upload";
 import { prepareAssetUpload, completeAssetUpload, recoverAssetRequest, type AssetUploadAttempt } from "@/lib/storage/project-asset-upload-attempt";
 import { deleteProjectAsset, updateProjectAssetIntent, uploadProjectAsset } from "@/lib/actions/project-assets";
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
@@ -204,6 +205,8 @@ export function AssetSection({
     setError(null);
     setStatus("Subiendo…");
     startTransition(async () => {
+      const sizeError = await fitUpload(fd, "file");
+      if (sizeError) { setError(sizeError); setStatus(null); return; }
       uploadAttempt.current = await prepareAssetUpload(fd, uploadAttempt.current, projectId);
       const result = await recoverAssetRequest(() => uploadProjectAsset(projectId, fd));
       if (!result.success) {
@@ -253,7 +256,7 @@ export function AssetSection({
       <form onSubmit={handleUpload} className="flex flex-wrap items-end gap-3 rounded-xl border bg-zinc-50 p-4 dark:bg-zinc-900 dark:border-zinc-800">
         <div className="min-w-[200px] flex-1">
           <label className="block text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Archivo (imagen, audio o PDF, máx 10 MB)
+            Archivo (imagen, audio o PDF; audio y PDF, máx. 4 MB)
           </label>
           <input
             type="file"

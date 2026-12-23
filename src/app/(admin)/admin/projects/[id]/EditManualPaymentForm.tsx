@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { fitUpload } from "@/lib/storage/fit-upload";
 import { updateManualPayment } from "@/lib/actions/manual-payments";
 import { formatCopInput, parseCopInput } from "./RegisterManualPaymentForm";
 import type { ProjectPayment } from "@/lib/payments/types";
@@ -17,7 +18,7 @@ export function EditManualPaymentForm({ projectId, payment }: { projectId: strin
     event.preventDefault(); setError(null); const form = new FormData(event.currentTarget); const parsedAmount = parseCopInput(amount);
     if (!parsedAmount) { setError("Ingresa un monto COP entero mayor que cero."); return; }
     form.set("amount", String(parsedAmount)); form.set("status", status); form.set("projectId", projectId); form.set("paymentId", payment.id); form.set("expectedRevision", String(payment.revision)); const paidAt = String(form.get("paidAt") ?? ""); form.set("paidAt", paidAt ? `${paidAt}T12:00:00-05:00` : "");
-    startTransition(async () => { const result = await updateManualPayment(form); if (!result.success) { setError(result.code === "CONFLICT" ? "Este pago cambió. Recarga la página e inténtalo de nuevo." : result.error); return; } setNotice(result.data.cleanupWarning ?? "Corrección guardada y auditada."); setOpen(false); router.refresh(); });
+    startTransition(async () => { const sizeError = await fitUpload(form, "receipt"); if (sizeError) { setError(sizeError); return; } const result = await updateManualPayment(form); if (!result.success) { setError(result.code === "CONFLICT" ? "Este pago cambió. Recarga la página e inténtalo de nuevo." : result.error); return; } setNotice(result.data.cleanupWarning ?? "Corrección guardada y auditada."); setOpen(false); router.refresh(); });
   }
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="ml-3 text-xs underline">Corregir pago</button>;
   return <form onSubmit={submit} className="mt-4 space-y-3 rounded-lg bg-zinc-50 p-3 text-xs dark:bg-zinc-900/60">

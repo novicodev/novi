@@ -2,6 +2,7 @@
 
 import { useRef, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { fitUpload } from "@/lib/storage/fit-upload";
 import { prepareAssetUpload, completeAssetUpload, recoverAssetRequest, type AssetUploadAttempt } from "@/lib/storage/project-asset-upload-attempt";
 import { SectionScreen } from "@/app/request/wizard/SectionScreen";
 import { OnboardingActionBar, StepHeader } from "@/components/onboarding/onboarding-primitives";
@@ -83,7 +84,7 @@ export function ProductionOnboardingForm({ token, initial, localPreview = false 
       <StepHeader title={<h2>Fotos para tu invitación</h2>} description="Sube las fotos que compartirás con tus invitados. Si no las tienes aún, puedes enviarlas después." />
       <FieldGroup>
         {gallery ? <Field><FieldLabel htmlFor="photo-role">Foto</FieldLabel><select id="photo-role" className="onboarding-native-select min-h-11 rounded-lg border px-3" value={intent} onChange={(event) => setIntent(event.target.value as "hero" | "gallery")}><option value="hero">Foto principal</option><option value="gallery">Foto de galería</option></select></Field> : <p className="text-sm font-medium">Foto principal</p>}
-        <Field><FieldLabel htmlFor="production-photo" className="onboarding-upload-dropzone flex min-h-24 cursor-pointer items-center justify-center rounded-xl px-4 text-center">{file?.name ?? "Selecciona una imagen"}</FieldLabel><Input key={file ? "selected" : "empty"} id="production-photo" type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">Máximo 10 MB por foto · hasta 5 archivos</p></Field>
+        <Field><FieldLabel htmlFor="production-photo" className="onboarding-upload-dropzone flex min-h-24 cursor-pointer items-center justify-center rounded-xl px-4 text-center">{file?.name ?? "Selecciona una imagen"}</FieldLabel><Input key={file ? "selected" : "empty"} id="production-photo" type="file" className="sr-only" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(event) => setFile(event.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">Hasta 5 fotos. Si una pesa mucho, la ajustamos al subirla.</p></Field>
         {file && <><Field><FieldLabel htmlFor="photo-description">Describe brevemente la foto</FieldLabel><Input id="photo-description" value={alt} maxLength={300} onChange={(event) => setAlt(event.target.value)} /></Field><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-1 size-4" />Autorizo su uso en la invitación.</label></>}
       </FieldGroup>
       <Button type="button" variant="outline" disabled={pending || !file || !alt.trim() || !consent} onClick={() => startTransition(async () => {
@@ -91,6 +92,8 @@ export function ProductionOnboardingForm({ token, initial, localPreview = false 
         const data = new FormData();
         data.set("token", token); data.set("file", file); data.set("purpose", "invitation"); data.set("usageConsent", "true"); data.set("assetIntent", intent); data.set("approvedAlt", alt);
         if (intent === "gallery") data.set("displayOrder", String(Math.max(-1, ...assets.filter((asset) => asset.asset_intent === "gallery").map((asset) => asset.display_order ?? -1)) + 1));
+        const sizeError = await fitUpload(data, "file");
+        if (sizeError) { setMessage(sizeError); return; }
         uploadAttempt.current = await prepareAssetUpload(data, uploadAttempt.current, "onboarding");
         const result = await recoverAssetRequest(() => uploadAsset(data));
         if (!result.success) {
