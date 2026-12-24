@@ -1,8 +1,10 @@
 "use server";
 
+import { cache } from "react";
 import { z } from "zod";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { readOrderProject } from "@/lib/orders/orderReads";
 import { calculateProjectPaymentSummary } from "./calculateProjectPaymentSummary";
 import {
   normalizeCopAmount,
@@ -65,6 +67,11 @@ async function requirePaymentsAdmin<T>(): Promise<PaymentResult<T> | null> {
   return null;
 }
 
+function orderTotal(order: { total: unknown; currency: string } | null | undefined): number | null {
+  if (!order || order.currency !== "COP") throw new Error("Precio del proyecto no encontrado");
+  return order.total === null ? null : normalizeCopAmount(order.total);
+}
+
 async function getProjectTotals(projectIds: readonly string[]): Promise<PaymentResult<Map<string, number | null>>> {
   let supabase;
   try {
@@ -83,9 +90,7 @@ async function getProjectTotals(projectIds: readonly string[]): Promise<PaymentR
   try {
     for (const project of data ?? []) {
       const row = project as { id: string; orders: { total: unknown; currency: string } | { total: unknown; currency: string }[] | null };
-      const order = Array.isArray(row.orders) ? row.orders[0] : row.orders;
-      if (!order || order.currency !== "COP") throw new Error("Precio del proyecto no encontrado");
-      totals.set(row.id, order.total === null ? null : normalizeCopAmount(order.total));
+      totals.set(row.id, orderTotal(Array.isArray(row.orders) ? row.orders[0] : row.orders));
     }
   } catch (error) {
     return { success: false, error: error instanceof Error ? error.message : "Invalid project total", code: "DB_ERROR" };
@@ -117,6 +122,21 @@ async function getPaymentsForProjectIds(projectIds: readonly string[]): Promise<
   }
 }
 
+/** One project's total, from the row the order page already read. */
+async function readProjectTotal(projectId: string): Promise<PaymentResult<number | null>> {
+  const { data: project, error } = await readOrderProject(projectId);
+  if (error) return { success: false, error: error.message, code: "DB_ERROR" };
+  if (!project) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
+  try {
+    return { success: true, data: orderTotal(project.orders) };
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : "Invalid project total", code: "DB_ERROR" };
+  }
+}
+
+/** Pagos needs both the history and the summary: one read per render. */
+const readProjectPayments = cache((projectId: string) => getPaymentsForProjectIds([projectId]));
+
 export async function getProjectPayments(projectId: string): Promise<PaymentResult<ProjectPayment[]>> {
   const denied = await requirePaymentsAdmin<ProjectPayment[]>();
   if (denied) return denied;
@@ -124,10 +144,8 @@ export async function getProjectPayments(projectId: string): Promise<PaymentResu
     return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
   }
 
-  const totals = await getProjectTotals([projectId]);
-  if (!totals.success) return totals;
-  if (!totals.data.has(projectId)) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
-  return getPaymentsForProjectIds([projectId]);
+  const [total, payments] = await Promise.all([readProjectTotal(projectId), readProjectPayments(projectId)]);
+  return total.success ? payments : total;
 }
 
 export async function getProjectPaymentSummary(projectId: string): Promise<PaymentResult<ProjectPaymentSummary>> {
@@ -137,14 +155,10 @@ export async function getProjectPaymentSummary(projectId: string): Promise<Payme
     return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
   }
 
-  const totals = await getProjectTotals([projectId]);
-  if (!totals.success) return totals;
-  const total = totals.data.get(projectId);
-  if (total === undefined) return { success: false, error: "Proyecto no encontrado", code: "NOT_FOUND" };
-
-  const payments = await getPaymentsForProjectIds([projectId]);
+  const [total, payments] = await Promise.all([readProjectTotal(projectId), readProjectPayments(projectId)]);
+  if (!total.success) return total;
   if (!payments.success) return payments;
-  return { success: true, data: calculateProjectPaymentSummary(total, payments.data) };
+  return { success: true, data: calculateProjectPaymentSummary(total.data, payments.data) };
 }
 
 /** Fetch every requested project's summary with two bounded queries, never N+1. */

@@ -24,6 +24,7 @@ const { createClient, createServiceRoleClient, from, rpc, getUser } = vi.hoisted
   getUser: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient, createServiceRoleClient }));
 
 /** Build a per-table chain mock; `from` routes by table name. */
@@ -269,6 +270,25 @@ describe("getProjectWorkspace — workspace DTO", () => {
     expect(result.data.indicators.diverged).toBe(true);
     expect(result.data.indicators.summary).toContain("Aprobado");
     expect(result.data.indicators.summary).toContain("no publicada");
+  });
+
+  it("reads neither the runtime documents nor the brief for a tab that does not show them", async () => {
+    const chains = mockTables({ projects: {}, events: {}, project_briefs: {} });
+    chains.get("projects")!.maybeSingle.mockResolvedValue({ data: { id: "p1", slug: "ana-xv", status: "in_progress" }, error: null });
+    chains.get("events")!.maybeSingle.mockResolvedValue({
+      data: { id: "e1", slug: "ana-xv", name: "XV de Ana", status: "draft", draft_release: { implementationKey: "rosa-ceremonial", version: 1 }, runtime_draft_stale: false, runtime_revision: 3 },
+      error: null,
+    });
+
+    const { getProjectWorkspace } = await import("./project-brief");
+    const result = await getProjectWorkspace("p1", { documents: false, brief: false });
+
+    expect(chains.get("events")!.select.mock.calls[0][0]).not.toMatch(/published_runtime|invitation_config|runtime_draft,/);
+    expect(chains.get("project_briefs")!.select).not.toHaveBeenCalled();
+    expect(result.success && result.data.event).toMatchObject({
+      hasRuntimeDraft: true, runtimeRelease: { implementationKey: "rosa-ceremonial", version: 1 }, runtimeRevision: 3,
+      hasPublishedRuntime: null, runtimeLifecycle: null,
+    });
   });
 
   it("exposes the Shared Runtime link state only for a valid supported snapshot", async () => {

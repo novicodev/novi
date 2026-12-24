@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
 const { getServiceRequest } = vi.hoisted(() => ({ getServiceRequest: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/actions/service-request-admin", () => ({ getServiceRequest }));
 vi.mock("@/lib/actions/request-intake-admin", () => ({ getRequestIntakeSummary: async () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }), notFound: vi.fn() }));

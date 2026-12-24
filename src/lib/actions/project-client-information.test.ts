@@ -1,22 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-const mocks = vi.hoisted(() => ({ gate: vi.fn(), service: vi.fn(), read: vi.fn(), access: vi.fn() }));
+const mocks = vi.hoisted(() => ({ gate: vi.fn(), read: vi.fn(), access: vi.fn() }));
 vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate: mocks.gate }));
-vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient: mocks.service }));
-vi.mock("@/lib/commercial/project-access", () => ({ loadProjectCommercialAccess: mocks.access }));
+vi.mock("@/lib/orders/orderReads", () => ({ readOrderEvent: mocks.read, readOrderCommercialAccess: mocks.access }));
 import { getProjectClientInformation } from "./project-client-information";
 
 describe("project information read boundary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.gate.mockResolvedValue({ authorized: true });
-    mocks.service.mockReturnValue({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: mocks.read }) }) }) });
     mocks.access.mockResolvedValue({ onboardingCapabilities: [], catalogDesignId: null });
   });
-  it("denies access before constructing a privileged client", async () => {
+  it("denies access before any privileged read", async () => {
     mocks.gate.mockResolvedValue({ authorized: false, code: "UNAUTHORIZED", error: "Denied" });
     expect(await getProjectClientInformation("p1")).toMatchObject({ success: false, code: "UNAUTHORIZED" });
-    expect(mocks.service).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
   });
   it("distinguishes a read error from an absent event and unanswered questions", async () => {
     mocks.read.mockResolvedValue({ data: null, error: { message: "offline" } });
