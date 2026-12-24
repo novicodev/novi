@@ -11,12 +11,11 @@ vi.mock("./PaymentSection", () => ({ PaymentSection: () => <div>stub-payment-sec
 vi.mock("./OnboardingAccessSection", () => ({ OnboardingAccessSection: () => <div>stub-onboarding-access</div> }));
 vi.mock("./InternalGrantsForm", () => ({ InternalGrantsForm: () => <div>stub-internal-grants</div> }));
 vi.mock("./AssetSection", () => ({ AssetSection: () => <div>stub-asset-section</div> }));
-vi.mock("./ClientInformation", () => ({ ClientInformation: ({ correctionHref }: { correctionHref?: string }) => <div>stub-client-information {correctionHref}</div> }));
+vi.mock("./ClientInformation", () => ({ ClientInformation: ({ correction, correctionError }: { correction?: { eventId: string } | null; correctionError?: string | null }) => <div>stub-client-information {correction?.eventId} {correctionError}</div> }));
 vi.mock("./OrganizerAccessSection", () => ({ OrganizerAccessSection: () => <div>stub-organizer-access</div> }));
 vi.mock("@/components/guests/MintGuestsForm", () => ({ MintGuestsForm: ({ eventId }: { eventId: string }) => <div>stub-mint-guests {eventId}</div> }));
 vi.mock("@/components/guests/CopyLinkButton", () => ({ CopyLinkButton: ({ link }: { link: string }) => <div>stub-copy-link {link}</div> }));
 vi.mock("@/components/guests/GuestStatusToggle", () => ({ GuestStatusToggle: ({ guestId, status }: { guestId: string; status: string }) => <div>stub-status-toggle {guestId} {status}</div> }));
-vi.mock("@/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection", () => ({ ProjectEventCorrection: ({ eventId }: { eventId: string }) => <div>stub-correction {eventId}</div> }));
 
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 
@@ -70,19 +69,19 @@ describe("order page tabs (#375)", () => {
     expect(html).toMatch(/200\.000/);
     expect(html).toMatch(/<details[^>]*>[\s\S]*Destino de entrega[\s\S]*Release: rosa@1[\s\S]*<\/details>/);
     expect(html).not.toContain("stub-payment-section");
-    expect(html).not.toContain("stub-correction");
+    expect(html).not.toContain("stub-client-information");
   });
 
-  it("Datos y fotos holds answers, photos, the private form with #activacion and the correction surface", () => {
+  it("Datos y fotos holds the answers with their correction, photos and the private form with #activacion, without the payment card", () => {
     const correction = { eventId: "e1" } as never;
     const html = render({ tab: "datos", clientInformation: { success: true, data: null }, assets: [], assetsError: null, correction, correctionError: null });
-    expect(html).toContain("stub-client-information #correccion");
+    expect(html).toContain("stub-client-information e1");
     expect(html).toContain("stub-asset-section");
     expect(html).toContain('id="formulario-privado"');
     expect(html).toContain('id="activacion"');
     expect(html).toContain("stub-onboarding-access");
-    expect(html).toContain('id="correccion"');
-    expect(html).toContain("stub-correction e1");
+    expect(html).not.toContain("Pago y formulario privado");
+    expect(render({ tab: "resumen" })).toContain("Pago y formulario privado");
     expect(html).not.toContain("Brief visual");
   });
 
