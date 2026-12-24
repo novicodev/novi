@@ -2,6 +2,7 @@ import "server-only";
 import type { RegisteredTemplateId } from "./registry";
 import type { AnyTemplateBuild } from "./defineTemplate";
 import { cuentoDeHadasV1Build } from "./cuento-de-hadas/v1/build";
+import { vinoEditorialV1Build } from "./vino-editorial/v1/build";
 import { luzDeGraciaV1Build } from "./luz-de-gracia/v1/build";
 import { rosaCeremonialV1Build } from "./rosa-ceremonial/v1/build";
 import { sharedRuntimeV1Build } from "./shared-runtime/v1/build";
@@ -19,6 +20,7 @@ export const templateBuilders = {
   "rosa-ceremonial@1": rosaCeremonialV1Build,
   "luz-de-gracia@1": luzDeGraciaV1Build,
   "cuento-de-hadas@1": cuentoDeHadasV1Build,
+  "vino-editorial@1": vinoEditorialV1Build,
 } as const satisfies Record<RegisteredTemplateId, AnyTemplateBuild>;
 
 export type TemplateBuilders = typeof templateBuilders;

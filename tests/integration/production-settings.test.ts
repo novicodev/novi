@@ -31,7 +31,7 @@ async function fixture(design = "rosa-ceremonial", paid = true, variant?: string
 
 describe.sequential("private pinned production settings", () => {
   it("requires confirmed family, commercial readiness and explicit operator activation", async () => {
-    expect((await (await fixture("vino-editorial")).save()).error?.message).toContain("Invalid production settings");
+    expect((await (await fixture("tierra-editorial")).save()).error?.message).toContain("Invalid production settings");
     expect((await (await fixture("rosa-ceremonial", false)).save()).error?.message).toContain("Confirmed scope");
     const f = await fixture();
     expect((await service.from("projects").select("production_settings").eq("id", f.projectId).single()).data?.production_settings).toBeNull();
