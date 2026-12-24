@@ -264,14 +264,14 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
     tags: ["Etérea", "Floral", "Soñadora"],
     thumbnail: "/portfolio/cielo-floral.webp",
-    alt: "Escena azul y lavanda con flores, luna y luz dorada.",
+    alt: "Portada de Cielo floral: glicinas y campo de lavanda bajo una luna llena con el nombre ficticio Alma.",
     primaryVariant: "cielo-luminoso",
     variants: [
       {
         slug: "cielo-luminoso",
         name: "Cielo luminoso",
         thumbnail: "/portfolio/cielo-floral.webp",
-        alt: "Flores lavanda y luz de luna sobre un paisaje azul de fantasía.",
+        alt: "Luna llena con el nombre ficticio Alma, glicinas y un campo de lavanda de noche.",
       },
     ],
     familyRoute: "/invitaciones/cielo-floral",
