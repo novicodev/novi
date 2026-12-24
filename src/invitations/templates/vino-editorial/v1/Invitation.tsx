@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- Signed and opaque runtime URLs must be used directly. */
-import { Reveal } from "@/invitations/kit/motion/Reveal";
+import { CoverReveal } from "./CoverReveal";
 import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
@@ -47,7 +47,7 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
   const url = whatsapp && buildWhatsAppRsvpUrl({ ...whatsapp, guestName: guest?.name });
 
   return <div className={s.paper}><main className={s.page} data-release="vino-editorial@1">
-    <Reveal />
+    <CoverReveal />
     <section className={s.cover}>
       {[1, 2, 3, 4].map(n => <span className={s.star} key={n} aria-hidden="true">✦</span>)}
       <div className={s.copy}>
