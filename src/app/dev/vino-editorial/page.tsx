@@ -9,5 +9,9 @@ export const metadata: Metadata = { title: "Moño rosa · revisión de diseño",
 export default async function Page({ searchParams }: { searchParams: Promise<{ fixture?: string }> }) {
   if (process.env.NODE_ENV !== "development") notFound();
   const { fixture } = await searchParams;
-  return <Invitation data={fixture === "abundante" ? abundant : fixture === "minimo" ? minimal : demo} />;
+  const data = fixture === "abundante" ? abundant : fixture === "minimo" ? minimal : demo;
+  const protagonist = ["Sofía", "Isabella", "Valentina", "María José"].find(name => name === fixture);
+  if (protagonist) return <Invitation data={{ ...demo, content: { ...demo.content, hero: { ...demo.content.hero, protagonist } } }} />;
+  if (fixture === "transporte") return <Invitation data={{ ...abundant, content: { ...abundant.content, details: {} } }} />;
+  return <Invitation data={data} />;
 }

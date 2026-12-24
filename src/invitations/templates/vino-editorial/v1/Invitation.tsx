@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- Signed and opaque runtime URLs must be used directly. */
-import { Suspense } from "react";
+import { Reveal } from "@/invitations/kit/motion/Reveal";
+import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -18,6 +19,17 @@ function format(value: string, options: Intl.DateTimeFormatOptions) {
 const hour = (value: string) => format(value, { hour: "numeric", minute: "2-digit" });
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
 
+// Conservative advance widths in em measured on the local Italianno face.
+function nameStyle(name: string) {
+  const width = (word: string) => Array.from(word.normalize("NFD").replace(/\p{M}/gu, "")).reduce((sum, glyph) => {
+    if (/[A-Z]/.test(glyph)) return sum + (glyph === "J" ? .22 : /[AHMNW]/.test(glyph) ? .9 : /[IJST]/.test(glyph) ? .46 : .64);
+    return sum + (/[mw]/.test(glyph) ? .52 : /[ijltf]/.test(glyph) ? .22 : /[unyk]/.test(glyph) ? .39 : /[a-z]/.test(glyph) ? .30 : 1);
+  }, 0);
+  const words = name.trim().split(/\s+/);
+  const line = name.length <= 10 ? words.reduce((sum, word) => sum + width(word) + .15, -.15) : Math.max(...words.map(width));
+  return { "--fit": `${100 / (line + .24)}cqi` } as CSSProperties;
+}
+
 export default function Invitation({ data, preview = false }: { data: VinoEditorialData; preview?: boolean }) {
   const { content, publicFacts: { event }, capabilities, guest } = data;
   const { hero: { protagonist: name, hosts }, transport, footer, details } = content;
@@ -35,23 +47,24 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
   const url = whatsapp && buildWhatsAppRsvpUrl({ ...whatsapp, guestName: guest?.name });
 
   return <div className={s.paper}><main className={s.page} data-release="vino-editorial@1">
+    <Reveal />
     <section className={s.cover}>
       {[1, 2, 3, 4].map(n => <span className={s.star} key={n} aria-hidden="true">✦</span>)}
       <div className={s.copy}>
         <p className={s.label}>Una celebración para recordar</p>
         <p className={s.kicker}>Mis XV</p>
-        <h1 data-long={name.length > 4 || undefined}>{name}</h1>
+        <h1 style={nameStyle(name)} data-long={name.length > 10 || undefined}>{name}</h1>
         <p className={s.stamp}>{weekday} · {day} {monthYear}</p>
         {!novi && guest && <p>Para {guest.name}</p>}
         <a href="#celebracion">Descubre la invitación <span aria-hidden="true">↓</span></a>
       </div>
     </section>
-    {welcome && <section id="celebracion" className={s.opening}>
+    {welcome && <section data-reveal id="celebracion" className={s.opening}>
       <div className={s.chapter}><span>01</span>El comienzo</div>
       <div className={s.columns}>
         <div>
           {hosts && <><p className={s.hosts}>{hosts}</p><p className={s.invite}>te invita a celebrar<br />sus XV años</p></>}
-          <p className={s.name}>{name}</p>
+          <p style={nameStyle(name)} className={s.name}>{name}</p>
           <h2>Una nueva etapa<br /><i>comienza.</i></h2>
         </div>
         {blocks.map(([role, block]) => <div className={s.message} key={role}>
@@ -61,15 +74,15 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
         </div>)}
       </div>
     </section>}
-    <section id={welcome ? undefined : "celebracion"} className={s.date}>
+    <section data-reveal id={welcome ? undefined : "celebracion"} className={s.date}>
       <div><p className={s.label}>Reserva este momento</p>
         <h2>{weekday}<i>{day}</i></h2>
         <p className={s.month}>{monthYear}</p><time dateTime={start}>{hour(start)}</time>
       </div>
       {capabilities.countdown && <Countdown target={start} variant="classic" className={s.clock} />}
     </section>
-    {portrait && <figure className={s.portrait}><img src={portrait.src} alt={portrait.alt} style={{ objectPosition: data.design.heroFocalPoint }} loading="lazy" /></figure>}
-    <div className={s.details}>
+    {portrait && <figure data-reveal className={s.portrait}><img src={portrait.src} alt={portrait.alt} style={{ objectPosition: data.design.heroFocalPoint }} loading="lazy" /></figure>}
+    <div data-reveal className={s.details}>
       <section className={s.venue}>
         <span aria-hidden="true">⌖</span><p className={s.label}>Dónde</p><h2>Ubicación</h2>
         {content.moments.map(({ kind, date, time, venue }) => <div key={kind}>
@@ -94,12 +107,12 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
         </div>}
       </section>}
     </div>
-    {gifts && <section className={s.gifts}>
+    {gifts && <section data-reveal className={s.gifts}>
       <div className={s.envelope} aria-hidden="true">♡</div>
       <p className={s.label}>Regalos</p><h2>Una noche<br /><i>que perdura.</i></h2>
       <p>{renderDetails({ gifts })[0].body}</p>
     </section>}
-    {(url || novi) && <section className={s.rsvp}>
+    {(url || novi) && <section data-reveal className={s.rsvp}>
       <p className={s.label}>Confirma tu asistencia</p><h2>¿Nos<br /><i>acompañas?</i></h2>
       <p>Tu compañía hace especial esta celebración.</p>
       {whatsapp && whatsapp.deadline && <p>Confirma antes del {format(whatsapp.deadline + "T12:00:00-05:00", { dateStyle: "long" })}.</p>}

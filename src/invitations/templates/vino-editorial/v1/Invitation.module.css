@@ -15,10 +15,10 @@
 .page .label { font: 600 .62rem SatinSans, sans-serif; text-transform: uppercase; letter-spacing: .24em; }
 .cover { position: relative; display: grid; place-items: center; min-height: min(980px,100svh); text-align: center;
   background: #f8e9e4 url("/invitation-releases/vino-editorial/v1/vino-editorial-hero.webp") center top/cover no-repeat; }
-.copy { width: min(88%,34rem); padding: clamp(9.2rem,20vw,12.5rem) 1.25rem 2.4rem; transform: translateY(-1rem); color: #9b6175; text-shadow: 0 1px #fff9; }
+.copy { container-type: inline-size; width: min(88%,34rem); padding: clamp(9.2rem,20vw,12.5rem) 1.25rem 2.4rem; transform: translateY(-1rem); color: #9b6175; text-shadow: 0 1px #fff9; }
 .kicker { margin-top: 2.35rem; font: italic 500 clamp(1.15rem,3vw,1.55rem)/1 SatinSerif, serif; }
-.copy h1 { margin-top: 2.15rem; padding: .11em .18em .16em .06em; color: #9f5e77; text-shadow: 0 2px 10px #fff8; font: clamp(6.4rem,15.8vw,9.5rem)/.8 SatinScript, cursive; }
-.copy h1[data-long] { font-size: clamp(3.6rem,16vw,6rem); line-height: .96; }
+.copy h1 { margin-top: 2.15rem; padding: .11em .18em .16em .06em; color: #9f5e77; text-shadow: 0 2px 10px #fff8; overflow-wrap: normal; font: min(var(--fit),clamp(6.4rem,15.8vw,9.5rem))/.8 SatinScript, cursive; }
+.copy h1[data-long] { font-size: min(var(--fit),clamp(3.6rem,16vw,4.4rem)); line-height: .96; }
 .stamp { margin-top: 2.65rem; font: .65rem SatinMono, monospace; letter-spacing: .19em; text-transform: uppercase; color: #976075; }
 .copy a { display: inline-block; margin-top: 3.35rem; font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: #976075; }
 .star, .copy span { color: #c47c8d; }
@@ -36,7 +36,7 @@
 .columns { display: grid; grid-template-columns: 59% 1fr; gap: clamp(3.5rem,9vw,6rem); }
 .hosts { font: 500 clamp(1.3rem,3vw,1.7rem)/1.2 SatinSerif, serif; color: #90586f; margin-bottom: .55rem; }
 .invite { color: #9b7180; font-size: clamp(.78rem,3.5vw,.95rem); line-height: 1.55; letter-spacing: .025em; }
-.name { margin: .35rem 0 2.25rem; padding: .08em .08em .12em; color: #90586f; font: clamp(2.85rem,7vw,4.25rem)/.9 SatinScript, cursive; letter-spacing: .01em; }
+.name { margin: .35rem 0 2.25rem; padding: .08em .08em .12em; color: #90586f; font: min(var(--fit),clamp(2.85rem,7vw,4.25rem))/.9 SatinScript, cursive; letter-spacing: .01em; }
 .message { padding-bottom: 1.3rem; color: #9b7180; font: 500 1.22rem/1.5 SatinSerif, serif; }
 .message p:first-child { color: #85526a; font-size: clamp(1.12rem,2.5vw,1.42rem); line-height: 1.45; }
 .message > * + * { margin-top: 1.3rem; }
@@ -82,7 +82,7 @@
   .cover { min-height: 100svh; }
   .copy { width: min(90%,25rem); padding-top: clamp(10rem,35vw,13rem); transform: translateY(-.8rem); }
   .kicker { font-size: 1.25rem; margin-top: 1.8rem; }
-  .copy h1 { margin-top: 1.8rem; font-size: clamp(6rem,34vw,11rem); line-height: .77; }
+  .copy h1 { margin-top: 1.8rem; font-size: min(var(--fit),clamp(6rem,34vw,11rem)); line-height: .77; }
   .stamp { margin-top: 1.7rem; font-size: .57rem; letter-spacing: .12em; }
   .copy a { margin-top: 3.15rem; }
   .star:first-child { top: 38%; left: 13%; }
@@ -91,7 +91,7 @@
   .star:nth-child(4) { right: 17%; }
   .opening, .date { padding: 5rem 2.2rem; }
   .columns { grid-template-columns: 1fr; gap: 3rem; }
-  .name { font-size: clamp(3rem,14vw,3.9rem); line-height: .92; }
+  .name { font-size: min(var(--fit),clamp(3rem,14vw,3.9rem)); line-height: .92; }
   .date { grid-template-columns: 1fr; gap: 2.8rem; }
   .date h2 { font-size: clamp(3.6rem,15vw,5rem); }
   .date i { font-size: clamp(5.2rem,22vw,6.9rem); }
@@ -106,3 +106,16 @@
   .date h2 { font-size: 3.1rem; }
   .clock > div { padding-inline: .3rem; }
 }
+
+.page [data-reveal] { opacity: 1; transform: none; transition: none; }
+.columns > div:first-child { container-type: inline-size; }
+.name { overflow-wrap: normal; }
+.details > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 701px) {
+  .cover { grid-template-columns: 100%; }
+  .copy:has(h1[data-long]) { padding-top: 18rem; padding-bottom: 6rem; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page [data-reveal]:global(.is-visible) { animation: enter .8s ease both; }
+}
+@keyframes enter { from { opacity: 0; transform: translateY(24px); } }

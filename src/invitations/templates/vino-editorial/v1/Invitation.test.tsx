@@ -41,3 +41,13 @@ it("keeps the demonstration inert and renders Novi without the WhatsApp link", (
   expect(markup).toContain("Activa JavaScript para confirmar");
   expect(markup).not.toContain("WhatsApp");
 });
+
+it("keeps the cover static and progressively reveals only present sections", () => {
+  expect(html(minimal).match(/data-reveal/g)).toHaveLength(2);
+  expect(html(abundant).match(/data-reveal/g)).toHaveLength(6);
+  for (const protagonist of ["Sofía", "Isabella", "Valentina", "María José"]) {
+    const cover = html({ ...minimal, content: { ...minimal.content, hero: { title: protagonist, protagonist } } });
+    expect(cover).toContain(protagonist);
+    expect(cover).not.toContain("data-long");
+  }
+});
