@@ -30,6 +30,11 @@ Antes de Storage registra `deleting`; solo después del remove elimina metadata
 y marca `deleted`. La ruta se conserva en el tombstone para respuestas perdidas
 y cargas tardías. Un objeto ya ausente no impide repetir el borrado.
 
+El formulario del cliente (`/start`, producción por catálogo) no muestra estas
+operaciones: descarta la carga que falla y, antes de cada carga nueva, las que
+llevan más de diez minutos pendientes o quedaron en `deleting`. Usa el mismo
+borrado con tombstone. En el admin siguen visibles para decidir a mano.
+
 ## Estados, resultado y recuperación
 
 | Operación/fallo | Estado persistido y objeto | Resultado visible | Siguiente paso |

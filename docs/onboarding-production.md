@@ -69,6 +69,10 @@ Foto principal y galería usan roles semánticos existentes, sin preguntar recor
 composición ni tratamiento visual. Galería sólo aparece con entitlement `gallery`.
 Los uploads conservan consentimiento, descripción, tipos/tamaños, contención por
 proyecto, máximo existente de cinco archivos y singleton de foto principal.
+Cada foto se guarda al elegirla. El permiso se pide una vez y Novi escribe la
+descripción a partir del nombre de la persona (`src/lib/onboarding/photos.ts`).
+"Cambiar foto" guarda primero la nueva y luego intercambia ambas en una sola
+sentencia (`promoteHeroAsset`): si algo falla, la anterior sigue siendo la principal.
 Las fotos pueden entregarse después: el catálogo actual no declara requisitos
 obligatorios de fotografía por item, y no se inventa ese contrato.
 Los archivos históricos siguen visibles; no se reclasifican automáticamente.

@@ -57,17 +57,15 @@ for (const withNoviRsvp of [false, true]) {
       if (!withNoviRsvp) await page.locator("#xvRsvpPhone").fill(PHONE);
       await next(page);
       await page.locator("#production-photo").setInputFiles(PHOTO);
-      await page.locator("#photo-description").fill("Valentina con vestido rosa en el jardín");
-      await page.getByLabel("Autorizo su uso en la invitación.").check();
-      await page.getByRole("button", { name: "Subir foto", exact: true }).click();
-      await expect(page.getByText("portrait-a.webp · Principal")).toBeVisible();
+      await page.getByLabel("Autorizo el uso de mis fotos en la invitación.").check();
+      await expect(page.getByRole("button", { name: "Cambiar foto" })).toBeVisible();
       await next(page);
       await page.getByTestId("complete-onboarding").click();
       await expect(page.getByRole("heading", { name: /Información recibida|Brief recibido/ })).toBeVisible();
       const answered = await event();
       expect(answered.form_answers).toMatchObject({ xvDisplayName: "Valentina", ceremonyVenue: "Capilla San José", receptionVenue: "Jardín Las Rosas", ...(withNoviRsvp ? {} : { xvRsvpPhone: PHONE }) });
       const asset = (await service.from("project_assets").select("asset_intent,usage_consent_at,purpose,approved_alt").eq("project_id", fixture.projectId).single()).data!;
-      expect(asset).toMatchObject({ asset_intent: "hero", purpose: "invitation" });
+      expect(asset).toMatchObject({ asset_intent: "hero", purpose: "invitation", approved_alt: "Valentina en la foto principal de la invitación" });
       expect(asset.usage_consent_at).not.toBeNull();
 
       // 2. The draft is already saved with the agreed variant and the client's photo (#408).

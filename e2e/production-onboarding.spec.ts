@@ -75,14 +75,11 @@ for (const width of [390, 1440]) {
       else await page.locator("#xvRsvpPhone").fill("+573001234567");
       await page.getByRole("button", { name: "Continuar", exact: true }).click();
       await expect(page.getByText("4 de 5")).toBeVisible();
-      await expect(page.locator("#photo-role")).toHaveCount(width === 1440 ? 1 : 0);
+      await expect(page.getByTestId("gallery-photos")).toHaveCount(width === 1440 ? 1 : 0);
       if (width === 1440) {
-        await page.locator("#photo-role").selectOption("gallery");
-        await page.locator("#production-photo").setInputFiles({ name: "gallery-fixture.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+cLp8AAAAASUVORK5CYII=", "base64") });
-        await page.locator("#photo-description").fill("Imagen de prueba para galería");
-        await page.getByLabel("Autorizo su uso en la invitación.").check();
-        await page.getByRole("button", { name: "Subir foto", exact: true }).click();
-        await expect(page.getByText("gallery-fixture.png · Galería")).toBeVisible();
+        await page.getByLabel("Autorizo el uso de mis fotos en la invitación.").check();
+        await page.locator("#gallery-photo").setInputFiles({ name: "gallery-fixture.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+cLp8AAAAASUVORK5CYII=", "base64") });
+        await expect(page.getByRole("button", { name: "Eliminar foto 1 de la galería" })).toBeVisible();
       }
       if (width === 1440) {
         const creative = await service.from("project_assets").select("id,storage_path").eq("project_id", projectId!).eq("asset_intent", "gallery").single();
@@ -104,16 +101,16 @@ for (const width of [390, 1440]) {
             await route.continue({ postData: body.replace(creative.data!.id, receipt.data!.id) });
           } else await route.continue();
         });
-        await page.getByRole("button", { name: "Eliminar", exact: true }).click();
-        await expect(page.getByText("Archivo no encontrado", { exact: true })).toBeVisible();
+        await page.getByRole("button", { name: "Eliminar foto 1 de la galería" }).click();
+        await expect(page.getByText("No pudimos eliminar la foto.", { exact: false })).toBeVisible();
         expect(tampered).toBe(true);
         const retained = await service.storage.from("project-assets").download(receiptPath);
         expect(retained.error).toBeNull();
         expect(Buffer.from(await retained.data!.arrayBuffer())).toEqual(receiptBytes);
         expect((await service.from("project_assets").select("id").eq("id", receipt.data!.id).single()).data?.id).toBe(receipt.data!.id);
         expect((await service.from("project_payments").select("receipt_asset_id").eq("project_id", projectId!).single()).data?.receipt_asset_id).toBe(receipt.data!.id);
-        await page.getByRole("button", { name: "Eliminar", exact: true }).click();
-        await expect(page.getByText("gallery-fixture.png · Galería")).toHaveCount(0);
+        await page.getByRole("button", { name: "Eliminar foto 1 de la galería" }).click();
+        await expect(page.getByRole("img", { name: "gallery-fixture.png" })).toHaveCount(0);
         expect((await service.storage.from("project-assets").download(creative.data!.storage_path)).error).not.toBeNull();
         expect((await service.from("project_assets").select("id").eq("id", creative.data!.id).maybeSingle()).data).toBeNull();
       }

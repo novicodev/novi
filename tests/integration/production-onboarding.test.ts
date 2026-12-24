@@ -1,6 +1,6 @@
 import { syntheticAstroOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
 import { CommercialAddonSelectionSchema } from "@/lib/commercial/addons";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import { serviceClient, anonClient, plainUserClient } from "./helpers";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", async () => {
@@ -9,6 +9,7 @@ vi.mock("@/lib/supabase/server", async () => {
 });
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { completeProjectOnboarding, deleteProjectOnboardingAsset, getProjectOnboarding, saveProjectOnboardingCheckpoint, uploadProjectOnboardingAsset } from "@/lib/actions/project-onboarding";
+import { deleteRecoverableAsset, promoteHeroAsset, uploadRecoverableAsset } from "@/lib/storage/project-asset-recovery";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 
 const service = serviceClient();
@@ -101,7 +102,7 @@ describe.sequential("standardized onboarding against local database", () => {
     expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 0, currentStep: "revisar", brief: { world: "jardin_encantado" } })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(await completeProjectOnboarding({ token, expectedRevision: 0 })).toMatchObject({ success: false, code: "INCOMPLETE" });
   });
-  it("enforces gallery grants, image descriptions, consent and singleton principal uploads", async () => {
+  it("enforces gallery grants, image descriptions, consent and a singleton principal photo", async () => {
     const upload = (intent: string, consent = true) => {
       const data = new FormData();
       data.set("operationId", crypto.randomUUID());
@@ -119,10 +120,67 @@ describe.sequential("standardized onboarding against local database", () => {
     try {
       const asset = await service.from("project_assets").select("asset_intent, approved_alt, usage_consent_at").eq("id", hero.data.id).single();
       expect(asset.data).toMatchObject({ asset_intent: "hero", approved_alt: "Imagen de prueba", usage_consent_at: expect.any(String) });
-      expect(await uploadProjectOnboardingAsset(upload("hero"))).toMatchObject({ success: false, code: "DB_ERROR" });
     } finally {
       expect(await deleteProjectOnboardingAsset({ token, assetId: hero.data.id })).toMatchObject({ success: true });
     }
+  });
+  describe("main photo replacement", () => {
+    const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+cLp8AAAAASUVORK5CYII=", "base64");
+    const hero = (operationId = crypto.randomUUID()) => {
+      const data = new FormData();
+      for (const [key, value] of Object.entries({ operationId, token, purpose: "invitation", assetIntent: "hero", usageConsent: "true" })) data.set(key, value);
+      data.set("file", new File([bytes], "hero.png", { type: "image/png" }));
+      return data;
+    };
+    const stored = async () => (await service.from("project_assets").select("id,storage_path,asset_intent,approved_alt").eq("project_id", projectId).eq("purpose", "invitation").order("created_at")).data!;
+    const unfinished = async () => (await service.from("project_asset_operations").select("id").eq("project_id", projectId).in("state", ["pending", "deleting"])).data!;
+    const reservePending = async (createdAt: string) => {
+      const id = crypto.randomUUID();
+      const reserved = await service.rpc("reserve_project_asset_upload", { p_id: id, p_project_id: projectId, p_fingerprint: id, p_limit: null, p_metadata: { id, project_id: projectId, storage_path: `projects/${projectId}/assets/${id}.png`, filename: "stuck.png", mime_type: "image/png", byte_size: 1, purpose: "invitation", usage_consent_at: createdAt, asset_intent: "hero", approved_alt: "Pendiente" } });
+      expect(reserved.error).toBeNull();
+      expect((await service.from("project_asset_operations").update({ created_at: createdAt }).eq("id", id)).error).toBeNull();
+      return id;
+    };
+    afterEach(async () => { for (const id of [...(await stored()), ...(await unfinished())].map((row) => row.id)) await deleteRecoverableAsset(service, projectId, id); });
+
+    it("swaps the photo, removes the old file and writes its description", async () => {
+      expect(await uploadProjectOnboardingAsset(hero())).toMatchObject({ success: true });
+      const [first] = await stored();
+      const second = hero();
+      expect(await uploadProjectOnboardingAsset(second)).toMatchObject({ success: true });
+      expect(await uploadProjectOnboardingAsset(second)).toMatchObject({ success: true }); // lost reply
+      expect(await stored()).toEqual([expect.objectContaining({ id: second.get("operationId"), asset_intent: "hero", approved_alt: expect.stringContaining("oto principal de la invitación") })]);
+      expect((await service.storage.from("project-assets").download(first.storage_path)).error).not.toBeNull();
+      const loaded = await getProjectOnboarding(token);
+      const link = loaded.success && (loaded.data.assets as { preview_url: string }[])[0].preview_url;
+      expect(Buffer.from(await (await fetch(String(link))).arrayBuffer())).toEqual(bytes);
+    });
+    it("keeps the previous photo when the swap fails and leaves nothing pending", async () => {
+      expect(await uploadProjectOnboardingAsset(hero())).toMatchObject({ success: true });
+      const before = await stored();
+      const next = hero();
+      const uploaded = await uploadRecoverableAsset(service, { id: String(next.get("operationId")), project_id: projectId, storage_path: `projects/${projectId}/assets/${next.get("operationId")}.png`, filename: "next.png", mime_type: "image/png", byte_size: bytes.length, purpose: "invitation", usage_consent_at: new Date().toISOString() }, bytes);
+      expect(uploaded.success).toBe(true);
+      // The database rejects the new description, after the old photo already stepped down in the same statement.
+      expect(await promoteHeroAsset(service, projectId, String(next.get("operationId")), "rejected.jpg")).toMatchObject({ success: false });
+      expect(await stored()).toEqual(before);
+      expect(await unfinished()).toEqual([]);
+    });
+    it("clears stalled attempts so they stop using up the limit, but not one in progress", async () => {
+      for (let index = 0; index < 4; index += 1) await reservePending("2026-01-01T00:00:00Z");
+      const active = await reservePending(new Date().toISOString());
+      expect(await uploadProjectOnboardingAsset(hero())).toMatchObject({ success: true });
+      expect(await unfinished()).toEqual([{ id: active }]);
+    });
+    it("replaces the main photo when the project is already at the limit", async () => {
+      expect(await uploadProjectOnboardingAsset(hero())).toMatchObject({ success: true });
+      for (let index = 0; index < 4; index += 1) {
+        const id = crypto.randomUUID();
+        expect(await uploadRecoverableAsset(service, { id, project_id: projectId, storage_path: `projects/${projectId}/assets/${id}.png`, filename: "extra.png", mime_type: "image/png", byte_size: bytes.length, purpose: "invitation", usage_consent_at: new Date().toISOString() }, bytes)).toMatchObject({ success: true });
+      }
+      expect(await uploadProjectOnboardingAsset(hero())).toMatchObject({ success: true });
+      expect(await stored()).toHaveLength(5);
+    });
   });
   it("rechecks gallery grants before deleting historical metadata or Storage", async () => {
     await service.from("project_entitlement_grants").insert({ project_id: projectId,entitlement: "gallery",source: "manual-grant" });
@@ -157,6 +215,9 @@ describe.sequential("standardized onboarding against local database", () => {
     }
   });
   it("saves structured sections, rejects stale revisions, and completes without any brief", async () => {
+    // The photo tests above use up this token's requests per minute; start a new window.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61_000 });
+    onTestFinished(() => { vi.useRealTimers(); });
     const data = await saveProjectOnboardingCheckpoint({ token, expectedRevision: 0, sectionId: "xv-essentials", currentStep: "xv-celebration", answers: { xvDisplayName: "Ana", xvDate: "2026-12-12" } });
     expect(data).toEqual({ success: true, data: { revision: 1 } });
     expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 0, currentStep: "revisar" })).toMatchObject({ success: false, code: "REVISION_CONFLICT" });
