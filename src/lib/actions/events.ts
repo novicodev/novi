@@ -1,5 +1,6 @@
 "use server";
 
+import { saveAutomaticDraft } from "@/invitations/production/automaticDraft";
 import {
   InvitationConfigSchema,
   publishableSchema,
@@ -367,6 +368,8 @@ export async function correctProjectEventAnswers(
   if (updateError) {
     return { success: false, error: "No pudimos guardar la corrección.", code: "DB_ERROR" };
   }
+
+  if (commercial.production) await saveAutomaticDraft(event.project_id);
 
   return {
     success: true,

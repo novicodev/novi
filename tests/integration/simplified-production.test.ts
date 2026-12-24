@@ -4,12 +4,14 @@ vi.mock("@/lib/supabase/server", async () => ({ createServiceRoleClient: (await 
 vi.mock("@/lib/auth/authorization", async () => ({ getAuthorizedClient: async () => (await import("./helpers")).adminClient() }));
 import { adminClient, anonClient, serviceClient } from "./helpers";
 import { seedHistoricalClosure } from "../helpers/historical-closure";
-import { historicalOrder as buildOrderSnapshot } from "../helpers/commercial-fixtures";
+import { historicalOrder, syntheticNoviOrder } from "../helpers/commercial-fixtures";
 import { defaultProductionSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { cuentoDeHadasFixtureInput } from "@/invitations/templates/cuento-de-hadas/v1/fixtures";
 import { productionTemplateForDesign } from "@/invitations/templates/registry";
+import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import { rosaFixtureInput } from "@/invitations/templates/rosa-ceremonial/v1/fixtures";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
+import { saveAutomaticDraft } from "@/invitations/production/automaticDraft";
 import { publishInvitationDraft, saveInvitationDraft } from "@/invitations/production/actions";
 
 const service = serviceClient();
@@ -18,17 +20,19 @@ beforeAll(async () => { actorId = (await (await adminClient()).auth.getUser()).d
 
 const designs = {
   "rosa-ceremonial": { settings: defaultRosaSettings, answers: () => rosaFixtureInput().correctedAnswers },
+  "xv-romantico": { settings: () => defaultProductionSettings(productionTemplateForDesign("xv-romantico")!), answers: () => xvRomanticoFixtureInput().correctedAnswers },
   "cuento-de-hadas": { settings: () => defaultProductionSettings(productionTemplateForDesign("cuento-de-hadas")!), answers: () => cuentoDeHadasFixtureInput().correctedAnswers },
 };
 
-async function pilotProject(orderDesign = "rosa-ceremonial", design: keyof typeof designs = "rosa-ceremonial") {
+async function pilotProject(orderDesign = "rosa-ceremonial", design: keyof typeof designs = "rosa-ceremonial", confirmed = true) {
   const { settings, answers } = designs[design];
   const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
     idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Synthetic simplified production",
     contact_channel: "email", contact_value: "simplified@novi.test", event_type: "xv", consent_at: new Date().toISOString(),
     source: "integration", status: "qualified", catalog_design_id: design }).select("id,updated_at").single();
   expect(request.error).toBeNull();
-  const snapshot = buildOrderSnapshot({ eventName: "Synthetic XV", catalogDesignId: orderDesign as "rosa-ceremonial", confirmedAddonIds: [], paymentMode: "full" });
+  // Only new orders record the agreed variant that the automatic draft relies on.
+  const snapshot = (confirmed ? historicalOrder : syntheticNoviOrder)({ eventName: "Synthetic XV", catalogDesignId: orderDesign as "rosa-ceremonial", confirmedAddonIds: [], paymentMode: "full" });
   const seeded = await seedHistoricalClosure(service, { requestId: request.data!.id, eventName: "Synthetic XV", design,
     total: snapshot.agreedTotal, deposit: snapshot.payment.amount, addons: [], snapshot, actorId, expectedUpdatedAt: request.data!.updated_at });
   const projectId = seeded.data.project_id as string;
@@ -36,7 +40,9 @@ async function pilotProject(orderDesign = "rosa-ceremonial", design: keyof typeo
     payment_type: "deposit", method: "other", status: "confirmed", paid_at: new Date().toISOString(),
     source: "gateway", provider: "local-fixture", external_id: crypto.randomUUID() });
   expect(payment.error).toBeNull();
-  if (orderDesign === design) {
+  if (!confirmed) {
+    expect((await service.from("projects").update({ status: "ready" }).eq("id", projectId)).error).toBeNull();
+  } else if (orderDesign === design) {
     expect((await service.rpc("save_project_production_settings", { p_project_id: projectId, p_actor_user_id: actorId,
       p_expected_revision: 0, p_settings: settings() })).error).toBeNull();
   } else {
@@ -128,6 +134,61 @@ describe.sequential("simplified production: save draft → publish previewed rev
     const row = await f.event();
     expect(row.runtime_draft).toEqual(draftBefore);
     expect(row.published_runtime).toBeNull();
+  });
+
+  it("saves the draft by itself with the agreed variant and the client's photo, and keeps the operator's choices", async () => {
+    const f = await pilotProject("rosa-ceremonial", "rosa-ceremonial", false);
+    const settings = async () => (await service.from("projects").select("production_settings").eq("id", f.projectId).single()).data!.production_settings;
+    const addPhoto = async () => {
+      const id = crypto.randomUUID();
+      expect((await service.from("project_assets").insert({ id, project_id: f.projectId, storage_path: `projects/${f.projectId}/assets/${id}.png`,
+        filename: "hero.png", mime_type: "image/png", byte_size: 1, purpose: "invitation", usage_consent_at: new Date().toISOString(),
+        asset_intent: "hero", approved_alt: "Synthetic portrait" })).error).toBeNull();
+      return id;
+    };
+    const first = await addPhoto();
+
+    await saveAutomaticDraft(f.projectId);
+    expect(await settings()).toMatchObject({ revision: 1, variant: "tul-floral", heroAssetId: first });
+    const row = await f.event();
+    expect(row).toMatchObject({ runtime_draft: expect.anything(), runtime_draft_stale: false, published_runtime: null });
+    expect(row.status).not.toBe("published");
+    expect((await service.from("project_activity").select("actor_kind").eq("project_id", f.projectId).eq("event_type", "production_settings_confirmed")).data).toEqual([{ actor_kind: "system" }]);
+
+    // Corrected data refreshes the draft without touching the settings.
+    const answers = { ...(row.form_answers as Record<string, unknown>), xvDisplayName: "Lucía Corregida" };
+    expect((await service.from("events").update({ form_answers: answers }).eq("project_id", f.projectId)).error).toBeNull();
+    await saveAutomaticDraft(f.projectId);
+    expect(await f.event()).toMatchObject({ runtime_draft_stale: false });
+    expect(JSON.stringify((await f.event()).runtime_draft)).toContain("Lucía Corregida");
+    expect(await settings()).toMatchObject({ revision: 1 });
+
+    // The client replaces the photo; later the operator chooses none and that stands.
+    expect((await service.from("project_assets").delete().eq("id", first)).error).toBeNull();
+    const second = await addPhoto();
+    await saveAutomaticDraft(f.projectId);
+    expect(await settings()).toMatchObject({ revision: 2, heroAssetId: second });
+    expect((await service.from("projects").update({ production_settings: { ...(await settings()), revision: 3, heroAssetId: null } }).eq("id", f.projectId)).error).toBeNull();
+    await saveAutomaticDraft(f.projectId);
+    expect(await settings()).toMatchObject({ revision: 3, heroAssetId: null });
+    expect(await f.event()).toMatchObject({ runtime_draft_stale: false });
+  });
+
+  it("leaves the draft ready to approve in a design that still uses approval", async () => {
+    const f = await pilotProject("xv-romantico", "xv-romantico", false);
+    await saveAutomaticDraft(f.projectId);
+    expect(await f.event()).toMatchObject({ runtime_draft: { release: { implementationKey: "xv-romantico" } }, runtime_draft_stale: false, published_runtime: null });
+  });
+
+  it("does not save anything by itself while the form is open or the design differs from the order", async () => {
+    const open = await pilotProject("rosa-ceremonial", "rosa-ceremonial", false);
+    expect((await service.from("projects").update({ status: "draft" }).eq("id", open.projectId)).error).toBeNull();
+    const mismatch = await pilotProject("xv-romantico", "rosa-ceremonial", false);
+    for (const f of [open, mismatch]) {
+      await saveAutomaticDraft(f.projectId);
+      expect((await f.event()).runtime_draft).toBeNull();
+      expect((await service.from("projects").select("production_settings").eq("id", f.projectId).single()).data!.production_settings).toBeNull();
+    }
   });
 
   it("never lets anon read runtime_draft or form_answers", async () => {

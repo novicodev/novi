@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { saveAutomaticDraft } from "@/invitations/production/automaticDraft";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
@@ -269,6 +270,7 @@ export async function completeProjectOnboarding(input: unknown): Promise<Result<
     return { success: false, error: "No pudimos finalizar", code: "DB_ERROR" };
   }
   observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  if (commercial.production) await saveAutomaticDraft(access.project_id);
   return { success: true, data: { projectId: data.project_id, revision: data.revision } };
 }
 

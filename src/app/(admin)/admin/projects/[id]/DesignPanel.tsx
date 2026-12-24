@@ -31,26 +31,28 @@ export function DesignPanel({ projectId, projectStatus, assets, capabilities, dr
   const [saves, setSaves] = useState(0);
   const previewPath = `/admin/projects/${projectId}/runtime-preview`;
 
+  const saveDraft = () => startTransition(async () => {
+    setMessage(null);
+    const result = await saveInvitationDraft(projectId);
+    if (result.success) {
+      setSaves((count) => count + 1);
+      setMessage({ ok: true, text: `Borrador guardado (revisión ${result.data.revision}). Revísalo en la vista previa y publica esa versión.` });
+    } else {
+      setMessage({ ok: false, text: result.error });
+    }
+    router.refresh();
+  });
+
   return (
     <section aria-labelledby={`design-${projectId}`} className="mt-3 space-y-2">
       <h3 id={`design-${projectId}`} className="text-sm font-semibold">Diseño</h3>
-      <ProductionSettings projectId={projectId} assets={assets} capabilities={capabilities} onAvailabilityChange={setBlocked} simpleProduction />
+      <ProductionSettings projectId={projectId} assets={assets} capabilities={capabilities} onAvailabilityChange={setBlocked} onSaved={saveDraft} simpleProduction />
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           size="sm"
           disabled={pending || blocked}
-          onClick={() => startTransition(async () => {
-            setMessage(null);
-            const result = await saveInvitationDraft(projectId);
-            if (result.success) {
-              setSaves((count) => count + 1);
-              setMessage({ ok: true, text: `Borrador guardado (revisión ${result.data.revision}). Revísalo en la vista previa y publica esa versión.` });
-            } else {
-              setMessage({ ok: false, text: result.error });
-            }
-            router.refresh();
-          })}
+          onClick={saveDraft}
         >
           {pending ? "Guardando…" : "Guardar borrador"}
         </Button>

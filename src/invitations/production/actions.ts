@@ -12,6 +12,7 @@ import {
   type RuntimeBuildContext,
 } from "@/invitations/runtime/projectRuntimeBuild";
 import { SIMPLE_PRODUCTION_DESIGN_IDS } from "./flag";
+import { persistDraft } from "./saveDraft";
 import { publishInvitationConfigV1Snapshot } from "@/invitations/runtime/publishOperation";
 
 /**
@@ -49,25 +50,8 @@ export async function saveInvitationDraft(
   if (!resolved.success) return resolved;
   const { supabase, context } = resolved.data;
 
-  const result = await supabase
-    .from("events")
-    .update({
-      runtime_draft: context.candidate,
-      runtime_draft_fingerprint: fingerprintInvitationConfigDraft(context.candidate),
-      runtime_draft_stale: false,
-      // A saved draft supersedes any approval recorded by the legacy flow.
-      runtime_approved_fingerprint: null,
-      runtime_approved_at: null,
-      runtime_approved_by: null,
-      runtime_approval_policy: null,
-    })
-    .eq("id", context.eventId)
-    .eq("project_id", projectId)
-    .eq("runtime_revision", context.stored.runtime_revision)
-    .select("id, runtime_revision")
-    .maybeSingle();
-  if (result.error) return { success: false, error: result.error.message, code: "DB_ERROR" };
-  if (!result.data) return { success: false, error: "El evento cambió mientras se guardaba el borrador.", code: "CONFLICT" };
+  const saved = await persistDraft(supabase, projectId, context);
+  if (!saved.success) return saved;
 
   // #374: the first saved draft moves a `ready` project to `in_progress`
   // through the audited RPC. Its status guard makes this a no-op once the
@@ -81,7 +65,7 @@ export async function saveInvitationDraft(
 
   return {
     success: true,
-    data: { revision: result.data.runtime_revision, release: releaseLabel(context), savedAt: context.candidate.provenance.capturedAt },
+    data: { revision: saved.data.revision, release: releaseLabel(context), savedAt: context.candidate.provenance.capturedAt },
   };
 }
 
