@@ -30,7 +30,7 @@ La base y sus contenidos siguen ADR 0024. WhatsApp es la confirmación básica i
 
 Orden: header → hero con carrusel y precio → base incluida y extras, como dos listas → FAQ → cierre por WhatsApp → pie.
 
-La FAQ resuelve proceso, demo, cambios, base, confirmaciones, plazo y entrega. Los plazos y rondas de cambios no confirmados se identifican expresamente; no se inventan métricas, testimonios, soporte ni políticas.
+La FAQ resuelve proceso, demo, cambios, base, confirmaciones, plazo y entrega. La entrega es de 1 a 2 días hábiles desde que Novi recibe los datos y las fotos. El pedido incluye 2 rondas de cambios, cada una con varios cambios juntos; los cambios extra se cotizan por WhatsApp. No se inventan métricas, testimonios, soporte ni políticas.
 
 ### Rendering and accessibility
 
