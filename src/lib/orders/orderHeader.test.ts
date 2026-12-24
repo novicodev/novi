@@ -38,6 +38,18 @@ describe("nextOrderAction", () => {
     expect(nextOrderAction("published", base)).toEqual({ label: "Ver invitación", href: "/ana-y-luis", external: true });
   });
 
+  it("asks to enable the form once the payment to start is covered", () => {
+    expect(nextOrderAction("pending_payment", { ...base, readyToActivate: true })).toEqual({
+      label: "Habilitar formulario", href: `/admin/projects/${projectId}?tab=datos#formulario-privado`, external: false,
+    });
+  });
+
+  it("sends a published order with newer data back to Diseño", () => {
+    expect(nextOrderAction("published", { ...base, hasUnpublishedChanges: true })).toEqual({
+      label: "Revisar y publicar cambios", href: `/admin/projects/${projectId}?tab=diseno#produccion`, external: false,
+    });
+  });
+
   it("offers nothing for a cancelled order or an underivable status", () => {
     expect(nextOrderAction("cancelled", base)).toBeNull();
     expect(nextOrderAction(null, base)).toBeNull();

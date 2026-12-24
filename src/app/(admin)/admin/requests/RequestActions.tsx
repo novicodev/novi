@@ -44,9 +44,10 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const pending = crmPending || orderPending;
   const submitting = useRef(false);
   const [confirmed, setConfirmed] = useState(false);
-  const [eventName, setEventName] = useState(contactName);
+  const [eventName, setEventName] = useState("");
   const [customSlug, setCustomSlug] = useState<string | null>(null);
-  const eventSlug = customSlug ?? suggestEventSlug(eventName);
+  const eventSlug = customSlug ?? (eventName.trim() ? suggestEventSlug(eventName) : "");
+  const slugPending = eventSlug === "" && customSlug === null;
   const slugResult = EventSlugSchema.safeParse(eventSlug);
   const initialDesign = quote?.design.id ?? catalogDesignId ?? "";
   const initialAddons = quote?.addons.map((addon) => addon.id) ?? requestedAddons;
@@ -125,13 +126,14 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor="confirmed-event-name">Nombre del evento</FieldLabel>
-              <Input id="confirmed-event-name" required minLength={2} maxLength={100} value={eventName} onChange={(event) => setEventName(event.target.value)} />
+              <Input id="confirmed-event-name" required minLength={2} maxLength={100} value={eventName} onChange={(event) => setEventName(event.target.value)} aria-describedby="confirmed-event-name-help" />
+              <FieldDescription id="confirmed-event-name-help">Escribe a quién se celebra, por ejemplo “XV de Valentina”. Aparece en la invitación y en su dirección.{contactName ? ` La solicitud la envió ${contactName}.` : ""}</FieldDescription>
             </Field>
-            <Field data-invalid={!slugResult.success}>
+            <Field data-invalid={!slugResult.success && !slugPending}>
               <FieldLabel htmlFor="event-slug">Dirección de la invitación</FieldLabel>
-              <Input id="event-slug" required minLength={3} maxLength={60} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={eventSlug} onChange={(event) => setCustomSlug(event.target.value)} aria-invalid={!slugResult.success} aria-describedby="event-slug-help event-slug-error" />
+              <Input id="event-slug" required minLength={3} maxLength={60} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={eventSlug} onChange={(event) => setCustomSlug(event.target.value)} aria-invalid={!slugResult.success && !slugPending} aria-describedby="event-slug-help event-slug-error" />
               <FieldDescription id="event-slug-help">Se sugiere a partir del nombre del evento. Si ya existe, añadiremos -2, -3… al confirmar. La dirección quedará fija.</FieldDescription>
-              {!slugResult.success && <FieldError id="event-slug-error">{slugResult.error.issues[0].message}</FieldError>}
+              {!slugResult.success && !slugPending && <FieldError id="event-slug-error">{slugResult.error.issues[0].message}</FieldError>}
               {customSlug !== null && <Button type="button" variant="link" onClick={() => setCustomSlug(null)}>Usar nombre del evento</Button>}
             </Field>
           </FieldGroup>

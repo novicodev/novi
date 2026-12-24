@@ -75,6 +75,13 @@ for (const width of [390, 1440]) {
       await expect(bar.getByText("Versión publicada.")).toBeVisible();
       expect(new URL(page.url()).search).toBe("?tab=diseno");
       expect((await eventRow()).status).toBe("published");
+      await expect(page.locator("[data-next-action]")).toHaveText("Ver invitación");
+
+      // 6. A correction after publishing shows in the header of any tab.
+      expect((await service.from("events").update({ form_answers: { ...rosaFixtureInput().correctedAnswers, xvDisplayName: "Lucía Inés" } }).eq("id", fixture.eventId)).error).toBeNull();
+      await page.goto(`/admin/projects/${fixture.projectId}`);
+      await expect(page.getByText("Cambios sin publicar", { exact: true })).toBeVisible();
+      await expect(page.locator("[data-next-action]")).toHaveText("Revisar y publicar cambios");
       await page.goto(`/${fixture.slug}`);
       await expect(page.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();
       expect(await noOverflow()).toBe(true);
