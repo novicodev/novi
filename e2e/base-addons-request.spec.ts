@@ -61,6 +61,7 @@ for (const destination of ["novi", "astro"] as const) {
     await page.goto(`/admin/requests/${request.data!.id}`);
     const close = page.getByRole("button", { name: "Confirmar pedido", exact: true });
     await expect(close).toBeDisabled();
+    await page.getByLabel("Nombre del evento").fill("XV Synthetic close");
     if (destination === "novi") await page.getByLabel("Variante confirmada").selectOption("tul-floral");
     await page.getByLabel("Destino de entrega").selectOption(destination);
     if (destination === "astro") {
@@ -93,9 +94,10 @@ for (const destination of ["novi", "astro"] as const) {
     const order = (await service.from("orders").select("commercial_snapshot").eq("id", project.order_id).single()).data!;
     expect(order.commercial_snapshot).toMatchObject({ variant: destination === "astro" ? null : { id: "tul-floral" }, delivery: { destination } });
     if (destination === "astro") {
-      await page.goto(`/admin/projects/${row.project_id}`);
+      await page.goto(`/admin/projects/${row.project_id}?tab=diseno`);
       await expect(page.getByRole("status").filter({ hasText: "Entrega Astro confirmada" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Generar configuración", exact: true })).toBeDisabled();
+      await page.goto(`/admin/projects/${row.project_id}`);
       await expect(page.getByText("Destino de entrega: Astro", { exact: true })).toBeVisible();
     }
   });

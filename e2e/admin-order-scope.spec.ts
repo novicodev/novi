@@ -25,10 +25,15 @@ for (const width of [390, 1440]) {
     const crm = page.getByRole("region", { name: "Solicitud", exact: true });
     const order = page.getByRole("region", { name: "Pedido", exact: true });
     const confirm = order.getByRole("button", { name: "Confirmar pedido", exact: true });
-    await expect(crm).toContainText("Jardín verde");
+    await expect(order.getByLabel("Diseño seleccionado")).toHaveValue("jardin-encantado");
     await expect(crm).toContainText("alma@novi.test");
     await expect(crm.getByRole("combobox")).toHaveValue("qualified");
     await expect(order.getByRole("checkbox", { name: /Gestión de invitados/ })).toBeChecked();
+    // Nothing is confirmed by default: the operator names the event and picks where it is produced.
+    await expect(order.getByLabel("Nombre del evento")).toHaveValue("");
+    await expect(confirm).toBeDisabled();
+    await order.getByLabel("Nombre del evento").fill("XV Alma");
+    await order.getByLabel("Destino de entrega").selectOption("astro");
     await expect(order).toContainText("$89.800");
     await expect(confirm).toBeEnabled();
     await expect(order.getByLabel("Precio acordado (COP)")).toHaveCount(0);

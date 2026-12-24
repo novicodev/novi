@@ -17,7 +17,7 @@ for (const width of [390, 1440]) {
     const request = await service.from("service_requests").insert({
       public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
       idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Contacto de prueba",
-      contact_channel: "email", contact_value: "slugs@novi.test", event_type: "boda",
+      contact_channel: "email", contact_value: "slugs@novi.test", event_type: "xv",
       consent_at: new Date().toISOString(), source: "e2e", status: "qualified", catalog_design_id: "rosa-ceremonial",
     }).select("id").single();
     expect(request.error).toBeNull();
@@ -27,15 +27,16 @@ for (const width of [390, 1440]) {
       await page.goto(`/admin/requests/${request.data!.id}`);
       const name = page.getByRole("textbox", { name: "Nombre del evento", exact: true });
       const slug = page.getByRole("textbox", { name: "Dirección de la invitación", exact: true });
-      await name.fill("Boda de Miléidy");
-      await expect(slug).toHaveValue("boda-de-mileidy");
+      await name.fill("XV de Miléidy");
+      await expect(slug).toHaveValue("xv-de-mileidy");
+      await page.getByLabel("Destino de entrega").selectOption("astro");
       await slug.fill("organizer");
       await expect(page.getByRole("button", { name: "Confirmar pedido", exact: true })).toBeDisabled();
       await expect(slug).toHaveAttribute("aria-invalid", "true");
       await page.getByRole("button", { name: "Usar nombre del evento" }).click();
-      await expect(slug).toHaveValue("boda-de-mileidy");
+      await expect(slug).toHaveValue("xv-de-mileidy");
       await slug.fill(base);
-      await name.fill("Boda de Miléidy y José");
+      await name.fill("XV de Miléidy y José");
       await expect(slug).toHaveValue(base);
       await expect(page.getByRole("button", { name: "Confirmar pedido", exact: true })).toBeEnabled();
       await expect(slug).toHaveAttribute("aria-invalid", "false");
@@ -43,7 +44,7 @@ for (const width of [390, 1440]) {
       await slug.press("Tab");
       await expect(page.getByRole("button", { name: "Usar nombre del evento" })).toBeFocused();
       await slug.focus();
-      await page.locator('[data-slot="field-group"]').screenshot({ path: testInfo.outputPath(`identity-${width}.png`) });
+      await page.locator('[data-slot="field-group"]').first().screenshot({ path: testInfo.outputPath(`identity-${width}.png`) });
       await page.screenshot({ path: testInfo.outputPath(`review-${width}.png`), fullPage: true });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
@@ -54,7 +55,7 @@ for (const width of [390, 1440]) {
       expect(row.data?.slug).toBe(`${base}-2`);
       expect((await service.from("events").select("slug").eq("id", old.data!.id).single()).data?.slug).toBe(base);
       await page.getByRole("link", { name: "Abrir pedido", exact: true }).click();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`/${base}-2`);
+      await expect(page.getByRole("banner").or(page.locator("header")).getByText(`/${base}-2`, { exact: true })).toBeVisible();
       await page.screenshot({ path: testInfo.outputPath(`confirmed-${width}.png`), fullPage: true });
     } finally {
       if (!project) {
