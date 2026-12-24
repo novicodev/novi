@@ -20,6 +20,7 @@ for (const flow of ["legacy", "catalog"] as const) {
       expect((await db.storage.from("project-assets").upload(path, bytes, { contentType: "image/png" })).error).toBeNull();
       expect((await db.from("project_assets").insert({ id, project_id: project.id, storage_path: path, filename: "original-sintetico.png", mime_type: "image/png", byte_size: bytes.length, purpose: "reference" })).error).toBeNull();
       expect((await page.request.get(`/api/admin/projects/${project.id}/assets/${id}`)).status()).toBe(403);
+      expect((await page.request.get(`/api/admin/projects/${project.id}/assets/${id}?thumb=1`)).status()).toBe(403);
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${project.id}`);
       await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
@@ -34,6 +35,9 @@ for (const flow of ["legacy", "catalog"] as const) {
       const image = page.getByRole("img", { name: "original-sintetico.png" });
       await expect(image).toBeVisible();
       await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      const thumbnail = await page.request.get(`/api/admin/projects/${project.id}/assets/${id}?thumb=1`);
+      expect(thumbnail.headers()["content-type"]).toBe("image/webp");
+      expect(thumbnail.headers()["cache-control"]).toContain("private");
       const popupPromise = page.waitForEvent("popup");
       await page.getByRole("link", { name: "Abrir original", exact: true }).click();
       const popup = await popupPromise;

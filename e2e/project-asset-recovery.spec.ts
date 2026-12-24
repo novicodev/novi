@@ -72,7 +72,7 @@ for (const surface of ["admin", "onboarding"] as const) {
       await page.unrouteAll({ behavior: "wait" });
       await upload.click();
       await expect.poll(async () => (await service.from("project_assets").select("id").eq("project_id", projectId!)).data?.length).toBe(1);
-      await expect(page.getByText(surface === "admin" ? `Subido: ${pending.data!.metadata.storage_path}` : "Foto guardada.", { exact: true })).toBeVisible();
+      await expect(page.getByText(surface === "admin" ? `Subido: ${filename}` : "Foto guardada.", { exact: true })).toBeVisible();
       pending = await service.from("project_asset_operations").select("id,metadata,state").eq("project_id", projectId!).eq("state", "ready").single();
       const deletePhoto = page.getByRole("button", { name: surface === "admin" ? "Eliminar" : "Eliminar foto principal", exact: true });
       sql(`create function public.${trigger}() returns trigger language plpgsql as $$ begin raise exception 'Controlled fixture deletion failure'; end $$;
