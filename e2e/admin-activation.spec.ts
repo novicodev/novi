@@ -98,7 +98,7 @@ for (const width of [390, 1440]) {
     // action's router.refresh() delivers ready=false without losing local state.
     await form.getByRole("button", { name: "Generar enlace nuevo", exact: true }).click();
     await form.getByRole("button", { name: "Confirmar rotar", exact: true }).click();
-    await expect(progress).toContainText("Registrar pago confirmado");
+    await expect(form).toContainText("Bloqueado por condición comercial");
     expect(await page.evaluate(() => (window as Window & { refreshMarker?: string }).refreshMarker)).toBe(marker);
     await expect(form.getByRole("textbox")).toHaveValue("Convenio de prueba aprobado por administración");
     await expect(privateLink).toHaveCount(0);

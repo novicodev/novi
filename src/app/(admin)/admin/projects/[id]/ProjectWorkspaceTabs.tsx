@@ -25,7 +25,6 @@ import { RuntimeActions } from "./RuntimeActions";
 import { SendToReviewButton } from "./SendToReviewButton";
 import { DesignPanel } from "./DesignPanel";
 import { PaymentSection } from "./PaymentSection";
-import { ProjectEventCorrection } from "@/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection";
 import type { ProjectEventCorrectionProps } from "@/app/(admin)/admin/events/[id]/edit/projectEventCorrectionProps";
 import type { ProjectPayment, ProjectPaymentSummary } from "@/lib/payments/types";
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
@@ -236,7 +235,7 @@ export function ProjectWorkspaceTabs({
 
       {tab === "datos" && (
         <div className="space-y-4">
-          {clientInformation && <ClientInformation information={clientInformation} correctionHref={correction ? "#correccion" : undefined} />}
+          {clientInformation && <ClientInformation information={clientInformation} correction={correction} correctionError={correctionError} />}
 
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Fotos y archivos</h2>
@@ -246,8 +245,6 @@ export function ProjectWorkspaceTabs({
             </div>
           </section>
 
-          {activationCard}
-
           <section id="formulario-privado" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
@@ -255,17 +252,6 @@ export function ProjectWorkspaceTabs({
               <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} evidence={activationEvidence} loadError={onboardingError || activationError || paymentSummaryError} />
             </div>
           </section>
-
-          {(correction || correctionError) && (
-            <section id="correccion" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-              <h2 className="text-sm font-semibold">Corregir respuestas</h2>
-              {correctionError ? (
-                <p role="alert" className="mt-2 text-sm text-red-600">{correctionError}. Recarga antes de corregir.</p>
-              ) : correction ? (
-                <div className="mt-3"><ProjectEventCorrection {...correction} /></div>
-              ) : null}
-            </section>
-          )}
 
           {brief && (
             <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">

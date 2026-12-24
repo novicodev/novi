@@ -39,6 +39,12 @@ type ProjectEventCorrectionProps = {
   /** Derived invitation_config (transform output at read time). */
   initialConfig: InvitationConfig;
   eventName: string;
+  /** Only the form: the order page already shows the answers (Datos y fotos). */
+  embedded?: boolean;
+  /** The caller is still reloading the saved answers. */
+  busy?: boolean;
+  onSaved?: () => void;
+  onCancel?: () => void;
 };
 
 export function ProjectEventCorrection({
@@ -48,6 +54,10 @@ export function ProjectEventCorrection({
   initialAnswers,
   initialConfig,
   eventName,
+  embedded = false,
+  busy = false,
+  onSaved,
+  onCancel,
 }: ProjectEventCorrectionProps) {
   const [answers, setAnswers] = useState<AnswersTree>(initialAnswers);
   const [config, setConfig] = useState<InvitationConfig>(initialConfig);
@@ -94,6 +104,7 @@ export function ProjectEventCorrection({
         ),
       );
       setMessage({ kind: "success", text: "Corrección guardada ✓" });
+      onSaved?.();
     } else {
       setMessage({ kind: "error", text: result.error });
     }
@@ -121,16 +132,16 @@ export function ProjectEventCorrection({
 
   return (
     <div data-testid="correction-panel" className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
+      {!embedded && <header className="flex flex-col gap-2">
         <h1 className="text-2xl font-medium">Corregir respuestas del proyecto</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {eventName} — corrige las respuestas del cliente (entrada) y el sistema
           recalcula la configuración derivada.
         </p>
-      </header>
+      </header>}
 
       {/* 1. Read-only client answers, presented with registry labels instead of internal keys. */}
-      <section data-testid="correction-answers" className="flex flex-col gap-3">
+      {!embedded && <section data-testid="correction-answers" className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">Respuestas recibidas</h2>
         {hasAnswers ? (
           <div className="grid gap-4 rounded-lg border p-4 text-sm dark:border-zinc-800">
@@ -156,7 +167,7 @@ export function ProjectEventCorrection({
             Sin respuestas registradas (draft pre-onboarding).
           </p>
         )}
-      </section>
+      </section>}
 
       {/* 2. Editable input — structured essentials + B answers via AnswerField. */}
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex min-w-0 flex-col gap-6">
@@ -171,9 +182,10 @@ export function ProjectEventCorrection({
           ))}
         </FieldGroup>
         <div className="flex items-center gap-3">
-          <Button type="submit" data-testid="correction-save" disabled={isSaving}>
+          <Button type="submit" data-testid="correction-save" disabled={isSaving || busy}>
             Guardar corrección
           </Button>
+          {onCancel && <Button type="button" variant="outline" disabled={isSaving || busy} onClick={onCancel}>Cancelar</Button>}
           {message && (
             <p
               data-testid="correction-message"
@@ -191,7 +203,7 @@ export function ProjectEventCorrection({
       </form>
 
       {/* 3. Read-only derived projection — the transform's output, never editable. */}
-      <section data-testid="correction-derived-config" className="flex flex-col gap-3">
+      {!embedded && <section data-testid="correction-derived-config" className="flex flex-col gap-3">
         <h2 className="text-lg font-medium">
           Configuración derivada (invitation_config — solo lectura)
         </h2>
@@ -209,7 +221,7 @@ export function ProjectEventCorrection({
           Calculado automáticamente desde las respuestas — no se edita a mano
           (sync unidireccional determinista).
         </p>
-      </section>
+      </section>}
     </div>
   );
 }
