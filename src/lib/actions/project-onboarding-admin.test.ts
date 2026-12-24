@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { requireAdminGate, createServiceRoleClient } = vi.hoisted(() => ({
   requireAdminGate: vi.fn(), createServiceRoleClient: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 import { convertServiceRequest } from "./project-onboarding-admin";
@@ -105,8 +106,7 @@ describe("administrative activation evidence", () => {
   });
   function evidenceClient(failure?: string) {
     const rows: Record<string, unknown> = {
-      projects: { slug: "event", order_id: "order" },
-      orders: { total: null, deposit_amount: null, status: "draft", confirmed_addons: null, updated_at: input.expectedUpdatedAt },
+      projects: { slug: "event", order_id: "order", orders: failure === "orders" ? null : { total: null, deposit_amount: null, status: "draft", confirmed_addons: null, updated_at: input.expectedUpdatedAt } },
       service_requests: [{ status: "converted", requested_addons: ["novi-rsvp"] }],
     };
     const rpc = vi.fn(async (name: string) => ({ data: true, error: failure === name ? { message: "unavailable" } : null }));
@@ -123,7 +123,7 @@ describe("administrative activation evidence", () => {
     expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: true, data: { ready: true, guestAllowed: true, accepted: true, total: null, deposit: null, confirmedAddons: null, requestedAddons: ["novi-rsvp"] } });
     expect(rpc).toHaveBeenCalledWith("private_guest_management_allowed", { p_slug: "event" });
   });
-  it.each(["orders", "service_requests", "onboarding_commercial_ready", "private_guest_management_allowed"])("does not turn %s read errors into missing access", async (table) => {
+  it.each(["projects", "orders", "service_requests", "onboarding_commercial_ready", "private_guest_management_allowed"])("does not turn %s read errors into missing access", async (table) => {
     evidenceClient(table);
     const { getProjectActivationEvidence } = await import("./project-onboarding-admin");
     expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: false, code: "DB_ERROR" });

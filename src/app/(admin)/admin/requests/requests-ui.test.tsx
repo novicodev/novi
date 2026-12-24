@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { historicalQuote as buildRequestQuote } from "@/../tests/helpers/commercial-fixtures";
 import { RequestActions } from "./RequestActions";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 describe("admin requests UI contract", () => {

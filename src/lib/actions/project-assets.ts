@@ -77,18 +77,20 @@ export async function listProjectAssets(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { data, error } = await supabase
-    .from("project_assets")
-    .select("*")
-    .eq("project_id", projectId)
-    .or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER)
-    .order("created_at", { ascending: false });
+  const [{ data, error }, pending] = await Promise.all([
+    supabase
+      .from("project_assets")
+      .select("*")
+      .eq("project_id", projectId)
+      .or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER)
+      .order("created_at", { ascending: false }),
+    pendingAssetOperations(supabase, projectId),
+  ]);
 
   if (error) {
     return { success: false, error: error.message, code: "DB_ERROR" };
   }
 
-  const pending = await pendingAssetOperations(supabase, projectId);
   if (!pending.success) return pending;
   const merged = new Map((data ?? []).map((row) => [row.id, row]));
   for (const row of pending.data) merged.set(String(row.id), row);

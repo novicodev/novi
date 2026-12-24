@@ -87,12 +87,12 @@ export function ProjectWorkspaceTabs({
     slug: string;
     name: string;
     status: string;
-    hasPublishedRuntime: boolean;
+    hasPublishedRuntime: boolean | null;
     hasRuntimeDraft: boolean;
     runtimeRelease: { implementationKey: string; version: number } | null;
     runtimeRevision: number;
     runtimeDraftStale: boolean;
-    runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState;
+    runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState | null;
   } | null;
   brief: Brief | null;
   indicators: WorkspaceIndicators;
@@ -295,9 +295,9 @@ export function ProjectWorkspaceTabs({
                     projectId={project.id}
                     publicSlug={project.slug}
                     hasRuntimeDraft={event.hasRuntimeDraft}
-                    hasPublishedRuntime={event.hasPublishedRuntime}
+                    hasPublishedRuntime={event.hasPublishedRuntime ?? false}
                     isEventPublished={event.status === "published"}
-                    lifecycle={event.runtimeLifecycle}
+                    lifecycle={event.runtimeLifecycle ?? "empty"}
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <SendToReviewButton projectId={project.id} projectStatus={project.status} />

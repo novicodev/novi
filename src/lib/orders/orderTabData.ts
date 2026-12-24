@@ -13,7 +13,8 @@ export type OrderTabLoaders<
   onboarding: (projectId: string) => Promise<TOnboarding>;
   clientInformation: (projectId: string) => Promise<TClientInformation>;
   assets: (projectId: string) => Promise<TAssets>;
-  correction: (eventId: string) => Promise<TCorrection>;
+  /** Skipped when the project has no event to correct. */
+  correction: (projectId: string) => Promise<TCorrection>;
   organizer: (projectId: string) => Promise<TOrganizer>;
   agreedTotal: (projectId: string) => Promise<TAgreedTotal>;
   paymentSummary: (projectId: string) => Promise<TPaymentSummary>;
@@ -32,7 +33,8 @@ export async function loadOrderTabData<L extends OrderTabLoaders>(
   const loads = ORDER_TAB_LOADS[tab];
   const entries = await Promise.all(
     loads.map(async (load: OrderLoad) => {
-      if (load === "correction" || load === "guests") return [load, eventId ? await loaders[load](eventId) : null] as const;
+      if (load === "guests") return [load, eventId ? await loaders.guests(eventId) : null] as const;
+      if (load === "correction" && !eventId) return [load, null] as const;
       return [load, await loaders[load](projectId)] as const;
     }),
   );
