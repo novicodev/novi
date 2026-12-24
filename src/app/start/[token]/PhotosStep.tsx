@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StepHeader } from "@/components/onboarding/onboarding-primitives";
@@ -43,11 +43,11 @@ async function sendPhoto(token: string, upload: Upload) {
 }
 
 export function PhotosStep({ token, assets, onAssets, gallery, busy, onBusy }: {
-  token: string; assets: PhotoAsset[]; onAssets: (assets: PhotoAsset[]) => void; gallery: boolean; busy: boolean; onBusy: (busy: boolean) => void;
+  token: string; assets: PhotoAsset[]; onAssets: Dispatch<SetStateAction<PhotoAsset[]>>; gallery: boolean; busy: boolean; onBusy: (busy: boolean) => void;
 }) {
   const heroInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
-  const [upload, setUpload] = useState<Upload | null>(null);
+  const [uploads, setUploads] = useState<Upload[]>([]);
   const [consent, setConsent] = useState(() => assets.some((asset) => asset.usage_consent_at));
   const [askConsent] = useState(!consent);
   const [message, setMessage] = useState("");
@@ -55,63 +55,84 @@ export function PhotosStep({ token, assets, onAssets, gallery, busy, onBusy }: {
   const hero = assets.find((asset) => asset.asset_intent === "hero");
   const galleryPhotos = assets.filter((asset) => asset.asset_intent === "gallery").sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0));
   const others = assets.filter((asset) => asset.asset_intent !== "hero" && asset.asset_intent !== "gallery");
+  const heroUpload = uploads.find((upload) => upload.intent === "hero");
+  const galleryUploads = uploads.filter((upload) => upload.intent === "gallery");
   // The main photo keeps its place within the limit even before it is chosen.
-  const room = MAX_CLIENT_PROJECT_ASSETS - assets.length - (hero ? 0 : 1);
-  const heroUpload = upload?.intent === "hero" ? upload : null;
-  const galleryUpload = upload?.intent === "gallery" ? upload : null;
+  const room = MAX_CLIENT_PROJECT_ASSETS - assets.length - (hero ? 0 : 1) - galleryUploads.length;
 
-  function choose(file: File | undefined, intent: Intent) {
-    if (!file) return;
-    setMessage("");
-    if (!PHOTO_TYPES.includes(file.type)) { setMessage(PHOTO_TYPE_ERROR); return; }
-    const order = intent === "gallery" ? Math.max(-1, ...galleryPhotos.map((asset) => asset.display_order ?? -1)) + 1 : undefined;
-    const next: Upload = { file, url: URL.createObjectURL(file), intent, order, state: "waiting" };
-    setUpload(next);
-    // Without permission the photo is held here; "Continuar" waits so that it is not lost.
-    if (consent) void start(next); else onBusy(true);
+  function choose(files: File[], intent: Intent) {
+    if (!files.length) return;
+    const photos = files.filter((file) => PHOTO_TYPES.includes(file.type));
+    const accepted = photos.slice(0, intent === "hero" ? 1 : room);
+    const notices: string[] = [];
+    if (photos.length < files.length) notices.push(files.length === 1 ? PHOTO_TYPE_ERROR : "Dejamos fuera los archivos que no son fotos JPG, PNG o WebP.");
+    if (accepted.length < photos.length) notices.push(`El máximo es ${MAX_CLIENT_PROJECT_ASSETS} fotos en total: ${accepted.length === 1 ? "tomamos solo la primera" : `tomamos las primeras ${accepted.length}`}.`);
+    setMessage(notices.join(" "));
+    if (!accepted.length) return;
+    const firstOrder = Math.max(-1, ...galleryPhotos.map((asset) => asset.display_order ?? -1), ...galleryUploads.map((upload) => upload.order ?? -1)) + 1;
+    const added = accepted.map((file, index): Upload => ({ file, url: URL.createObjectURL(file), intent, order: intent === "gallery" ? firstOrder + index : undefined, state: "waiting" }));
+    setUploads([...uploads.filter((upload) => intent === "gallery" || upload.intent !== "hero"), ...added]);
+    // Without permission the photos are held here; "Continuar" waits so that they are not lost.
+    if (consent) void send(added); else onBusy(true);
   }
 
-  async function start(next: Upload) {
-    setUpload({ ...next, state: "uploading", error: undefined });
-    setMessage(""); onBusy(true);
-    try {
-      const result = await sendPhoto(token, next);
-      if (!result.success) { setUpload({ ...next, state: "failed", error: photoErrorMessage(result) }); return; }
-      const saved: PhotoAsset = { ...result.data, asset_intent: next.intent, display_order: next.order ?? null, preview_url: next.url };
-      onAssets([...assets.filter((asset) => asset.id !== saved.id && (next.intent !== "hero" || asset.id !== hero?.id)), saved]);
-      setUpload(null); setMessage("Foto guardada.");
-    } catch {
-      setUpload({ ...next, state: "failed", error: "No pudimos preparar la foto. Reintenta o elige otra." });
-    } finally { onBusy(false); }
+  /** One at a time: a phone connection finishes sooner, and one failure does not stop the rest. */
+  async function send(queue: Upload[]) {
+    const update = (url: string, change: Partial<Upload>) => setUploads((current) => current.map((upload) => upload.url === url ? { ...upload, ...change } : upload));
+    onBusy(true);
+    let saved = 0;
+    for (const next of queue) update(next.url, { state: "waiting", error: undefined });
+    for (const next of queue) {
+      update(next.url, { state: "uploading" });
+      try {
+        const result = await sendPhoto(token, next);
+        if (!result.success) { update(next.url, { state: "failed", error: photoErrorMessage(result) }); continue; }
+        const photo: PhotoAsset = { ...result.data, asset_intent: next.intent, display_order: next.order ?? null, preview_url: next.url };
+        onAssets((current) => [...current.filter((asset) => asset.id !== photo.id && (next.intent !== "hero" || asset.asset_intent !== "hero")), photo]);
+        setUploads((current) => current.filter((upload) => upload.url !== next.url));
+        saved += 1;
+      } catch {
+        update(next.url, { state: "failed", error: "No pudimos preparar la foto. Reintenta o elige otra." });
+      }
+    }
+    if (saved) setMessage((notice) => [notice, saved === 1 ? "Foto guardada." : `${saved} fotos guardadas.`].filter(Boolean).join(" "));
+    onBusy(false);
+  }
+
+  function discard(upload: Upload) {
+    const rest = uploads.filter((other) => other.url !== upload.url);
+    setUploads(rest);
+    if (upload.state === "waiting" && !rest.some((other) => other.state === "waiting")) onBusy(false);
   }
 
   async function remove(asset: PhotoAsset) {
     setMessage(""); onBusy(true);
     const result = await recoverAssetRequest(() => deleteProjectOnboardingAsset({ token, assetId: asset.id }));
-    if (result.success) onAssets(assets.filter((candidate) => candidate.id !== asset.id));
+    if (result.success) onAssets((current) => current.filter((candidate) => candidate.id !== asset.id));
     else setMessage("No pudimos eliminar la foto. Reintenta en un momento.");
     onBusy(false);
   }
 
+  const uploading = uploads.some((upload) => upload.state === "uploading");
   const status = (current: Upload) => current.state === "uploading"
     ? <p role="status" className="text-sm text-muted-foreground">Subiendo…</p>
     : current.state === "waiting"
-      ? <div className="flex flex-wrap items-center gap-2"><p role="status" className="text-sm">Marca la autorización de arriba y la subimos.</p><Button type="button" variant="ghost" className="min-h-11" onClick={() => { setUpload(null); onBusy(false); }}>Descartar</Button></div>
+      ? <div className="flex flex-wrap items-center gap-2"><p role="status" className="text-sm">{consent ? "En espera" : "Marca la autorización de arriba y la subimos."}</p>{!consent && <Button type="button" variant="ghost" className="min-h-11" onClick={() => discard(current)}>Descartar</Button>}</div>
       : <div role="alert" className="onboarding-status flex flex-col gap-3 rounded-lg p-3 text-sm" data-tone="error">
         <p>{current.error}{current.intent === "hero" && hero ? " Tu foto anterior sigue guardada." : ""}</p>
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" className="min-h-11" onClick={() => void start(current)}>Reintentar</Button>
-          <Button type="button" variant="ghost" className="min-h-11" onClick={() => setUpload(null)}>Descartar</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => { setMessage(""); void send([current]); }}>Reintentar</Button>
+          <Button type="button" variant="ghost" className="min-h-11" disabled={busy} onClick={() => discard(current)}>Descartar</Button>
         </div>
       </div>;
   const picker = (id: string, ref: React.RefObject<HTMLInputElement | null>, intent: Intent) =>
-    <input ref={ref} id={id} type="file" hidden accept={PHOTO_TYPES.join(",")} onChange={(event) => { choose(event.target.files?.[0], intent); event.target.value = ""; }} />;
+    <input ref={ref} id={id} type="file" hidden multiple={intent === "gallery"} accept={PHOTO_TYPES.join(",")} onChange={(event) => { choose([...(event.target.files ?? [])], intent); event.target.value = ""; }} />;
   const removeButton = (asset: PhotoAsset, label: string) =>
     <Button type="button" variant="ghost" className="min-h-11" aria-label={label} disabled={busy} onClick={() => void remove(asset)}>Eliminar</Button>;
 
   return <>
     <StepHeader title={<h2>Fotos para tu invitación</h2>} description="Se guardan solas al elegirlas. Si no las tienes aún, puedes enviarlas después." />
-    {askConsent && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={consent} disabled={upload?.state === "uploading"} onChange={(event) => { setConsent(event.target.checked); if (event.target.checked && upload?.state === "waiting") void start(upload); }} className="size-5 shrink-0" />Autorizo el uso de mis fotos en la invitación.</label>}
+    {askConsent && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={consent} disabled={uploading} onChange={(event) => { setConsent(event.target.checked); const held = uploads.filter((upload) => upload.state === "waiting"); if (event.target.checked && held.length) void send(held); }} className="size-5 shrink-0" />Autorizo el uso de mis fotos en la invitación.</label>}
 
     <section aria-labelledby="hero-photo-title" className="flex flex-col gap-3" data-testid="hero-photo">
       <h3 id="hero-photo-title" className="text-sm font-medium">Foto principal</h3>
@@ -128,10 +149,9 @@ export function PhotosStep({ token, assets, onAssets, gallery, busy, onBusy }: {
       {picker("gallery-photo", galleryInput, "gallery")}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {galleryPhotos.map((asset, index) => <li key={asset.id} className="flex flex-col gap-1"><PhotoThumbnail asset={asset} className="aspect-square w-full" />{removeButton(asset, `Eliminar foto ${index + 1} de la galería`)}</li>)}
-        {galleryUpload && <li><PhotoThumbnail key={galleryUpload.url} asset={{ filename: galleryUpload.file.name, preview_url: galleryUpload.url }} className="aspect-square w-full opacity-60" /></li>}
-        {!galleryUpload && room > 0 && <li><button type="button" disabled={busy} onClick={() => galleryInput.current?.click()} className="onboarding-upload-dropzone flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium"><ImagePlus className="size-6" aria-hidden="true" />Agregar foto</button></li>}
+        {galleryUploads.map((upload) => <li key={upload.url} className="flex flex-col gap-2"><PhotoThumbnail asset={{ filename: upload.file.name, preview_url: upload.url }} className="aspect-square w-full opacity-60" />{status(upload)}</li>)}
+        {room > 0 && <li><button type="button" disabled={busy} onClick={() => galleryInput.current?.click()} className="onboarding-upload-dropzone flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium"><ImagePlus className="size-6" aria-hidden="true" />Agregar fotos</button></li>}
       </ul>
-      {galleryUpload && status(galleryUpload)}
       <p className="text-xs text-muted-foreground">Hasta {MAX_CLIENT_PROJECT_ASSETS} fotos en total, contando la principal.</p>
     </section>}
 
