@@ -7,7 +7,7 @@ import { loginAsAdmin } from "./helpers/auth";
 
 /**
  * Pilot journey (#368): paid Rosa ceremonial order → real onboarding with a hero
- * photo → Design panel → save draft → preview → publish → public page → RSVP →
+ * photo → draft saved by itself → preview → publish → public page → RSVP →
  * correction → republish. Runs against the flag-on server (:3101, see
  * playwright.config.ts). Evidence lands in docs/qa/piloto-produccion-simple/.
  */
@@ -70,17 +70,14 @@ for (const withNoviRsvp of [false, true]) {
       expect(asset).toMatchObject({ asset_intent: "hero", purpose: "invitation" });
       expect(asset.usage_consent_at).not.toBeNull();
 
-      // 2. Design panel: variant, photo, save. No generate/approve steps exist.
+      // 2. The draft is already saved with the agreed variant and the client's photo (#408).
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await expect(page.getByRole("heading", { name: "Diseño", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: /Generar (nueva versión|configuración)|Regenerar configuración|Aprobar esta configuración|Publicar configuración aprobada/ })).toHaveCount(0);
-      await page.getByRole("checkbox", { name: "Confirmo que Tul floral es la variante acordada del pedido." }).check();
-      await page.getByLabel("Fotografía").selectOption({ label: "portrait-a.webp" });
-      await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
-      await expect(page.getByText("Ajustes guardados.", { exact: false })).toBeVisible();
-      await page.getByRole("button", { name: "Guardar borrador" }).click();
-      await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
+      await expect(page.getByRole("checkbox", { name: /variante acordada/ })).toHaveCount(0);
+      await expect(page.getByLabel("Fotografía", { exact: true }).locator("option:checked")).toHaveText("portrait-a.webp");
+      await expect(page.frameLocator('iframe[title^="Vista previa de la revisión"]').getByText("Valentina").first()).toBeVisible();
       const saved = await event();
       expect(saved).toMatchObject({ runtime_draft_stale: false, published_runtime: null });
       expect(saved.status).not.toBe("published");
