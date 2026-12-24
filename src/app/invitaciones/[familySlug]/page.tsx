@@ -131,7 +131,7 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
           </div>
         </div>
 
-        <nav aria-label="Acciones del diseño" className={`fixed inset-x-0 bottom-0 z-10 grid ${requestEnabled ? "grid-cols-2" : "grid-cols-1"} gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden`}>
+        <nav aria-label="Acciones del diseño" className={`fixed inset-x-0 bottom-[var(--consent-space,0px)] z-10 grid ${requestEnabled ? "grid-cols-2" : "grid-cols-1"} gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden`}>
           <a
             href={family.demoRoute}
             className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"

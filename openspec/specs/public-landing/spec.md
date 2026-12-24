@@ -16,9 +16,11 @@ El hero MUST mostrar el lema, explicar que Novi vende invitaciones digitales, mo
 
 ### Events and catalog reuse
 
-El carrusel del hero presenta tipos de evento, no diseños: muestra solo «XV», «Boda», etc., y enlaza a `/invitaciones?evento=…`. MUST leer `availablePortfolioDemos` y `madeToOrderDesigns`, con un diseño por evento primero y hasta cinco en total. Un evento MUST aparecer solo cuando tiene al menos un diseño. No presenta demos como testimonios o eventos reales de clientes.
+El carrusel del hero rotula cada invitación solo con su evento («XV», «Boda», etc.) y abre la demo de esa invitación; un diseño por encargo, que no tiene demo, enlaza a `/invitaciones?evento=…`. MUST leer `availablePortfolioDemos` y `madeToOrderDesigns`, con un diseño por evento primero y hasta cinco en total. Un evento MUST aparecer solo cuando tiene al menos un diseño. No presenta demos como testimonios o eventos reales de clientes.
 
 `/invitaciones` agrupa los diseños por evento y filtra con enlaces reales. Los diseños por encargo (`madeToOrderDesigns`) parten del mismo precio base (`BASE_INVITATION`), pero no tienen demo ni configurador: su única acción es WhatsApp. Los diseños en preparación no se muestran.
+
+Toda demo de un diseño que se puede solicitar MUST mostrar un botón fijo «Quiero esta», visible durante todo el recorrido, hacia `/request?design=…`. El aviso de medición publicitaria es una barra delgada en el celular y MUST NOT cubrir esa acción.
 
 ### Commercial accuracy
 
@@ -28,13 +30,13 @@ La base y sus contenidos siguen ADR 0024. WhatsApp es la confirmación básica i
 
 ### Composition
 
-Orden: header → hero con carrusel y precio → base incluida y extras, como dos listas → FAQ → cierre por WhatsApp → pie.
+Orden: header → hero con carrusel y precio → «Cómo funciona» en 3 pasos → base incluida y extras, como dos listas → FAQ → cierre por WhatsApp → pie.
 
 La FAQ resuelve proceso, demo, cambios, base, confirmaciones, plazo y entrega. La entrega es de 1 a 2 días hábiles desde que Novi recibe los datos y las fotos. El pedido incluye 2 rondas de cambios, cada una con varios cambios juntos; los cambios extra se cotizan por WhatsApp. No se inventan métricas, testimonios, soporte ni políticas.
 
 ### Rendering and accessibility
 
-Página estática RSC sin consultas a base de datos ni nuevas dependencias. El único estado cliente propio es el del carrusel (`EventCarousel`): avanza cada 4,5 s, se pausa con hover o foco, se detiene en la primera interacción y no avanza solo con `prefers-reduced-motion`. Metadata comercial con locale es_CO; la imagen para compartir se declara en `/` y `/invitaciones`, nunca en la raíz, para que las invitaciones no la hereden. Los tokens siguen confinados a `.landing`; estilos particulares en CSS Modules. Fraunces se carga solo en las páginas públicas de marca.
+Página estática RSC sin consultas a base de datos ni nuevas dependencias. El único estado cliente propio es el del carrusel (`EventCarousel`): avanza cada 4,5 s, se mueve con los botones o deslizando, se pausa con hover o foco, se detiene en la primera interacción y no avanza solo con `prefers-reduced-motion`. Metadata comercial con locale es_CO; la imagen para compartir se declara en `/` y `/invitaciones`, nunca en la raíz, para que las invitaciones no la hereden. Los tokens siguen confinados a `.landing`; estilos particulares en CSS Modules. Fraunces se carga solo en las páginas públicas de marca.
 
 El contenido MUST ser visible sin JavaScript. FAQ nativa mediante details/summary; foco visible; enlace para saltar al contenido; alt en imágenes. La página mantiene un único scroll documental, sin overflow horizontal en móvil.
 

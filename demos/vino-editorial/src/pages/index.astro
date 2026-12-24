@@ -127,6 +127,7 @@ const heroArtUrl = `${import.meta.env.BASE_URL}/assets/vino-editorial-hero.webp`
         revealItems.forEach((item) => observer.observe(item));
       } else revealItems.forEach((item) => item.classList.add("is-visible"));
     </script>
+    <a class="choose-design" href={selectionUrl}>Quiero esta</a>
   </body>
 </html>
 
@@ -229,4 +230,10 @@ const heroArtUrl = `${import.meta.env.BASE_URL}/assets/vino-editorial-hero.webp`
 
   /* Source hero revision: use the approved floral artwork from María Isabel's original invitation. */
   .hero{background-color:#f8e9e4;background-image:var(--hero-art);background-blend-mode:normal;background-position:center top;background-size:cover;color:#935b70}.hero:after{opacity:.12;background:linear-gradient(180deg,#fffaf766 0%,transparent 34%,#e8b7c233 100%);mix-blend-mode:multiply}.hero .eyebrow,.hero-kicker{color:#9b6175;text-shadow:0 1px 0 #fff9}.hero h1 em{background:none;color:#9f5e77;-webkit-text-fill-color:#9f5e77;text-shadow:0 2px 10px #fff8}.hero-date,.scroll-link{color:#976075}.scroll-link span,.hero-sparkle{color:#c47c8d}
+</style>
+<style is:global>
+/* Fixed action, always visible. Keep in sync with src/app/invitaciones/DemoFrame.module.css. */
+.choose-design{position:fixed;z-index:40;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:50%;display:inline-flex;align-items:center;min-height:48px;padding:0 1.75rem;border:1px solid #f6f1e9;border-radius:999px;background:#7a2e3a;color:#f6f1e9;font:600 1rem/1 system-ui,sans-serif;letter-spacing:normal;text-decoration:none;text-transform:none;white-space:nowrap;box-shadow:0 6px 20px #1b171447;transform:translateX(-50%)}
+.choose-design:hover{background:#5c1f2a}.choose-design:focus-visible{outline:3px solid #7a2e3a;outline-offset:3px}
+body{padding-bottom:5.5rem}
 </style>

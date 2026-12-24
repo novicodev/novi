@@ -17,8 +17,12 @@ describe("commercial landing journey", () => {
     expect(html).toContain("los cambios extra se cotizan por WhatsApp");
     expect(html).toContain("en lugar de recibirlas una por una en WhatsApp");
   });
+  it("explains the process in three steps", () => {
+    const steps = html.slice(html.indexOf('id="steps-title"'), html.indexOf('id="includes-title"'));
+    expect(steps.match(/<li/g)).toHaveLength(3);
+  });
   it("shows product and pricing before the FAQ", () => {
-    const ids = ["landing-title", "includes-title", "extras-title", "faq-title", "closing-title"];
+    const ids = ["landing-title", "steps-title", "includes-title", "extras-title", "faq-title", "closing-title"];
     let previous = -1;
     for (const id of ids) {
       const position = html.indexOf(`id="${id}"`);

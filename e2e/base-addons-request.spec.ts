@@ -17,7 +17,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("checkbox", { name: "Añadir música", exact: true })).toBeEnabled();
     await expect(page.getByRole("checkbox", { name: "Añadir galería de fotos", exact: true })).toBeEnabled();
     await expect(page.getByRole("checkbox", { name: "Añadir sobre animado", exact: true })).toBeEnabled();
-    await expect(page.getByText(/La disponibilidad final de los extras está sujeta/)).toBeVisible();
+    await expect(page.getByText(/te escribimos para confirmar contigo los extras/i)).toBeVisible();
     await page.getByRole("checkbox", { name: "Añadir gestión de invitados", exact: true }).check();
     await page.screenshot({ path: testInfo.outputPath(`configuration-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Continuar", exact: true }).click();

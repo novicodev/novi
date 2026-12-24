@@ -14,6 +14,11 @@ const included = [
   "Información de tu evento", "Fecha y cuenta regresiva", "Ubicación de la celebración",
   "Código de vestimenta", "Foto principal y textos", "Confirmación por WhatsApp", "Enlace listo para compartir",
 ];
+const steps = [
+  ["Elige tu diseño", "Abre las demos, quédate con la que más te guste y agrega los extras que quieras."],
+  ["Cuéntanos de tu evento", "Acordamos contigo el pedido y el pago. Después nos envías tus datos y tus fotos."],
+  ["Compártela", "En 1 a 2 días hábiles recibes el enlace de tu invitación, listo para enviar por WhatsApp."],
+];
 const faqs = [
   ["¿Cómo funciona el proceso?", "Elige un diseño, selecciona los extras que quieras y envía tu solicitud. Revisamos contigo el alcance, el precio y el pago o anticipo. Una vez confirmado y activado el pedido, recibes acceso para completar la información de tu evento. Con esos datos preparamos tu invitación."],
   ["¿Puedo ver la invitación antes de elegir?", "Sí. Cada diseño disponible tiene una demo completa que puedes abrir y recorrer. Las demos usan datos de ejemplo y pueden mostrar extras opcionales; revisa lo que incluye la base y elige los que quieras al configurar."],
@@ -29,8 +34,9 @@ function eventSlides(): EventSlide[] {
   const designs = [...availablePortfolioDemos, ...madeToOrderDesigns];
   const firsts = catalogEventCategories.flatMap(({ id }) => designs.find((design) => design.catalogEventType === id) ?? []);
   return [...firsts, ...designs.filter((design) => !firsts.includes(design))].slice(0, 5).map((design) => {
+    const demo = "demoRoute" in design ? design.demoRoute : undefined;
     const event = catalogEventCategories.find(({ id }) => id === design.catalogEventType)!;
-    return { image: design.thumbnail, alt: design.alt, event: event.short, linkLabel: event.linkLabel, href: `/invitaciones?evento=${event.id}` };
+    return { image: design.thumbnail, alt: design.alt, event: event.short, linkLabel: demo ? "Ver demo" : event.linkLabel, href: demo ?? `/invitaciones?evento=${event.id}` };
   });
 }
 
@@ -47,6 +53,11 @@ export function CommercialLanding() {
           <Link href="/invitaciones" className={site.button}>Ver todos los diseños</Link>
           <p>Desde <strong>{basePrice}</strong> COP</p>
         </div>
+      </section>
+
+      <section className={`${site.container} ${styles.steps}`} aria-labelledby="steps-title">
+        <h2 id="steps-title">Cómo funciona</h2>
+        <ol>{steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
       </section>
 
       <section id="precios" className={`${site.container} ${styles.columns} ${styles.prices}`} aria-label="Precios">

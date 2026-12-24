@@ -105,6 +105,34 @@
   text-transform: uppercase;
 }
 
+/* Same look as the fixed button in the separately deployed demos/. Sticky, so it rests above the privacy footer. */
+.choose {
+  position: sticky;
+  z-index: 40;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 48px;
+  margin: 0 auto 1rem;
+  padding: 0 1.75rem;
+  border: 1px solid #f6f1e9;
+  border-radius: 999px;
+  background: #7a2e3a;
+  color: #f6f1e9;
+  font: 600 1rem/1 var(--font-sans), system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(27, 23, 20, 0.28);
+}
+
+@media (max-width: 639px) {
+  .choose { bottom: calc(1rem + env(safe-area-inset-bottom, 0px) + var(--consent-space, 0px)); }
+}
+
+.choose:hover { background: #5c1f2a; }
+.choose:focus-visible { outline: 3px solid #7a2e3a; outline-offset: 3px; }
+
 @media (max-width: 520px) {
   .demoBar {
     gap: 0.45rem 0.75rem;
