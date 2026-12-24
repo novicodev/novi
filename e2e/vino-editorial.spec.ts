@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ viewport: { width: 390, height: 844 }, reducedMotion: "no-preference" });
+test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: "no-preference" } });
 const demo = "/invitaciones/vino-editorial/demo";
 
 test("the welcome fades in once without flashing before the threshold", async ({ page }) => {
