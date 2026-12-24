@@ -17,7 +17,7 @@ import {
 
 const expectedFamilies = [
   ["jardin-encantado", "Jardín verde", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
-  ["vino-editorial", "Vino moderno", "vino-tipografico", ["Vino tipográfico"]],
+  ["vino-editorial", "Moño rosa", "vino-tipografico", ["Moño de satén"]],
   ["cielo-de-ensueno", "Azul lavanda", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
   ["tierra-editorial", "Neutro moderno", "tinta-y-piedra", ["Tinta y piedra"]],
   ["rosa-ceremonial", "Rosa floral", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
@@ -129,7 +129,7 @@ describe("portfolio family catalog", () => {
   });
 
   it("resolves only known families, never nested variants", () => {
-    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino moderno");
+    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Moño rosa");
     expect(getPortfolioFamily("bosque-luminoso")).toBeUndefined();
     expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
     expect(getPortfolioFamily("unknown")).toBeUndefined();
