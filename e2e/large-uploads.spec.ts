@@ -37,10 +37,8 @@ test("a heavy phone photo and receipt are reduced below the hosting limit", asyn
     const photo = await heavyPhoto(page);
     expect(photo.length).toBeGreaterThan(VERCEL_BODY_LIMIT);
     await page.locator("#production-photo").setInputFiles({ name: "IMG_2041.jpeg", mimeType: "image/jpeg", buffer: photo });
-    await page.locator("#photo-description").fill("Foto del celular");
-    await page.getByLabel("Autorizo su uso en la invitación.").check();
-    await page.getByRole("button", { name: "Subir foto", exact: true }).click();
-    await expect(page.getByText("IMG_2041.jpg · Principal")).toBeVisible({ timeout: 20_000 });
+    await page.getByLabel("Autorizo el uso de mis fotos en la invitación.").check();
+    await expect(page.getByRole("button", { name: "Cambiar foto" })).toBeVisible({ timeout: 20_000 });
 
     await loginAsAdmin(page);
     await page.goto(`/admin/projects/${fixture.projectId}?tab=pagos`);

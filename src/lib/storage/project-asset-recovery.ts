@@ -90,3 +90,42 @@ export async function pendingAssetOperations(client: SupabaseClient, projectId: 
   if (error) return failure("DB_ERROR", "No pudimos consultar las cargas pendientes.");
   return { success: true, data: (data ?? []).map((op) => ({ ...op.metadata, created_at: op.created_at, recovery_state: op.state })) };
 }
+
+/** Removes unfinished uploads so that they neither reach the client nor use up the file limit. Best effort. */
+export async function discardPendingUploads(client: SupabaseClient, projectId: string, matches: (operation: { id: string; deleting: boolean; startedAt: number }) => boolean): Promise<void> {
+  const pending = await pendingAssetOperations(client, projectId);
+  if (!pending.success) return;
+  for (const row of pending.data) {
+    const id = String(row.id);
+    if (matches({ id, deleting: row.recovery_state === "deleting", startedAt: Date.parse(String(row.created_at)) })) await deleteRecoverableAsset(client, projectId, id);
+  }
+}
+
+/**
+ * Makes a stored, still unassigned photo the main one. Both rows change role in
+ * a single statement, so any failure leaves the previous main photo in place.
+ */
+export async function promoteHeroAsset(client: SupabaseClient, projectId: string, assetId: string, approvedAlt: string): Promise<Result<{ id: string }>> {
+  const failed = failure("DB_ERROR", "No pudimos guardar la foto principal. Reintenta.");
+  const { data, error } = await client.from("project_assets").select("*").eq("project_id", projectId).or(`id.eq.${assetId},asset_intent.eq.hero`);
+  if (error) return failed;
+  const next = data.find((row) => row.id === assetId);
+  if (!next) return failed;
+  if (next.asset_intent === "hero") return { success: true, data: { id: assetId } };
+  const previous = data.find((row) => row.asset_intent === "hero");
+  // Order matters: the unique index is checked row by row, so the old photo steps down first.
+  const { error: swapError } = await client.from("project_assets").upsert([
+    ...(previous ? [{ ...previous, asset_intent: null, approved_alt: null, approved_caption: null, focal_point: null, crop_mode: null }] : []),
+    { ...next, asset_intent: "hero", approved_alt: approvedAlt },
+  ]);
+  if (swapError) {
+    // The reply may be lost after the change was saved; only discard a photo known to be unused.
+    const { data: current } = await client.from("project_assets").select("asset_intent").eq("id", assetId).maybeSingle();
+    if (current?.asset_intent !== "hero") {
+      if (current) await deleteRecoverableAsset(client, projectId, assetId);
+      return failed;
+    }
+  }
+  if (previous) await deleteRecoverableAsset(client, projectId, previous.id);
+  return { success: true, data: { id: assetId } };
+}

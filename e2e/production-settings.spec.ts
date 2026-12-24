@@ -101,10 +101,8 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     const filename = romantic ? `synthetic-${reduced ? "b" : "a"}.webp` : reduced ? "synthetic-b.png" : "synthetic-a.png";
     const bytes = readFileSync(romantic ? `tests/fixtures/runtime/media/portrait-${reduced ? "b" : "a"}.webp` : `public/novi-assets/v1/${reduced ? "watercolor-wash" : "gardenia-corners"}.png`);
     await publicPage.locator("#production-photo").setInputFiles({ name: filename, mimeType: romantic ? "image/webp" : "image/png", buffer: bytes });
-    await publicPage.locator("#photo-description").fill(reduced ? "Estudio sintético B" : "Arte sintético A");
-    await publicPage.getByLabel("Autorizo su uso en la invitación.").check();
-    await publicPage.getByRole("button", { name: "Subir foto", exact: true }).click();
-    await expect(publicPage.getByText(`${filename} · Principal`)).toBeVisible();
+    await publicPage.getByLabel("Autorizo el uso de mis fotos en la invitación.").check();
+    await expect(publicPage.getByRole("button", { name: "Cambiar foto" })).toBeVisible();
     await publicPage.getByRole("button", { name: "Continuar", exact: true }).click();
     await publicPage.getByTestId("complete-onboarding").click();
     await expect(publicPage.getByRole("heading", { name: /Información recibida|Brief recibido/ })).toBeVisible();

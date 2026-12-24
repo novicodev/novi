@@ -45,14 +45,16 @@ for (const surface of ["admin", "onboarding"] as const) {
       } else {
         await page.goto(`/start/${token}`); await expect(page.getByTestId("production-assets")).toBeVisible();
         await page.locator("#production-photo").setInputFiles({ name: filename, mimeType: "image/png", buffer: bytes });
-        await page.locator("#photo-description").fill("Synthetic recovery portrait"); await page.getByLabel("Autorizo su uso en la invitación.").check();
       }
-      const upload = surface === "admin" ? page.locator('button[type="submit"]').filter({ hasText: "Subir archivo" }) : page.getByRole("button", { name: "Subir foto", exact: true });
-      await upload.click();
-      await expect(page.getByText("El archivo está pendiente de registro.", { exact: false })).toBeVisible();
-      const pending = await service.from("project_asset_operations").select("id,metadata,state").eq("project_id", projectId!).single();
-      expect(pending.error).toBeNull(); expect(pending.data!.state).toBe("pending");
-      expect((await service.storage.from("project-assets").download(pending.data!.metadata.storage_path)).error).toBeNull();
+      const upload = surface === "admin" ? page.locator('button[type="submit"]').filter({ hasText: "Subir archivo" }) : page.getByRole("button", { name: "Reintentar", exact: true });
+      if (surface === "admin") await upload.click();
+      else await page.getByLabel("Autorizo el uso de mis fotos en la invitación.").check(); // starts the held upload
+      await expect(page.getByText(surface === "admin" ? "El archivo está pendiente de registro." : "Tuvimos un problema al guardar la foto.", { exact: false })).toBeVisible();
+      let pending = await service.from("project_asset_operations").select("id,metadata,state").eq("project_id", projectId!).single();
+      // The client's failed attempts are discarded; the admin's wait for the operator.
+      expect(pending.error).toBeNull(); expect(pending.data!.state).toBe(surface === "admin" ? "pending" : "deleted");
+      const partial = await service.storage.from("project-assets").download(pending.data!.metadata.storage_path);
+      if (surface === "admin") expect(partial.error).toBeNull(); else expect(partial.error).not.toBeNull();
       await page.screenshot({ path: testInfo.outputPath(`${surface}-upload-error.png`), fullPage: true });
       sql(`alter table public.project_assets drop constraint ${checkName};`);
       let lostReply = false;
@@ -64,23 +66,25 @@ for (const surface of ["admin", "onboarding"] as const) {
         } else await route.continue();
       });
       await upload.click();
-      await expect(page.getByText("No pudimos confirmar la operación.", { exact: false })).toBeVisible();
+      await expect(page.getByText(surface === "admin" ? "No pudimos confirmar la operación." : "Se cortó la conexión", { exact: false })).toBeVisible();
       expect(lostReply).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`${surface}-lost-reply.png`), fullPage: true });
       await page.unrouteAll({ behavior: "wait" });
       await upload.click();
       await expect.poll(async () => (await service.from("project_assets").select("id").eq("project_id", projectId!)).data?.length).toBe(1);
       await expect(page.getByText(surface === "admin" ? `Subido: ${pending.data!.metadata.storage_path}` : "Foto guardada.", { exact: true })).toBeVisible();
+      pending = await service.from("project_asset_operations").select("id,metadata,state").eq("project_id", projectId!).eq("state", "ready").single();
+      const deletePhoto = page.getByRole("button", { name: surface === "admin" ? "Eliminar" : "Eliminar foto principal", exact: true });
       sql(`create function public.${trigger}() returns trigger language plpgsql as $$ begin raise exception 'Controlled fixture deletion failure'; end $$;
         create trigger ${trigger} before delete on public.project_assets for each row when (old.id = '${pending.data!.id}'::uuid) execute function public.${trigger}();`);
-      await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+      await deletePhoto.click();
       if (surface === "admin") await page.getByRole("button", { name: "Confirmar", exact: true }).click();
-      await expect(page.getByText("El borrado está pendiente de registro.", { exact: false })).toBeVisible();
+      await expect(page.getByText(surface === "admin" ? "El borrado está pendiente de registro." : "No pudimos eliminar la foto.", { exact: false })).toBeVisible();
       expect((await service.from("project_assets").select("id").eq("id", pending.data!.id).single()).data?.id).toBe(pending.data!.id);
       expect((await service.storage.from("project-assets").download(pending.data!.metadata.storage_path)).error).not.toBeNull();
       await page.screenshot({ path: testInfo.outputPath(`${surface}-delete-error.png`), fullPage: true });
       sql(`drop trigger ${trigger} on public.project_assets; drop function public.${trigger}();`);
-      await page.getByRole("button", { name: "Eliminar", exact: true }).click();
+      await deletePhoto.click();
       if (surface === "admin") await page.getByRole("button", { name: "Confirmar", exact: true }).click();
       await expect.poll(async () => (await service.from("project_assets").select("id").eq("project_id", projectId!)).data?.length).toBe(0);
       expect((await service.from("project_asset_operations").select("state").eq("id", pending.data!.id).single()).data?.state).toBe("deleted");
