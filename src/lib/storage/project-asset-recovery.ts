@@ -67,6 +67,19 @@ export async function findRecoverableAsset(client: SupabaseClient, projectId: st
   return { success: true, data: op?.metadata as Metadata ?? null };
 }
 
+/** A finished creative file of this project. Only called AFTER the entry point's admin gate. */
+export async function findReadableAsset(client: SupabaseClient, projectId: string, assetId: string): Promise<Result<{ storage_path: string; purpose: string | null; filename: string }>> {
+  const [{ data: asset, error }, { data: operation, error: operationError }] = await Promise.all([
+    client.from("project_assets").select("storage_path, purpose, filename").eq("project_id", projectId).eq("id", assetId).maybeSingle(),
+    client.from("project_asset_operations").select("state").eq("project_id", projectId).eq("id", assetId).maybeSingle(),
+  ]);
+  if (error) return failure("DB_ERROR", "No pudimos consultar el archivo.");
+  if (!asset || !isCreativeAsset(projectId, asset)) return failure("NOT_FOUND", "Archivo no encontrado");
+  if (operationError) return failure("DB_ERROR", "No pudimos consultar la operación.");
+  if (operation && operation.state !== "ready") return failure("OPERATION_PENDING", "Operación de archivo pendiente");
+  return { success: true, data: asset };
+}
+
 export async function deleteRecoverableAsset(client: SupabaseClient, projectId: string, assetId: string): Promise<Result<{ id: string }>> {
   try {
     const { data, error } = await client.rpc("begin_project_asset_delete", { p_id: assetId, p_project_id: projectId });

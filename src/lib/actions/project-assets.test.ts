@@ -371,6 +371,43 @@ describe("updateProjectAssetIntent", () => {
     expect(chains.get("project_assets")!.updateEq2).toHaveBeenCalledWith("project_id", "p1");
   });
 
+  async function saveOver(stored: Record<string, unknown>, fields: Record<string, string>) {
+    const chains = mockTables({ project_assets: {} });
+    chains.get("project_assets")!.maybeSingle.mockResolvedValue({
+      data: { id: "a1", purpose: "invitation", usage_consent_at: "2026-09-24T12:00:00.000Z", mime_type: "image/jpeg", approved_caption: null, focal_point: null, crop_mode: null, audio_title: null, audio_artist: null, ...stored },
+      error: null,
+    });
+    chains.get("project_assets")!.updateEq2.mockResolvedValue({ error: null });
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.set(name, value);
+    const { updateProjectAssetIntent } = await import("./project-assets");
+    return { result: await updateProjectAssetIntent("p1", "a1", form), update: chains.get("project_assets")!.update };
+  }
+
+  it("keeps the stored caption, focus and crop that the short form does not send", async () => {
+    const { result, update } = await saveOver(
+      { approved_caption: "Ana", focal_point: "top", crop_mode: "cover" },
+      { assetIntent: "gallery", displayOrder: "2", approvedAlt: "Ana junto a las flores" },
+    );
+    expect(result.success).toBe(true);
+    expect(update).toHaveBeenCalledWith({
+      asset_intent: "gallery", display_order: 2, approved_alt: "Ana junto a las flores",
+      approved_caption: "Ana", focal_point: "top", crop_mode: "cover", audio_title: null, audio_artist: null,
+    });
+  });
+
+  it("drops a stored cover crop when the photo becomes the logo, which never allows it", async () => {
+    const { result, update } = await saveOver({ crop_mode: "cover", focal_point: "top" }, { assetIntent: "logo", approvedAlt: "Monograma" });
+    expect(result.success).toBe(true);
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ asset_intent: "logo", crop_mode: null, focal_point: "top" }));
+  });
+
+  it("keeps the stored audio title, which audio requires", async () => {
+    const { result, update } = await saveOver({ mime_type: "audio/mpeg", audio_title: "Vals" }, { assetIntent: "audio" });
+    expect(result.success).toBe(true);
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ asset_intent: "audio", audio_title: "Vals" }));
+  });
+
   it("rejects a project mismatch before attempting an update", async () => {
     const chains = mockTables({ project_assets: {} });
     chains.get("project_assets")!.maybeSingle.mockResolvedValue({ data: null, error: null });

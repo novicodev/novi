@@ -35,7 +35,10 @@ function AssetCard({
 }) {
   const [confirm, setConfirm] = useState(false);
   const isImage = ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(asset.mime_type);
+  const typeLabel = isImage ? "Imagen" : asset.mime_type === "application/pdf" ? "PDF" : asset.mime_type.startsWith("audio/") ? "Audio" : "Archivo";
   const [previewFailed, setPreviewFailed] = useState(false);
+  const authorized = asset.purpose === "invitation" && !!asset.usage_consent_at;
+  const [intent, setIntent] = useState<string>(asset.asset_intent ?? "");
   const originalUrl = `/api/admin/projects/${asset.project_id}/assets/${asset.id}`;
   return (
     <li className="group flex flex-col overflow-hidden rounded-xl border bg-white shadow-sm transition hover:shadow-md dark:bg-zinc-900 dark:border-zinc-800">
@@ -43,7 +46,7 @@ function AssetCard({
         {isImage && !asset.recovery_state && !previewFailed ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={originalUrl}
+            src={`${originalUrl}?thumb=1`}
             onError={() => setPreviewFailed(true)}
             alt={asset.filename}
             className="h-full w-full object-cover"
@@ -52,11 +55,11 @@ function AssetCard({
         ) : (
           <div className="flex flex-col items-center gap-1 text-zinc-500">
             <span className="text-2xl">📄</span>
-            <span className="text-xs font-medium">{asset.recovery_state ? "Operación pendiente" : previewFailed ? "Vista previa no disponible" : asset.mime_type}</span>
+            <span className="text-xs font-medium">{asset.recovery_state ? "Operación pendiente" : previewFailed ? "Vista previa no disponible" : typeLabel}</span>
           </div>
         )}
         <span className="absolute left-2 top-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-zinc-700 shadow dark:bg-zinc-900/90 dark:text-zinc-200">
-          {isImage ? "Imagen" : asset.mime_type === "application/pdf" ? "PDF" : asset.mime_type}
+          {typeLabel}
         </span>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
@@ -66,70 +69,44 @@ function AssetCard({
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
           {formatBytes(asset.byte_size)} · {formatRelative(asset.created_at)}
         </p>
-        <p className="text-xs font-medium">{asset.purpose === "invitation" && asset.usage_consent_at ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</p>
+        <p className="text-xs font-medium">{authorized ? "Autorizado para invitación" : asset.purpose === "reference" ? "Solo referencia" : "Sin clasificar"}</p>
         <p className="text-xs text-muted-foreground">{asset.usage_consent_at ? "Autorización de uso registrada" : "Sin autorización de uso registrada"}</p>
         {!asset.recovery_state && <div className="flex gap-3 text-sm underline"><a href={originalUrl} target="_blank" rel="noreferrer">Abrir original</a><a href={`${originalUrl}?download=1`} target="_blank" rel="noreferrer">Descargar</a></div>}
-        <form
-          className="mt-2 grid gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSaveIntent(asset, new FormData(event.currentTarget));
-          }}
-        >
-          <label className="grid gap-1 text-[11px] font-medium text-zinc-500">
-            Intención semántica
-            <select name="assetIntent" defaultValue={asset.asset_intent ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
-              <option value="">Sin asignar</option>
-              <option value="hero">Hero</option>
-              <option value="gallery">Galería</option>
-              <option value="audio">Audio (aún no publicable)</option>
-              <option value="logo">Logo</option>
-            </select>
-          </label>
-          <label className="grid gap-1 text-[11px] text-zinc-500">
-            Orden de galería (0–23)
-            <input name="displayOrder" type="number" min="0" max="23" defaultValue={asset.display_order ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
-          </label>
-          <label className="grid gap-1 text-[11px] text-zinc-500">
-            Texto alternativo aprobado
-            <input name="approvedAlt" defaultValue={asset.approved_alt ?? ""} maxLength={300} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
-          </label>
-          <label className="grid gap-1 text-[11px] text-zinc-500">
-            Caption aprobado (opcional)
-            <input name="approvedCaption" defaultValue={asset.approved_caption ?? ""} maxLength={300} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="grid gap-1 text-[11px] text-zinc-500">
-              Foco
-              <select name="focalPoint" defaultValue={asset.focal_point ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
-                <option value="">Sin definir</option>
-                <option value="top-left">Arriba izq.</option><option value="top">Arriba</option><option value="top-right">Arriba der.</option>
-                <option value="left">Izquierda</option><option value="center">Centro</option><option value="right">Derecha</option>
-                <option value="bottom-left">Abajo izq.</option><option value="bottom">Abajo</option><option value="bottom-right">Abajo der.</option>
+        {isImage && authorized && !asset.recovery_state && (
+          <form
+            className="mt-2 grid gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSaveIntent(asset, new FormData(event.currentTarget));
+            }}
+          >
+            <label className="grid gap-1 text-[11px] font-medium text-zinc-500">
+              Uso en la invitación
+              <select name="assetIntent" value={intent} onChange={(event) => setIntent(event.target.value)} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
+                <option value="">Sin asignar</option>
+                <option value="hero">Foto principal</option>
+                <option value="gallery">Galería</option>
+                <option value="logo">Logo</option>
               </select>
             </label>
-            <label className="grid gap-1 text-[11px] text-zinc-500">
-              Recorte
-              <select name="cropMode" defaultValue={asset.crop_mode ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
-                <option value="">Sin definir</option><option value="cover">Cubrir</option><option value="contain">Contener</option>
-              </select>
-            </label>
-          </div>
-          <label className="grid gap-1 text-[11px] text-zinc-500">
-            Título de audio
-            <input name="audioTitle" defaultValue={asset.audio_title ?? ""} maxLength={160} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
-          </label>
-          <label className="grid gap-1 text-[11px] text-zinc-500">
-            Artista de audio (opcional)
-            <input name="audioArtist" defaultValue={asset.audio_artist ?? ""} maxLength={160} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
-          </label>
-          <button type="submit" disabled={pending} className="rounded border px-2 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-50 dark:hover:bg-zinc-800">
-            Guardar intención
-          </button>
-        </form>
-        <p className="truncate font-mono text-[11px] text-zinc-400" title={asset.storage_path}>
-          {asset.storage_path}
-        </p>
+            {intent === "gallery" && (
+              <label className="grid gap-1 text-[11px] text-zinc-500">
+                Orden en la galería (0 es la primera)
+                <input name="displayOrder" type="number" min="0" max="23" required defaultValue={asset.display_order ?? ""} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+              </label>
+            )}
+            {intent && (
+              <label className="grid gap-1 text-[11px] text-zinc-500">
+                Descripción de la foto
+                <input name="approvedAlt" required defaultValue={asset.approved_alt ?? ""} maxLength={300} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+                <span>La leen los lectores de pantalla.</span>
+              </label>
+            )}
+            <button type="submit" disabled={pending} className="rounded border px-2 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-50 dark:hover:bg-zinc-800">
+              Guardar uso
+            </button>
+          </form>
+        )}
         <p className="text-[11px] text-zinc-400">{formatDateEsCO(asset.created_at)}</p>
         <div className="mt-2">
           {!confirm ? (
@@ -216,7 +193,7 @@ export function AssetSection({
         router.refresh();
         return;
       }
-      setStatus(`Subido: ${result.data.storage_path}`);
+      setStatus(`Subido: ${file.name}`);
       completeAssetUpload(uploadAttempt.current);
       uploadAttempt.current = null;
       form.reset();
@@ -237,7 +214,7 @@ export function AssetSection({
 
   function handleSaveIntent(asset: ProjectAssetRow, formData: FormData) {
     setError(null);
-    setStatus("Guardando intención…");
+    setStatus("Guardando uso…");
     startTransition(async () => {
       const result = await updateProjectAssetIntent(projectId, asset.id, formData);
       if (!result.success) {
@@ -246,7 +223,7 @@ export function AssetSection({
         router.refresh();
         return;
       }
-      setStatus("Intención revisada y guardada");
+      setStatus("Uso guardado");
       router.refresh();
     });
   }
@@ -288,7 +265,7 @@ export function AssetSection({
           <p className="text-2xl">📁</p>
           <p className="mt-2 text-sm font-medium">Sin archivos</p>
           <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Sin archivos — subidos por cliente vía /start o por vos.
+            Los envía el cliente en su formulario privado o los subes tú.
           </p>
           <p className="mt-3 text-xs text-zinc-500">Usa el botón &quot;Subir archivo&quot; arriba para añadir el primero.</p>
         </div>
