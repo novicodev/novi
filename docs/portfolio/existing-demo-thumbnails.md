@@ -5,7 +5,7 @@ Este pase cubre las cuatro demos publicadas y marcadas `ready` en el catálogo. 
 | Diseño | Archivo | Foco | Tamaño |
 | --- | --- | --- | ---: |
 | Jardín verde | `public/portfolio/jardin-encantado.webp` | Figura ficticia de espaldas, letras XV y jardín iluminado | 58 650 B |
-| Vino moderno | `public/portfolio/vino-editorial.webp` | Caligrafía central, geometría y fondo vino | 17 008 B |
+| Moño rosa | `public/portfolio/vino-editorial.webp` | Moño de satén, rosas en acuarela y nombre central | 99 190 B |
 | Azul lavanda | `public/portfolio/cielo-de-ensueno.webp` | Luna superior y letras centrales | 14 054 B |
 | Rosa floral | `public/portfolio/rosa-ceremonial.webp` | Nombre central y flores en las esquinas | 14 508 B |
 

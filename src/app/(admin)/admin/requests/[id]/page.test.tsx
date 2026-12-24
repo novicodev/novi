@@ -19,7 +19,7 @@ describe("admin request historical quote", () => {
     expect(html).toContain("landing");
     expect(html).toContain("fixture@novi.test");
     expect(html).toContain("2030-06-15");
-    expect(html).not.toContain("Vino moderno");
+    expect(html).not.toContain("Moño rosa");
     expect(html).not.toContain("Gestión de invitados");
   });
   it("does not invent a historical quote when evidence is absent", async () => {

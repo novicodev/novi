@@ -1,10 +1,10 @@
-# Demo Novi — Vino editorial
+# Demo Novi — Moño rosa (`vino-editorial`)
 
 Copia Astro independiente de una invitación histórica aprobada; el proyecto original permanece intacto y no se incluye su historial Git. Los hechos de muestra se copian de `docs/portfolio/fixtures/alma-xv-v1.json` (versión 1): Alma, Mis XV, 16 de octubre de 2027, 7:00 p. m., Jardines del Alba · Medellín, Familia Rivera y el aviso `Demostración Novi · datos ficticios`.
 
 ## Composición y saneamiento
 
-Se conserva la secuencia reconocible de la fuente: portada de escala tipográfica amplia, bienvenida editorial, revelación de fecha con contador, dos paneles de detalles, gesto de sobre y cierre de invitación. La demo mantiene su independiente Astro y el ritmo de animación/revelado del original, con una dirección vino rosada, contraste marfil y acentos de oro rosa.
+Se conserva la secuencia reconocible de la fuente: portada de escala tipográfica amplia, bienvenida editorial, revelación de fecha con contador, dos paneles de detalles, gesto de sobre y cierre de invitación. La demo mantiene su independiente Astro y el ritmo de animación/revelado del original, con una dirección rosa y crema y acentos de oro rosa.
 
 - La portada ahora usa `public/assets/vino-editorial-hero.webp`, una conversión local del hero floral de la invitación original `invitacion-maria-isabel-xv/public/images/maria-isabel-floral-hero-v1.png`. La fuente se conserva fuera de este repositorio y la demo no modifica el proyecto histórico.
 - Se eliminaron el nombre, la fecha, los anfitriones, la ubicación detallada, el teléfono, enlaces e iframe de mapas, música y audio del proyecto fuente. La demo conserva una confirmación por WhatsApp como vista local ficticia, un mapa ilustrado sin enlace y los enlaces comerciales posteriores; no hay envío ni endpoints.

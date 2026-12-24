@@ -6,7 +6,7 @@ import { loginAsAdmin } from "./helpers/auth";
 test.use({ channel: "chromium" });
 for (const scenario of [
   { destination: "novi", family: "rosa-ceremonial", variant: "tul-floral", addons: "novi-rsvp", design: "Rosa floral", label: "Rosa floral · Tul floral", extra: "Gestión de invitados", total: 89800, deposit: 44900, formatted: "$89.800 COP", depositInput: "44.900", remainder: "34.900", grants: ["guestManagement", "noviRsvp"] },
-  { destination: "astro", family: "vino-editorial", variant: "vino-tipografico", addons: "music,photo-gallery,animated-envelope", design: "Vino moderno", label: "Vino moderno · Vino tipográfico", extra: "Música", total: 104600, deposit: 52300, formatted: "$104.600 COP", depositInput: "52.300", remainder: "42.300", grants: ["envelopeMotion", "gallery", "music"] },
+  { destination: "astro", family: "vino-editorial", variant: "vino-tipografico", addons: "music,photo-gallery,animated-envelope", design: "Moño rosa", label: "Moño rosa · Moño de satén", extra: "Música", total: 104600, deposit: 52300, formatted: "$104.600 COP", depositInput: "52.300", remainder: "42.300", grants: ["envelopeMotion", "gallery", "music"] },
 ]) for (const width of [390, 1440]) {
   test(`${scenario.destination} saved quote → WhatsApp → admin order → manual payment → private onboarding at ${width}px`, async ({ page }, testInfo) => {
     test.setTimeout(90000);
