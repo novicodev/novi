@@ -1,5 +1,5 @@
 /* Stage, line and controls are placed by the hero grid of the landing. */
-.stage { grid-area: stage; align-self: end; position: relative; height: min(480px, 39vw); overflow: hidden; }
+.stage { grid-area: stage; align-self: end; position: relative; height: min(480px, 39vw); overflow: hidden; touch-action: pan-y; user-select: none; }
 .slide { position: absolute; bottom: 0; left: 50%; width: 24%; height: 62.5%; transform: translateX(-50%); border-radius: 999px 999px 0 0; overflow: hidden; z-index: 1; transition: left .8s cubic-bezier(.3,.7,.2,1), width .8s cubic-bezier(.3,.7,.2,1), height .8s cubic-bezier(.3,.7,.2,1), opacity .5s ease; }
 .slide img { object-fit: cover; }
 .slide[data-pos="0"] { width: 46%; height: 100%; z-index: 2; }

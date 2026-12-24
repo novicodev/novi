@@ -54,7 +54,7 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
     </div></FieldSet>
     <div className="border-t border-border pt-4">
       {incompatible ? <p role="alert">Revisa la selección de servicios adicionales.</p> : <InvitationPriceSummary addons={addons} />}
-      <p className="mt-2 text-sm text-muted-foreground">No tienes que pagar todavía. El precio se calcula con el catálogo actual. La disponibilidad final de los extras está sujeta a confirmación administrativa antes de acordar el pedido.</p>
+      <p className="mt-2 text-sm text-muted-foreground">No tienes que pagar todavía. Cuando recibamos tu solicitud, te escribimos para confirmar contigo los extras y los detalles.</p>
     </div>
     <Button type="submit" disabled={incompatible}>Continuar</Button>
   </form>;

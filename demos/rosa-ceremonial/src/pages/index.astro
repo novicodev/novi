@@ -95,6 +95,7 @@ const requestUrl = "/request?design=rosa-ceremonial";
       const items = document.querySelectorAll<HTMLElement>('.reveal');
       if ('IntersectionObserver' in window) { const observer = new IntersectionObserver((entries) => entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } }), { threshold: .14 }); items.forEach((item) => observer.observe(item)); } else items.forEach((item) => item.classList.add('is-visible'));
     </script>
+    <a class="choose-design" href={requestUrl}>Quiero esta</a>
   </body>
 </html>
 
@@ -150,4 +151,10 @@ const requestUrl = "/request?design=rosa-ceremonial";
   .demo-end-actions a{display:inline-flex;align-items:center;min-height:44px;padding:.7rem 1rem;border:1px solid #554d48;color:#302927;font:600 .7rem/1.3 Arial,sans-serif;letter-spacing:.07em;text-decoration:none;text-transform:uppercase}
   .demo-end-actions a:first-child{background:#302927;color:#fff}
   .fake-map{position:relative!important;display:block!important;min-height:34rem!important;overflow:hidden;background:linear-gradient(135deg,#ead0df,#fff8fc)!important}.fake-map:before,.fake-map:after{content:'';position:absolute;border:1px solid #b5799755;border-radius:50%}.fake-map:before{inset:-20% 40% 15% -15%;transform:rotate(-24deg)}.fake-map:after{inset:20% -20% -25% 35%;transform:rotate(22deg)}.fake-map-road{position:absolute;z-index:1;display:block;width:130%;height:1.1rem;border-block:1px solid #b5799788;background:#fff8;transform:rotate(27deg)}.fake-map .road-one{top:36%;left:-14%}.fake-map .road-two{top:64%;left:-8%;transform:rotate(-24deg)}.fake-map-pin{position:absolute;z-index:2;top:43%;left:48%;display:grid;width:3rem;aspect-ratio:1;place-items:center;border:1px solid #9a5e79;border-radius:50%;background:#fffafd;color:#9a5e79}.fake-map-caption{position:absolute;right:1rem;bottom:1rem;left:1rem;z-index:2;padding:.55rem;background:#765a72dd;color:#fffafd;font:.58rem Arial,sans-serif;letter-spacing:.14em;text-align:center;text-transform:uppercase}@media(max-width:700px){.fake-map{min-height:22rem!important}}
+</style>
+<style is:global>
+/* Fixed action, always visible. Keep in sync with src/app/invitaciones/DemoFrame.module.css. */
+.choose-design{position:fixed;z-index:40;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:50%;display:inline-flex;align-items:center;min-height:48px;padding:0 1.75rem;border:1px solid #f6f1e9;border-radius:999px;background:#7a2e3a;color:#f6f1e9;font:600 1rem/1 system-ui,sans-serif;letter-spacing:normal;text-decoration:none;text-transform:none;white-space:nowrap;box-shadow:0 6px 20px #1b171447;transform:translateX(-50%)}
+.choose-design:hover{background:#5c1f2a}.choose-design:focus-visible{outline:3px solid #7a2e3a;outline-offset:3px}
+body{padding-bottom:5.5rem}
 </style>

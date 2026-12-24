@@ -10,7 +10,7 @@ export const metadata: Metadata = { title, description, openGraph: { title, desc
 
 export default function CuentoDeHadasDemoPage() {
   return (
-    <DemoFrame name="Cuento de hadas" eventType="XV años">
+    <DemoFrame name="Cuento de hadas" eventType="XV años" requestHref="/request?design=cuento-de-hadas">
       <Invitation data={cuentoFixture} />
     </DemoFrame>
   );

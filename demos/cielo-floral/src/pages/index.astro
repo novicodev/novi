@@ -28,6 +28,7 @@ const heroPath = `${import.meta.env.BASE_URL}/herobackground.webp`;
       tick(); setInterval(tick, 1000);
       document.querySelector("[data-demo-rsvp]").addEventListener("click", () => { document.querySelector("[data-demo-feedback]").hidden = false; });
     </script>
+    <a class="choose-design" href="/request?design=cielo-floral">Quiero esta</a>
   </body>
 </html>
 <style is:global>
@@ -46,4 +47,10 @@ const heroPath = `${import.meta.env.BASE_URL}/herobackground.webp`;
 .cover .name{letter-spacing:.015em}
 @media(max-width:520px){.cover-copy::before{inset:-1.5rem -14% -.75rem}}
 @media(prefers-reduced-motion:reduce){.cover-copy::before{filter:blur(8px)}}
+</style>
+<style is:global>
+/* Fixed action, always visible. Keep in sync with src/app/invitaciones/DemoFrame.module.css. */
+.choose-design{position:fixed;z-index:40;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:50%;display:inline-flex;align-items:center;min-height:48px;padding:0 1.75rem;border:1px solid #f6f1e9;border-radius:999px;background:#7a2e3a;color:#f6f1e9;font:600 1rem/1 system-ui,sans-serif;letter-spacing:normal;text-decoration:none;text-transform:none;white-space:nowrap;box-shadow:0 6px 20px #1b171447;transform:translateX(-50%)}
+.choose-design:hover{background:#5c1f2a}.choose-design:focus-visible{outline:3px solid #7a2e3a;outline-offset:3px}
+body{padding-bottom:5.5rem}
 </style>

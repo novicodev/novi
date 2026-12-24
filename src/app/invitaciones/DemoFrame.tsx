@@ -10,7 +10,7 @@ function keepRsvpInert(event: MouseEvent) {
 }
 
 /** Frame shared by the demos this app renders itself. */
-export function DemoFrame({ name, eventType, children }: { name: string; eventType: string; children: ReactNode }) {
+export function DemoFrame({ name, eventType, requestHref, children }: { name: string; eventType: string; requestHref?: string; children: ReactNode }) {
   return (
     <div className={styles.page} onClickCapture={keepRsvpInert}>
       <aside className={styles.demoBar} aria-label="Información de la demo">
@@ -31,6 +31,7 @@ export function DemoFrame({ name, eventType, children }: { name: string; eventTy
         <p>Diseño {name} · Una propuesta Novi para {eventType}.</p>
         <Link href="/invitaciones">Volver al catálogo</Link>
       </div>
+      {requestHref && <Link href={requestHref} className={styles.choose}>Quiero esta</Link>}
     </div>
   );
 }
