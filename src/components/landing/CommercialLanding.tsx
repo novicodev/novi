@@ -17,10 +17,10 @@ const included = [
 const faqs = [
   ["¿Cómo funciona el proceso?", "Elige un diseño, selecciona los extras que quieras y envía tu solicitud. Revisamos contigo el alcance, el precio y el pago o anticipo. Una vez confirmado y activado el pedido, recibes acceso para completar la información de tu evento. Con esos datos preparamos tu invitación."],
   ["¿Puedo ver la invitación antes de elegir?", "Sí. Cada diseño disponible tiene una demo completa que puedes abrir y recorrer. Las demos usan datos de ejemplo y pueden mostrar extras opcionales; revisa lo que incluye la base y elige los que quieras al configurar."],
-  ["¿Puedo hacer cambios?", "Personalizamos los colores, datos, fotos y textos del diseño elegido para tu celebración. El alcance de otros ajustes, las rondas de revisión y los cambios posteriores a la entrega están por confirmar con Novi antes de realizar el pedido."],
+  ["¿Puedo hacer cambios?", "Personalizamos los colores, datos, fotos y textos del diseño elegido para tu celebración. Tu pedido incluye 2 rondas de cambios; en cada una puedes pedir varios cambios juntos, y los cambios extra se cotizan por WhatsApp."],
   ["¿Qué incluye el precio base?", `Desde ${basePrice} COP tienes tu invitación con los datos del evento, fecha, cuenta regresiva, ubicación, código de vestimenta, foto principal, textos, confirmación por WhatsApp y enlace para compartir. Música, galería, sobre animado y gestión de invitados son extras opcionales.`],
   ["¿Cómo funciona la confirmación de asistencia?", "En la invitación base, tus invitados confirman directamente por WhatsApp. Si agregas gestión de invitados, las confirmaciones y los cupos se gestionan desde Novi en lugar del RSVP básico por WhatsApp."],
-  ["¿Cuánto tarda en estar lista?", "El plazo de entrega está por confirmar para cada pedido. Incluye la fecha de tu evento en la solicitud para acordar con Novi la disponibilidad y el tiempo de preparación antes de continuar."],
+  ["¿Cuánto tarda en estar lista?", "De 1 a 2 días hábiles desde que recibimos tus datos y fotos."],
   ["¿Cómo recibo mi invitación?", "Recibes un enlace a tu invitación digital lista para compartir. Puedes enviarlo a tus invitados por WhatsApp o por el canal que prefieras."],
 ];
 

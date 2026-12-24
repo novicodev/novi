@@ -10,10 +10,11 @@ describe("commercial landing journey", () => {
     expect(html).not.toContain('href="/request"');
     expect(html).not.toContain('href="/admin');
   });
-  it("provides seven native FAQs and makes unsettled policies explicit", () => {
+  it("provides seven native FAQs and states delivery time and revision rounds", () => {
     expect(html.match(/<details>/g)).toHaveLength(7);
-    expect(html).toContain("El plazo de entrega está por confirmar");
-    expect(html).toContain("rondas de revisión");
+    expect(html).toContain("De 1 a 2 días hábiles desde que recibimos tus datos y fotos");
+    expect(html).toContain("2 rondas de cambios");
+    expect(html).toContain("los cambios extra se cotizan por WhatsApp");
     expect(html).toContain("en lugar de recibirlas una por una en WhatsApp");
   });
   it("shows product and pricing before the FAQ", () => {
