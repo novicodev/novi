@@ -125,6 +125,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/vino-editorial",
     demoRoute: "/invitaciones/vino-editorial/demo",
+    demoKind: "native",
     readiness: "ready",
   },
   {
