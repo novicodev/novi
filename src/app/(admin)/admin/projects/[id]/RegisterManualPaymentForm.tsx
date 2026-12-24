@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { fitUpload, MAX_UPLOAD_BYTES } from "@/lib/storage/fit-upload";
 import { MAX_COP_AMOUNT } from "@/lib/payments/schemas";
 import type { ProjectPaymentSummary } from "@/lib/payments/types";
 import { registerManualPayment } from "@/lib/actions/manual-payments";
 
 import { suggestedDeposit, type PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 
-const MAX_RECEIPT_BYTES = 10 * 1024 * 1024;
 const RECEIPT_EXTENSIONS: Record<string, string[]> = {
   "image/jpeg": ["jpg", "jpeg"],
   "image/png": ["png"],
@@ -62,10 +62,11 @@ export function parseCopInput(value: string): number | null {
 
 function receiptError(file: File | null): string | null {
   if (!file || file.size <= 0) return "Adjunta un comprobante.";
-  if (file.size > MAX_RECEIPT_BYTES) return "El comprobante no puede superar 10 MB.";
   const extensions = RECEIPT_EXTENSIONS[file.type];
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
   if (!extensions || !extensions.includes(extension)) return "Usa un JPG, PNG, WebP o PDF válido.";
+  // Photos are reduced on submit; a PDF cannot be.
+  if (file.type === "application/pdf" && file.size > MAX_UPLOAD_BYTES) return "El PDF no puede superar 4 MB. Adjunta una foto o captura del comprobante.";
   return null;
 }
 
@@ -188,6 +189,8 @@ export function RegisterManualPaymentForm({
     formData.set("receipt", receipt);
 
     startTransition(async () => {
+      const sizeError = await fitUpload(formData, "receipt");
+      if (sizeError) { setError(sizeError); return; }
       const result = await registerManualPayment(formData);
       if (!result.success) {
         setError(friendlyError(result.error));
@@ -259,7 +262,7 @@ export function RegisterManualPaymentForm({
               onChange={(event) => handleReceiptChange(event.target.files?.[0] ?? null)}
               required
             />
-            <span className="mt-1 block text-xs font-normal text-zinc-500">JPG, PNG, WebP o PDF · máximo 10 MB.</span>
+            <span className="mt-1 block text-xs font-normal text-zinc-500">JPG, PNG, WebP o PDF de hasta 4 MB. Las fotos grandes se ajustan al guardar.</span>
           </label>
 
           {receipt && previewUrl && (
