@@ -73,4 +73,13 @@ describe("demo vercel.json files", () => {
     const config = JSON.parse(readFileSync(path.join(demosDir, name, "vercel.json"), "utf8"));
     expect(config.ignoreCommand).toBe("sh ../../scripts/vercel-demo-ignore.sh");
   });
+
+  // These demos are published by hand; see docs/creating-portfolio-astro-demo.md.
+  it.each(["jardin-encantado", "vino-editorial", "rosa-ceremonial", "cielo-floral"])(
+    "%s never deploys automatically from Git",
+    (name) => {
+      const config = JSON.parse(readFileSync(path.join(demosDir, name, "vercel.json"), "utf8"));
+      expect(config.git).toEqual({ deploymentEnabled: false });
+    },
+  );
 });
