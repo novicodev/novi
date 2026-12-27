@@ -27,6 +27,7 @@ class SceneView {
   private max = 0;
   private ready = false;
   private asked = false;
+  private early = 0;
   private sewn: number[];
   private readonly cloth = layer();
   private readonly pieces: Layer | null;
@@ -73,13 +74,15 @@ class SceneView {
   prepare() {
     if (this.ready) return;
     this.ready = true;
-    if (this.scene.photos && !this.asked) { this.asked = true; placePhotos(this.stage, () => this.move()); }
+    if (this.scene.photos && !this.asked) { this.asked = true; placePhotos(this.stage, () => this.workAhead()); }
     const { cloth: { c }, scene, W, H, scale } = this;
     for (const item of this.layers) { item.canvas.width = Math.round(W * scale); item.canvas.height = Math.round(H * scale); item.c.setTransform(scale, 0, 0, scale, 0, 0); }
     drawCloth(c, W, H, scene.ground); drawFolds(c, W, H, 1, isLight(scene.ground)); scene.before?.(c);
     this.sewn.fill(0); this.sew();
     this.answer.forEach((stitch) => drawStitch(this.pieces!.c, stitch));
   }
+  /** With a pause between parts, so the scroll goes on meanwhile. */
+  private workAhead() { clearTimeout(this.early); this.early = window.setTimeout(() => { if (this.scene.ahead?.()) this.workAhead(); else this.move(); }, 90); }
   /** Far from the screen it holds no memory. */
   release() {
     if (!this.ready) return;
@@ -136,6 +139,7 @@ class SceneView {
     step(performance.now());
   }
   destroy() {
+    clearTimeout(this.early);
     this.answer = [];
     this.undo.forEach((restore) => restore());
     [...this.layers.map(({ canvas }) => canvas), ...this.labels].forEach((node) => node.remove());

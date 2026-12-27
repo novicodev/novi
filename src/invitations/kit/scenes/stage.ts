@@ -16,6 +16,8 @@ export type SceneContext = {
   text(key: string): HTMLElement | null;
   /** Adds art behind the texts, or in front of them. It is removed with the scene. */
   add<T extends Element>(node: T, front?: boolean): T;
+  /** Says where a text drawn on the canvas is, so the music button does not cover it. */
+  written(box: { x: number; y: number; w: number; h: number }): void;
   /** A canvas of the whole screen, already scaled to CSS pixels. */
   canvas(front?: boolean): CanvasRenderingContext2D;
   /** Changes an element of the page; its own style comes back when the scene goes. */
@@ -93,6 +95,7 @@ export function mountScenes(root: HTMLElement, scenes: Scenes, facts: Facts): ()
       text: (key) => stage.querySelector<HTMLElement>(`[data-t="${key}"]`),
       style: (element, styles) => { if (element) style(part, element as HTMLElement, styles); },
       fit: (element, box) => { if (!element) return box.max; style(part, element as HTMLElement, {}); return fit(element as HTMLElement, box); },
+      written: ({ x, y, w, h }) => { const mark = add(document.createElement("span")); mark.dataset.written = ""; mark.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;pointer-events:none`; },
       canvas: (front) => {
         const canvas = document.createElement("canvas"), scale = Math.min(2, devicePixelRatio || 1);
         canvas.width = Math.round(W * scale); canvas.height = Math.round(full * scale);

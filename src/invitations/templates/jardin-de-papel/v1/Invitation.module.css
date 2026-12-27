@@ -54,7 +54,7 @@
 
 /* A paper flower that turns while the song plays. */
 .musicArt { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 5px rgb(20 8 30 / .34)); }
-.musicArt g { transform-origin: 28px 28px; animation: turn 16s linear infinite; animation-play-state: paused; }
-[data-playing] .musicArt g { animation-play-state: running; }
+.musicArt > g { transform-origin: 28px 28px; animation: turn 16s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt > g { animation-play-state: running; }
 @keyframes turn { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { .musicArt g { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .musicArt > g { animation: none; } }

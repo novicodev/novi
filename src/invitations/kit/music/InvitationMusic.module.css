@@ -5,8 +5,9 @@
 .music[data-open] button { gap: 10px; padding-left: 18px; background: var(--music-back, #fff); box-shadow: 0 3px 14px rgb(0 0 0 / .28); }
 .music button:active .art { transform: scale(.94); }
 .music button:focus-visible { outline: 3px solid var(--music-ink, currentColor); outline-offset: 3px; }
-.name { display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music[data-open] .name { display: block; }
+/* Closed, it still has its width, so the button knows whether it fits. */
+.name { position: absolute; visibility: hidden; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music[data-open] .name { position: static; visibility: visible; }
 .art { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 56px; color: var(--music-sign, currentColor); transition: transform .15s; }
 .art > * { grid-area: 1 / 1; }
 .sign { z-index: 1; width: 22px; height: 22px; }

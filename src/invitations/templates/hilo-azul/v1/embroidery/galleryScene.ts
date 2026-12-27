@@ -36,14 +36,16 @@ export const gallery: SceneBuilder = (W, h, o) => {
   const printed: Array<{ cloth: HTMLCanvasElement; photo: boolean }> = [];
   const print = (i: number) => {
     const image = images[i], photo = canDraw(image);
-    if (printed[i]?.photo === photo) return printed[i].cloth;
+    if (printed[i] && (printed[i].photo === photo || !photo)) return printed[i].cloth;
     const { w, h: ph } = patches[i], cloth = piece(w, ph, rounded(w, ph, 3 * u), EDGES[i % 4], []), c = contextOf(cloth), sharp = Math.min(2, scale);
-    if (photo) printPhoto(c, image, hem, hem, w - 2 * hem, ph - 2 * hem, sharp, "face"); else printFerns(c, hem, hem, w - 2 * hem, ph - 2 * hem, sharp);
+    if (photo) printPhoto(c, image, hem, hem, w - 2 * hem, ph - 2 * hem, sharp, "face"); else if (image?.complete !== false) printFerns(c, hem, hem, w - 2 * hem, ph - 2 * hem, sharp);
     printed[i] = { cloth, photo };
     return cloth;
   };
+  /** Prints the next photo that has arrived, so none is printed in the middle of a scroll. */
+  const ahead = () => { const i = patches.findIndex((_, index) => canDraw(images[index]) && !printed[index]?.photo); if (i >= 0) print(i); return i >= 0; };
   return {
-    ground: lightGround(o), G, T, exit, front: true,
+    ground: lightGround(o), G, T, exit, front: true, ahead,
     photos: patches.map(({ x, y, w, h: ph }) => [x - w / 2, y - ph / 2, w, ph]),
     moving: (c, _p, max) => patches.forEach(({ x, y, angle, from, side: hand }, i) => {
       const t = ease((max - from + 0.06) / 0.16);
