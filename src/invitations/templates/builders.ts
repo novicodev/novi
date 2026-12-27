@@ -8,6 +8,7 @@ import { luzDeGraciaV1Build } from "./luz-de-gracia/v1/build";
 import { rosaCeremonialV1Build } from "./rosa-ceremonial/v1/build";
 import { sharedRuntimeV1Build } from "./shared-runtime/v1/build";
 import { xvRomanticoV1Build } from "./xv-romantico/v1/build";
+import { vitralV1Build } from "./vitral/v1/build";
 
 /**
  * Server-only compilers, one per registered template version. Kept apart from
@@ -23,6 +24,7 @@ export const templateBuilders = {
   "cuento-de-hadas@1": cuentoDeHadasV1Build,
   "vino-editorial@1": vinoEditorialV1Build,
   "hilo-azul@1": hiloAzulV1Build,
+  "vitral@1": vitralV1Build,
 } as const satisfies Record<RegisteredTemplateId, AnyTemplateBuild>;
 
 export type TemplateBuilders = typeof templateBuilders;
