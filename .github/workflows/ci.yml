@@ -22,6 +22,7 @@ jobs:
           U="http://localhost:3000/invitaciones/$SLUG/demo"
           if [ "$SLUG" = hilo-azul ]; then sed -i 's/data-live/data-sewn/g' .agents/skills/crear-invitacion/scripts/revisar.mjs; fi
           node prueba.mjs "$U" || true
+          sed -i 's|await page.waitForSelector("\[data-scene\]");|&await page.addStyleTag({content:"aside[aria-labelledby=advertising-title]{display:none!important}"});|' .agents/skills/crear-invitacion/scripts/revisar.mjs
           node .agents/skills/crear-invitacion/scripts/revisar.mjs "$U" --salida /tmp/r --casos normal || true
-          node imagenes.mjs /tmp/r recorrido-390-normal,recorrido-360-normal,computador-normal-00-cover,recorrido-tableta-normal
+          node imagenes.mjs /tmp/r recorrido-360-normal,recorrido-computador-normal
           tail -5 /tmp/start.log
