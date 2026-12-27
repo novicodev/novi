@@ -1,8 +1,8 @@
 import type { Scene } from "@/invitations/kit/scenes/stage";
 import { capitalize } from "@/invitations/kit/scenes/facts";
 import { flower, leaf, petal, rose, stem, wisteria } from "./ornaments";
-import { groundOf, linkRow, paint, part, screenOf, splitName, stack } from "./layout";
-import { arch, BODY, bounds, C, clamp, curve, disc, ease, fontOf, glass, lead, lerp, letters, mesh, mix, random, TAU, trace, wedge, widthOf, within, type Ink, type Point, type Shape } from "./material";
+import { groundOf, linkRow, litPieces, paint, part, screenOf, splitName, stack } from "./layout";
+import { arch, BODY, bounds, box, C, clamp, curve, disc, ease, fontOf, glass, lead, lerp, letters, mesh, mix, random, TAU, trace, wedge, widthOf, within, type Ink, type Point, type Shape } from "./material";
 import { frame, photoColors, Window } from "./window";
 
 /** The photograph is the center of the window; flowers, wisteria and the name are cut around it. */
@@ -48,11 +48,14 @@ export const cover: Scene = {
       });
       leaf(c, W * 0.93, top + 12 * k, -2.6, 60 * k, 14 * k, { w: 2.6 * k }); flower(c, W * 0.95, top + 2 * k, 38 * k, { outer: "#ffb3c4", seed: 11, w: 2.8 * k });
     };
+    const sign = (c: Ink) => name.text.forEach((line, i) => letters(c, line, tall ? (W - widthOf(line, size)) / 2 : W * 0.055, first + i * leading, size, { seed: i + 2, colors: lines > 1 ? [C.milk, "#ffdf9f", "#ffc4d3"] : undefined }));
     const window = new Window(W, h, (c) => {
       c.save(); c.beginPath(); c.rect(left, 0, wide, h); c.clip(); picture(c); sky(c); branch(c); if (tall) pedestal(c); c.restore();
       if (!tall) lead(c, [[left, -9], [left, h + 9]], 9 * k, true);
-      name.text.forEach((line, i) => letters(c, line, tall ? (W - widthOf(line, size)) / 2 : W * 0.055, first + i * leading, size, { seed: i + 2, colors: lines > 1 ? [C.milk, "#ffdf9f", "#ffc4d3"] : undefined }));
-    });
+      if (tall) sign(c);
+    }, { shine: 0.3, outline: box(left, 0, wide, h) });
+    // On a wide screen the name hangs on the wall, beside the window.
+    const beside = tall ? null : new Window(left, h, sign);
     style(photo, { visibility: "hidden", position: "absolute" });
     const width = tall ? W * 0.9 : W * 0.4, x = tall ? W * 0.05 : W * 0.058, align = tall ? "center" : "left";
     stack(context, width, [
@@ -60,7 +63,7 @@ export const cover: Scene = {
       { key: "date", size: Math.max(14.5, (tall ? 15.5 : 20) * u), family: BODY, color: "#f3d9c4", before: (tall ? 2 : 8) * u, align },
       { key: "guest", size: (tall ? 16.5 : 21) * u, family: BODY, color: "#ffd98f", before: (tall ? 4 : 10) * u, height: 30 * u, align },
     ]).place(x, base + (tall ? 18 : 34) * u);
-    return paint(context, ground, { live: (c, p) => window.draw(c, ease(p) * 1.02, tall ? 0.72 : 0.82, 0.22) });
+    return paint(context, ground, { live(c, p) { const light = ease(p) * 1.02; window.draw(c, light, tall ? 0.72 : 0.82, 0.22); beside?.draw(c, light, 0.9, 0.3); } });
   },
 };
 
@@ -107,14 +110,14 @@ export const countdown: Scene = {
       const label = String(days), size = Math.min(r * 0.62, (r * 0.82) / widthOf(label, 1));
       letters(c, label, r - widthOf(label, size) / 2, r + size * 0.22, size, { colors: [C.fuchsia, "#a02468", "#6b2a86"], w: size * 0.05 });
       c.fillStyle = "#6b2a5a"; c.textAlign = "center"; c.font = fontOf(Math.max(14, r * 0.125), BODY); c.fillText(days === 1 ? "día" : "días", r, r * 1.37);
-    }, cx - r, cy - r);
+    }, { x: cx - r, y: cy - r, shine: 0.26, outline: disc(r, r, r * 0.99) });
     const y = tall ? Math.min(H * 0.86, cy + r + 74 * u) : H * 0.6, columns = (tall ? [0.2, 0.5, 0.8] : [0.64, 0.76, 0.88]).map((a) => a * W);
     let window: Window | null = null, days = -1, clock = { hours: 0, minutes: 0, seconds: 0 };
     const view = paint(context, ground, { live: (c, p) => {
       if (!window) return;
-      const light = ease(p * 1.35), lit = 60 - clock.seconds;
-      window.draw(c, light * 1.02, 0.5, 0.5, 0.26);
-      for (let i = lit; i < 60; i++) window.piece(c, pieces[i], false);
+      const light = ease(p * 1.35), lit = litPieces(clock.seconds);
+      window.draw(c, light * 1.02);
+      if (light > 0.5) window.turnOff(c, pieces.slice(lit));
       if (light > 0.5) { c.save(); c.translate(window.x, window.y); c.globalAlpha = 0.55; c.globalCompositeOperation = "lighter"; c.fillStyle = "#fff6d8"; trace(c, pieces[lit - 1]); c.fill(); c.restore(); }
       c.save(); c.textAlign = "center"; c.globalAlpha = part(p, 0.2, 0.5);
       ([["hours", "horas", C.amber], ["minutes", "minutos", C.pink], ["seconds", "segundos", C.sky]] as const).forEach(([unit, label, color], i) => {
@@ -144,7 +147,7 @@ export const date: Scene = {
       const k = Math.min(w, h * 1.1) / 340;
       stem(c, [[-4, h * 0.7], [w * 0.08, h * 0.5], [w * 0.03, h * 0.3], [w * 0.14, h * 0.15]], 4 * k); leaf(c, w * 0.06, h * 0.5, 0.3, 46 * k, 12 * k); leaf(c, w * 0.05, h * 0.36, -0.5, 44 * k, 11 * k, { color: C.lime });
       flower(c, w * 0.15, h * 0.15, 34 * k, { seed: 4 }); flower(c, w * 0.04, h * 0.64, 30 * k, { n: 5, inner: C.coral, outer: "#ffc9a0", seed: 7 }); rose(c, w * 0.95, h * 0.36, 27 * k, { seed: 3 }); leaf(c, w * 0.93, h * 0.42, 2, 40 * k, 11 * k);
-    }), x, y);
+    }), { x, y, outline: opening });
     const side = tall ? x : W * 0.58, room = tall ? W * 0.88 : W * 0.36, dotY = tall ? y + h + 34 * u : H * 0.285, dot = (i: number) => (tall ? side + room * 0.44 : side + 16 * u) + ((tall ? room * 0.56 - 15 * u : room - 30 * u) * i) / 6;
     const r = Math.min((tall ? (several ? 38 : 48) : 60) * u, room * 0.15), clockY = tall ? y + h + 72 * u + r : H * 0.55;
     const clocks = moments.map(({ label, time, hour }, i) => {
@@ -155,7 +158,7 @@ export const date: Scene = {
         glass(c, disc(r, r, r * 0.6), "#fff0d2", { w: 2.6 * u });
         for (const [turn, length, line] of [[minutes / 60, 0.82, 3], [((hours % 12) + minutes / 60) / 12, 0.5, 4.6]]) { const a = turn * TAU - TAU / 4; c.strokeStyle = C.lead; c.lineCap = "round"; c.lineWidth = line * u; c.beginPath(); c.moveTo(r, r); c.lineTo(r + Math.cos(a) * r * length, r + Math.sin(a) * r * length); c.stroke(); }
         glass(c, disc(r, r, 4.5 * u, 16), C.fuchsia, { w: 1.4 * u, streaks: false });
-      }, cx - r - 4, clockY - r - 4) };
+      }, { x: cx - r - 4, y: clockY - r - 4, outline: disc(r + 4, r + 4, r) }) };
     });
     const write = (c: Ink) => {
       c.textAlign = "left"; c.fillStyle = ground.title; c.font = fontOf((tall ? 27 : 44) * u); c.fillText(capitalize(facts.weekday), side, tall ? y + h + 43 * u : H * 0.17);
@@ -173,8 +176,8 @@ export const date: Scene = {
     return paint(context, ground, {
       still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, true); c.restore(); write(c); },
       live(c, p) {
-        c.save(); c.translate(x, y); trace(c, opening); c.clip(); c.translate(-x, -y); window.draw(c, ease(p / 0.6) * 1.02, lerp(0.1, 0.5, p), 0.7, 0.22); c.restore();
-        clocks.forEach(({ face }, i) => face.draw(c, ease(part(p, 0.5 + i * 0.12, 0.7 + i * 0.12)) * 1.02, 0.5, 0, 0.12));
+        window.draw(c, ease(p / 0.6) * 1.02, lerp(0.1, 0.5, p), 0.7);
+        clocks.forEach(({ face }, i) => face.draw(c, ease(part(p, 0.5 + i * 0.12, 0.7 + i * 0.12)) * 1.02, 0.5, 0));
       },
     });
   },
@@ -221,16 +224,16 @@ export const reception: Scene = {
       }
       for (const [a, b] of [[0.5, 0.5], [1.5, 0.4], [0.9, 0.75]]) { const [px, py] = corners[1][1]; glass(c, disc(px + (w / columns) * a, py + (h / rows) * b, 9 * u, 18), C.moss, { w: 2 * u, streaks: false }); }
       leaf(c, ...goal, 0.5, 52 * u, 13 * u); leaf(c, ...goal, 2.6, 50 * u, 13 * u, { color: C.lime }); flower(c, ...goal, 36 * u, { seed: 3 });
-    }, x, 0, 0.68);
+    }, { x, shade: 0.68, outline: box(0, 0, w, h) });
     return paint(context, ground, { live(c, p) {
       const t = part(p, 0.12, 0.84), road = travelled(t), [fx, fy] = road[road.length - 1];
       c.save(); c.beginPath(); c.rect(x, 0, w, h); c.clip();
-      window.draw(c, 0.22 + 0.8 * t, fx / w, fy / h, 0.2);
+      window.draw(c, 0.22 + 0.8 * t, fx / w, fy / h);
       c.translate(x, 0); c.lineCap = c.lineJoin = "round";
       for (const [line, color] of [[22, "rgba(226,40,110,.22)"], [13, "#3a0c28"], [9.5, "#ff2f7e"], [3.6, "#fff0dc"]] as const) { c.strokeStyle = color; c.lineWidth = line * u; trace(c, road, true); c.stroke(); }
       const spark = c.createRadialGradient(fx, fy, 0, fx, fy, 34 * u); spark.addColorStop(0, "rgba(255,248,214,.95)"); spark.addColorStop(1, "rgba(255,200,90,0)");
       c.globalAlpha = 1 - part(t, 0.97, 1); c.fillStyle = spark; c.fillRect(fx - 34 * u, fy - 34 * u, 68 * u, 68 * u); c.restore();
-      if (t > 0.96) window.piece(c, disc(...goal, 40 * u), true);
+      if (t > 0.96) window.piece(c, disc(...goal, 40 * u));
       lead(c, tall ? [[0, h], [W, h]] : [[x, 0], [x, full]], 9 * u, true);
     } });
   },

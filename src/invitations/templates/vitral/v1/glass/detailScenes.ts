@@ -2,7 +2,7 @@ import { capitalize } from "@/invitations/kit/scenes/facts";
 import type { Scene } from "@/invitations/kit/scenes/stage";
 import { drawGarment, OUTFITS } from "./garments";
 import { groundOf, linkRow, paint, part, screenOf, stack } from "./layout";
-import { arch, BODY, bounds, box, C, clamp, curve, disc, ease, fontOf, glass, lead, lerp, letters, mesh, mix, random, TAU, trace, wedge, widthOf, within, type Ink, type Point, type Shape } from "./material";
+import { arch, BODY, bounds, box, C, clamp, curve, disc, ease, fontOf, glass, lead, lerp, letters, mesh, mix, random, TAU, wedge, widthOf, within, type Ink, type Point, type Shape } from "./material";
 import { flower, leaf, rose, stem } from "./ornaments";
 import { frame, isDark, Window } from "./window";
 
@@ -32,10 +32,10 @@ export const ceremony: Scene = {
         stem(c, [[cx + a * w * 0.8, h + 9], [fx - 5 * k, h - up * h * 0.5], [fx, fy]], 4 * k); leaf(c, fx - 2 * k, h - up * h * 0.35, odd ? -0.6 : -2.5, 58 * k, 13 * k, { color: odd ? C.lime : C.leaf });
         flower(c, fx, fy, (i > 3 ? 27 : 33) * k, { inner: odd ? C.pink : "#ffd98a", outer: odd ? "#ffd3de" : C.milk, seed, turn: seed, w: 2.6 * k });
       });
-    }), x, y);
+    }), { x, y, shine: 0.24, outline: opening });
     return paint(context, ground, {
       still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, false); c.restore(); },
-      live(c, p) { c.save(); c.translate(x, y); trace(c, opening); c.clip(); c.translate(-x, -y); window.draw(c, ease(p / 0.85) * 1.02, 0.5, lerp(1.05, 0.5, p), 0.24); c.restore(); },
+      live: (c, p) => window.draw(c, ease(p / 0.85) * 1.02, 0.5, lerp(1.05, 0.5, p)),
     });
   },
 };
@@ -62,7 +62,7 @@ export const transport: Scene = {
       glass(c, box(-4, road - 6 * k, w + 8, h - road + 6 * k + 4), "#5a3a63", { w: 3 * u, shine: 0.4 });
       for (let i = 0; i < 7; i++) { const a = (w * i) / 7, low = road + (h - road) * 0.58, high = road + (h - road) * 0.42; glass(c, [[a + 8 * k, high], [a + 34 * k, high], [a + 32 * k, low], [a + 6 * k, low]], "#ffdf9a", { w: 1.6 * u, streaks: false }); }
       stem(c, [[w * 0.93, road], [w * 0.925, road - 60 * k], [w * 0.93, road - 112 * k]], 4 * k); leaf(c, w * 0.927, road - 44 * k, -2.7, 36 * k, 10 * k); flower(c, w * 0.93, road - 116 * k, 26 * k, { seed: 4, w: 2.4 * k });
-    }, x, y);
+    }, { x, y, outline: opening });
     const length = 214 * k, height = 104 * k, scaled = (points: Shape): Shape => points.map(([a, b]) => [a * k, b * k]);
     const bus = new Window(length + 12, height + 12, (c) => {
       c.translate(6, 6);
@@ -79,12 +79,12 @@ export const transport: Scene = {
     return paint(context, ground, {
       still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, ground.pale); c.restore(); },
       live(c, p) {
-        landscape.draw(c, ease(p / 0.5) * 1.02, 0.74, 0.36, 0.22);
+        landscape.draw(c, ease(p / 0.5) * 1.02, 0.74, 0.36);
         const t = part(p, 0.18, 0.8), gone = 1 - (1 - t) ** 2, bx = lerp(-length * 1.1, w * 0.47 - length / 2, gone);
         c.save(); c.translate(x, y); within(c, opening, () => {
           if (!t) return;
-          c.save(); c.translate(bx - 6, road - height + 4 * k - 6 + Math.sin(gone * 40) * 1.2 * (1 - t)); bus.draw(c, 1, 0, 0, 0.16); c.restore();
-          for (const at of [48, 164]) { c.save(); c.translate(bx + at * k, road - 14 * k); c.rotate(bx / (17 * k)); c.translate(-20 * k, -20 * k); wheel.draw(c, 1, 0, 0, 0.1); c.restore(); }
+          c.save(); c.translate(bx - 6, road - height + 4 * k - 6 + Math.sin(gone * 40) * 1.2 * (1 - t)); bus.draw(c, 1); c.restore();
+          for (const at of [48, 164]) { c.save(); c.translate(bx + at * k, road - 14 * k); c.rotate(bx / (17 * k)); c.translate(-20 * k, -20 * k); wheel.draw(c, 1); c.restore(); }
         }); lead(c, opening, 7 * u); c.restore();
       },
     });
@@ -100,7 +100,7 @@ export const dress: Scene = {
       { key: "title", size: (tall ? 37 : 58) * u, color: ground.title, leading: 1.14, height: 140 * u }, { key: "text", size: (tall ? 17.5 : 22) * u, family: BODY, color: ground.soft, leading: 1.4, before: 6 * u, height: H * 0.3 },
     ]).place(tall ? W * 0.085 : W * 0.07, tall ? H * 0.055 : H * 0.3);
     const [left, right] = tall ? [W * 0.06, W * 0.94] : [W * 0.46, W * 0.95], gap = 16 * u, w = (right - left - gap * (n - 1)) / n, free = H * 0.88 - end - 30 * u, h = tall ? Math.min(free, w * 3.1) : H * 0.76, y = tall ? end + 30 * u + Math.max(0, free - h) * 0.45 : H * 0.08;
-    const k = Math.min(w / 118, (h - 40 * u) / 262), opening = arch(0, 0, w, h, 0.42), windows = outfits.map((garment, i) => new Window(w, h, (c) => within(c, opening, () => drawGarment(c, garment, { w, h, k, u, reserved })), left + i * (w + gap), y)), floor = y + h + 13 * u;
+    const k = Math.min(w / 118, (h - 40 * u) / 262), opening = arch(0, 0, w, h, 0.42), windows = outfits.map((garment, i) => new Window(w, h, (c) => within(c, opening, () => drawGarment(c, garment, { w, h, k, u, reserved })), { x: left + i * (w + gap), y, outline: opening })), floor = y + h + 13 * u;
     const each = (c: Ink, draw: (window: Window, i: number) => void) => windows.forEach((window, i) => { c.save(); c.translate(window.x, window.y); draw(window, i); c.restore(); });
     return paint(context, ground, {
       still: (c) => each(c, () => frame(c, opening, 6 * u, ground.pale)),
@@ -111,7 +111,7 @@ export const dress: Scene = {
           c.save(); c.beginPath(); c.rect(0, floor, W, full - floor); c.clip(); window.cast(c, (ground.pale ? 0.5 : 0.32) * light, [1, 0, lerp(0.9, 0.1, p), -0.55, window.x, floor + h * 0.55], ground.pale ? "source-over" : "lighter"); c.restore();
         });
         each(c, (window, i) => {
-          c.save(); trace(c, opening); c.clip(); c.translate(-window.x, -window.y); window.draw(c, ease(part(p, i * 0.22, i * 0.22 + 0.5)) * 1.02, 0.5, 0, 0.22); c.restore();
+          c.save(); c.translate(-window.x, -window.y); window.draw(c, ease(part(p, i * 0.22, i * 0.22 + 0.5)) * 1.02, 0.5, 0); c.restore();
           lead(c, opening, 6 * u);
         });
       },
@@ -139,7 +139,7 @@ export const colors: Scene = {
           const inside = 5 + (i % 3);
           for (let j = 0; j < inside; j++) glass(c, wedge(r, r, 0, r * 0.62, (j * TAU) / inside + i, ((j + 1) * TAU) / inside + i, 5), j % 2 ? deep : hex, { w: 2.6 * u, shine: 0.7 * dim });
           glass(c, disc(r, r, r * 0.2, 24), pale, { w: 2.4 * u, shine: 0.8 * dim }); lead(c, disc(r, r, r * 0.97), 4.5 * u);
-        }, 0, 0, 0.55),
+        }, { shade: 0.55, shine: 0.16, outline: disc(r + 4, r + 4, r * 0.97) }),
       };
     });
     /** A second row hangs from the discs above it, not across their names. */
@@ -151,7 +151,7 @@ export const colors: Scene = {
         c.save(); c.globalAlpha = 0.5 * t; c.fillStyle = halo; c.beginPath(); c.ellipse(hx, hy, r * 1.5, r * 1.35, 0.3, 0, TAU); c.fill(); c.restore();
         c.strokeStyle = "#5a4450"; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(x, Math.min(cords[i], drop - r)); c.lineTo(x + dx * 0.6, drop - r * 0.95); c.stroke();
         c.save(); c.shadowColor = "rgba(70,30,40,.4)"; c.shadowBlur = 14 * u; c.shadowOffsetY = 7 * u; c.translate(x + dx * 0.6, drop); c.rotate(-sway * 1.6); c.fillStyle = C.lead; c.beginPath(); c.arc(0, 0, r * 0.97, 0, TAU); c.fill();
-        c.shadowColor = "transparent"; c.translate(-r - 4, -r - 4); window.draw(c, part(p, 0.1 + i * 0.05, 0.5 + i * 0.05) * 1.02, 0.5, 0, 0.16); c.restore();
+        c.shadowColor = "transparent"; c.translate(-r - 4, -r - 4); window.draw(c, part(p, 0.1 + i * 0.05, 0.5 + i * 0.05) * 1.02, 0.5, 0); c.restore();
       });
       c.textAlign = "center"; c.fillStyle = ground.title;
       discs.forEach(({ name, x, y }, i) => { c.globalAlpha = ease(part(p, i * 0.05 + 0.3, i * 0.05 + 0.45)); const size = Math.min((tall ? 18 : 21) * u, (cell * 0.96) / widthOf(name, 1)); c.font = fontOf(size); c.fillText(name, x, y + r + 26 * u); });
@@ -173,19 +173,19 @@ export const gifts: Scene = {
     const pieces: Array<[Shape, string]> = envelope
       ? [[[at(0, 0), at(0.5, 0.54), at(0.36, 0.62), at(0, 1)], "#ffd9a8"], [[at(1, 0), at(1, 1), at(0.64, 0.62), at(0.5, 0.54)], "#ffc38d"], [[at(0, 1), at(0.36, 0.62), at(0.5, 0.54), at(0.5, 1)], "#ffe9c6"], [[at(1, 1), at(0.5, 1), at(0.5, 0.54), at(0.64, 0.62)], "#ffdca6"], [[at(0, 0), at(0.33, 0), at(0.5, 0.54)], "#ff9db9"], [[at(0.33, 0), at(0.67, 0), at(0.5, 0.54)], "#ffc2d2"], [[at(0.67, 0), at(1, 0), at(0.5, 0.54)], "#ff9db9"]]
       : giftBox(at, w);
-    const loose = pieces.map(([shape, color]) => { const area = bounds(shape); return { ...area, window: new Window(area.w + 12, area.h + 12, (c) => { c.translate(6 - area.x, 6 - area.y); glass(c, shape, color, { w: 3.6 * u }); }) }; });
+    const loose = pieces.map(([shape, color]) => { const area = bounds(shape); return { ...area, window: new Window(area.w + 12, area.h + 12, (c) => { c.translate(6 - area.x, 6 - area.y); glass(c, shape, color, { w: 3.6 * u }); }, { outline: shape.map(([a, b]) => [a + 6 - area.x, b + 6 - area.y]) }) }; });
     const next = random(31), flights = pieces.map(() => ({ x: (next() - 0.5) * W * 1.5, y: -H * (0.3 + next() * 0.7), turn: (next() - 0.5) * 5, wait: next() * 0.22 }));
     const falling = facts.gifts!.mode !== "cash_envelopes" ? [] : ([[0.12, 0.12, -0.3, "#8fd0ee", "#c9ebf8"], [0.84, 0.08, 0.25, "#d6b4f0", "#efdcfb"], [0.3, 0.22, 0.15, "#ffd27a", "#fff0c8"], [0.7, 0.2, -0.2, "#a5dcc3", "#dff5ea"], [0.06, 0.36, 0.3, "#ffb39a", "#ffdccc"], [0.93, 0.32, -0.25, "#ffd27a", "#fff0c8"]] as const).map(([x, y, turn, front, flap]) => ({ x, y, turn, window: new Window(64 * u, 46 * u, (c) => {
       c.translate(2 * u, 3 * u); glass(c, box(0, 0, 60 * u, 40 * u), front, { w: 2.4 * u }); glass(c, [[0, 0], [60 * u, 0], [30 * u, 23 * u]], flap, { w: 2.4 * u });
-    }) }));
+    }, { outline: box(2 * u, 3 * u, 60 * u, 40 * u) }) }));
     return paint(context, ground, { live(c, p) {
       falling.forEach(({ x, y, turn, window }, i) => {
         const t = part(p, i * 0.05, i * 0.05 + 0.5);
-        c.save(); c.translate((tall ? 0 : W * 0.46) + x * (tall ? W : W * 0.52), lerp(-80 * u, y * room, 1 - (1 - t) ** 3) + Math.sin(p * 6 + i) * 6 * u); c.rotate(turn + (1 - t) * 1.2); c.translate(-32 * u, -23 * u); window.draw(c, t * 1.02, 0, 0, 0.2); c.restore();
+        c.save(); c.translate((tall ? 0 : W * 0.46) + x * (tall ? W : W * 0.52), lerp(-80 * u, y * room, 1 - (1 - t) ** 3) + Math.sin(p * 6 + i) * 6 * u); c.rotate(turn + (1 - t) * 1.2); c.translate(-32 * u, -23 * u); window.draw(c, t * 1.02, 0, 0); c.restore();
       });
       loose.forEach(({ x, y, w: width, h: height, window }, i) => {
         const { x: fx, y: fy, turn, wait } = flights[i], t = part(p, 0.1 + wait, 0.56 + wait), away = (1 - t) ** 3;
-        c.save(); c.translate(x + width / 2 + fx * away, y + height / 2 + fy * away); c.rotate(turn * away); c.translate(-width / 2 - 6, -height / 2 - 6); window.draw(c, part(p, 0.72 + i * 0.008, 0.88 + i * 0.008) * 0.74 + 0.3 * t, 0.5, 0, 0.24 * t); c.restore();
+        c.save(); c.translate(x + width / 2 + fx * away, y + height / 2 + fy * away); c.rotate(turn * away); c.translate(-width / 2 - 6, -height / 2 - 6); window.draw(c, part(p, 0.72 + i * 0.008, 0.88 + i * 0.008) * 0.74 + 0.3 * t, 0.5, 0); c.restore();
       });
       const seal = part(p, 0.86, 1);
       if (!seal) return;
@@ -233,7 +233,7 @@ export const rsvp: Scene = {
     const { facts, W, H, full, stage, still, style, text } = context, { tall, u } = screenOf(context), ground = groundOf("rsvp", facts), low = full, cx = W / 2, garland = tall ? W : W * 0.62, k = tall ? u : u * 1.25;
     const title = facts.rsvp ? "¿Vienes?" : "Te espero", size = Math.min((tall ? W * 0.72 : W * 0.34) / widthOf(title, 1), H * 0.14), titleY = H * (tall ? 0.19 : 0.2);
     // The question is always lit, even before anyone answers.
-    const question = new Window(W, size * 1.7, (c) => { letters(c, title, cx - widthOf(title, size) / 2, size * 1.2, size, { seed: 3, w: size * 0.045 }); }, 0, titleY - size * 1.2);
+    const question = new Window(W, size * 1.7, (c) => { letters(c, title, cx - widthOf(title, size) / 2, size * 1.2, size, { seed: 3, w: size * 0.045 }); }, { y: titleY - size * 1.2 });
     const window = new Window(W, full, (c) => {
       for (const side of [-1, 1]) {
         const x = (a: number) => cx + side * garland * a, right = side > 0, turn = (one: number, other: number) => (right ? one : other);
@@ -243,7 +243,7 @@ export const rsvp: Scene = {
         flower(c, x(0.45), low * 0.885, 36 * k, { inner: C.coral, outer: "#ffc9a0", seed: 6 + side, turn: side }); rose(c, x(0.28), low * 0.95, 28 * k, { seed: 3 + side });
       }
       flower(c, cx, low * 0.962, 34 * k, { n: 7, seed: 12 });
-    });
+    }, { shine: 0.32 });
     const wide = tall ? W * 0.82 : W * 0.3, x = (W - wide) / 2, field = text("field"), small = { size: Math.max(14.5, (tall ? 17 : 21) * u), family: BODY, color: ground.soft, align: "center" as const };
     stack(context, W * 0.86, [{ key: "deadline", ...small }, { key: "status", ...small, before: 2 * u, height: 60 * u }]).place(W * 0.07, titleY + size * 0.3);
     const nameY = H * (tall ? 0.45 : 0.47), top = H * (tall ? 0.51 : 0.56), high = Math.max(48, Math.min(54 * u, H * 0.08)), button = { w: wide, h: high };
@@ -261,7 +261,7 @@ export const rsvp: Scene = {
       letters(c, guest, cx - widthOf(guest, letter) / 2, nameY + letter * 0.1, letter, { colors: [C.milk, "#ffcf80", C.pink], w: Math.max(1.5, letter * 0.05) });
     };
     const view = paint(context, ground, { live(c) {
-      window.draw(c, lit * 1.02, 0.5, 0.45, 0.32); question.draw(c, ease(progress * 2) * 1.02, 0.5, 0.5, 0.2);
+      window.draw(c, lit * 1.02, 0.5, 0.45); question.draw(c, ease(progress * 2) * 1.02);
       drawName(c);
     } });
     const glow = (now: number) => {

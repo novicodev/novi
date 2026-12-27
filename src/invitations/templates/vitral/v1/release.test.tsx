@@ -4,11 +4,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { readFacts, SCENES, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
+import { computeTimeLeft } from "@/invitations/kit/countdown/useCountdown";
 import { samples } from "@/invitations/kit/scenes/samples";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
 import { compileVitral } from "./compile";
 import { order } from "./copy";
 import { vitralFixtureInput } from "./fixtures";
+import { litPieces } from "./glass/layout";
 import Invitation from "./Invitation";
 
 const html = (data: XvData) => renderToStaticMarkup(<Invitation data={data} />);
@@ -58,4 +60,13 @@ describe("Vitral readable page", () => {
     const bus = { meetingPoint: { name: "Parque", mapsUrl: "https://maps.google.com/?q=Parque" }, departureAt: "2027-11-19T13:00:00-05:00" };
     expect(text({ ...samples.normal, content: { ...samples.normal.content, transport: bus } })).toMatch(/Sale el 19 de noviembre a la 1:00/);
   });
+});
+
+it("lights one more piece every second, as its title says", () => {
+  const { startsAt } = samples.normal.publicFacts.event, start = new Date(startsAt).getTime();
+  const lit = (secondsBefore: number) => litPieces(computeTimeLeft(startsAt, start - secondsBefore * 1000)!.seconds);
+  for (let left = 179; left > 120; left--) expect(lit(left - 1)).toBe(lit(left) + 1);
+  // The minute ends with the window full, and the next one starts with a single piece.
+  expect([lit(121), lit(120), lit(119), lit(118)]).toEqual([59, 60, 1, 2]);
+  expect(lit(-1)).toBe(60);
 });
