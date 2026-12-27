@@ -2,7 +2,7 @@ import type { Reply, Scene, SceneContext } from "@/invitations/kit/scenes/stage"
 import type { TimeLeft } from "@/invitations/kit/countdown/useCountdown";
 import type { SceneId } from "@/invitations/kit/scenes/facts";
 import { pageOf, textsOf, type Texts } from "./layout";
-import { branch, clamp, ease, envelope, flower, grain, leaf, mix, place, random, rose, TAU, type Ink, type Piece } from "./material";
+import { branch, clamp, ease, envelope, flower, grain, leaf, mix, newCanvas, place, random, rose, TAU, type Ink, type Piece } from "./material";
 import { airOf, ARRIVE, LEAVE, SPARE, stayOf, stopsOf, themeOf, type FlowerName, type StopId, type Theme } from "./stops";
 
 /** Distance between two stops. A layer at distance 1 is seen at its real size. */
@@ -51,6 +51,22 @@ function sheet(c: Ink, u: number, color: string, theme: Theme, seed: number, a: 
   for (let i = 0; i < n; i++) { const g = ((i + 0.5) * TAU) / n + (next() - 0.5) * 0.25, out = 1.13 + next() * 0.1, bloom = next() < 0.68 ? flowers[theme.flowers[i % 3]] : roses[i % 3]; place(c, bloom, Math.cos(g) * a * out, Math.sin(g) * b * out, u * (0.62 + next() * 0.5), next() * TAU); }
 }
 
+type Picture = { canvas: HTMLCanvasElement; x: number; y: number };
+const sheets = new Map<string, Picture>();
+/** The same sheet as one picture: while the camera moves it is only made larger. A few are kept, because neighbors share them. */
+function picture(key: string, u: number, color: string, theme: Theme, seed: number, a: number, b: number) {
+  let found = sheets.get(key);
+  if (!found) {
+    const x = a * 1.25 + 170 * u, y = b * 1.25 + 170 * u, scale = Math.min(1.25, 1300 / Math.max(x, y) / 2 + 0.35);
+    found = { canvas: newCanvas(x * 2 * scale, y * 2 * scale), x, y };
+    const c = found.canvas.getContext("2d")!;
+    c.scale(scale, scale); c.translate(x, y); sheet(c, u, color, theme, seed, a, b);
+  }
+  sheets.delete(key); sheets.set(key, found);
+  if (sheets.size > 9) sheets.delete(sheets.keys().next().value!);
+  return found;
+}
+
 /** What a stop is made of: its own drawing, in the size of the screen. `t` goes from 0 to 1 while the camera stays. */
 export type Drawing = { draw(c: Ink, t: number): void; tick?(left: TimeLeft): void; reply?(reply: Reply, redraw: () => void): void };
 export type StopContext = SceneContext & ReturnType<typeof pageOf> & { theme: Theme; texts: Texts };
@@ -69,7 +85,7 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
       const stops = own.filter(({ id }) => route.includes(id)), sectionElement = stage.parentElement!, near = canvas(), back = canvas(), paper = grain();
       const themes = route.map(themeOf), themeAt = (i: number) => themes[clamp(i, 0, route.length - 1)];
       style(stage, { background: themeAt(here).sheets[1] });
-      const parts = stops.map(({ id, build, front }, i) => { const texts = textsOf(context), theme = themeOf(id); return { at: i * STEP, theme, stay: stayOf(id), front, texts, drawing: build({ ...context, ...page, theme, texts }) }; });
+      const parts = stops.map(({ id, build, front }, i) => { const texts = textsOf(context), theme = themeOf(id); return { still: null as { canvas: HTMLCanvasElement; t: number } | null, at: i * STEP, theme, stay: stayOf(id), front, texts, drawing: build({ ...context, ...page, theme, texts }) }; });
 
       /** From how far the page is scrolled to where the camera is, and how long it has been at a stop. */
       const camera = (screens: number) => {
@@ -94,8 +110,10 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
 
       const drawLayer = (c: Ink, z: number, layer: (typeof layers)[number]) => {
         const d = layer.at - z + 1, wide = [1, 0.92, 0.98, 1.3][layer.depth], high = [1, 0.9, 0.98, 1.22][layer.depth];
-        c.save(); c.globalAlpha = clamp((d - 0.2) / 0.2); c.translate(cx + shift(z, d), cy); c.scale(1 / d, 1 / d);
-        sheet(c, u, layer.theme.sheets[layer.depth % 3 === 0 && layer.depth ? 2 : layer.depth], layer.theme, layer.seed, reach.a * wide, reach.b * high);
+        const color = layer.theme.sheets[layer.depth % 3 === 0 && layer.depth ? 2 : layer.depth], { canvas, x, y } = picture([color, layer.seed, W, full, H].join(), u, color, layer.theme, layer.seed, reach.a * wide, reach.b * high), px = cx + shift(z, d), left = px - x / d, right = px + x / d, top = cy - y / d, bottom = cy + y / d;
+        c.save(); c.globalAlpha = clamp((d - 0.2) / 0.2); c.fillStyle = color;
+        if (top > 0) c.fillRect(0, 0, W, top + 0.5); if (bottom < full) c.fillRect(0, bottom - 0.5, W, full - bottom + 1); if (left > 0) c.fillRect(0, top, left + 0.5, bottom - top); if (right < W) c.fillRect(right - 0.5, top, W - right + 1, bottom - top);
+        c.drawImage(canvas, left, top, (x * 2) / d, (y * 2) / d);
         c.restore();
       };
       const visible = (z: number, at: number) => { const d = at - z + 1; return d <= 5.9 && d >= 0.22; };
@@ -115,6 +133,8 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
         back.fillStyle = light(z); back.fillRect(0, 0, W, full); glow.addColorStop(0, "rgba(255,255,255,.85)"); glow.addColorStop(1, "rgba(255,255,255,0)"); back.fillStyle = glow; back.fillRect(0, 0, W, full);
         drawLayers(back, z, layers.filter(({ at }) => at >= stopAt), NaN, stopAt - z + 1);
       };
+      const edge = 60 * u, sharp = Math.min(tall ? 2 : 1.25, window.devicePixelRatio || 1);
+      const paint = (c: Ink, { front, texts, theme, drawing }: (typeof parts)[number], at: number) => { if (!front && !last) texts.mist(c, airOf(theme)); drawing.draw(c, at); };
       let z = NaN, t = 0, wasVisible = false;
       const redraw = () => {
         if (!near.canvas.isConnected) return;
@@ -127,8 +147,14 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
           if (!shown) continue;
           near.save();
           if (!part.front) { near.globalAlpha = clamp((d - 0.2) / 0.2); near.translate(cx + shift(z, d), cy); near.scale(1 / d, 1 / d); near.translate(-cx, -cy); }
-          if (!part.front && !last) part.texts.mist(near, airOf(part.theme));
-          part.drawing.draw(near, part.front ? d : z === part.at ? t : z > part.at ? 1 : 0); near.restore();
+          const at = part.front ? d : z === part.at ? t : z > part.at ? 1 : 0;
+          if (part.front || z === part.at) paint(near, part, at);
+          else {
+            // Away from the stop nothing in it moves, so the camera moves a picture of it.
+            if (part.still?.t !== at) { const { canvas } = part.still ?? { canvas: newCanvas((W + 2 * edge) * sharp, (full + 2 * edge) * sharp) }, c = canvas.getContext("2d")!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.scale(sharp, sharp); c.translate(edge, edge); paint(c, part, at); part.still = { canvas, t: at }; }
+            near.drawImage(part.still.canvas, -edge, -edge, W + 2 * edge, full + 2 * edge);
+          }
+          near.restore();
         }
 drawLayers(near, z, layers.filter(({ at }) => at < stopAt), stopAt - z + 1, 1);
       };
@@ -143,7 +169,7 @@ drawLayers(near, z, layers.filter(({ at }) => at < stopAt), stopAt - z + 1, 1);
         advance(p) {
           if (still) { z = 0; t = 1; redraw(); return; }
           const { top, bottom } = sectionElement.getBoundingClientRect(), shown = first || top <= 0.5;
-          if (shown !== wasVisible || !shown) { stage.style.opacity = shown ? "1" : "0"; stage.style.pointerEvents = shown ? "" : "none"; wasVisible = shown; }
+          if (shown !== wasVisible || !shown) { stage.style.opacity = shown ? "1" : "0"; stage.style.pointerEvents = shown ? "auto" : "none"; wasVisible = shown; }
           // `p` comes smoothed by the engine; here it goes back to screens of scroll.
           const next = camera((p * (H * 0.72 + (screens - 1) * full) - H * 0.72) / full);
           // Nothing to draw before its turn, or under the section that follows.
@@ -151,7 +177,7 @@ drawLayers(near, z, layers.filter(({ at }) => at < stopAt), stopAt - z + 1, 1);
           if (z === next.z && t === next.t) return;
           z = next.z; t = next.t; redraw();
         },
-        tick(left) { for (const { drawing } of parts) drawing.tick?.(left); if (parts.some(({ drawing }) => drawing.tick) && !Number.isNaN(z)) redraw(); },
+        tick(left) { for (const { drawing } of parts) drawing.tick?.(left); for (const part of parts) if (part.drawing.tick) part.still = null; if (parts.some(({ drawing }) => drawing.tick) && !Number.isNaN(z)) redraw(); },
         reply(reply) { for (const { drawing } of parts) drawing.reply?.(reply, redraw); },
       };
     },
