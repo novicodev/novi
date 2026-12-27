@@ -28,7 +28,7 @@ function order(source: () => unknown, { extras = ["gallery", "music"] as Array<"
       base,
       ...Array.from({ length: photos }, (_, i) => ({ ...base, assetId: uuid(i + 1), intent: "gallery" as const, alt: `Foto sintética ${i + 1}` })),
       ...(song ? [{ ...base, assetId: uuid(99), intent: "audio" as const, alt: "Vals sintético" }] : []),
-    ],
+    ].map((asset, order) => ({ ...asset, order })),
   } satisfies Input;
 }
 const compile = (input: Input) => compileRuntimeConfig({ release: input.settings.release, sources: input } as unknown as CompileRuntimeConfigInput);
