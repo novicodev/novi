@@ -47,3 +47,6 @@ playwright-report/
 test-results/
 .env*
 !.env.example
+
+# Prototipos de invitaciones: se ven en local y solo el elegido pasa a src/
+/prototipos/

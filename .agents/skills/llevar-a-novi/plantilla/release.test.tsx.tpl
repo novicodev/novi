@@ -1,0 +1,48 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
+import { compile__Pascal__ } from "./compile";
+import { readFacts, sceneOrder, type XvData } from "./facts";
+import { __camel__FixtureInput } from "./fixtures";
+import Invitation from "./Invitation";
+import { samples } from "./samples";
+
+const html = (data: XvData) => renderToStaticMarkup(<Invitation data={data} />);
+const text = (data: XvData) => html(data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const withDetails = (details: XvData["content"]["details"]) => ({ ...samples.normal, content: { ...samples.normal.content, details } });
+
+describe("__Nombre__ release", () => {
+  it("compiles the shared XV answers, transport included", () => {
+    const compiled = compile__Pascal__(__camel__FixtureInput());
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.errors));
+    expect(compiled.data.release).toEqual({ implementationKey: "__slug__", version: 1 });
+    expect(compiled.data.content.transport?.meetingPoint.name).toBe("Plaza de las Acacias");
+  });
+  it.each(["music", "gallery"] as const)("rejects an order with %s, which it does not show", (entitlement) => {
+    expect(compile__Pascal__({ ...__camel__FixtureInput(), commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement, source: "addon" }] }) }).ok).toBe(false);
+  });
+  it("ships every file its styles ask for", () => {
+    const css = readFileSync(join(__dirname, "Invitation.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, path] of css.matchAll(/url\("(\/[^"]+)"\)/g)) expect(existsSync(join(process.cwd(), "public", path)), path).toBe(true);
+  });
+});
+
+describe("__Nombre__ readable page", () => {
+  it("states every confirmed answer without JavaScript", () => {
+    const page = text(samples.completo);
+    for (const fact of ["María Alejandra de los Ángeles", "20 de noviembre de 2027", "Lucía y Andrés Rivera", "Capilla del Prado", "Casa Alhelí", "Parque de las Acacias", "Zapatos cómodos", "Blanco", "Verde", "libros", "parqueadero", "1 de noviembre", "Tía Mónica"]) expect(page).toContain(fact);
+    expect(html(samples.normal).match(/https:\/\/maps\.google\.com/g)).toHaveLength(2);
+    expect(html(samples.normal)).toContain("https://wa.me/573000000000");
+  });
+  it("leaves out whatever the order did not answer", () => {
+    expect(sceneOrder(readFacts(samples.minimo))).toEqual(["cover", "countdown", "date", "reception", "rsvp"]);
+    expect(html({ ...samples.minimo, capabilities: {} })).not.toMatch(/wa\.me|<input|Cómo llegar|undefined|null/);
+  });
+  it("does not mention gifts when she prefers not to, nor calls a free dress code pending", () => {
+    expect(text(withDetails({ gifts: { mode: "none" } }))).not.toMatch(/regalo/i);
+    expect(text(withDetails({ dressCode: { code: "unspecified" } }))).not.toMatch(/por confirmar/i);
+  });
+});

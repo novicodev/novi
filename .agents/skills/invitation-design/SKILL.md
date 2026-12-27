@@ -59,6 +59,8 @@ When comparison with precedent is needed, read [references/corpus-lessons.md](re
 
 For Novi work, read [adapters/novi.md](adapters/novi.md) before writes. Verify live paths, schemas, actions, publication rules, and the component catalog. The repository copy at `.agents/skills/invitation-design/` is the canonical skill; never hand-edit an installed discovery copy.
 
+A new Novi invitation starts with the `crear-invitacion` skill: art direction, moving prototype and Emilio's choice. `llevar-a-novi` then builds the chosen design. This skill remains the reference for design judgment, and the one to use for revisions, audits and events outside that path.
+
 ## Delivery
 
 Report the creative artifact, choreography, component decisions, meaningful refinements after inspection, unresolved facts/placeholders, and QA evidence. Do not claim completion while a critical factual, visual, interaction, responsive, accessibility, or technical failure remains.
