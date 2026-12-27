@@ -9,7 +9,7 @@ function brushedEdge(w: number, h: number) {
   c.fillRect(15 * u, 12 * u, w - 30 * u, h - 24 * u);
   for (const side of [0, 1]) for (let y = 10 * u; y < h - 12 * u;) {
     const stroke = (10 + r() * 16) * u, reach = r() * 11 * u;
-    for (let hair = 0; hair < stroke; hair += 0.9 * u) {
+    for (let hair = 0; hair < stroke && y + hair < h - 13 * u; hair += 0.9 * u) {
       const tip = reach + r() * r() * 9 * u - 3 * u, long = 34 * u + tip;
       c.globalAlpha = 0.55 + r() * 0.45;
       c.fillRect(side ? w - 15 * u - 34 * u : 15 * u - tip, y + hair, long, (0.7 + r() * 0.7) * u);

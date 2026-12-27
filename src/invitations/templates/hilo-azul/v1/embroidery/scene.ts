@@ -13,6 +13,8 @@ export type SceneInput = {
   /** Where the red thread comes in, and the ground of the previous section. */
   enter: number; previous: string | null;
   photo: HTMLImageElement | null; scale: number;
+  /** Height once the browser bar hides. What the guest reads stays inside `h`; the cloth goes on to here. */
+  full: number;
 };
 export type Scene = {
   ground: string; G: StitchGroup[]; T: TextMap;
@@ -31,10 +33,10 @@ export type Scene = {
 };
 export type SceneBuilder = (W: number, h: number, o: SceneInput) => Scene;
 
-/** Shared measures: `v` is a portrait screen and `u` scales a 390 px or 1280 px drawing to it. */
+/** Shared measures: `v` is a portrait screen, `u` scales a 390 px or 1280 px drawing to it and `tall` goes from 0 on a short phone to 1 on a long one. */
 export function frame(W: number, h: number) {
   const v = W < h, u = v ? W / 390 : Math.min(h / 800, W / 1280);
-  return { v, u, tx: v ? W * 0.085 : W * 0.07, ty: v ? h * 0.06 : h * 0.2, width: v ? W * 0.81 : W * 0.38 };
+  return { v, u, tall: v ? clamp((h / W - 1.75) / 0.45) : 0, tx: v ? W * 0.085 : W * 0.07, ty: v ? h * 0.06 : h * 0.2, width: v ? W * 0.81 : W * 0.38 };
 }
 export const lightGround = (o: SceneInput) => (o.previous === C.cloth ? BLUSH : C.cloth);
 export const redThread = (points: Point[], color: string = C.red) => along(curve(points), { length: 11, gap: 6, w: 2.8, color });

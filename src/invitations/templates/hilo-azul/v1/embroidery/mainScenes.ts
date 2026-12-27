@@ -6,12 +6,12 @@ import { along, C, circle, clamp, crossStitch, curve, daisy, drawCloth, drawFold
 const cream = "#fff0c9";
 
 /** The photograph printed in blue, a vine on its edge and the name sewn over it. */
-export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale }) => {
+export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale, full }) => {
   const { v, u } = frame(W, h), G: StitchGroup[] = [];
-  const fh = v ? Math.min(h * 0.8, W * 1.76) : h * 0.95, fw = (fh * 900) / 1640, fx = v ? (W - fw) / 2 : W * 0.6, fy = v ? h * 0.012 : h * 0.025;
+  const fh = v ? Math.min(h * 0.8, W * 1.64) : h * 0.95, fw = (fh * 900) / 1640, fx = v ? (W - fw) / 2 : W * 0.6, fy = v ? h * 0.012 : h * 0.025;
   const { lines, size } = fitName(facts.name, v ? W * 0.885 : facts.name.length < 9 ? W * 0.6 : W * 0.52, v ? h * 0.2 : h * 0.42, v ? h * 0.235 : h * 0.66, SCRIPT);
-  const n = lines.length, line = size * 0.94;
-  const fv = v ? Math.min(fh, h * 0.865 - (n - 1) * line - size * 0.42 - fy) : fh, y0 = v ? fy + fv + size * 0.42 : h * 0.6 - (n - 1) * line * 0.5, y1 = y0 + (n - 1) * line;
+  const n = lines.length, line = size * 0.94, height = (copy.guest ? 94 : 70) * u, tail = size * (/[gjpqy]/.test(lines[n - 1]) ? 0.32 : 0.1) + 5 * u;
+  const fv = v ? Math.min(fh, Math.min(h * 0.865, h - height - tail) - (n - 1) * line - size * 0.42 - fy) : fh, y0 = v ? fy + fv + size * 0.42 : h * 0.6 - (n - 1) * line * 0.5, y1 = y0 + (n - 1) * line;
   const lastWidth = measure(lines[n - 1], size, SCRIPT), lastX = v ? (W - lastWidth) / 2 + W * 0.01 : W * 0.055;
   const P = (a: number, b: number): Point => [fx + a * fw, fy + b * fv], k = fw / 366;
   const F = (a: number, b: number, R: number, options: FlowerOptions) => flower(...P(a, b), R * k, { w: 1.6 * k, ...options });
@@ -27,24 +27,24 @@ export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale }) => {
     G.push({ a: 0.12 + (0.8 * i) / n, b: 0.12 + (0.8 * (i + 1)) / n, needle: true, p: satin(text, x, y0 + i * line, size, SCRIPT, { color2: C.wine, step: 1.5 * q, w: 2 * q, max: size * 0.16 }) });
   });
   const exit = v ? 0.86 : 0.5, x1 = lastX + lastWidth - size * 0.02, rest = h - y1;
-  G.push({ a: 0.9, b: 1, needle: true, p: redThread([[x1, y1 - size * 0.1], [Math.min(W * 0.97, x1 + 18 * u), y1 + rest * 0.3], [W * exit - 26 * u, y1 + rest * 0.62], [W * exit, h]]) });
-  const T: TextMap = {}, small = (v ? 16.5 : 22) * u, height = (copy.guest ? 88 : 62) * u;
-  stackText(T, W * 0.06, v ? Math.min(y1 + rest * 0.4, h - height) : y1 + size * 0.3, v ? W * 0.74 : W * 0.5, [
-    { k: "kicker", t: copy.kicker, s: (v ? 22 : 34) * u, f: SERIF, c: C.deepBlue, leading: 1.36 }, { k: "date", t: copy.date, s: small, f: SANS, c: C.blue, leading: 1.25 },
+  G.push({ a: 0.9, b: 1, needle: true, p: redThread([[x1, y1 - size * 0.1], [Math.min(W * 0.97, x1 + 18 * u), y1 + rest * 0.3], [W * exit - 26 * u, y1 + rest * 0.62], [W * exit, full]]) });
+  const T: TextMap = {}, small = (v ? 18 : 22) * u;
+  stackText(T, W * 0.06, v ? Math.max(y1 + tail, Math.min(y1 + rest * 0.4, h - height)) : y1 + size * 0.3, v ? W * 0.74 : W * 0.5, [
+    { k: "kicker", t: copy.kicker, s: (v ? 23 : 34) * u, f: SERIF, c: C.deepBlue, leading: 1.36 }, { k: "date", t: copy.date, s: small, f: SANS, c: C.blue, leading: 1.25 },
     { k: "guest", t: copy.guest, s: small, f: SANS, c: C.wine, leading: 1.25, before: 2 * u, height: small * 1.3 },
   ]);
   return { ground: C.cloth, G, T, exit, before: (c) => (photo ? printPhoto(c, photo, fx, fy, fw, fv, scale, facts.focus) : printFerns(c, fx, fy, fw, fv, scale)) };
 };
 
-export const message: SceneBuilder = (W, h, { copy, enter }) => {
+export const message: SceneBuilder = (W, h, { copy, enter, full }) => {
   const { v, u } = frame(W, h), exit = v ? 0.16 : 0.24, G: StitchGroup[] = [], T: TextMap = {}, x0 = v ? W * 0.1 : W * 0.36;
   const end = stackText(T, x0, v ? h * 0.2 : h * 0.22, v ? W * 0.82 : W * 0.5, [
     { k: "text", t: copy.text, s: (v ? 28.5 : 46) * u, f: SERIF, c: C.deepBlue, height: v ? h * 0.46 : h * 0.5, min: 0.5 },
-    { k: "hosts", t: copy.hosts, s: (v ? 17 : 22) * u, f: SANS, c: C.blue, leading: 1.4, before: 20 * u, height: 80 * u },
+    { k: "hosts", t: copy.hosts, s: (v ? 18.5 : 22) * u, f: SANS, c: C.blue, leading: 1.4, before: 20 * u, height: 80 * u },
   ]);
-  G.push({ a: 0, b: 0.95, needle: true, p: redThread([[W * enter, 0], [W * (enter - 0.05), h * 0.06], [W * 0.55, h * 0.115], [W * 0.22, h * 0.1], [x0 * 0.5, h * 0.2], [x0 * 0.42, end * 0.72], [x0 * 0.5, end + (h - end) * 0.3], [W * (exit - 0.02), h * 0.93], [W * exit, h]]) });
+  G.push({ a: 0, b: 0.95, needle: true, p: redThread([[W * enter, 0], [W * (enter - 0.05), h * 0.06], [W * 0.55, h * 0.115], [W * 0.22, h * 0.1], [x0 * 0.5, h * 0.2], [x0 * 0.42, end * 0.72], [x0 * 0.5, end + (h - end) * 0.3], [W * (exit - 0.02), h * 0.93], [W * exit, full]]) });
   const k = v ? u : u * 1.5, P = (a: number, b: number): Point => [W * 0.97 - a * 150 * k, h * 0.985 - b * 150 * k];
-  const green = vine([P(0.05, -0.1), P(0.25, 0.35), P(0.62, 0.52), P(1, 0.46), P(1.28, 0.62)], k * 1.15, 21, false);
+  const green = vine([[P(0.05, 0)[0], full + 10], P(0.25, 0.35), P(0.62, 0.52), P(1, 0.46), P(1.28, 0.62)], k * 1.15, 21, false);
   G.push({ a: 0.3, b: 0.7, p: [...green.stem, ...green.leaves] });
   G.push({ a: 0.5, b: 1, p: [
     ...flower(...P(0.38, 0.4), 45 * k, { c0: C.blue, c1: C.sky, s: 4, turn: 0.4, w: 1.6 * k }), ...rose(...P(0.86, 0.6), 22 * k, { c0: C.red, w: 2.8 * k }), ...daisy(...P(0.72, 0.3), 18 * k, { color: "#ffd97e", cc: C.honey }),
@@ -69,8 +69,8 @@ function drawHoop(c: Context, x: number, y: number, R: number, g: number) {
   c.restore();
 }
 /** An embroidery hoop: the days in cross stitch and one stitch around it every second. */
-export const countdown: SceneBuilder = (W, h, { copy, days, enter }) => {
-  const { v, u } = frame(W, h), R = v ? Math.min(W * 0.405, h * 0.225) : h * 0.33, x = v ? W * 0.5 : W * 0.33, y = v ? h * 0.425 : h * 0.52, exit = v ? 0.84 : 0.9, G: StitchGroup[] = [], k = R / 158;
+export const countdown: SceneBuilder = (W, h, { copy, days, enter, full }) => {
+  const { v, u, tall } = frame(W, h), R = v ? Math.min(W * 0.405, h * 0.225) : h * 0.33, x = v ? W * 0.5 : W * 0.33, y = v ? h * (0.425 + 0.03 * tall) : h * 0.52, exit = v ? 0.84 : 0.9, G: StitchGroup[] = [], k = R / 158;
   const cell = Math.max(2, Math.round(Math.min((R * 1.28) / crossStitch(String(days), 0, 0, 23, 1, BLOCK).width, R * 0.034) * 2) / 2);
   G.push({ a: 0.02, b: 0.3, needle: true, p: redThread([[W * enter, 0], ...(v && enter > 0.5 ? [[W * 0.5, h * 0.022], [W * 0.09, h * 0.045]] : [[W * (enter + (v ? 0.02 : 0)), h * 0.05]]) as Point[], [x - R * 1.12, y - R * 0.95], [x - R * 1.16, y - R * 0.1], [x - R * 0.93, y + R * 0.12]]) });
   G.push({ a: 0.22, b: 0.72, needle: true, p: crossStitch(String(days), x, y - R * 0.06, 23, cell, BLOCK, { color2: C.pink }).stitches });
@@ -82,18 +82,18 @@ export const countdown: SceneBuilder = (W, h, { copy, days, enter }) => {
     ...flower(...A(2.42), 40 * k, { c0: C.red, c1: C.blush, s: 3, w: 1.6 * k }), ...rose(...A(2), 19 * k, { c0: C.gold, c1: cream, w: 2.7 * k }), ...daisy(...A(2.82), 17 * k),
     ...flower(...A(-0.72), 30 * k, { s: 6, w: 1.5 * k }), ...daisy(...A(-1.03), 15 * k), ...knots(...A(-0.4), 8, 13 * k, C.gold, random(2), 2.3 * k),
   ] });
-  const by = v ? Math.min(h * 0.8, y + R * 1.62) : h * 0.6, bx = (v ? [0.2, 0.5, 0.8] : [0.62, 0.75, 0.88]).map((a) => a * W), small = (v ? 2.75 : 3.9) * u;
+  const by = v ? Math.min(h * 0.8, y + R * (1.62 + 0.2 * tall)) : h * 0.6, bx = (v ? [0.2, 0.5, 0.8] : [0.62, 0.75, 0.88]).map((a) => a * W), small = (v ? 2.75 : 3.9) * u;
   G.push({ a: 0.8, b: 1, p: redThread(v
-    ? [[x + R * 0.96, y + R * 0.1], [x + R * 1.14, y + R * 0.5], [W * 0.93, y + R * 1.25], [W * 0.965, by], [W * exit + 8 * u, h * 0.93], [W * exit, h]]
-    : [[x + R * 0.6, y + R * 0.8], [x + R, y + R * 1.16], [W * 0.7, h * 0.87], [W * 0.84, h * 0.9], [W * exit, h]]) });
-  const T: TextMap = { title: { x: v ? W * 0.5 : W * 0.62, y: v ? Math.min(h * 0.072, y - R * 1.21 - 66 * u) : h * 0.24, s: (v ? 27 : 44) * u, f: SERIF, c: C.white, align: v ? "center" : undefined, leading: 1.22, lines: copy.title.split("\n") } };
+    ? [[x + R * 0.96, y + R * 0.1], [x + R * 1.14, y + R * 0.5], [W * 0.93, y + R * 1.25], [W * 0.965, by], [W * exit + 8 * u, h * 0.93], [W * exit, full]]
+    : [[x + R * 0.6, y + R * 0.8], [x + R, y + R * 1.16], [W * 0.7, h * 0.87], [W * 0.84, h * 0.9], [W * exit, full]]) });
+  const T: TextMap = { title: { x: v ? W * 0.5 : W * 0.62, y: v ? Math.min(h * (0.072 + 0.045 * tall), y - R * 1.21 - 66 * u) : h * 0.24, s: (v ? 27 : 44) * u, f: SERIF, c: C.white, align: v ? "center" : undefined, leading: 1.22, lines: copy.title.split("\n") } };
   const sewn = new Map<string, Stitch[]>(); // each number is worked out once, not on every frame
   const digits = (value: number, i: number) => {
     const key = `${i}:${value}`, stitches = sewn.get(key) ?? crossStitch(String(value).padStart(2, "0"), bx[i], by, 17, small, BLOCK, { color: C.white }).stitches;
     sewn.set(key, stitches);
     return stitches;
   };
-  ["horas", "minutos", "segundos"].forEach((text, i) => { T[`unit${i}`] = { x: bx[i], y: by + small * 8.5 + 8 * u, s: 15 * (v ? u : u * 1.25), f: SANS, c: C.mist, align: "center", lines: [text], label: true }; });
+  ["horas", "minutos", "segundos"].forEach((text, i) => { T[`unit${i}`] = { x: bx[i], y: by + small * 8.5 + 8 * u, s: 16.5 * (v ? u : u * 1.15), f: SANS, c: C.mist, align: "center", lines: [text], label: true }; });
   return {
     ground: C.blue, G, T, exit,
     before: (c) => {
@@ -130,22 +130,22 @@ function clockFace(x: number, y: number, r: number, time: string): Stitch[] {
   return out;
 }
 /** The day in satin stitch, the week, and one clock for each moment of the party. */
-export const date: SceneBuilder = (W, h, { facts, copy, enter }) => {
-  const { v, u } = frame(W, h), exit = v ? 0.14 : 0.2, G: StitchGroup[] = [], T: TextMap = {}, { month, moments } = facts, day = String(facts.day);
-  const size = v ? Math.min((W * 80) / measure(day, 100, SCRIPT), h * 0.4) : h * 0.62, width = measure(day, size, SCRIPT), x = v ? (W - width) / 2 - W * 0.02 : W * 0.07, y = v ? h * 0.43 : h * 0.66;
+export const date: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
+  const { v, u, tall } = frame(W, h), exit = v ? 0.14 : 0.2, G: StitchGroup[] = [], T: TextMap = {}, { month, moments } = facts, day = String(facts.day);
+  const size = v ? Math.min((W * 80) / measure(day, 100, SCRIPT), h * 0.4) : h * 0.62, width = measure(day, size, SCRIPT), x = v ? (W - width) / 2 - W * 0.02 : W * 0.07, y = v ? h * (0.43 - 0.02 * tall) : h * 0.66;
   G.push({ a: 0, b: 0.5, needle: true, p: satin(day, x, y, size, SCRIPT, { color: C.sky, color2: C.blue, step: (1.6 * size) / 260, w: (2.15 * size) / 260, max: size * 0.085, angle: -0.36 }) });
-  const monthSize = v ? (W * 66) / measure(month, 100, SCRIPT) : Math.min(h * 0.17, (W * 32) / measure(month, 100, SCRIPT));
-  G.push({ a: 0.3, b: 0.68, p: satin(month, v ? W * 0.94 - measure(month, monthSize, SCRIPT) : x + width * 0.4, y + monthSize * (v ? 0.74 : 0.55), monthSize, SCRIPT, { color2: C.wine, step: 1.45, w: 1.9, max: 14 }) });
+  const monthSize = v ? (W * 64) / measure(month, 100, SCRIPT) : Math.min(h * 0.17, (W * 32) / measure(month, 100, SCRIPT));
+  G.push({ a: 0.3, b: 0.68, p: satin(month, v ? W * 0.92 - measure(month, monthSize, SCRIPT) : x + width * 0.4, y + monthSize * (v ? 0.74 : 0.55), monthSize, SCRIPT, { color2: C.wine, step: 1.45, w: 1.9, max: 14 }) });
   const k = size / 330, green = vine([[x + width * 0.02, y + size * 0.06], [x + width * 0.1, y - size * 0.2], [x - width * 0.02, y - size * 0.46], [x + width * 0.12, y - size * 0.72]], k * 1.35, 31, false);
   G.push({ a: 0.34, b: 0.6, p: [...green.stem, ...green.leaves] });
   G.push({ a: 0.5, b: 0.75, p: [
     ...flower(x + width * 0.06, y - size * 0.06, 40 * k, { c0: C.red, c1: C.blush, s: 9, w: 1.6 * k }), ...flower(x + width * 0.02, y - size * 0.42, 27 * k, { c0: C.gold, c1: cream, cc: C.honey, s: 4, w: 1.5 * k }),
     ...rose(x + width * 0.13, y - size * 0.76, 19 * k, { w: 2.8 * k }),
   ] });
-  const weekX = v ? W * 0.1 : W * 0.6, weekWidth = v ? W * 0.8 : W * 0.33, weekY = v ? h * 0.64 : h * 0.3, week: Stitch[] = [];
+  const weekX = v ? W * 0.1 : W * 0.6, weekWidth = v ? W * 0.8 : W * 0.33, weekY = v ? h * (0.64 - 0.02 * tall) : h * 0.3, week: Stitch[] = [];
   ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].forEach((text, i) => {
     const X = weekX + (weekWidth * i) / 6, today = i === facts.weekIndex, q = 4 * u;
-    T[`week${i}`] = { x: X, y: weekY + 20 * u, s: (v ? 15 : 20) * u, f: SANS, c: today ? C.red : C.blue, align: "center", lines: [text], label: true };
+    T[`week${i}`] = { x: X, y: weekY + 20 * u, s: (v ? 16 : 20) * u, f: SANS, c: today ? C.red : C.blue, align: "center", lines: [text], label: true };
     week.push(...(today ? flower(X, weekY, 17 * u, { c0: C.red, s: 3, w: 1.3 }) : [[X - q, weekY + q, X + q, weekY - q, 2.4, C.sky], [X - q, weekY - q, X + q, weekY + q, 2.4, C.sky]] as Stitch[]));
   });
   G.push({ a: 0.58, b: 0.8, p: week });
@@ -156,27 +156,27 @@ export const date: SceneBuilder = (W, h, { facts, copy, enter }) => {
       const r = (v ? 47 : 78) * u, cx = v ? W * 0.235 : W * 0.655, cy = v ? h * 0.845 : h * 0.54, left = cx + r + (v ? 20 : 30) * u;
       G.push({ a: 0.68, b: 0.95, needle: true, p: clockFace(cx, cy, r, time) });
       T[hour] = { x: left, y: cy - (v ? 33 : 50) * u, s: (v ? 32 : 50) * u, f: SERIF, c: C.deepBlue, lines: [copy[hour]] };
-      T[label] = { x: left, y: cy + (v ? 7 : 14) * u, s: (v ? 17 : 22) * u, f: SANS, c: C.blue, lines: [copy[label]] };
+      T[label] = { x: left, y: cy + (v ? 7 : 14) * u, s: (v ? 18.5 : 22) * u, f: SANS, c: C.blue, lines: [copy[label]] };
       return;
     }
-    const r = (v ? (three ? 36 : 42) : 58) * u, cx = v ? W * (three ? 0.19 + 0.31 * i : 0.29 + 0.42 * i) : W * (0.645 + (0.23 * i) / (moments.length - 1)), cy = v ? h * 0.765 + r : h * 0.54;
+    const r = v ? Math.min((three ? 36 : 42) * (1 + 0.2 * tall) * u, (h * 0.235 - (three ? 62 : 70) * u) / 2) : 58 * u, cx = v ? W * (three ? 0.19 + 0.31 * i : 0.29 + 0.42 * i) : W * (0.645 + (0.23 * i) / (moments.length - 1)), cy = v ? h * 0.765 + r : h * 0.54;
     G.push({ a: 0.64 + 0.1 * i, b: 0.78 + (0.22 * (i + 1)) / moments.length, needle: true, p: clockFace(cx, cy, r, time) });
     T[hour] = { x: cx, y: cy + r + 7 * u, s: (v ? (three ? 19 : 23) : 30) * u, f: SERIF, c: C.deepBlue, align: "center", lines: [copy[hour]] };
-    T[label] = { x: cx, y: cy + r + (v ? (three ? 31 : 37) : 46) * u, s: (v ? 15.5 : 20) * u, f: SANS, c: C.blue, align: "center", lines: [copy[label]] };
+    T[label] = { x: cx, y: cy + r + (v ? (three ? 31 : 37) : 46) * u, s: (v ? 17 : 20) * u, f: SANS, c: C.blue, align: "center", lines: [copy[label]] };
   });
   G.push({ a: 0.1, b: 1, p: redThread(v
-    ? [[W * enter, 0], [W * (enter < 0.5 ? 0.6 : 0.88), h * 0.018], [W * 0.945, h * 0.055], [W * 0.965, h * 0.16], [W * 0.955, h * 0.36], [W * 0.97, h * 0.56], [W * 0.93, h * 0.72], [W * 0.6, h * 0.735], [W * 0.22, h * 0.745], [W * 0.035, h * 0.79], [W * 0.025, h * 0.93], [W * exit, h]]
-    : [[W * enter, 0], [W * 0.94, h * 0.1], [W * 0.955, h * 0.5], [W * 0.9, h * 0.86], [W * 0.6, h * 0.9], [W * 0.3, h * 0.88], [W * exit, h]]) });
-  T.title = { x: v ? W * 0.085 : x, y: v ? h * 0.035 : h * 0.07, s: (v ? 30 : 44) * u, f: SERIF, c: C.deepBlue, lines: [copy.title] };
+    ? [[W * enter, 0], [W * (enter < 0.5 ? 0.6 : 0.88), h * 0.018], [W * 0.945, h * 0.055], [W * 0.965, h * 0.16], [W * 0.955, h * 0.36], [W * 0.97, h * 0.56], [W * 0.93, h * 0.72], [W * 0.6, h * 0.735], [W * 0.22, h * 0.745], [W * 0.035, h * 0.79], [W * 0.025, h * 0.93], [W * exit, full]]
+    : [[W * enter, 0], [W * 0.94, h * 0.1], [W * 0.955, h * 0.5], [W * 0.9, h * 0.86], [W * 0.6, h * 0.9], [W * 0.3, h * 0.88], [W * exit, full]]) });
+  T.title = { x: v ? W * 0.085 : x, y: v ? Math.max(h * 0.035, y - size * 0.8 - 62 * u) : h * 0.07, s: (v ? 30 : 44) * u, f: SERIF, c: C.deepBlue, lines: [copy.title] };
   return { ground: C.cloth, G, T, exit };
 };
 
 /** An illustrative embroidered neighborhood; the real map is the link. */
-export const map: SceneBuilder = (W, h, { copy, enter }) => {
+export const map: SceneBuilder = (W, h, { copy, enter, full }) => {
   const { v, u, tx } = frame(W, h), exit = v ? 0.82 : 0.3, G: StitchGroup[] = [], T: TextMap = {}, linked = Boolean(copy.link);
   const end = stackText(T, tx, v ? h * 0.055 : h * 0.2, v ? W * 0.8 : W * 0.38, [
     { k: "title", t: copy.title, s: (v ? 40 : 66) * u, f: SERIF, c: C.white, leading: 1.12, height: (v ? 92 : 220) * u }, { k: "when", t: copy.when, s: (v ? 20 : 27) * u, f: SERIF, c: C.blush, before: 6 * u, height: 60 * u },
-    { k: "address", t: copy.address, s: (v ? 17.5 : 23) * u, f: SANS, c: C.mist, leading: 1.35, before: 8 * u, height: 72 * u },
+    { k: "address", t: copy.address, s: (v ? 18.5 : 23) * u, f: SANS, c: C.mist, leading: 1.35, before: 8 * u, height: 72 * u },
   ]);
   const py = v ? Math.max(h * 0.235, end + 24 * u) : h * 0.1, ph = v ? Math.min(h * (linked ? 0.985 : 0.96) - (linked ? 92 : 40) * u - py, W * 1.24) : h * 0.8, pw = v ? W * 0.86 : Math.min(h * 0.92, W * 0.44), px = v ? W * 0.07 : W * 0.5, k = pw / 336;
   const Q = (a: number, b: number): Point => [px + a * pw, py + b * ph], path = (...points: Point[]) => points.map((p) => Q(...p));
@@ -201,8 +201,8 @@ export const map: SceneBuilder = (W, h, { copy, enter }) => {
   G.push({ a: 0.42, b: 0.86, needle: true, p: along(curve(route, 10), { length: 10 * k, gap: 3 * k, w: 4 * k }) });
   G.push({ a: 0.82, b: 1, p: [...leaf(ex, ey, 0.5, 34 * k, 9 * k, { w: 1.5 * k }), ...leaf(ex, ey, 2.5, 32 * k, 9 * k, { w: 1.5 * k }), ...flower(ex, ey, 29 * k, { c0: C.red, s: 5, w: 1.5 * k })] });
   G.push({ a: 0, b: 0.3, p: redThread(v ? [[W * enter, 0], [W * 0.35, h * 0.024], [W * 0.05, h * 0.06], [W * 0.035, h * 0.16], [W * 0.035, py + ph * 0.6], [px - 4 * u, py + ph * 0.97], route[0]] : [[W * enter, 0], [W * 0.16, h * 0.06], [W * 0.42, h * 0.1], [W * 0.47, h * 0.4], [px - 12, py + ph * 0.9], route[0]]) });
-  G.push({ a: 0.9, b: 1, p: redThread(v ? [[px + pw * 0.99, py + ph * 0.16], [W * 0.965, py + ph * 0.3], [W * 0.965, h * 0.85], [W * 0.9, h * 0.95], [W * exit, h]] : [[px, py + ph * 0.97], [W * 0.42, h * 0.9], [W * exit, h]]) });
-  T.caption = { x: px + pw, y: py + ph + 12 * u, s: 13.5 * u, f: SANS, c: C.mist, align: "right", lines: ["Mapa ilustrativo"], label: true };
+  G.push({ a: 0.9, b: 1, p: redThread(v ? [[px + pw * 0.99, py + ph * 0.16], [W * 0.965, py + ph * 0.3], [W * 0.965, h * 0.85], [W * 0.9, h * 0.95], [W * exit, full]] : [[px, py + ph * 0.97], [W * 0.42, h * 0.9], [W * exit, full]]) });
+  T.caption = { x: px + pw, y: py + ph + 12 * u, s: 15 * u, f: SANS, c: C.mist, align: "right", lines: ["Mapa ilustrativo"], label: true };
   if (linked) T.link = { x: tx, y: v ? py + ph + 24 * u : end + 34 * u, s: (v ? 19 : 22) * u, f: SANS, c: C.deepBlue, box: [(v ? 172 : 210) * u, (v ? 54 : 62) * u], bg: C.cloth, lines: [copy.link] };
   return {
     ground: C.blue, G, T, exit,
@@ -219,12 +219,15 @@ export const map: SceneBuilder = (W, h, { copy, enter }) => {
 };
 
 /** The guest's name is sewn as they answer. Without an RSVP channel it closes with the quinceañera's own name. */
-export const rsvp: SceneBuilder = (W, h, { facts, copy, enter }) => {
+export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   const { v, u } = frame(W, h), G: StitchGroup[] = [], cx = W * 0.5, title = facts.rsvp ? "¿Vienes?" : "Te espero", novi = facts.rsvp === "novi";
-  const size = v ? (W * 74) / measure(title, 100, SCRIPT) : h * 0.2, width = measure(title, size, SCRIPT), y1 = v ? h * 0.205 : h * 0.24, plate = v ? W * 0.84 : W * 0.44, q = plate / 2;
+  const size = v ? (W * 74) / measure(title, 100, SCRIPT) : h * 0.2, width = measure(title, size, SCRIPT), y1 = v ? h * 0.19 : h * 0.24, plate = v ? W * 0.84 : W * 0.44, q = plate / 2;
   G.push({ a: 0.05, b: 0.6, needle: true, p: satin(title, cx - width / 2, y1, size, SCRIPT, { color: "#ffffff", step: 1.45, w: 2.1, max: 30, angle: -0.5 }) });
   G.push({ a: 0, b: 0.3, p: redThread([[W * enter, 0], [cx + 14, h * 0.03], [cx - width * 0.55, h * 0.06], [cx - width * 0.6, y1 + 10], [cx - width * 0.3, y1 + size * 0.34], [cx + width * 0.2, y1 + size * 0.28], [cx + width * 0.52, y1 + size * 0.36]]) });
-  const ny = v ? h * 0.455 : h * 0.54, bowY = v ? h * 0.875 : h * 0.66, bowX = v ? cx : W * 0.17, k = v ? u : u * 1.2, squash = h < 720 ? 0.8 : 1;
+  const k = v ? u : u * 1.2, field = v ? W * 0.84 : W * 0.3, under = y1 + size * (v ? 0.45 : 0.39);
+  // the name keeps clear of the lines above it and of the answers below, also on a short phone
+  const ny = v ? Math.max(h * 0.455, under + 140 * u) : h * 0.54, fy = v ? Math.max(h * 0.555, ny + 64 * u) : h * 0.665, squash = h < 720 ? 0.8 : 1;
+  const bowX = v ? cx : W * 0.17, below = copy.footer ? h - 44 * u : full, bowY = v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
   const ribbon = (...points: Point[]) => along(curve(points.map(([a, b]) => [bowX + a * k, bowY + b * k * squash]), 16), { length: 8, gap: 0, w: 4.2 * k });
   const bow = [
     ...ribbon([0, 0], [-34, -34], [-78, -36], [-84, -4], [-46, 12], [0, 0]), ...ribbon([0, 0], [34, -34], [78, -36], [84, -4], [46, 12], [0, 0]),
@@ -237,15 +240,16 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter }) => {
     ...knots(cx - q * 0.25, ny - 76 * k, 7, 11 * k, C.pink, r, 2.3 * k), ...knots(cx + q * 0.22, ny + 58 * k, 7, 11 * k, C.pink, r, 2.3 * k),
   ];
   const name = (text: string) => {
-    const letters = Math.min((plate * 74) / measure(text, 100, SCRIPT), (v ? 82 : 110) * u);
-    return satin(text, cx - measure(text, letters, SCRIPT) / 2, ny + letters * 0.28, letters, SCRIPT, { color: C.pink, color2: C.blush, step: 1.45, w: 1.95, max: 14 });
+    const { lines, size: letters } = fitName(text, plate * 0.74, (v ? 82 : 110) * u, (v ? 84 : 112) * u, SCRIPT);
+    return lines.flatMap((line, i) => satin(line, cx - measure(line, letters, SCRIPT) / 2, ny + letters * ((lines.length > 1 ? 0.2 : 0.28) + (i - (lines.length - 1) / 2) * 0.94), letters, SCRIPT, { color: C.pink, color2: C.blush, step: 1.45, w: 1.95, max: 14 }));
   };
-  const T: TextMap = {}, field = v ? W * 0.84 : W * 0.3, fy = v ? h * 0.555 : h * 0.665, under = y1 + size * (v ? 0.45 : 0.39), text = (v ? 17.5 : 22) * u, line = { x: cx, s: text, f: SANS, c: C.mist, align: "center" as const };
+  const T: TextMap = {}, text = (v ? 18.5 : 22) * u, line = { x: cx, s: text, f: SANS, c: C.mist, align: "center" as const };
   if (copy.deadline) T.deadline = { ...line, y: under, lines: [copy.deadline] };
-  if (copy.footer) T.footer = { x: cx, y: h - 34 * u, s: 15 * u, f: SANS, c: C.mist, align: "center", lines: copy.footer.split("\n").slice(-1) };
+  if (copy.footer) T.footer = { x: cx, y: h - 36 * u, s: 16.5 * u, f: SANS, c: C.mist, align: "center", lines: copy.footer.split("\n").slice(-1) };
   if (novi) {
-    T.novi = { ...line, y: v ? h * 0.32 : h * 0.4, c: C.white, box: [v ? W * 0.84 : W * 0.46, 0], lines: [] };
-    if (h > 700) G.push({ a: 0.6, b: 1, p: bow });
+    const top = v ? under : h * 0.4;
+    T.novi = { ...line, y: top, c: C.white, box: [v ? W * 0.84 : W * 0.46, h - top - (copy.footer ? 44 : 12) * u], lines: [] };
+    if (!v) G.push({ a: 0.6, b: 1, p: bow });
     return { ground: C.deepBlue, G, T, exit: 0.5 };
   }
   if (!facts.rsvp) {
@@ -253,9 +257,9 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter }) => {
     return { ground: C.deepBlue, G, T, exit: 0.5 };
   }
   G.push({ a: 0.7, b: 1, p: along([[cx - q, ny + 48 * k], [cx + q, ny + 48 * k]], { length: 7, gap: 5, w: 1.6, color: "#5d86b0" }) });
-  T.status = { ...line, y: under + (copy.deadline ? 26 * u : 0), lines: [] };
+  T.status = { ...line, y: under + (copy.deadline ? 26 * u : 0), box: [v ? W * 0.86 : W * 0.6, 0], lines: [] };
   T.field = { ...line, y: fy, s: 19 * u, c: C.white, box: [field, 54 * u], lines: [] };
   T.yes = { ...line, y: fy + 66 * u, s: 19 * u, c: C.deepBlue, bg: C.cloth, box: [field, 56 * u], lines: [] };
   T.no = { ...line, y: fy + 132 * u, s: 18 * u, c: C.white, box: [field, 48 * u], lines: [] };
-  return { ground: C.deepBlue, G, T, exit: 0.5, reply: { name, party: [...wreath, ...bow] } };
+  return { ground: C.deepBlue, G, T, exit: 0.5, reply: { name, party: bowY + 72 * k * squash < below ? [...wreath, ...bow] : wreath } };
 };

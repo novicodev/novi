@@ -10,13 +10,13 @@ const linkItem = (text: string, v: boolean, u: number): StackItem => ({ k: "link
 
 /** A cloth chapel whose bell rings with the scroll. */
 export const ceremony: SceneBuilder = (W, h, o) => {
-  const { v, u, tx, ty, width } = frame(W, h), { copy, enter } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.9 : 0.34;
+  const { v, u, tx, ty, width } = frame(W, h), { copy, enter, full } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.9 : 0.34;
   const end = stackText(T, tx, ty, width, [
     { k: "title", t: copy.title, s: (v ? 38 : 62) * u, f: SERIF, c: C.deepBlue, leading: 1.15 }, { k: "when", t: copy.when, s: (v ? 21 : 28) * u, f: SERIF, c: C.wine, leading: 1.28, before: 8 * u, height: 84 * u, min: 0.7 },
-    { k: "address", t: copy.address, s: (v ? 17.5 : 22) * u, f: SANS, c: C.blue, leading: 1.35, before: 5 * u, height: 74 * u, min: 0.7 }, linkItem(copy.link, v, u),
+    { k: "address", t: copy.address, s: (v ? 18.5 : 22) * u, f: SANS, c: C.blue, leading: 1.35, before: 5 * u, height: 74 * u, min: 0.7 }, linkItem(copy.link, v, u),
   ]);
-  const top = v ? end + 22 * u : h * 0.09, bottom = v ? h * 0.945 : h * 0.9, k = Math.min((bottom - top) / 236, (v ? W * 0.8 : W * 0.42) / 220), x = v ? W * 0.5 : W * 0.72;
-  const ground = v ? Math.min(bottom, top + 236 * k + (bottom - top - 236 * k) * 0.55) : bottom, y = ground - 232 * k, floor = ground + 5 * u, P = (a: number, b: number): Point => [x + a * k, y + b * k];
+  const top = v ? end + 22 * u : h * 0.09, bottom = v ? h * 0.945 : h * 0.9, k = Math.min((bottom - top) / 236, (v ? W * 0.88 : W * 0.42) / 220), x = v ? W * 0.5 : W * 0.72;
+  const ground = v ? Math.min(bottom, top + 236 * k + (bottom - top - 236 * k) * 0.5) : bottom, y = ground - 232 * k, floor = ground + 5 * u, P = (a: number, b: number): Point => [x + a * k, y + b * k];
   const arch = (a: number, b: number) => scaled(mirror([...bend([0, 0], [a * 0.55, a * 0.13], [a * 0.9, a * 0.5], [a, a]), [a, b], [0, b]], a), k);
   const pieces = lazy(() => ({
     wall: patch(scaled(mirror([...bend([0, 0], [15, 3], [25, 17], [27, 38]), ...bend([27, 40], [38, 45], [47, 60], [50, 82]), ...bend([50, 84], [70, 88], [88, 100], [93, 118]), [93, 232], [0, 232]], 93), k), C.cloth, C.red, { w: 1.9, d: 4 }),
@@ -34,7 +34,7 @@ export const ceremony: SceneBuilder = (W, h, o) => {
   G.push({ a: 0, b: 0.3, needle: true, p: redThread(v
     ? [[W * enter, 0], [W * 0.75, h * 0.022], [W * 0.945, h * 0.07], [W * 0.965, h * 0.3], [W * 0.96, y + 60 * k], [W * 0.97, floor - 20 * u], [x + 112 * k, floor], [x - 112 * k, floor]]
     : [[W * enter, 0], [W * 0.45, h * 0.07], [W * 0.485, h * 0.5], [x - 122 * k, floor - 20], [x - 100 * k, floor], [x + 100 * k, floor]]) });
-  G.push({ a: 0.85, b: 1, p: redThread(v ? [[x - 112 * k, floor], [W * 0.06, floor + 12 * u], [W * 0.3, h * 0.985], [W * 0.75, h * 0.975], [W * exit, h]] : [[x - 100 * k, floor], [W * 0.45, h * 0.95], [W * exit, h]]) });
+  G.push({ a: 0.85, b: 1, p: redThread(v ? [[x - 112 * k, floor], [W * 0.06, floor + 12 * u], [W * 0.3, h * 0.985], [W * 0.75, h * 0.975], [W * exit, full]] : [[x - 100 * k, floor], [W * 0.45, h * 0.95], [W * exit, full]]) });
   return {
     ground: lightGround(o), G, T, exit, front: true,
     moving: (c, p, max) => {
@@ -49,9 +49,9 @@ export const ceremony: SceneBuilder = (W, h, o) => {
 
 /** The thread is the road. */
 export const transport: SceneBuilder = (W, h, o) => {
-  const { v, u, tx, ty, width } = frame(W, h), { copy, enter } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.86 : 0.4, body = { s: (v ? 17.5 : 22) * u, f: SANS, c: C.blue, leading: 1.35, before: 6 * u, min: 0.7 };
+  const { v, u, tx, ty, width } = frame(W, h), { copy, enter, full } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.86 : 0.4, body = { s: (v ? 18.5 : 22) * u, f: SANS, c: C.blue, leading: 1.35, before: 6 * u, min: 0.7 };
   const end = stackText(T, tx, ty, width, [
-    { k: "title", t: copy.title, s: (v ? 36 : 58) * u, f: SERIF, c: C.deepBlue, leading: 1.15, height: 90 * u }, { k: "when", t: copy.when, s: (v ? 20 : 27) * u, f: SERIF, c: C.wine, before: 8 * u, height: 110 * u, min: 0.7 },
+    { k: "title", t: copy.title, s: (v ? 38 : 58) * u, f: SERIF, c: C.deepBlue, leading: 1.15, height: 90 * u }, { k: "when", t: copy.when, s: (v ? 20 : 27) * u, f: SERIF, c: C.wine, before: 8 * u, height: 110 * u, min: 0.7 },
     { k: "address", t: copy.address, ...body, height: 74 * u }, { k: "instructions", t: copy.instructions, ...body, height: h * 0.28 }, linkItem(copy.link, v, u),
   ]);
   const top = v ? end + 20 * u : h * 0.25, k = Math.min((v ? W * 0.68 : W * 0.3) / 200, Math.max(70 * u, h * 0.9 - top) / 128), road = v ? Math.min(h * 0.9, top + 128 * k + (h * 0.9 - top - 128 * k) * 0.55) : h * 0.7, stopX = v ? W * 0.865 : W * 0.925;
@@ -64,7 +64,7 @@ export const transport: SceneBuilder = (W, h, o) => {
     wheel: button(17 * k, "#3a2a2e", C.gold),
   }));
   G.push({ a: 0, b: 0.4, needle: true, p: redThread(v ? [[W * enter, 0], [W * 0.955, h * 0.06], [W * 0.965, h * 0.4], [W * 0.96, road - 50 * u], [W * 0.9, road], [W * 0.5, road], [W * 0.04, road]] : [[W * enter, 0], [W * 0.46, h * 0.1], [W * 0.47, road - 60 * u], [W * 0.5, road], [W * 0.96, road]]) });
-  G.push({ a: 0.8, b: 1, p: redThread(v ? [[W * 0.04, road], [W * 0.03, road + 24 * u], [W * 0.4, h * 0.965], [W * exit, h]] : [[W * 0.96, road], [W * 0.97, h * 0.82], [W * 0.7, h * 0.92], [W * exit, h]]) });
+  G.push({ a: 0.8, b: 1, p: redThread(v ? [[W * 0.04, road], [W * 0.03, road + 24 * u], [W * 0.4, h * 0.965], [W * exit, full]] : [[W * 0.96, road], [W * 0.97, h * 0.82], [W * 0.7, h * 0.92], [W * exit, full]]) });
   G.push({ a: 0.2, b: 0.4, p: [...stem([[stopX, road], [stopX + 2, road - 50 * k], [stopX, road - 92 * k]], 3.4 * k, C.leaf), ...leaf(stopX, road - 30 * k, -0.6, 24 * k, 7 * k), ...leaf(stopX, road - 46 * k, -2.5, 24 * k, 7 * k)] });
   G.push({ a: 0.36, b: 0.6, p: flower(stopX, road - 100 * k, 25 * k, { c0: C.red, s: 5, w: 1.5 * k }) });
   const r = random(4);
@@ -121,7 +121,7 @@ function sewGarment(name: GarmentName, k: number, reserved: Set<string>): Garmen
   }
 }
 export const dress: SceneBuilder = (W, h, o) => {
-  const { v, u, tx, ty, width } = frame(W, h), { facts, copy, enter } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.12 : 0.4, { height, items } = OUTFITS[facts.dress!.code], n = items.length;
+  const { v, u, tx, ty, width } = frame(W, h), { facts, copy, enter, full } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.12 : 0.4, { height, items } = OUTFITS[facts.dress!.code], n = items.length;
   const end = stackText(T, tx, ty, width, [
     { k: "title", t: copy.title, s: (v ? 38 : 60) * u, f: SERIF, c: C.deepBlue, leading: 1.15, height: 92 * u }, { k: "text", t: copy.text, s: (v ? 18.5 : 24) * u, f: SANS, c: C.blue, leading: 1.38, before: 8 * u, height: (v ? 104 : 200) * u, min: 0.7 },
   ]);
@@ -129,11 +129,11 @@ export const dress: SceneBuilder = (W, h, o) => {
   const lineY = (x: number) => y0 + Math.sin(clamp((x - x0) / (x1 - x0)) * Math.PI) * 11 * u, line = Array.from({ length: 9 }, (_, i): Point => { const x = lerp(x1, x0, i / 8); return [x, lineY(x)]; });
   const garments = lazy(() => { const reserved = new Set(facts.colors?.spools.map((spool) => spool.name)); return items.map((name) => sewGarment(name, k, reserved)); });
   G.push({ a: 0, b: 0.42, needle: true, p: redThread([[W * enter, 0], ...(v ? [[W * 0.97, h * 0.05], [W * 0.985, y0 - 40 * u]] : [[W * 0.6, h * 0.05], [W * 0.9, h * 0.05]]) as Point[], ...line]) });
-  G.push({ a: 0.8, b: 1, p: redThread(v ? [[x0, y0], [W * 0.025, y0 + 40 * u], [W * 0.03, h * 0.7], [W * 0.025, h * 0.93], [W * exit, h]] : [[x0, y0], [W * 0.485, h * 0.4], [W * 0.47, h * 0.8], [W * exit, h]]) });
+  G.push({ a: 0.8, b: 1, p: redThread(v ? [[x0, y0], [W * 0.025, y0 + 40 * u], [W * 0.03, h * 0.7], [W * 0.025, h * 0.93], [W * exit, full]] : [[x0, y0], [W * 0.485, h * 0.4], [W * 0.47, h * 0.8], [W * exit, full]]) });
   // the yard where the clothes hang: plants grow in whatever space is left below
-  const free = h * 0.985 - (y0 + height * k + 20 * u), r = random(9), stems: Stitch[] = [], blooms: Stitch[] = [], plants = v ? 7 : 6;
+  const free = full * 0.985 - (y0 + height * k + 20 * u), r = random(9), stems: Stitch[] = [], blooms: Stitch[] = [], plants = v ? 7 : 6;
   if (free > 46 * u) for (let i = 0; i < plants; i++) {
-    const x = lerp(x0 + (v ? 24 : 30) * u, x1 - 24 * u, i / (plants - 1)) + (r() - 0.5) * 16 * u, y = h * 1.005, tall = Math.min(free * (0.42 + r() * 0.42), 190 * u), z = x + (r() - 0.5) * 26 * u, q = clamp(tall / (90 * u), 0.6, 1.25) * u, mid = (x + z) / 2;
+    const x = lerp(x0 + 32 * u, x1 - 24 * u, i / (plants - 1)) + (r() - 0.5) * 16 * u, y = full * 1.005, tall = Math.min(free * (0.42 + r() * 0.42), 190 * u), z = x + (r() - 0.5) * 26 * u, q = clamp(tall / (90 * u), 0.6, 1.25) * u, mid = (x + z) / 2;
     stems.push(...stem(curve([[x, y], [mid + 4 * u, y - tall * 0.5], [z, y - tall]]), 2.6 * q, C.leaf), ...leaf(mid + 3 * u, y - tall * 0.45, -0.7, 27 * q, 7 * q), ...leaf(mid + 3 * u, y - tall * 0.3, -2.4, 29 * q, 7.5 * q));
     const [c0, c1] = [[C.red, C.blush], [C.blue, C.sky], [C.gold, cream], [C.wine, C.pink]][i % 4];
     blooms.push(...(i % 3 === 1 ? daisy(z, y - tall, 17 * q, { color: i % 2 ? "#ffe7b0" : C.white }) : flower(z, y - tall, (19 + r() * 9) * q, { c0, c1, s: i + 3, turn: r(), w: 1.5 * q })));
@@ -163,13 +163,17 @@ export const dress: SceneBuilder = (W, h, o) => {
 
 /** One spool for each reserved color. A color it cannot recognize is written instead. */
 export const colors: SceneBuilder = (W, h, o) => {
-  const { v, u, tx, ty, width } = frame(W, h), { facts, copy, enter } = o, { spools } = facts.colors!, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.5 : 0.6;
+  const { v, u, tx, ty, width } = frame(W, h), { facts, copy, enter, full } = o, { spools } = facts.colors!, T: TextMap = {}, G: StitchGroup[] = [], exit = v ? 0.5 : 0.6;
   const end = stackText(T, tx, ty, width, [
     { k: "title", t: copy.title, s: (v ? 38 : 60) * u, f: SERIF, c: C.deepBlue, leading: 1.15, height: 92 * u }, { k: "text", t: copy.text, s: (v ? 18.5 : 24) * u, f: SANS, c: C.blue, leading: 1.38, before: 8 * u },
     { k: "written", t: copy.written, s: (v ? 24 : 32) * u, f: SERIF, c: C.wine, before: 6 * u, height: 130 * u, min: 0.65 },
   ]);
-  const n = spools.length || 2, columns = v ? (n <= 3 ? n : n === 4 ? 2 : 3) : n <= 4 ? n : Math.ceil(n / 2), rows = Math.ceil(n / columns), top = v ? end + 26 * u : h * 0.12, bottom = v ? h * 0.93 : h * 0.9, [x0, x1] = v ? [W * 0.07, W * 0.93] : [W * 0.5, W * 0.95];
-  const cw = (x1 - x0) / columns, ch = Math.min((bottom - top) / rows, cw * 1.9), sw = Math.min(cw * 0.7, (ch - 34 * u) / 1.42, 168 * u), sh = sw * 1.3;
+  const n = spools.length || 2, top = v ? end + 26 * u : h * 0.12, bottom = v ? h * 0.93 : h * 0.9, [x0, x1] = v ? [W * 0.07, W * 0.93] : [W * 0.5, W * 0.95];
+  // fewer columns only when the spools grow with them
+  const { columns, rows, cw, ch, sw } = [5, 4, 3, 2, 1].slice(v ? 2 : 0).filter((count) => count <= n).map((columns) => {
+    const rows = Math.ceil(n / columns), cw = (x1 - x0) / columns, ch = Math.min((bottom - top) / rows, cw * 1.9);
+    return { columns, rows, cw, ch, sw: Math.min(cw * 0.7, (ch - 34 * u) / 1.42, 176 * u) };
+  }).reduce((best, option) => (option.sw > best.sw * 1.15 ? option : best)), sh = sw * 1.3;
   const spots = Array.from({ length: n }, (_, i): Point => {
     const row = Math.floor(i / columns), inRow = row === rows - 1 ? n - row * columns : columns;
     return [(x0 + x1) / 2 + ((i % columns) - (inRow - 1) / 2) * cw, top + (bottom - top - ch * rows) * 0.4 + ch * row + (ch - 30 * u) / 2];
@@ -185,7 +189,7 @@ export const colors: SceneBuilder = (W, h, o) => {
     T[`spool${i}`] = { x, y: y + sh * 0.5 + 9 * u, s: (v ? 18 : 22) * u, f: SERIF, c: C.deepBlue, align: "center", lines: [capitalize(spools[i].name)] };
   });
   const side = enter < 0.5 ? (a: number) => W * a : (a: number) => W * (1 - a);
-  G.push({ a: 0, b: 1, p: redThread(v ? [[W * enter, 0], [side(0.03), h * 0.06], [side(0.025), h * 0.5], [side(0.03), h * 0.93], [side(0.3), h * 0.975], [W * exit, h]] : [[W * enter, 0], [W * 0.46, h * 0.1], [W * 0.47, h * 0.6], [W * 0.5, h * 0.93], [W * exit, h]]) });
+  G.push({ a: 0, b: 1, p: redThread(v ? [[W * enter, 0], [side(0.03), h * 0.06], [side(0.025), h * 0.5], [side(0.03), h * 0.93], [side(0.3), h * 0.975], [W * exit, full]] : [[W * enter, 0], [W * 0.46, h * 0.1], [W * 0.47, h * 0.6], [W * 0.5, h * 0.93], [W * exit, full]]) });
   return {
     ground: lightGround(o), G, T, exit,
     before: (c) => spots.forEach(([x, y]) => {
@@ -201,15 +205,15 @@ export const colors: SceneBuilder = (W, h, o) => {
 };
 
 /** Envelopes that rain into an envelope, or parcels into a box with a ribbon. */
-export const gifts: SceneBuilder = (W, h, { facts, copy, enter }) => {
-  const { v, u, tx } = frame(W, h), box = !facts.gifts!.envelopes, T: TextMap = {}, G: StitchGroup[] = [], exit = 0.5, rain = { length: 11, gap: 6, w: 2.8, color: C.blush };
-  const ew = (v ? W * 0.74 : h * 0.62) * (box ? 0.86 : 1), eh = ew * (box ? 0.78 : 0.66), ex = (v ? W * 0.5 : W * 0.73) - ew / 2, cx = ex + ew / 2, z = ew / 290, m = 14 * z;
+export const gifts: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
+  const { v, u, tx, tall } = frame(W, h), box = !facts.gifts!.envelopes, T: TextMap = {}, G: StitchGroup[] = [], exit = 0.5, rain = { length: 11, gap: 6, w: 2.8, color: C.blush };
+  const ew = (v ? W * 0.8 : h * 0.62) * (box ? 0.86 : 1), eh = ew * (box ? 0.78 : 0.66), ex = (v ? W * 0.5 : W * 0.73) - ew / 2, cx = ex + ew / 2, z = ew / 290, m = 14 * z;
   const end = stackText(T, tx, v ? h * 0.07 : h * 0.26, v ? W * 0.8 : W * 0.38, [
     { k: "title", t: copy.title, s: (v ? 41 : 70) * u, f: SERIF, c: C.white, leading: 1.08 }, { k: "text", t: copy.text, s: (v ? 18 : 24) * u, f: SANS, c: "#ffdfe4", leading: 1.4, before: 14 * u, height: v ? h * 0.33 : h * 0.4, min: 0.7 },
   ]);
-  const ey = v ? Math.min(h * 0.955 - eh, Math.max(h * (box ? 0.62 : 0.66), end + (box ? eh * 0.5 : 40 * u))) : h * (box ? 0.44 : 0.5);
+  const ey = v ? Math.min(h * 0.955 - eh, Math.max(h * ((box ? 0.62 : 0.66) - 0.07 * tall), end + (box ? eh * 0.5 : 40 * u))) : h * (box ? 0.44 : 0.5);
   G.push({ a: 0, b: 0.22, p: along(curve(v ? [[W * enter, 0], [W * 0.92, h * 0.04], [W * 0.955, h * 0.16], [W * 0.955, h * 0.5], [W * 0.95, ey + eh * 0.4], [ex + ew, ey + eh * 0.6]] : [[W * enter, 0], [W * 0.44, h * 0.06], [W * 0.5, h * 0.3], [ex, ey + eh * 0.5]]), rain) });
-  G.push({ a: 0.9, b: 1, p: along(curve([[ex, ey + eh * 0.7], [ex - 22 * u, ey + eh * 0.95], [W * (v ? 0.2 : 0.52), h * 0.975], [W * exit, h]]), rain) });
+  G.push({ a: 0.9, b: 1, p: along(curve([[ex, ey + eh * 0.7], [ex - 22 * u, ey + eh * 0.95], [W * (v ? 0.2 : 0.52), h * 0.975], [W * exit, full]]), rain) });
   const border = (w: number, height: number, i: number, color: string, thread = 2.2) => dashes([[i, i], [w - i, i], [w - i, height - i], [i, height - i], [i, i]], color, thread);
   const smallEnvelope = (share: number, base: string, color: string) => { const w = ew * share, a = w * 0.66, i = w / 18; return piece(w, a, rounded(w, a, 3), base, [...border(w, a, i, color, 1.5), ...dashes([[i, i], [w / 2, a * 0.56], [w - i, i]], color, 1.5), ...flower(w / 2, a * 0.54, w * 0.12, { c0: color, c1: lighter(color), s: 2, w: 1.1 })]); };
   const parcel = (a: number, b: number, base: string, color: string) => {
@@ -255,7 +259,9 @@ export const gifts: SceneBuilder = (W, h, { facts, copy, enter }) => {
         const t = clamp((p - 0.22 - drop.delay * 0.4) / 0.24);
         if (t <= 0 || t >= 1) continue;
         const from = v ? W * (0.62 + 0.34 * ((drop.delay * 3.7) % 1)) : cx + (drop.x - cx) * 2.4;
-        c.save(); c.translate(lerp(from, drop.x, ease(t)) + Math.sin(t * 7 + drop.sway) * 13 * (1 - t), lerp(-eh * 0.5, ey + eh * 0.55, Math.pow(t, 1.25))); c.rotate((drop.tilt + Math.sin(t * 8 + drop.sway) * 0.22) * (1 - t)); placeCentered(c, falling[drop.item]); c.restore();
+        const y = lerp(-eh * 0.5, ey + eh * 0.55, Math.pow(t, 1.25));
+        // on a phone they appear under the text, never over it
+        c.save(); if (v) c.globalAlpha = clamp((y - end - 34 * u) / (44 * u)); c.translate(lerp(from, drop.x, ease(t)) + Math.sin(t * 7 + drop.sway) * 13 * (1 - t), y); c.rotate((drop.tilt + Math.sin(t * 8 + drop.sway) * 0.22) * (1 - t)); placeCentered(c, falling[drop.item]); c.restore();
       }
       place(c, front, ex, ey);
       if (open <= 0.5) drawLid();
@@ -267,7 +273,7 @@ export const gifts: SceneBuilder = (W, h, { facts, copy, enter }) => {
 
 /** A sewn cloth label, as tall as its text needs. */
 export const note: SceneBuilder = (W, h, o) => {
-  const { v, u } = frame(W, h), { copy, enter } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = 0.5, pw = v ? W * 0.84 : W * 0.52, px = (W - pw) / 2, pad = 28 * u, i = 9 * u;
+  const { v, u } = frame(W, h), { copy, enter, full } = o, T: TextMap = {}, G: StitchGroup[] = [], exit = 0.5, pw = v ? W * 0.84 : W * 0.52, px = (W - pw) / 2, pad = 28 * u, i = 9 * u;
   const height = stackText(T, px + pad, 0, pw - 2 * pad, [
     { k: "title", t: copy.title, s: (v ? 29 : 42) * u, f: SERIF, c: C.white, leading: 1.2, height: 84 * u }, { k: "text", t: copy.text, s: (v ? 18.5 : 23) * u, f: SANS, c: C.mist, leading: 1.42, before: 12 * u, height: h * 0.58, min: 0.68 },
   ]) + pad * 2.1, py = (h - height) * 0.46;
@@ -276,7 +282,7 @@ export const note: SceneBuilder = (W, h, o) => {
   G.push({ a: 0.1, b: 0.3, p: [[px + 5 * u, py + 5 * u], [px + pw - 5 * u, py + 5 * u], [px + pw - 5 * u, py + height - 5 * u], [px + 5 * u, py + height - 5 * u]].flatMap(([a, b]): Stitch[] => { const e = 8 * u; return [[a - e, b - e, a + e, b + e, 3 * u, C.red], [a + e, b - e, a - e, b + e, 3 * u, C.red]]; }) });
   const fx = px + pw * 0.86, fy = py + height, edge = W * (enter < 0.5 ? 0.035 : 0.965);
   G.push({ a: 0.6, b: 1, p: [...leaf(fx, fy, -2.9, 40 * u, 10 * u), ...leaf(fx, fy, 0.4, 34 * u, 9 * u), ...flower(fx, fy, 27 * u, { c0: C.red, c1: C.blush, s: 6, w: 1.5 * u }), ...daisy(fx - 36 * u, fy + 8 * u, 13 * u)] });
-  G.push({ a: 0, b: 0.9, p: redThread([[W * enter, 0], [edge, Math.min(py * 0.6, h * 0.1)], [edge, py + height * 0.5], [edge, Math.min(h * 0.96, py + height + 30 * u)], [W * exit, h]]) });
+  G.push({ a: 0, b: 0.9, p: redThread([[W * enter, 0], [edge, Math.min(py * 0.6, h * 0.1)], [edge, py + height * 0.5], [edge, Math.min(h * 0.96, py + height + 30 * u)], [W * exit, full]]) });
   return {
     ground: lightGround(o), G, T, exit,
     before: (c) => {

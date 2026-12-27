@@ -139,13 +139,13 @@ class SceneView {
 export function mountEmbroidery(root: HTMLElement, facts: Facts): () => void {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, copy = sceneCopy(facts), sections = [...root.querySelectorAll<HTMLElement>("[data-scene]")];
   const probe = document.createElement("div"), needle = document.createElement("span"), stop = new AbortController(), listen = { signal: stop.signal, passive: true };
-  let views: SceneView[] = [], W = 0, H = 0, run = 0, frameId = 0, last = 0, coverStart = 0, idle = 0, resizing = 0, greeted = false, reply: Reply | null = null;
+  let views: SceneView[] = [], W = 0, H = 0, full = 0, run = 0, frameId = 0, last = 0, coverStart = 0, idle = 0, resizing = 0, greeted = false, reply: Reply | null = null;
   probe.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
   needle.innerHTML = NEEDLE; needle.dataset.needle = ""; needle.ariaHidden = "true";
   root.append(probe);
 
   const progressOf = (view: SceneView) => {
-    const { top, height } = view.section.getBoundingClientRect(), travel = height > H * 1.3 ? height - H : -H * 0.04;
+    const { top, height } = view.section.getBoundingClientRect(), travel = height > full * 1.3 ? height - full : -H * 0.04;
     return clamp((H * 0.72 - top) / (H * 0.72 + travel));
   };
   /** Draws what is on screen now, what comes next when the browser is idle, and forgets what is far. */
@@ -192,13 +192,14 @@ export function mountEmbroidery(root: HTMLElement, facts: Facts): () => void {
     const photo = root.querySelector<HTMLImageElement>("img[data-photo]"), scale = Math.min(2, window.devicePixelRatio || 1), days = computeTimeLeft(facts.start)?.days ?? 0;
     sections.forEach((section) => section.style.setProperty("--span", String(still ? 1 : SPAN[section.dataset.scene as SceneId] ?? 1)));
     root.dataset.sewn = "";
+    full = Math.max(H, (sections[0].firstElementChild as HTMLElement).clientHeight);
     if (reading) window.scrollTo({ top: window.scrollY + reading.getBoundingClientRect().top, behavior: "instant" });
     let enter = 0.86, previous: string | null = null;
     const next = (i: number) => {
       if (run !== current || i >= sections.length) return;
       const id = sections[i].dataset.scene as SceneId;
-      const scene = BUILDERS[id](W, H, { facts, copy: copy[id], days, enter, previous, photo: photo?.naturalWidth ? photo : null, scale });
-      const view = new SceneView(id, sections[i], scene, W, H, scale, facts.start);
+      const scene = BUILDERS[id](W, H, { facts, copy: copy[id], days, enter, previous, photo: photo?.naturalWidth ? photo : null, scale, full });
+      const view = new SceneView(id, sections[i], scene, W, full, scale, facts.start);
       enter = scene.exit; previous = scene.ground; views.push(view);
       if (still || (id === "cover" && (!first || reading))) { view.target = 1; view.moveTo(1); }
       if (id === "cover") { view.prepare(); if (view.target < 1) coverStart = performance.now(); }

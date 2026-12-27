@@ -12,6 +12,7 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio la eligió el 2
 - **Sin librerías:** el movimiento es canvas 2D y scroll nativo, con avance suavizado. GSAP estaba previsto y no hizo falta: serían 46 KB más para lo mismo.
 - **Si el movimiento no corre:** el servidor envía la página completa y legible. Se queda así sin JavaScript o en pantallas de menos de 480 px de alto. Con movimiento reducido, cada sección aparece ya bordada.
 - **Memoria:** solo mantienen lienzo las secciones cercanas a la pantalla.
+- **Celular:** los textos y botones caben con la barra del navegador visible; la tela, el hilo y las flores siguen hasta el borde cuando se esconde. Revisada dibujando cada sección en 360, 375, 390, 412 y 430 px, con pantallas de 553 a 932 px de alto.
 - **Casos de revisión:** `/dev/hilo-azul`, `?fixture=abundante` y `?fixture=minima`. Abren en local y en la vista previa del PR, nunca en producción.
 
 Las fuentes (Playball, Gabriela, Young Serif y Alegreya Sans) llevan su licencia OFL al lado. `retrato-muestra.webp` es un recorte del arte ficticio de la demo Jardín encantado.

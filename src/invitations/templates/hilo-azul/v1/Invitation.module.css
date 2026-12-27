@@ -24,13 +24,14 @@
 .stage input::placeholder { color: #a9c4dd; opacity: 1; }
 .noviRsvp { --novi-rsvp-display: "Hilo Serif", Georgia, serif; --novi-rsvp-radius: 99px; --novi-rsvp-ink: var(--cloth); --novi-rsvp-paper: var(--ink); }
 
-/* Sewn: each section holds the screen while its thread advances. */
-.invitation[data-sewn] .scene { height: calc(var(--span, 1) * 100vh); height: calc(var(--span, 1) * 100svh); }
-.invitation[data-sewn] .stage { position: sticky; top: 0; display: block; height: 100vh; height: 100svh; padding: 0; overflow: hidden; text-align: left; }
+/* Sewn: each section holds the screen while its thread advances. It fills the screen without the browser bar; the scenes keep every text above it. */
+.invitation[data-sewn] .scene { height: calc(var(--span, 1) * 100vh); height: calc(var(--span, 1) * 100lvh); }
+.invitation[data-sewn] .stage { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; padding: 0; overflow: hidden; text-align: left; }
 .invitation[data-sewn] .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
 .invitation[data-sewn] .stage > [data-t] { position: absolute; max-width: none; margin: 0; white-space: pre; overflow-wrap: normal; }
 .invitation[data-sewn] .stage > :is(a, input) { padding: 0; }
-.invitation[data-sewn] .stage > [data-t="novi"] { white-space: normal; }
+.invitation[data-sewn] .stage > [data-t="novi"] { overflow-y: auto; white-space: normal; }
+.invitation[data-sewn] .stage > [data-t="status"] { white-space: pre-line; }
 .invitation[data-sewn] .stage > [data-spoken] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .invitation [data-needle] { position: absolute; top: 0; left: 0; margin-top: -8px; transform-origin: 0 50%; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .invitation [data-needle] svg { display: block; }

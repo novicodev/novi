@@ -33,11 +33,11 @@ const orders = { hiloFixture, hiloAbundantFixture, hiloReducedFixture, longest, 
 
 describe.each(Object.entries(orders))("Hilo azul scenes: %s", (_name, data) => {
   const markup = renderToStaticMarkup(<Invitation data={data} />);
-  it.each([[360, 640], [390, 844], [1440, 900]])("place every text of the page inside a %i x %i screen", (W, H) => {
+  it.each([[360, 560, 616], [390, 664, 745], [390, 844, 844], [430, 740, 850], [1440, 900, 900]])("place every text of the page inside a %i x %i screen that grows to %i px without the browser bar", (W, H, full) => {
     const facts = readFacts(data), copy = sceneCopy(facts);
     let enter = 0.86, previous: string | null = null;
     for (const id of sceneOrder(facts)) {
-      const scene = builders[id](W, H, { facts, copy: copy[id], days: 328, enter, previous, photo: null, scale: 1 });
+      const scene = builders[id](W, H, { facts, copy: copy[id], days: 328, enter, previous, photo: null, scale: 1, full });
       const section = markup.slice(markup.indexOf(`data-scene="${id}"`)).split("</section>")[0];
       const real = [...section.matchAll(/data-t="(\w+)"/g)].map((match) => match[1]).sort();
       expect(Object.keys(scene.T).filter((key) => !scene.T[key].label).sort(), id).toEqual(real);

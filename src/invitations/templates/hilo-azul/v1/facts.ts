@@ -121,13 +121,13 @@ export function sceneCopy(facts: Facts) {
     ceremony: ceremony ? { title: "La ceremonia", when: `${ceremonyDay && `${capitalize(ceremonyDay)}, `}${hourOf(ceremony.date, ceremony.time)}, ${ceremony.name}`, address: ceremony.address, link: ceremony.map ? "Cómo llegar" : "" } : {},
     map: { title: reception.name, when: reception.date === facts.date ? "" : `${capitalize(onAnotherDay(reception.date))}, ${hourOf(reception.date, reception.time)}`, address: reception.address, link: reception.map ? "Cómo llegar" : "" },
     transport: transport ? {
-      title: "Vamos juntos en bus", when: `Sale ${busDay && `el ${busDay} `}a las ${hourOf(transport.date, transport.time)} Nos encontramos en ${transport.name}.`,
+      title: "Vamos en bus", when: `Sale ${busDay && `el ${busDay} `}a las ${hourOf(transport.date, transport.time)} Nos encontramos en ${transport.name}.`,
       address: transport.address ?? "", instructions: transport.instructions ?? "", link: "Punto de encuentro",
     } : {},
     dress: dress ? { title: dress.title, text: dress.text } : {},
     colors: colors ? { title: "Colores reservados", text: `Los guardo para mí y mi familia${colors.spools.length ? "." : ":"}`, written: colors.written, ...Object.fromEntries(colors.spools.map(({ name }, i) => [`spool${i}`, capitalize(name)])) } : {},
     gifts: gifts ? { title: gifts.title, text: gifts.text } : {},
-    note: { title: "Para tener en cuenta", text: facts.note },
+    note: { title: "Para tener\nen cuenta", text: facts.note },
     rsvp: { deadline: facts.deadline && `Respóndeme antes del ${dayMonth(facts.deadline)}`, footer: facts.footer },
   };
   return copy;
