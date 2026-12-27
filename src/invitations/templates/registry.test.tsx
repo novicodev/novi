@@ -12,6 +12,7 @@ import { luzDeGraciaFixtureInput } from "./luz-de-gracia/v1/fixtures";
 import { rosaFixtureInput } from "./rosa-ceremonial/v1/fixtures";
 import { sharedRuntimeFixtureInput } from "./shared-runtime/v1/fixtures";
 import { xvRomanticoFixtureInput } from "./xv-romantico/v1/fixtures";
+import { jardinDePapelFixtureInput } from "./jardin-de-papel/v1/fixtures";
 import { getTemplateDefinition, isProductionTemplate, templateDefinitions, type RegisteredTemplateId } from "./registry";
 
 vi.mock("server-only", () => ({}));
@@ -24,6 +25,7 @@ const fixtures = {
   "luz-de-gracia@1": luzDeGraciaFixtureInput,
   "cuento-de-hadas@1": cuentoDeHadasFixtureInput,
   "vino-editorial@1": vinoEditorialFixtureInput,
+  "jardin-de-papel@1": jardinDePapelFixtureInput,
 } satisfies Record<RegisteredTemplateId, (reduced?: boolean) => unknown>;
 
 /** Opaque public paths, as written by publication; signed preview media uses the same projection. */

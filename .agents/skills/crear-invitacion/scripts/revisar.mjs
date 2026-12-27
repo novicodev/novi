@@ -93,7 +93,7 @@ async function review({ screen, sample }) {
   if (!screen.still) await page.waitForTimeout(5000);
   for (const id of ids) {
     // The end of the section, as when someone has just finished it.
-    await page.evaluate((scene) => { const { bottom } = document.querySelector(`[data-scene="${scene}"]`).getBoundingClientRect(); scrollTo({ top: scrollY + bottom - innerHeight, behavior: "instant" }); }, id);
+    await page.evaluate((scene) => { const section = document.querySelector(`[data-scene="${scene}"]`), { top, bottom } = section.getBoundingClientRect(), { rest } = section.dataset, moving = document.querySelector("[data-live]") && !matchMedia("(prefers-reduced-motion: reduce)").matches; scrollTo({ top: scrollY + (rest && moving ? top + rest * innerHeight : bottom - innerHeight), behavior: "instant" }); }, id);
     if (screen.still) await page.waitForTimeout(150); else await settle(page);
     for (const problem of await page.evaluate(inspect, { id })) note(where, `${id}: ${problem}`);
     const file = join(values.salida, `${screen.name}-${sample}-${shots.length.toString().padStart(2, "0")}-${id}.jpg`);
