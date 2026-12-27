@@ -14,6 +14,7 @@ import { sharedRuntimeFixtureInput } from "./shared-runtime/v1/fixtures";
 import { xvRomanticoFixtureInput } from "./xv-romantico/v1/fixtures";
 import { vitralFixtureInput } from "./vitral/v1/fixtures";
 import { jardinDePapelFixtureInput } from "./jardin-de-papel/v1/fixtures";
+import { daliaCoralFixtureInput } from "./dalia-coral/v1/fixtures";
 import { getTemplateDefinition, isProductionTemplate, templateDefinitions, type RegisteredTemplateId } from "./registry";
 
 vi.mock("server-only", () => ({}));
@@ -28,6 +29,7 @@ const fixtures = {
   "vino-editorial@1": vinoEditorialFixtureInput,
   "vitral@1": vitralFixtureInput,
   "jardin-de-papel@1": jardinDePapelFixtureInput,
+  "dalia-coral@1": daliaCoralFixtureInput,
 } satisfies Record<RegisteredTemplateId, (reduced?: boolean) => unknown>;
 
 /** Opaque public paths, as written by publication; signed preview media uses the same projection. */
