@@ -1,5 +1,5 @@
 import type { HiloAzulData } from "@/invitations/templates/hilo-azul/v1/facts";
-import { hiloFixture } from "@/invitations/templates/hilo-azul/v1/fixtures";
+import { hiloAbundantFixture } from "@/invitations/templates/hilo-azul/v1/fixtures";
 import Invitation from "@/invitations/templates/hilo-azul/v1/Invitation";
 import { DemoFrame } from "../../DemoFrame";
 import { xvDemoData, xvDemoMetadata } from "../../xvDemo";
@@ -9,7 +9,7 @@ export const metadata = xvDemoMetadata({ slug: "hilo-azul", name, description: "
 
 /** This design came before the shared XV data, so it keeps its own capabilities and photograph. */
 const { content } = xvDemoData("", "Mi mamá dice que las cosas bonitas se hacen puntada a puntada. Llevo quince años en esta y quiero que la veas.");
-const data: HiloAzulData = { ...hiloFixture, content };
+const data: HiloAzulData = { ...hiloAbundantFixture, content, guest: null };
 
 export default function Demo() {
   return <DemoFrame name={name} eventType="XV años">

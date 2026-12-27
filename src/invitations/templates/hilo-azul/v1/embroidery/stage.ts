@@ -1,7 +1,9 @@
+import { placePhotos } from "@/invitations/kit/gallery/placed";
 import { computeTimeLeft } from "@/invitations/kit/countdown/useCountdown";
 import { sceneCopy, type Facts, type SceneId } from "../facts";
 import { ceremony, colors, dress, gifts, note, transport } from "./detailScenes";
 import { forgetMeasures } from "./fitText";
+import { gallery } from "./galleryScene";
 import { countdown, cover, date, map, message, rsvp } from "./mainScenes";
 import type { Scene, SceneBuilder } from "./scene";
 import { clamp, contextOf, createCanvas, drawCloth, drawFolds, drawStitch, isLight, type Context, type Stitch } from "./thread";
@@ -9,9 +11,9 @@ import { clamp, contextOf, createCanvas, drawCloth, drawFolds, drawStitch, isLig
 export const REPLY_EVENT = "hilo-azul:reply";
 export type Reply = { name: string; coming: boolean };
 
-const BUILDERS: Record<SceneId, SceneBuilder> = { cover, message, countdown, date, ceremony, map, transport, dress, colors, gifts, note, rsvp };
+const BUILDERS: Record<SceneId, SceneBuilder> = { cover, message, countdown, date, ceremony, map, transport, gallery, dress, colors, gifts, note, rsvp };
 /** Screens of scroll each section holds while it is sewn. */
-const SPAN: Partial<Record<SceneId, number>> = { message: 1.1, countdown: 1.9, date: 1.9, ceremony: 1.8, map: 2, transport: 2.1, dress: 1.9, colors: 1.6, gifts: 2.6 };
+const SPAN: Partial<Record<SceneId, number>> = { message: 1.1, countdown: 1.9, date: 1.9, ceremony: 1.8, map: 2, transport: 2.1, gallery: 2.1, dress: 1.9, colors: 1.6, gifts: 2.6 };
 const FONTS = ["100px \"Hilo Script\"", "40px \"Hilo Block\"", "30px \"Hilo Serif\"", "500 18px \"Hilo Sans\""];
 const NEEDLE = `<svg viewBox="0 0 74 16" width="74" height="16"><path d="M2 11 50 12.6q12 .3 21-2.6" fill="none" stroke="#0b2747" stroke-opacity=".25" stroke-width="3"/><path d="M0 8 46 5.2q20-1 26 .9 3 1.9 0 3.8-6 1.9-26 .9Z" fill="#c3ccd6"/><path d="M4 7.7 46 5.900q18-.8 24 .7" fill="none" stroke="#fff" stroke-width="1.2"/><path d="M56 8h11" stroke="#46586c" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 
@@ -24,6 +26,7 @@ class SceneView {
   target = 0;
   private max = 0;
   private ready = false;
+  private asked = false;
   private sewn: number[];
   private readonly cloth = layer();
   private readonly pieces: Layer | null;
@@ -39,6 +42,9 @@ class SceneView {
     this.stage.prepend(...this.layers.map(({ canvas }) => canvas));
     section.style.backgroundColor = scene.ground;
     this.setText();
+    const buttons = this.stage.querySelectorAll<HTMLElement>("[data-gallery] button");
+    scene.photos?.forEach(([left, top, width, height], i) => { if (buttons[i]) Object.assign(buttons[i].style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }); });
+    if (scene.photos) this.undo.push(() => buttons.forEach((button) => button.removeAttribute("style")));
   }
   private get layers() { return [this.cloth, this.pieces, this.top].filter((item) => item !== null); }
   get stage() { return this.section.firstElementChild as HTMLElement; }
@@ -67,6 +73,7 @@ class SceneView {
   prepare() {
     if (this.ready) return;
     this.ready = true;
+    if (this.scene.photos && !this.asked) { this.asked = true; placePhotos(this.stage, () => this.move()); }
     const { cloth: { c }, scene, W, H, scale } = this;
     for (const item of this.layers) { item.canvas.width = Math.round(W * scale); item.canvas.height = Math.round(H * scale); item.c.setTransform(scale, 0, 0, scale, 0, 0); }
     drawCloth(c, W, H, scene.ground); drawFolds(c, W, H, 1, isLight(scene.ground)); scene.before?.(c);
@@ -97,8 +104,13 @@ class SceneView {
       needle.style.transform = `translate(${x2}px,${y2}px) rotate(${clamp(Math.atan2(y2 - y1, x2 - x1), -0.9, 0.9) * 57.3 - 24}deg)`;
       needle.style.opacity = "1";
     }
-    if (this.scene.moving) { this.pieces!.c.clearRect(0, 0, this.W, this.H); this.scene.moving(this.pieces!.c, this.progress, this.max); }
+    this.move();
     this.tick();
+  }
+  private move() {
+    if (!this.ready || !this.scene.moving) return;
+    this.pieces!.c.clearRect(0, 0, this.W, this.H);
+    this.scene.moving(this.pieces!.c, this.progress, this.max);
   }
   tick() {
     if (!this.ready || !this.scene.live) return;
@@ -189,7 +201,7 @@ export function mountEmbroidery(root: HTMLElement, facts: Facts): () => void {
     W = root.clientWidth; H = probe.clientHeight;
     if (W < 300 || H < 480) { delete root.dataset.sewn; return; }
     const reading = window.scrollY > 40 ? sections.find((section) => section.getBoundingClientRect().bottom > H * 0.3) : undefined;
-    const photo = root.querySelector<HTMLImageElement>("img[data-photo]"), scale = Math.min(2, window.devicePixelRatio || 1), days = computeTimeLeft(facts.start)?.days ?? 0;
+    const photo = root.querySelector<HTMLImageElement>("img[data-photo]"), scale = Math.min(2, window.devicePixelRatio || 1), days = computeTimeLeft(facts.start)?.days ?? 0, images = [...root.querySelectorAll<HTMLImageElement>("[data-gallery] img")];
     sections.forEach((section) => section.style.setProperty("--span", String(still ? 1 : SPAN[section.dataset.scene as SceneId] ?? 1)));
     root.dataset.sewn = "";
     full = Math.max(H, (sections[0].firstElementChild as HTMLElement).clientHeight);
@@ -198,7 +210,7 @@ export function mountEmbroidery(root: HTMLElement, facts: Facts): () => void {
     const next = (i: number) => {
       if (run !== current || i >= sections.length) return;
       const id = sections[i].dataset.scene as SceneId;
-      const scene = BUILDERS[id](W, H, { facts, copy: copy[id], days, enter, previous, photo: photo?.naturalWidth ? photo : null, scale, full });
+      const scene = BUILDERS[id](W, H, { facts, copy: copy[id], days, enter, previous, photo: photo?.naturalWidth ? photo : null, images, scale, full });
       const view = new SceneView(id, sections[i], scene, W, full, scale, facts.start);
       enter = scene.exit; previous = scene.ground; views.push(view);
       if (still || (id === "cover" && (!first || reading))) { view.target = 1; view.moveTo(1); }

@@ -23,6 +23,8 @@ export function useMusicPlayback() {
   }, []);
 
   const stop = useCallback(() => setIsPlaying(false), []);
+  /** For `onPlay` and `onPause`: headphones, a call or the lock screen also start and stop it. */
+  const sync = useCallback(() => setIsPlaying(audioRef.current ? !audioRef.current.paused : false), []);
 
-  return { audioRef, isPlaying, toggle, stop };
+  return { audioRef, isPlaying, toggle, stop, sync };
 }

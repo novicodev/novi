@@ -1,3 +1,4 @@
+import { readMedia } from "@/invitations/kit/scenes/facts";
 import { projectNarrative } from "@/invitations/runtime/narrative";
 import type { HiloAzulInvitationData } from "./project";
 
@@ -82,6 +83,7 @@ export function readFacts(data: HiloAzulData) {
     colors: reservedColors(content.details.reservedColors),
     gifts: gifts && gift ? { envelopes: gifts.mode === "cash_envelopes", title: gift.title, text: gifts.details ?? gift.text } : null,
     note: note?.trim() ?? "",
+    ...readMedia(data),
     countdown: Boolean(capabilities.countdown),
     rsvp: capabilities.noviRsvp ? "novi" as const : whatsapp ? "whatsapp" as const : null,
     whatsapp: whatsapp ? { phone: whatsapp.phone, message: whatsapp.message } : null,
@@ -93,12 +95,12 @@ export function readFacts(data: HiloAzulData) {
 }
 export type Facts = ReturnType<typeof readFacts>;
 
-const SCENES = ["cover", "message", "countdown", "date", "ceremony", "map", "transport", "dress", "colors", "gifts", "note", "rsvp"] as const;
+const SCENES = ["cover", "message", "countdown", "date", "ceremony", "map", "transport", "gallery", "dress", "colors", "gifts", "note", "rsvp"] as const;
 export type SceneId = (typeof SCENES)[number];
 /** What was not answered is not in the list, and the next section takes its place. */
 export function sceneOrder(facts: Facts): SceneId[] {
   const absent: Partial<Record<SceneId, boolean>> = {
-    message: !facts.message && !facts.hosts, countdown: !facts.countdown, ceremony: !facts.ceremony, transport: !facts.transport,
+    message: !facts.message && !facts.hosts, countdown: !facts.countdown, ceremony: !facts.ceremony, transport: !facts.transport, gallery: !facts.gallery.length,
     dress: !facts.dress, colors: !facts.colors, gifts: !facts.gifts, note: !facts.note,
   };
   return SCENES.filter((id) => !absent[id]);
@@ -124,6 +126,7 @@ export function sceneCopy(facts: Facts) {
       title: "Vamos en bus", when: `Sale ${busDay && `el ${busDay} `}a las ${hourOf(transport.date, transport.time)} Nos encontramos en ${transport.name}.`,
       address: transport.address ?? "", instructions: transport.instructions ?? "", link: "Punto de encuentro",
     } : {},
+    gallery: { title: "Mis fotos,\npuntada a puntada", text: facts.gallery.length > 1 ? "Toca una para verla completa" : "Tócala para verla completa" },
     dress: dress ? { title: dress.title, text: dress.text } : {},
     colors: colors ? { title: "Colores reservados", text: `Los guardo para mí y mi familia${colors.spools.length ? "." : ":"}`, written: colors.written, ...Object.fromEntries(colors.spools.map(({ name }, i) => [`spool${i}`, capitalize(name)])) } : {},
     gifts: gifts ? { title: gifts.title, text: gifts.text } : {},

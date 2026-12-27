@@ -1,6 +1,7 @@
 import { clamp, contextOf, createCanvas, random, TAU, type Context } from "./thread";
 
-type Focus = "center" | "top" | "bottom";
+/** `face` is for the gallery, where a wide patch must not cut the head of a portrait. */
+type Focus = "center" | "top" | "bottom" | "face";
 
 /** Brush-painted emulsion: the print ends where the brush stopped, not in a straight line. */
 function brushedEdge(w: number, h: number) {
@@ -31,7 +32,7 @@ function brushedEdge(w: number, h: number) {
 export function printPhoto(c: Context, photo: HTMLImageElement, x: number, y: number, w: number, h: number, scale: number, focus: Focus) {
   const W = w * scale, H = h * scale, sheet = createCanvas(W, H), s = contextOf(sheet);
   const zoom = Math.max(W / photo.naturalWidth, H / photo.naturalHeight), pw = photo.naturalWidth * zoom, ph = photo.naturalHeight * zoom;
-  const place: [number, number, number, number] = [(W - pw) / 2, (H - ph) * { top: 0, center: 0.5, bottom: 1 }[focus], pw, ph];
+  const place: [number, number, number, number] = [(W - pw) / 2, (H - ph) * { top: 0, face: 0.2, center: 0.5, bottom: 1 }[focus], pw, ph];
   s.fillStyle = "#fff"; s.fillRect(0, 0, W, H); s.drawImage(photo, ...place);
   const tint = (mode: GlobalCompositeOperation, color: string, alpha = 1) => { s.globalCompositeOperation = mode; s.globalAlpha = alpha; s.fillStyle = color; s.fillRect(0, 0, W, H); };
   tint("color", "#808080");

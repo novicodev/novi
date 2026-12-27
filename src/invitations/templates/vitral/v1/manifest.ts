@@ -4,5 +4,5 @@ export const vitralManifest = {
   variant: "vidriera",
   defaults: { palette: "vitral", typography: "vitral", heroFocalPoint: "center" },
   artwork: { key: "vidriera-v1" },
-  supportedCapabilities: ["countdown", "guest-personalization", "rsvp-whatsapp", "rsvp-novi", "guest-management"],
+  supportedCapabilities: ["countdown", "guest-personalization", "rsvp-whatsapp", "rsvp-novi", "guest-management", "music", "gallery"],
 } as const;

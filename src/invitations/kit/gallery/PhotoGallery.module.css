@@ -1,0 +1,28 @@
+/* The readable page: two columns, whole width for the first when they are odd. */
+.photos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: min(100%, 32rem); margin: .5em 0 0; padding: 0; list-style: none; }
+.photos li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.photos button { display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; cursor: zoom-in; -webkit-tap-highlight-color: transparent; }
+.photos img { display: block; width: 100%; max-height: 34vh; object-fit: cover; object-position: 50% 30%; border-radius: inherit; }
+.photos button:focus-visible { outline: 3px solid var(--accent, currentColor); outline-offset: 3px; }
+
+/* A scene draws the photos: the buttons stay over the drawing, and the images only for reading aloud. */
+:is([data-live], [data-sewn]) .photos[data-placed], :is([data-live], [data-sewn]) .photos[data-placed] li { display: contents; }
+:is([data-live], [data-sewn]) .photos[data-placed] button { position: absolute; z-index: 1; }
+:is([data-live], [data-sewn]) .photos[data-placed] img { height: 100%; max-height: none; opacity: 0; }
+
+.viewer { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--viewer-back, #14121a); color: var(--viewer-ink, #fff); font-size: 1rem; line-height: 1.4; pointer-events: auto; visibility: visible; }
+.viewer::backdrop { background: var(--viewer-back, #14121a); }
+.strip { display: flex; width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pinch-zoom; outline: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip figure { flex: 0 0 100%; display: grid; place-items: center; height: 100%; margin: 0; padding: 72px 14px 88px; scroll-snap-align: center; scroll-snap-stop: always; }
+.strip img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; border-radius: 4px; }
+.viewer button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--viewer-key, #fff); color: var(--viewer-back, #14121a); font: 400 30px/1 system-ui, sans-serif; cursor: pointer; }
+.viewer button span { margin-top: -4px; }
+.viewer button:disabled { opacity: .35; cursor: default; }
+.viewer button:focus-visible, .strip:focus-visible { outline: 3px solid var(--viewer-ink, #fff); outline-offset: 3px; }
+.strip:focus-visible { outline-offset: -4px; }
+.close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; }
+.steps { position: absolute; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); left: 0; display: flex; justify-content: center; align-items: center; gap: 18px; pointer-events: none; }
+.steps button { pointer-events: auto; }
+.steps p { min-width: 4.5em; margin: 0; text-align: center; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) { .strip figure { padding-inline: 72px; } }

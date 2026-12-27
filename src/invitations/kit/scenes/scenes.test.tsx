@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { rowsOf } from "../gallery/placed";
 import { mapLinks, readFacts, sceneOrder, type XvData } from "./facts";
 import { samples } from "./samples";
 import { WhatsAppReply } from "./WhatsAppReply";
@@ -9,7 +10,7 @@ const copy = { ask: "Tu nombre", missing: "Falta tu nombre", coming: "Te espero"
 
 describe("facts of an XV invitation", () => {
   it("keeps only the sections that were answered, in the order of the design", () => {
-    expect(sceneOrder(readFacts(samples.completo))).toHaveLength(12);
+    expect(sceneOrder(readFacts(samples.completo))).toHaveLength(13);
     expect(sceneOrder(readFacts(samples.minimo))).toEqual(["cover", "countdown", "date", "reception", "rsvp"]);
     expect(sceneOrder(readFacts(samples.minimo), ["cover", "gifts", "rsvp", "date"])).toEqual(["cover", "rsvp", "date"]);
   });
@@ -32,6 +33,26 @@ describe("facts of an XV invitation", () => {
     expect(mapLinks(readFacts(samples.minimo)).reception).toBe("");
     expect(readFacts({ ...samples.normal, capabilities: {} })).toMatchObject({ rsvp: null, countdown: false, deadline: "" });
     expect(readFacts({ ...samples.completo, capabilities: { noviRsvp: {} } })).toMatchObject({ rsvp: "novi", whatsapp: null, guest: "" });
+  });
+});
+
+describe("photos and song", () => {
+  it("come only from the order, in its order", () => {
+    const { gallery, music } = readFacts(samples.completo);
+    expect(gallery.map(({ src }) => src.match(/(\w+)\.webp/)![1])).toEqual(["retrato", "lago", "vestido", "faroles"]);
+    expect(music).toMatchObject({ title: "Vals de papel", artist: "Novi" });
+    expect(readFacts(samples.normal)).toMatchObject({ gallery: [], music: null });
+  });
+  it("need the file of the song and its name, not only one of them", () => {
+    expect(readFacts({ ...samples.completo, assets: [] }).music).toBeNull();
+    expect(readFacts({ ...samples.completo, capabilities: {} }).music).toBeNull();
+  });
+  it("place every photo, never more than three across a phone", () => {
+    for (let photos = 1; photos <= 8; photos++) for (const tall of [true, false]) {
+      const rows = rowsOf(photos, tall);
+      expect(rows.reduce((sum, count) => sum + count, 0)).toBe(photos);
+      expect(Math.max(...rows)).toBeLessThanOrEqual(tall ? 3 : 4);
+    }
   });
 });
 

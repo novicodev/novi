@@ -69,7 +69,7 @@ function picture(key: string, u: number, color: string, theme: Theme, seed: numb
 
 /** What a stop is made of: its own drawing, in the size of the screen. `t` goes from 0 to 1 while the camera stays. */
 export type Drawing = { draw(c: Ink, t: number): void; tick?(left: TimeLeft): void; reply?(reply: Reply, redraw: () => void): void };
-export type StopContext = SceneContext & ReturnType<typeof pageOf> & { theme: Theme; texts: Texts };
+export type StopContext = SceneContext & ReturnType<typeof pageOf> & { theme: Theme; texts: Texts; /** Something it draws has just arrived. */ refresh(): void };
 
 /**
  * A section of the walk. Its canvas has the layers behind the stop, the stop
@@ -87,7 +87,8 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
       back.canvas.style.cssText = near.canvas.style.cssText; back.scale(back.canvas.width / W, back.canvas.height / full); context.add(back.canvas);
       const themes = route.map(themeOf), themeAt = (i: number) => themes[clamp(i, 0, route.length - 1)];
       style(stage, { background: themeAt(here).sheets[1] });
-      const parts = stops.map(({ id, build, front }, i) => { const texts = textsOf(context), theme = themeOf(id); return { still: null as { canvas: HTMLCanvasElement; t: number } | null, at: i * STEP, theme, stay: stayOf(id), front, texts, drawing: build({ ...context, ...page, theme, texts }) }; });
+      const refresh = () => { for (const part of parts) part.still = null; if (!Number.isNaN(z)) redraw(); };
+      const parts = stops.map(({ id, build, front }, i) => { const texts = textsOf(context), theme = themeOf(id); return { still: null as { canvas: HTMLCanvasElement; t: number } | null, at: i * STEP, theme, stay: stayOf(id), front, texts, drawing: build({ ...context, ...page, theme, texts, refresh }) }; });
 
       /** From how far the page is scrolled to where the camera is, and how long it has been at a stop. */
       const camera = (screens: number) => {

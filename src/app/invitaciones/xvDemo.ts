@@ -24,7 +24,7 @@ export function xvDemoData(photo: string, message = RENATA): XvData {
       details: { ...completo.content.details, reservedColors: { tokens: ["white", "gold", "pink"], other: "lila" }, gifts: normal.content.details.gifts },
       footer: { hashtag: "#LosXVdeRenata" },
     },
-    assets: [{ role: "hero", src: photo, alt: "Quinceañera ficticia" }],
+    assets: [{ role: "hero", src: photo, alt: "Quinceañera ficticia" }, ...completo.assets],
     guest: null,
   };
 }

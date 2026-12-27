@@ -1,7 +1,7 @@
 @font-face { font-family: "Federo"; src: url("/invitation-releases/vitral/v1/fonts/federo.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Figtree"; src: url("/invitation-releases/vitral/v1/fonts/figtree.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
-.invitation { --paper: #1a1524; --ink: #fbeed6; --accent: #ffc266; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; font: 500 1.125rem/1.5 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.invitation { --paper: #1a1524; --ink: #fbeed6; --accent: #ffc266; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #1a1524; --viewer-ink: #fbeed6; --viewer-key: #ffc98a; --music-back: #3a1440; --music-ink: #fbeed6; --music-sign: #3a1128; font: 500 1.125rem/1.5 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 .invitation * { box-sizing: border-box; margin: 0; }
 
 /* The readable page: what is seen without JavaScript, and the starting place of every text. */
@@ -30,3 +30,9 @@
 /* Staged: the section reaches the bottom when the browser bar hides, and the padding keeps the texts above it when it shows. */
 .invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); }
 .invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 4vh 8vw; padding: 4svh 8vw calc(4svh + 100lvh - 100svh); }
+
+.musicArt { width: 100%; height: 100%; }
+.musicArt g { transform-origin: 28px 28px; animation: turn 14s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt g { animation-play-state: running; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .musicArt g { animation: none; } }

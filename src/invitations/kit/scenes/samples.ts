@@ -10,6 +10,12 @@ const reception = { kind: "reception" as const, date: "2027-11-20", time: "19:00
 const ceremony = { kind: "ceremony" as const, date: "2027-11-20", time: "16:30", venue: { name: "Capilla del Prado", address: "Calle de muestra 9, Medellín", map } };
 const long = "Quiero compartir contigo esta noche. ".repeat(13).trim();
 
+/** Synthetic pictures and an original waltz: public/invitation-releases/xv-muestras/v1/ASSETS.md. */
+const MEDIA = "/invitation-releases/xv-muestras/v1/";
+const photos = ([["retrato", "Quinceañera ficticia con vestido rosa entre flores"], ["lago", "De espaldas junto al lago, con velas encendidas"], ["vestido", "Flores bordadas en la falda del vestido"], ["faroles", "Faroles del jardín de noche"]] as const).map(([name, alt]) => ({ role: "gallery" as const, src: `${MEDIA}${name}.webp`, alt }));
+const audio = { role: "audio" as const, src: `${MEDIA}vals-de-papel.mp3`, alt: "" };
+export const sampleMedia = { photos, audio, music: { payload: { title: "Vals de papel", artist: "Novi" }, fallback: "omit" as const } };
+
 const normal: XvData = {
   publicFacts: { event: { slug: "muestra-renata", name: "Los XV de Renata", startsAt: "2027-11-20T16:30:00-05:00" } },
   content: {
@@ -33,6 +39,8 @@ const completo: XvData = {
     transport: { meetingPoint: { name: "Parque de las Acacias", address: "Calle de muestra 5, Medellín", mapsUrl: map.href }, departureAt: "2027-11-20T15:30:00-05:00", instructions: "Llega diez minutos antes. El bus regresa a la 1:00 a. m." },
     footer: { hashtag: "#LosXVdeMaría" },
   },
+  capabilities: { ...normal.capabilities, music: sampleMedia.music },
+  assets: [...photos, audio],
   guest: { name: "Tía Mónica" },
 };
 /** Only what every order must have: no photograph, map, ceremony or optional answers. */
@@ -50,6 +58,8 @@ const largo: XvData = {
     details: { dressCode: { code: "unspecified", notes: long.slice(0, 200) }, reservedColors: { tokens: ["white", "gold", "pink", "black", "red", "blue"], other: "los tonos pastel que se parezcan al vestido" }, gifts: { mode: "cash_envelopes", details: long }, note: long },
     transport: { ...completo.content.transport!, instructions: long },
   },
+  capabilities: { ...normal.capabilities, music: { payload: { title: "La canción más larga que alguien quiera escuchar esa noche", artist: "Una orquesta con muchos nombres" } } },
+  assets: [...photos, ...photos.map((photo) => ({ ...photo, src: `${photo.src}?otra` })), audio],
 };
 /** The four cases every design is reviewed with: `?caso=completo`. */
 export const samples: Record<string, XvData> = { normal, completo, minimo, largo };

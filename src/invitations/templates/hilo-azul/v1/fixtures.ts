@@ -1,4 +1,5 @@
 /** Fictitious sources for visual review; never a production selection source. */
+import { sampleMedia } from "@/invitations/kit/scenes/samples";
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { CompileHiloAzulInput } from "./compile";
 import type { HiloAzulData } from "./facts";
@@ -27,7 +28,7 @@ export const hiloFixture: HiloAzulData = {
   design: { heroFocalPoint: "center" },
 };
 
-/** Long name, transport, every detail and a box of gifts. */
+/** Long name, transport, photos, a song, every detail and a box of gifts. */
 export const hiloAbundantFixture: HiloAzulData = {
   ...hiloFixture,
   content: {
@@ -40,6 +41,8 @@ export const hiloAbundantFixture: HiloAzulData = {
     transport: { meetingPoint: { name: "Parque de las Acacias", address: "Calle de muestra 5, Medellín", mapsUrl: map.href }, departureAt: "2027-11-20T15:30:00-05:00", instructions: "Llega diez minutos antes. El bus regresa a la 1:00 a. m." },
     footer: { hashtag: "#LosXVdeMaría" },
   },
+  capabilities: { ...hiloFixture.capabilities, music: sampleMedia.music },
+  assets: [...hiloFixture.assets, ...[...sampleMedia.photos, sampleMedia.audio].map((asset) => ({ ...asset, path: "" }))],
   guest: { name: "Tía Mónica" },
 };
 

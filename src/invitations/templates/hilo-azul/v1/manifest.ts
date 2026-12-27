@@ -4,5 +4,5 @@ export const hiloAzulManifest = {
   variant: "bordado",
   defaults: { palette: "cianotipo", typography: "playball-gabriela", heroFocalPoint: "center" },
   artwork: { key: "bordado-v1" },
-  supportedCapabilities: ["countdown", "guest-personalization", "rsvp-whatsapp", "rsvp-novi", "guest-management"],
+  supportedCapabilities: ["countdown", "guest-personalization", "rsvp-whatsapp", "rsvp-novi", "guest-management", "music", "gallery"],
 } as const;

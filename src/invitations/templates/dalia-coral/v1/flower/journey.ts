@@ -1,5 +1,5 @@
 import type { TimeLeft } from "@/invitations/kit/countdown/useCountdown";
-import type { SceneId } from "@/invitations/kit/scenes/facts";
+import type { Facts, SceneId } from "@/invitations/kit/scenes/facts";
 import type { Reply, Scene, SceneContext } from "@/invitations/kit/scenes/stage";
 import { pageOf, textsOf, type Page, type Texts } from "./layout";
 import { clamp, ease, flower, FULL, lerp, newCanvas, offPictures, onPictures, type Ink } from "./material";
@@ -21,6 +21,10 @@ export type StopContext = SceneContext & Page & {
   play(step: (elapsed: number) => boolean): void;
   /** How much of the flower is seen at the answer, from 0 to 1. */
   bloom: { now: number };
+  /** Something it draws has just arrived. */
+  refresh(): void;
+  /** Takes the page to a moment of this stop, from 0 to 1. */
+  visit(t: number): void;
 };
 type Pose = { x: number; y: number; size: number; moment: number; turn: number };
 
@@ -51,9 +55,9 @@ function rise(c: Ink, W: number, full: number, from: string, to: string, t: numb
 export function walk(section: SceneId, own: Array<{ id: StopId; build: (context: StopContext) => Drawing }>, portrait: boolean): Scene {
   const first = section === "cover", last = section === "rsvp";
   return {
-    screens: screensOf(section, own.map(({ id }) => id)),
+    screens: (facts) => screensOf(section, own.map(({ id }) => id), facts),
     mount(context) {
-      const { facts, W, H, full, still, stage, canvas, style } = context, page: Page = { ...pageOf(context), W, H, full }, route = stopsOf(facts, portrait && !still), here = route.indexOf(section), screens = screensOf(section, own.map(({ id }) => id));
+      const { facts, W, H, full, still, stage, canvas, style } = context, page: Page = { ...pageOf(context), W, H, full }, route = stopsOf(facts, portrait && !still), here = route.indexOf(section), screens = screensOf(section, own.map(({ id }) => id), facts);
       const sectionElement = stage.parentElement!, c = canvas(), bloom = { now: 0 }, leg = LEAVE + ARRIVE, sharp = Math.min(page.tall ? 2 : 1.25, window.devicePixelRatio || 1);
       let place = NaN, stay = 0, shown = false, painting = false;
       const play = (step: (elapsed: number) => boolean) => {
@@ -61,7 +65,8 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
         const frame = (now: number) => { if (!c.canvas.isConnected) return; const going = step(before ? Math.min(60, now - before) : 0); before = now; ask(); if (going) requestAnimationFrame(frame); };
         requestAnimationFrame(frame);
       };
-      const parts = own.filter(({ id }) => route.includes(id)).map(({ id, build }, i) => { const texts = textsOf(context); return { at: i, id, texts, picture: null as { canvas: HTMLCanvasElement; t: number } | null, drawing: build({ ...context, ...page, theme: themeOf(id), texts, play, bloom }) }; }), final = parts[parts.length - 1];
+      const refresh = () => arrived(), visit = (t: number) => { if (c.canvas.isConnected) window.scrollBy({ top: sectionElement.getBoundingClientRect().top + (ARRIVE + stayOf(section, facts) * t) * full }); };
+      const parts = own.filter(({ id }) => route.includes(id)).map(({ id, build }, i) => { const texts = textsOf(context); return { at: i, id, texts, picture: null as { canvas: HTMLCanvasElement; t: number } | null, drawing: build({ ...context, ...page, theme: themeOf(id), texts, play, bloom, refresh, visit }) }; }), final = parts[parts.length - 1];
       style(stage, { background: themeOf(section).back });
 
       /** From how far the page is scrolled to which stop it is at, and for how long. Between two stops `place` has decimals. */
@@ -70,8 +75,9 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
         let rest = first ? Math.max(0, scrolled) : scrolled - ARRIVE;
         if (rest < 0) return { place: -1 + clamp((LEAVE + Math.max(0, scrolled)) / leg, 0.5), stay: 0 };
         for (const { at, id } of parts) {
-          if (rest <= stayOf(id) || (last && at === final.at)) return { place: at, stay: 0.03 + 0.97 * clamp(rest / stayOf(id)) };
-          rest -= stayOf(id);
+          const here = stayOf(id, facts);
+          if (rest <= here || (last && at === final.at)) return { place: at, stay: 0.03 + 0.97 * clamp(rest / here) };
+          rest -= here;
           if (rest < leg || at === final.at) return { place: at + Math.min(rest, at === final.at ? LEAVE : leg) / leg, stay: 1 };
           rest -= leg;
         }
@@ -107,7 +113,7 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
       const arrived = () => { if (!c.canvas.isConnected) { offPictures(arrived); return; } for (const item of parts) item.picture = null; ask(); };
       let opening = first && !still && window.scrollY < full * 0.2 ? 0 : 1;
       if (!opening) { let time = 0; play((elapsed) => { time += elapsed; opening = 1 - (1 - clamp(time / 2400)) ** 3; return opening < 1; }); }
-      if (!still) stage.addEventListener("focusin", () => { if (!c.canvas.isConnected) return; const { top } = sectionElement.getBoundingClientRect(), goal = first ? 0 : ARRIVE + stayOf(section) * 0.97; if (!shown || -top > (goal + LEAVE) * full) window.scrollBy({ top: top + goal * full }); });
+      if (!still) stage.addEventListener("focusin", () => { if (!c.canvas.isConnected) return; const { top } = sectionElement.getBoundingClientRect(), goal = first ? 0 : ARRIVE + stayOf(section, facts) * 0.97; if (!shown || -top > (goal + LEAVE) * full) window.scrollBy({ top: top + goal * full }); });
       onPictures(arrived);
 
       return {
@@ -132,7 +138,7 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
   };
 }
 /** Arrive, stay, leave, and the last screen, with some of it to spare under the next section. */
-export function screensOf(section: SceneId, stops: StopId[]) {
-  const stays = stops.reduce((sum, id) => sum + stayOf(id), 0) + (stops.length - 1) * (LEAVE + ARRIVE);
+export function screensOf(section: SceneId, stops: StopId[], facts: Pick<Facts, "gallery">) {
+  const stays = stops.reduce((sum, id) => sum + stayOf(id, facts), 0) + (stops.length - 1) * (LEAVE + ARRIVE);
   return (section === "cover" ? 0 : ARRIVE) + stays + (section === "rsvp" ? 0 : LEAVE + SPARE) + 1;
 }
