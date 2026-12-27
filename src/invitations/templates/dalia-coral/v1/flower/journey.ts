@@ -112,14 +112,16 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
       return {
         advance(p) {
           if (still) { shown = true; place = 0; stay = 1; paint(); return; }
-          const { top, bottom } = sectionElement.getBoundingClientRect(), visible = first || top <= 0.5;
+          // Once the next section covers this one, it does not need to be painted under it.
+          const { top, bottom } = sectionElement.getBoundingClientRect(), visible = (first || top <= 0.5) && (last || bottom > full * (0.85 + SPARE));
+          const appears = visible && !shown;
           if (visible !== shown || !visible) { stage.style.opacity = visible ? "1" : "0"; stage.style.pointerEvents = visible ? "auto" : "none"; shown = visible; }
           // `p` comes smoothed by the engine; here it goes back to screens of scroll.
           const next = read((p * (H * 0.72 + (screens - 1) * full) - H * 0.72) / full), before = place;
-          if (next.place === place && next.stay === stay) return;
+          if (next.place === place && next.stay === stay && !appears) return;
           place = next.place; stay = next.stay;
           // Nothing to draw before its turn, or once the next section covers it.
-          if (!visible || (!last && bottom < full * (1 + SPARE) - 1 && before === place)) return;
+          if (!visible || (!last && bottom < full * (1 + SPARE) - 1 && before === place && !appears)) return;
           paint();
         },
         tick(left) { for (const { drawing } of parts) drawing.tick?.(left); if (parts.some(({ drawing }) => drawing.tick)) ask(); },

@@ -24,7 +24,7 @@ export function textsOf(context: SceneContext) {
         style(element, { position: "absolute", margin: "0", maxWidth: "none", width: `${button?.w ?? width}px`, color, fontFamily: `${family}, ${family === TITLE ? "serif" : "sans-serif"}`, fontWeight: family === TITLE ? "500" : "400", fontStyle: family === TITLE ? "italic" : "normal", lineHeight: String(leading), textAlign: button ? "center" : align, overflowWrap: "normal", willChange: "transform" });
         if (button) style(element, { height: `${button.h}px`, minHeight: "0", padding: "0", background: button.background, fontSize: `${size}px` });
         else if (!fit(element, { width, height: room, max: size, min: Math.min(size, min) })) style(element, { overflowWrap: "anywhere" });
-        const top = height; height += element.offsetHeight; placed.push({ element, top, bottom: height });
+        const top = height; height += element.offsetHeight + (family === TITLE && !button ? parseFloat(element.style.fontSize) * 0.14 : 0); placed.push({ element, top, bottom: height });
       }
       all.push(...placed.map(({ element }) => element));
       return {
