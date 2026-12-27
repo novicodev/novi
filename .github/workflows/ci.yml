@@ -22,6 +22,7 @@ jobs:
       - run: |
           pnpm dev > /tmp/dev.log 2>&1 & sleep 5
           curl -s -o /dev/null "http://localhost:3000/dev/$SLUG"
+          if [ "$CASOS" = fluidez ]; then node fluidez.mjs "http://localhost:3000/dev/$SLUG"; exit; fi
           node prueba.mjs "http://localhost:3000/dev/$SLUG" || true
           node .agents/skills/crear-invitacion/scripts/revisar.mjs "http://localhost:3000/dev/$SLUG" --salida /tmp/r --casos "$CASOS" || true
           node imagenes.mjs /tmp/r "$IMAGENES"
