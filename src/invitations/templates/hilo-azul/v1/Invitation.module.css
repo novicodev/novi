@@ -1,0 +1,37 @@
+@font-face { font-family: "Hilo Script"; src: url("/invitation-releases/hilo-azul/v1/fonts/playball.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Hilo Serif"; src: url("/invitation-releases/hilo-azul/v1/fonts/gabriela.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Hilo Block"; src: url("/invitation-releases/hilo-azul/v1/fonts/youngserif.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Hilo Sans"; src: url("/invitation-releases/hilo-azul/v1/fonts/alegreyasans.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+.invitation { --cloth: #f1f4f5; --ink: #0b2747; --blue: #143c69; --thread: #d3203b; position: relative; overflow-x: clip; background: var(--blue); color: var(--ink); color-scheme: only light; font: 500 1.125rem/1.45 "Hilo Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+
+/* The readable page, before it is sewn or when it cannot be. */
+.scene { position: relative; background: var(--cloth); }
+.scene:nth-of-type(even) { background: #f8d9df; }
+.stage { display: grid; justify-items: center; align-content: center; gap: .75rem; padding: 14vh 8vw; text-align: center; }
+.stage p { max-width: 36rem; white-space: pre-line; overflow-wrap: anywhere; }
+.stage h1 { color: var(--thread); font: 400 clamp(3.5rem, 18vw, 7rem)/1 "Hilo Script", cursive; overflow-wrap: anywhere; }
+.stage h2 { font: 400 clamp(1.9rem, 8vw, 3rem)/1.15 "Hilo Serif", Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; }
+.stage img { width: min(100%, 24rem); aspect-ratio: 9 / 13; object-fit: cover; filter: grayscale(1) sepia(1) hue-rotate(175deg) saturate(2.2); }
+.stage a, .stage input { display: grid; place-items: center; min-height: 48px; padding: .7rem 1.6rem; border: 0; border-radius: 99px; background: var(--ink); color: #fff; font: inherit; text-align: center; text-decoration: none; }
+.stage :is(a, input, button):focus-visible { outline: 3px solid #f2a92b; outline-offset: 3px; }
+.countdown { display: flex; gap: 1.25rem; }
+.countdown > div { display: grid; }
+.countdown b { font: 400 2rem/1.1 "Hilo Block", Georgia, serif; font-variant-numeric: tabular-nums; }
+.scene[data-scene="rsvp"] { background: var(--ink); color: #fff; }
+.scene[data-scene="rsvp"] a[data-t="yes"] { background: var(--cloth); color: var(--ink); }
+.scene[data-scene="rsvp"] :is(input, a[data-t="no"]) { background: rgb(255 255 255 / .08); color: #fff; box-shadow: inset 0 0 0 1.5px #5d86b0; }
+.stage input::placeholder { color: #a9c4dd; opacity: 1; }
+.noviRsvp { --novi-rsvp-display: "Hilo Serif", Georgia, serif; --novi-rsvp-radius: 99px; --novi-rsvp-ink: var(--cloth); --novi-rsvp-paper: var(--ink); }
+
+/* Sewn: each section holds the screen while its thread advances. */
+.invitation[data-sewn] .scene { height: calc(var(--span, 1) * 100vh); height: calc(var(--span, 1) * 100svh); }
+.invitation[data-sewn] .stage { position: sticky; top: 0; display: block; height: 100vh; height: 100svh; padding: 0; overflow: hidden; text-align: left; }
+.invitation[data-sewn] .stage > canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.invitation[data-sewn] .stage > [data-t] { position: absolute; max-width: none; margin: 0; white-space: pre; overflow-wrap: normal; }
+.invitation[data-sewn] .stage > :is(a, input) { padding: 0; }
+.invitation[data-sewn] .stage > [data-t="novi"] { white-space: normal; }
+.invitation[data-sewn] .stage > [data-spoken] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.invitation [data-needle] { position: absolute; top: 0; left: 0; margin-top: -8px; transform-origin: 0 50%; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.invitation [data-needle] svg { display: block; }
+.invitation[data-sewn] .stage a:active { scale: .97; }

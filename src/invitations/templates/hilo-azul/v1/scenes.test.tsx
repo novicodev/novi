@@ -1,0 +1,55 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ceremony, colors, dress, gifts, note, transport } from "./embroidery/detailScenes";
+import { countdown, cover, date, map, message, rsvp } from "./embroidery/mainScenes";
+import type { Context } from "./embroidery/thread";
+import { readFacts, sceneCopy, sceneOrder, type HiloAzulData } from "./facts";
+import { hiloAbundantFixture, hiloFixture, hiloReducedFixture } from "./fixtures";
+import Invitation from "./Invitation";
+
+const builders = { cover, message, countdown, date, ceremony, map, transport, dress, colors, gifts, note, rsvp };
+/** A canvas that measures and accepts every call, enough to compose the scenes without a browser. */
+const context = new Proxy({} as Record<string, unknown>, {
+  get(target, key: string) {
+    if (key in target) return target[key];
+    if (key === "measureText") return (text: string) => ({ width: text.length * parseFloat(String(target.font).match(/([\d.]+)px/)![1]) * 0.45 });
+    if (key === "getImageData") return (_x: number, _y: number, w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) });
+    return key.startsWith("create") ? () => ({ addColorStop() {} }) : () => {};
+  },
+}) as unknown as Context;
+beforeAll(() => vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => context }) }));
+afterAll(() => vi.unstubAllGlobals());
+
+const long = "Quiero compartir contigo esta noche. ".repeat(13).trim();
+const longest: HiloAzulData = {
+  ...hiloAbundantFixture,
+  content: {
+    ...hiloAbundantFixture.content, narrative: { opening: { paragraphs: [long] } },
+    details: { ...hiloAbundantFixture.content.details, dressCode: { code: "unspecified", notes: long.slice(0, 200) }, gifts: { mode: "cash_envelopes", details: long }, note: long },
+    transport: { ...hiloAbundantFixture.content.transport!, instructions: long },
+  },
+};
+const orders = { hiloFixture, hiloAbundantFixture, hiloReducedFixture, longest, "without RSVP": { ...hiloReducedFixture, capabilities: {} } };
+
+describe.each(Object.entries(orders))("Hilo azul scenes: %s", (_name, data) => {
+  const markup = renderToStaticMarkup(<Invitation data={data} />);
+  it.each([[360, 640], [390, 844], [1440, 900]])("place every text of the page inside a %i x %i screen", (W, H) => {
+    const facts = readFacts(data), copy = sceneCopy(facts);
+    let enter = 0.86, previous: string | null = null;
+    for (const id of sceneOrder(facts)) {
+      const scene = builders[id](W, H, { facts, copy: copy[id], days: 328, enter, previous, photo: null, scale: 1 });
+      const section = markup.slice(markup.indexOf(`data-scene="${id}"`)).split("</section>")[0];
+      const real = [...section.matchAll(/data-t="(\w+)"/g)].map((match) => match[1]).sort();
+      expect(Object.keys(scene.T).filter((key) => !scene.T[key].label).sort(), id).toEqual(real);
+      for (const [key, text] of Object.entries(scene.T)) {
+        const height = text.box?.[1] ?? text.lines.length * text.s * (text.leading ?? 1.25);
+        expect(text.y, `${id}.${key}`).toBeGreaterThanOrEqual(0);
+        expect(text.y + height, `${id}.${key}`).toBeLessThanOrEqual(H);
+      }
+      scene.before?.(context);
+      for (const p of [0, 0.5, 1]) { scene.moving?.(context, p, p); scene.live?.(context, { days: 328, hours: 7, minutes: 5, seconds: 30 }, p); }
+      expect(scene.G.flatMap((group) => group.p.flat()).some((value) => typeof value === "number" && !Number.isFinite(value)), id).toBe(false);
+      enter = scene.exit; previous = scene.ground;
+    }
+  });
+});
