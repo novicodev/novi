@@ -85,8 +85,8 @@ export const gifts: Build = (context) => {
   const info = texts.stack(tall ? W * (rain ? 0.78 : 0.85) : W * 0.4, rows), top = tall ? H * 0.07 : rain ? H * 0.12 : (H - info.height) / 2, low = info.place(left, top), floor = tall ? clamp((full - low - 20 * u) / full, 0.1, 0.42) : 0.32;
   const next = random(11), lines = tall ? 8 : 6, count = rain ? (tall ? 88 : 170) : tall ? 26 : 50, per = count / (rain ? lines : 2), things = Array.from({ length: count }, (_, i) => {
     const line = Math.floor(i / per), across = (i % per) / per, x = (across + (next() - 0.5) * 0.12) * W * 1.08 - W * 0.04, y = rain ? full * (1.02 - ((floor * line) / lines) * (0.92 + 0.16 * Math.sin(across * 6 + line))) : full + (12 - next() * 34) * u;
-    return { x, y, line, envelope: rain && i % 6 === 3, size: next(), spin: next() * TAU, lean: next() - 0.5, wait: -0.1 + (i / count) * 0.66, kind: i % 4 };
-  });
+    return { x, y, line, envelope: rain && i % 5 === 2, size: next(), spin: next() * TAU, lean: next() - 0.5, wait: -0.1 + (i / count) * 0.66, kind: i % 4 };
+  }).sort((one, other) => one.line - other.line || Number(one.envelope) - Number(other.envelope));
   const box = { x: tall ? W / 2 : W * 0.73, w: tall ? Math.min((full * 0.96 - low - 40 * u) * 0.78, 262 * u) : 380 * u }, base = tall ? Math.min(full - 44 * u, H * 0.97) : H * 0.86;
   return { draw(c, t) {
     if (!rain) {

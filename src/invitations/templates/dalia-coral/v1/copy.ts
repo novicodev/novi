@@ -11,7 +11,7 @@ export const reply: ReplyCopy = {
 /** Texts the scene draws. The page keeps them for reading aloud, and shows them when no scene runs. */
 export const DRAWN: Partial<Record<SceneId, readonly string[]>> = { countdown: ["left"], date: ["title", "moments"], colors: ["names"] };
 
-const DRESS = { formal: ["Vestuario formal", "Vestido largo y traje"], semi_formal: ["Vestuario semiformal", "Elegante y flexible"], smart_casual: ["Casual elegante", "Arreglado y cómodo"], unspecified: ["Ven como quieras", "No hay código de vestuario"] };
+const DRESS = { formal: ["Vestuario formal", "Vestido largo y traje"], semi_formal: ["Vestuario semiformal", "Elegante y flexible"], smart_casual: ["Casual elegante", "Arreglado y cómodo"], unspecified: ["Vestuario libre", "No hay código de vestuario"] };
 const GIFTS = { cash_envelopes: "Lluvia de sobres", transfer: "Regalo por transferencia", external_registry: "Mesa de regalos", novi_registry: "Mesa de regalos", other: "Regalos" };
 const at = (hour: string) => `${hour.startsWith("1:") ? "a la" : "a las"} ${hour}`;
 
