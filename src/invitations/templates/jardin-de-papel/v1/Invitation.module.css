@@ -26,7 +26,7 @@
 .stage h2 { font: 900 1.9em/1.15 "Elsie Swash Caps", Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; }
 .stage img[data-photo] { width: min(100%, 22rem); aspect-ratio: 3 / 4; object-fit: cover; }
 .stage :is(a, input) { display: grid; place-items: center; min-height: 48px; padding: .5em 1.6em; border: 0; border-radius: 99px; background: #174f7a; color: #fff; font: inherit; text-align: center; text-decoration: none; }
-.stage input { width: min(100%, 20rem); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #3f9d7c; }
+.stage input { display: block; width: min(100%, 20rem); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #3f9d7c; }
 .stage input::placeholder { color: #3f6b60; opacity: 1; }
 .stage a[data-t="yes"] { background: #c21f5c; }
 .stage a[data-t="no"] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px #3f9d7c; }
