@@ -11,7 +11,7 @@ Sirve para comprobar que una nueva no se repite. Agrega una fila cuando Emilio e
 | Vitral | Prototipo, le gustó | Vidrio de color que se enciende | Foto completa entre flores de vidrio | Federo y Figtree | La luz recorre cada ventana | Rosetón, una pieza por segundo; sobre armado con vidrios |
 | Loza pintada | Prototipo, le gustó | Vajilla blanca que un pincel pinta | Foto en un plato que gira | Sansita Swashed y Rosarivo | El pincel completa cada pieza | Un pétalo por segundo en el borde del plato; sobres en una sopera |
 | Jardín de papel | Prototipo, le gustó | Papel recortado en capas | Se entra por las letras XV, que son ventanas | Elsie Swash Caps y Figtree | Se atraviesa en profundidad | Rosetones que se despliegan; la carta se dobla y llueven sobres |
-| La flor que se abre | Prototipo, le gustó | Una sola flor gigante | El capullo cerrado y el nombre grande | Bodoni Moda y Jost | La flor se abre al bajar | Cae un pétalo por segundo; lluvia de pétalos y sobres |
+| Dalia coral | Plantilla en PR, 27 dic 2026 | Una sola flor gigante que acompaña toda la página | La flor completa y el nombre grande | Bodoni Moda y Jost | La flor crece, gira y cambia de lugar; el color de la página sube como una ola | Cae un pétalo por segundo y se queda en el montón; lluvia de pétalos y sobres |
 | Jardín durazno | En el computador de Emilio, sin aprobar | Foto y flores en tonos durazno | Foto grande que se abre en un arco | Luxurious Script y Marcellus | Secciones apiladas | Cuatro números |
 
 Luz de gracia también está en el catálogo, pero es de Primera Comunión.
