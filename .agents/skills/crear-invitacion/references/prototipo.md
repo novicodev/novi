@@ -44,6 +44,7 @@ const gifts: Scene = {
 
 - `H` es la altura con la barra del navegador visible: ahí caben **todos** los textos y botones. `full` es sin la barra: hasta ahí llega **el dibujo**. Confundirlas deja la franja vacía que hubo que corregir en Hilo azul.
 - `advance(p)` da la misma imagen sin importar qué `p` hubo antes, porque la gente sube y baja, y el motor desarma las escenas lejanas para no llenar la memoria. Si dibujas por acumulación, guarda en la escena hasta dónde vas y empieza de cero en `mount`.
+- Si escribes un texto **en el dibujo** y no en la página, avisa dónde quedó con `written({ x, y, w, h })`. Así el botón de la canción no lo tapa.
 - `opening` (milisegundos) es para la portada: corre sola al abrir.
 - Con movimiento reducido, `advance` llega una vez con `1`. Esa imagen tiene que estar completa.
 - Puedes dibujar con canvas, SVG o elementos con CSS (`add(nodo)`). Elige lo que mejor imite el material.

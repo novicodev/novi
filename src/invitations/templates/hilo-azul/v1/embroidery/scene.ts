@@ -28,6 +28,8 @@ export type Scene = {
   live?: (c: Context, clock: Clock, p: number) => void;
   /** Redrawn with the scroll. `max` is the furthest progress reached. */
   moving?: (c: Context, p: number, max: number) => void;
+  /** Heavy work to do before the guest arrives, one part per call. Says whether it did something. */
+  ahead?: () => boolean;
   /** The stitches go over the moving pieces. */
   front?: boolean;
   /** Where the buttons of the photos go: left, top, width and height. They stay over what `moving` draws. */
