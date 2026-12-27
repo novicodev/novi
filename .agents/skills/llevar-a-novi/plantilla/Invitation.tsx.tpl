@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- Signed and opaque runtime URLs must be used directly. */
 import { Suspense } from "react";
+import { PhotoGallery } from "@/invitations/kit/gallery/PhotoGallery";
+import { InvitationMusic } from "@/invitations/kit/music/InvitationMusic";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { mapLinks, readFacts, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
 import { WhatsAppReply } from "@/invitations/kit/scenes/WhatsAppReply";
@@ -22,6 +24,7 @@ export default function Invitation({ data }: { data: XvData }) {
           {id === "cover" && <h1>{facts.name}</h1>}
           {title && <h2 data-t="title" id={`__slug__-${id}`}>{title}</h2>}
           {Object.entries(texts).map(([key, text]) => text && <p key={key} data-t={key}>{text}</p>)}
+          {id === "gallery" && <PhotoGallery photos={facts.gallery} />}
           {id === "countdown" && <div data-t="left">{UNITS.map(([unit, label]) => <span key={unit}><b data-unit={unit} suppressHydrationWarning>–</b>{label}</span>)}</div>}
           {link && links[id] && <a data-t="link" href={links[id]} target="_blank" rel="noopener noreferrer">{link}</a>}
           {id === "rsvp" && facts.whatsapp && <WhatsAppReply {...facts.whatsapp} eventName={facts.eventName} guest={facts.guest} copy={reply} />}
@@ -33,6 +36,7 @@ export default function Invitation({ data }: { data: XvData }) {
         </div>
       </section>;
     })}
+    {facts.music && <InvitationMusic song={facts.music}><span className={styles.musicArt} /></InvitationMusic>}
     <LiveScenes facts={facts} />
   </main>;
 }

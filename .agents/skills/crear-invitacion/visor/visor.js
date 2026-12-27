@@ -14,9 +14,9 @@ const make = (tag, props = {}, ...children) => {
 };
 let data = structuredClone(samples[query.get("caso")] ?? samples.normal), unmount = null;
 if (query.get("nombre")) data.content.hero.protagonist = query.get("nombre");
-if (!data.assets.length && query.get("caso") !== "minimo") {
+if (query.get("caso") !== "minimo") {
   const photo = await fetch("/prototipo/assets/foto.webp", { method: "HEAD" });
-  if (photo.ok) data.assets = [{ role: "hero", src: "/prototipo/assets/foto.webp", alt: "Quinceañera ficticia" }];
+  if (photo.ok) data.assets = [{ role: "hero", src: "/prototipo/assets/foto.webp", alt: "Quinceañera ficticia" }, ...data.assets];
 }
 
 function rsvp(root, facts) {
@@ -42,6 +42,8 @@ function render(keep) {
       title && make("h2", { "data-t": "title" }, title),
       ...Object.entries(texts).map(([key, text]) => text && make("p", { "data-t": key }, text)),
       id === "countdown" && make("div", { "data-t": "left" }, ...[["days", "días"], ["hours", "horas"], ["minutes", "minutos"], ["seconds", "segundos"]].map(([unit, label]) => make("span", {}, make("b", { "data-unit": unit }, "–"), label))),
+      // In Novi each photo opens large; the scene of the design places these buttons.
+      id === "gallery" && make("ul", { class: "photos", "data-gallery": "" }, ...facts.gallery.map(({ src, alt }) => make("li", {}, make("button", { type: "button", "aria-label": `Ampliar: ${alt}` }, make("img", { src, alt, loading: "lazy" }))))),
       link && links[id] && make("a", { "data-t": "link", href: links[id], target: "_blank", rel: "noopener noreferrer" }, link),
       ...(id === "rsvp" ? rsvp(root, facts) : []),
       footer && make("p", { "data-t": "footer" }, footer))));
@@ -71,7 +73,10 @@ toggle("Sin colores", !content.details.reservedColors, (off) => { content.detail
 toggle("Ceremonia", Boolean(moment("ceremony")), (on) => { content.moments = [...(on ? [full.moments[0]] : []), moment("reception")]; });
 toggle("Bus", Boolean(content.transport), (on) => { content.transport = on ? full.transport : undefined; });
 toggle("Indicaciones", Boolean(content.details.note), (on) => { content.details.note = on ? full.details.note : undefined; });
-const photos = data.assets;
-if (photos.length) toggle("Foto", true, (on) => { data.assets = on ? photos : []; });
+const photo = data.assets.filter(({ role }) => role === "hero"), others = data.assets.filter(({ role }) => role !== "hero" && role !== "gallery"), gallery = samples.largo.assets.filter(({ role }) => role === "gallery");
+let withPhoto = true, count = data.assets.filter(({ role }) => role === "gallery").length;
+const media = () => { data.assets = [...(withPhoto ? photo : []), ...gallery.slice(0, count), ...others]; };
+if (photo.length) toggle("Foto", true, (on) => { withPhoto = on; media(); });
+choose("Galería", Object.fromEntries(Array.from({ length: gallery.length + 1 }, (_, i) => [i, i ? `${i} ${i === 1 ? "foto" : "fotos"}` : "Sin galería"])), String(count), (value) => { count = Number(value); media(); });
 if (query.get("panel") === "0") document.getElementById("datos").remove();
 render();

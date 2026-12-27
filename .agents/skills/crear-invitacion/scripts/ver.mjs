@@ -14,7 +14,7 @@ if (!nodeModule.stripTypeScriptTypes) { console.error(`Necesita Node 22.13 o pos
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".ts": "text/javascript", ".css": "text/css", ".webp": "image/webp", ".avif": "image/avif", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".json": "application/json", ".mp3": "audio/mpeg" };
 /** Only these folders are served, and nothing outside them. */
-const ROOTS = [["/visor/", visor], ["/prototipo/", prototype], [`/invitation-releases/${slug}/v1/`, join(prototype, "assets")], ["/src/invitations/kit/", resolve("src/invitations/kit")]];
+const ROOTS = [["/visor/", visor], ["/prototipo/", prototype], [`/invitation-releases/${slug}/v1/`, join(prototype, "assets")], ["/src/invitations/kit/", resolve("src/invitations/kit")], ["/invitation-releases/xv-muestras/v1/", resolve("public/invitation-releases/xv-muestras/v1")]];
 
 function locate(path) {
   if (path === "/") return join(visor, "visor.html");

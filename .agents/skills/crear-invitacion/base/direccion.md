@@ -15,6 +15,7 @@
 | Ceremonia | | |
 | Fiesta y mapa | | |
 | Bus | | |
+| Galería (de 1 a 8 fotos) | | |
 | Vestuario | | |
 | Colores reservados | | |
 | Regalos (sobres, caja, transferencia o mesa) | | |

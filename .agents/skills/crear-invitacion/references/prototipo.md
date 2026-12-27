@@ -16,7 +16,9 @@ Lo que es igual en todas vive en `src/invitations/kit/scenes/`, y lo usan el pro
 | --- | --- |
 | `stage.ts` | El motor: sostiene cada sección, le dice por dónde vas bajando y cuida la barra del navegador, la memoria y el movimiento reducido |
 | `facts.ts` | Lee el pedido y decide qué secciones hay |
-| `samples.ts` | Los cuatro casos inventados: normal, completo, minimo, largo |
+| `samples.ts` | Los cuatro casos inventados: normal, completo, minimo, largo. Las fotos y la canción de muestra están en `public/invitation-releases/xv-muestras/` |
+| `../gallery/` | Los botones de las fotos y el visor que las muestra completas. En la escena: `placePhotos`, `drawCover` y `rowsOf` |
+| `../music/InvitationMusic.tsx` | El botón de la canción. Solo se ve en Novi, no en el prototipo |
 
 Un prototipo no las cambia. Si al motor le falta algo que serviría a otros diseños, proponlo y hazlo en su propio PR: afecta a todas las invitaciones que ya lo usan. Si solo sirve a este, dibújalo en su escena.
 
@@ -46,18 +48,19 @@ const gifts: Scene = {
 - Con movimiento reducido, `advance` llega una vez con `1`. Esa imagen tiene que estar completa.
 - Puedes dibujar con canvas, SVG o elementos con CSS (`add(nodo)`). Elige lo que mejor imite el material.
 - Una sección sin escena conserva la página sencilla. Sirve mientras avanzas, no para entregar.
+- **Galería:** `placePhotos(stage, redibujar)` te da cada foto y su botón. Dibuja la foto en el material del diseño y pon el botón encima, del mismo tamaño y de 44 px o más: al tocarlo se ve completa. Puede haber de 1 a 8, verticales u horizontales; algunas llegan tarde y alguna puede fallar, así que el marco también tiene que verse bien vacío. Que no sea una cuadrícula igual a la de otra invitación. Mira cómo lo hacen `vitral`, `jardin-de-papel` y `dalia-coral`.
 - `fit` devuelve 0 si ni la letra más pequeña cabe: dale más espacio.
 - Los números de la cuenta regresiva son `[data-unit]` y se actualizan solos. Si la escena la dibuja, marca el bloque con `data-spoken` para dejarlo solo en voz alta.
 
 ## Topes
 
-- 600 KB entre imágenes y fuentes, sin la foto de la clienta. Fotos en webp o avif.
+- 600 KB entre imágenes y fuentes, sin las fotos de la clienta. Fotos en webp o avif.
 - Fuentes con licencia OFL en woff2, con su licencia al lado (`nombre-OFL.txt`). Máximo cuatro.
 - Letra de 14 px o más. Botones de 44 px o más.
 - La invitación tiene que verse bien sin foto y con una foto mala (oscura, amarilla, horizontal).
 
 ## Lo que el formulario pregunta y lo que no
 
-Hay respuesta para nombre, fecha, quienes invitan, mensaje, ceremonia, fiesta, bus, vestuario con nota, colores reservados con «otro», regalos con detalle, indicaciones, WhatsApp y fecha límite. No pregunta programa, padrinos, historia ni galería: no diseñes una sección que dependa de eso.
+Hay respuesta para nombre, fecha, quienes invitan, mensaje, ceremonia, fiesta, bus, vestuario con nota, colores reservados con «otro», regalos con detalle, indicaciones, WhatsApp y fecha límite. La galería y la canción son extras: aparecen solo si el pedido los contrató. No pregunta programa, padrinos ni historia: no diseñes una sección que dependa de eso.
 
 El mapa es un dibujo ilustrativo igual para todas, y el botón abre el enlace real. No lo presentes como las calles del lugar.

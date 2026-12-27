@@ -15,13 +15,17 @@ Comprueba que cada ruta siga ahí antes de usarla. Si cambió, sigue el código 
 | Texto largo | `fit` del motor y letra que baja por sección | Ver `crear-invitacion/references/prototipo.md` |
 | Mover las secciones, movimiento reducido, barra del navegador, memoria | `kit/scenes/stage.ts` y `LiveScenes.tsx` | Un arreglo ahí llega a todas las plantillas que lo usan: revísalas todas con `revisar.mjs` |
 | Foto de la clienta | `assets` con `role: "hero"` | Una sola, y puede faltar |
+| Galería | `kit/gallery/PhotoGallery.tsx` y `placed.ts` | `facts.gallery`, de 1 a 8 fotos si el pedido la contrató. El visor ya está puesto; ajusta `--viewer-*` en el CSS. La escena dibuja las fotos |
+| Canción | `kit/music/InvitationMusic.tsx` | `facts.music`, si el pedido la contrató. Suena al tocar el botón. Dibuja `.musicArt` en el material del diseño y ajusta `--music-*` |
 | Pedido de prueba | `xvRomanticoFixtureInput` y `kit/scenes/samples.ts` | Ya puestos en `fixtures.ts` y en las pruebas |
 
 Hilo azul (PR 422) se hizo antes y tiene su propio motor y su propia lectura de datos.
 
 ## Límites de hoy
 
-- **Música, galería y sobre animado:** ninguna plantilla de XV de esta base los admite. Un pedido que los contrate se rechaza al generar. Dilo en el PR y antes de vender.
+- **Sobre animado:** ninguna plantilla de XV de esta base lo admite. Un pedido que lo contrate se rechaza al generar. Dilo en el PR y antes de vender.
+- **Canción:** el formulario solo recibe el nombre. Alguien de Novi sube el archivo en Archivos (MP3, M4A u OGG, hasta 4 MB) y lo marca como «Música».
+- **Galería:** quien compra sube hasta 5 fotos en el formulario, contando la de portada. Desde Archivos se completan hasta 8.
 - **Enlaces cortos de Google Maps** (`maps.app.goo.gl`): el formulario los acepta, pero el botón de ceremonia y fiesta no aparece. En el bus sí funciona.
 - **Varios colores reservados:** llegan completos solo con el PR 423 fusionado.
 - **Fecha límite:** se muestra con WhatsApp, no con la confirmación de Novi.
