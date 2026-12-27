@@ -66,7 +66,8 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
 
       /** From how far the page is scrolled to which stop it is at, and for how long. Between two stops `place` has decimals. */
       const read = (scrolled: number) => {
-        let rest = first ? scrolled : scrolled - ARRIVE;
+        // Above the cover there can be something else, like the bar of a demo, or the bounce of Safari.
+        let rest = first ? Math.max(0, scrolled) : scrolled - ARRIVE;
         if (rest < 0) return { place: -1 + clamp((LEAVE + Math.max(0, scrolled)) / leg, 0.5), stay: 0 };
         for (const { at, id } of parts) {
           if (rest <= stayOf(id) || (last && at === final.at)) return { place: at, stay: 0.03 + 0.97 * clamp(rest / stayOf(id)) };
