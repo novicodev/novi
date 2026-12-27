@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { getPortfolioDemoAssetHeaders, getPortfolioDemoRewrites } from "./src/lib/portfolio/demo-routing";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   experimental: {
     // Manual-payment receipts permit a real 10 MB file plus multipart framing.
     // Server Actions default to 1 MB, which would reject a valid receipt before
