@@ -4,7 +4,7 @@ const url = process.argv[2], b = await chromium.launch({ channel: "chrome" }), o
 const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(), errors = [];
 p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text() + m.location().url)) errors.push(m.text().slice(0, 300)); });
 await p.goto(url); await p.waitForSelector("[data-live]"); await p.waitForTimeout(800);
-const end = async (id) => { await p.evaluate((scene) => { const { bottom } = document.querySelector(`[data-scene="${scene}"]`).getBoundingClientRect(); scrollTo({ top: scrollY + bottom - innerHeight, behavior: "instant" }); }, id); await p.waitForTimeout(1500); };
+const end = async (id) => { await p.evaluate((scene) => { const e = document.querySelector(`[data-scene="${scene}"]`), { top, bottom } = e.getBoundingClientRect(), r = e.dataset.rest; scrollTo({ top: scrollY + (r ? top + r * innerHeight : bottom - innerHeight), behavior: "instant" }); }, id); await p.waitForTimeout(1500); };
 await end("countdown"); const units = p.locator("[data-unit=seconds]"), one = await units.textContent(); await p.waitForTimeout(1300); ok("la cuenta avanza", /\d/.test(one) && one !== await units.textContent());
 await end("reception"); const map = p.locator('[data-scene="reception"] [data-t="link"]'); ok("el mapa se puede tocar", await map.evaluate((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return n === hit || n.contains(hit); })); ok("el mapa abre lo correcto", /^https:\/\/maps\.google/.test(await map.getAttribute("href")));
 await end("rsvp"); const yes = p.locator('[data-t="yes"]');
