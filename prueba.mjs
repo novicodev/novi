@@ -23,7 +23,7 @@ for (const [who, url] of [["prototipo", "http://localhost:4173/"], ["plantilla",
   await p.locator('[data-t="field"]').fill("Tía Mónica"); await p.locator('[data-t="yes"]').evaluate((n) => n.click()); await p.waitForTimeout(300);
   ok(`${who}: confirma`, /Te espero/.test(await p.locator('[data-t="status"]').textContent()));
   if (who === "plantilla") ok("enlace de WhatsApp con el nombre", decodeURIComponent(await p.locator('[data-t="yes"]').getAttribute("href")).includes("Tía Mónica"));
-  const units = p.locator("[data-unit=seconds]"); await units.scrollIntoViewIfNeeded(); const one = await units.textContent(); await p.waitForTimeout(1300); ok(`${who}: la cuenta avanza`, /\d/.test(one) && one !== await units.textContent());
+  const units = p.locator("[data-unit=seconds]"); await units.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); const one = await units.textContent(); await p.waitForTimeout(1300); ok(`${who}: la cuenta avanza`, /\d/.test(one) && one !== await units.textContent());
   await p.setViewportSize({ width: 700, height: 900 }); await p.waitForTimeout(700); ok(`${who}: cambia de tamaño`, (await p.locator("[data-live]").count()) === 1);
   ok(`${who}: sin errores ${errors.join(" | ")}`, !errors.length);
 }
