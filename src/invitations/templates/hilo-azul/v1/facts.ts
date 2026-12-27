@@ -128,7 +128,7 @@ export function sceneCopy(facts: Facts) {
     colors: colors ? { title: "Colores reservados", text: `Los guardo para mí y mi familia${colors.spools.length ? "." : ":"}`, written: colors.written, ...Object.fromEntries(colors.spools.map(({ name }, i) => [`spool${i}`, capitalize(name)])) } : {},
     gifts: gifts ? { title: gifts.title, text: gifts.text } : {},
     note: { title: "Para tener en cuenta", text: facts.note },
-    rsvp: { deadline: facts.rsvp && facts.deadline && `Respóndeme antes del ${dayMonth(facts.deadline)}`, footer: facts.footer },
+    rsvp: { deadline: facts.deadline && `Respóndeme antes del ${dayMonth(facts.deadline)}`, footer: facts.footer },
   };
   return copy;
 }

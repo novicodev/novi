@@ -51,7 +51,7 @@ export function printPhoto(c: Context, photo: HTMLImageElement, x: number, y: nu
 
 /** Without a photograph: ferns printed by the sun, which is how the cyanotype began. */
 export function printFerns(c: Context, x: number, y: number, w: number, h: number, scale: number) {
-  const sheet = createCanvas(w * scale, h * scale), s = contextOf(sheet), r = random(41);
+  const sheet = createCanvas(w * scale, h * scale), s = contextOf(sheet);
   s.scale(scale, scale);
   const sky = s.createLinearGradient(0, 0, w * 0.4, h);
   sky.addColorStop(0, "#174d86"); sky.addColorStop(0.5, "#0e3a6b"); sky.addColorStop(1, "#0a2c55");

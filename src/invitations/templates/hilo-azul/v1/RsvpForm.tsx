@@ -22,7 +22,7 @@ export function RsvpForm({ phone, message, eventName, guest }: RsvpFormProps) {
     clearTimeout(typing.current);
     typing.current = window.setTimeout(() => sew({ name: value.trim(), coming: false }), 350);
   };
-  const answer = (coming: boolean) => (event: MouseEvent) => {
+  const answer = (event: MouseEvent, coming: boolean) => {
     if (!clean) {
       event.preventDefault();
       setStatus("Primero escribe tu nombre");
@@ -37,7 +37,7 @@ export function RsvpForm({ phone, message, eventName, guest }: RsvpFormProps) {
   return <>
     <p data-t="status" role="status">{status}</p>
     <input ref={field} data-t="field" type="text" maxLength={40} autoComplete="name" placeholder="Tu nombre" aria-label="Tu nombre" value={name} onChange={(event) => type(event.target.value)} />
-    <a data-t="yes" href={link(message)} onClick={answer(true)} {...external}>Sí, ahí estaré</a>
-    <a data-t="no" href={link(`No podré asistir a ${eventName}.`)} onClick={answer(false)} {...external}>No podré ir</a>
+    <a data-t="yes" href={link(message)} onClick={(event) => answer(event, true)} {...external}>Sí, ahí estaré</a>
+    <a data-t="no" href={link(`No podré asistir a ${eventName}.`)} onClick={(event) => answer(event, false)} {...external}>No podré ir</a>
   </>;
 }
