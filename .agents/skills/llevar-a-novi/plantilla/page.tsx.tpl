@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { samples } from "@/invitations/kit/scenes/samples";
 import Invitation from "@/invitations/templates/__slug__/v1/Invitation";
-import { samples } from "@/invitations/templates/__slug__/v1/samples";
 
 export const metadata: Metadata = { title: "__Nombre__ · revisión de diseño", robots: { index: false, follow: false } };
 

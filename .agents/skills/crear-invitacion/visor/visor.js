@@ -1,9 +1,9 @@
 /** Draws the prototype with the same page, data and engine that the Novi template will use. */
-import { mapLinks, readFacts, sceneOrder } from "/prototipo/facts.ts";
-import { sceneCopy } from "/prototipo/copy.ts";
-import { samples } from "/prototipo/samples.ts";
+import { mapLinks, readFacts, sceneOrder } from "@/invitations/kit/scenes/facts";
+import { order, reply, sceneCopy } from "/prototipo/copy.ts";
+import { samples } from "@/invitations/kit/scenes/samples";
 import { scenes } from "/prototipo/scenes.ts";
-import { mountScenes, REPLY_EVENT } from "/prototipo/stage.ts";
+import { mountScenes, REPLY_EVENT } from "@/invitations/kit/scenes/stage";
 
 const query = new URLSearchParams(location.search), box = document.getElementById("pagina"), form = document.querySelector("#datos form");
 const make = (tag, props = {}, ...children) => {
@@ -21,20 +21,20 @@ if (!data.assets.length && query.get("caso") !== "minimo") {
 
 function rsvp(root, facts) {
   if (facts.rsvp !== "whatsapp") return [facts.rsvp && make("p", { "data-t": "novi" }, "Aquí va la confirmación de Novi")];
-  const status = make("p", { "data-t": "status", role: "status" }, "Escribe tu nombre"), field = make("input", { "data-t": "field", type: "text", maxlength: 40, placeholder: "Tu nombre", "aria-label": "Tu nombre", value: facts.guest });
+  const status = make("p", { "data-t": "status", role: "status" }, reply.ask), field = make("input", { "data-t": "field", type: "text", maxlength: 40, placeholder: "Tu nombre", "aria-label": "Tu nombre", value: facts.guest });
   const answer = (coming) => (event) => {
     event.preventDefault();
     const name = field.value.trim();
-    status.textContent = !name ? "Primero escribe tu nombre" : coming ? "¡Te espero! Aquí se abre WhatsApp" : "Gracias por avisarme. Aquí se abre WhatsApp";
+    status.textContent = !name ? reply.missing : coming ? reply.coming : reply.declined;
     if (name) root.dispatchEvent(new CustomEvent(REPLY_EVENT, { detail: { name, coming } })); else field.focus();
   };
-  return [status, field, make("a", { "data-t": "yes", href: "#", onclick: answer(true) }, "Sí, ahí estaré"), make("a", { "data-t": "no", href: "#", onclick: answer(false) }, "No podré ir")];
+  return [status, field, make("a", { "data-t": "yes", href: "#", onclick: answer(true) }, reply.yes), make("a", { "data-t": "no", href: "#", onclick: answer(false) }, reply.no)];
 }
 function render(keep) {
   const from = keep && scrollY;
   unmount?.();
   const facts = readFacts(data), copy = sceneCopy(facts), links = mapLinks(facts), photo = data.assets.find((asset) => asset.role === "hero"), root = make("main", { class: "invitation" });
-  for (const id of sceneOrder(facts)) {
+  for (const id of sceneOrder(facts, order)) {
     const { title, link, footer, ...texts } = copy[id];
     root.append(make("section", { class: "scene", "data-scene": id }, make("div", { class: "stage" },
       id === "cover" && photo && make("img", { "data-photo": "", src: photo.src, alt: photo.alt, style: `object-position:${facts.focus}` }),

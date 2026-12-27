@@ -14,7 +14,7 @@ const word = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 if (!word.test(slug ?? "") || !values.nombre || !word.test(values.variante ?? "")) fail('Uso: nueva-plantilla.mjs <slug> --nombre "Nombre" --variante palabra-en-minusculas');
 if (/["\\`$<>]/.test(values.nombre)) fail("El nombre no puede llevar comillas ni símbolos.");
 const prototype = join("prototipos", slug), template = join("src/invitations/templates", slug, "v1"), assets = join("public/invitation-releases", slug, "v1"), review = join("src/app/dev", slug, "page.tsx");
-const DESIGN = ["facts.ts", "copy.ts", "samples.ts", "scenes.ts", "stage.ts", "Invitation.module.css"];
+const DESIGN = ["copy.ts", "scenes.ts", "Invitation.module.css"];
 for (const file of DESIGN) if (!existsSync(join(prototype, file))) fail(`Falta ${join(prototype, file)}.`);
 for (const path of [template, assets, review]) if (existsSync(path)) fail(`${path} ya existe.`);
 

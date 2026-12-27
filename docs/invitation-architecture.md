@@ -26,6 +26,7 @@ src/invitations/
     guest/               # contexto, formato y sanitización
     rsvp/ + music/       # comportamiento común
     motion/              # mejora progresiva con reduced motion
+    scenes/              # motor de scroll, datos de XV y respuesta por WhatsApp de los diseños por escenas
     assets/              # helpers de media
   runtime/
     registry.ts          # fachada de compatibilidad sobre templates/registry.ts

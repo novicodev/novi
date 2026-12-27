@@ -1,4 +1,4 @@
-import type { Scene, Scenes } from "./stage";
+import type { Scene, Scenes } from "@/invitations/kit/scenes/stage";
 
 /**
  * Where the design lives. This starter only shows how a scene works: replace

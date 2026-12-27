@@ -1,4 +1,4 @@
-import { computeTimeLeft, type TimeLeft } from "@/invitations/kit/countdown/useCountdown";
+import { computeTimeLeft, type TimeLeft } from "../countdown/useCountdown";
 import type { Facts, SceneId } from "./facts";
 
 export const REPLY_EVENT = "invitation:reply";

@@ -89,16 +89,16 @@ export function readFacts({ content, publicFacts: { event }, capabilities, guest
 }
 export type Facts = ReturnType<typeof readFacts>;
 
-/** Every section a complete invitation has. A design may reorder them, not drop one. */
+/** Every section a complete invitation has. A design may give them another order, not drop one. */
 export const SCENES = ["cover", "message", "countdown", "date", "ceremony", "reception", "transport", "dress", "colors", "gifts", "note", "rsvp"] as const;
 export type SceneId = (typeof SCENES)[number];
 /** What was not answered is not in the list, and the next section takes its place. */
-export function sceneOrder(facts: Facts): SceneId[] {
+export function sceneOrder(facts: Facts, order: readonly SceneId[] = SCENES): SceneId[] {
   const present: Record<SceneId, unknown> = {
     cover: true, message: facts.message || facts.hosts, countdown: facts.countdown, date: true, ceremony: facts.ceremony, reception: true,
     transport: facts.transport, dress: facts.dress, colors: facts.colors, gifts: facts.gifts, note: facts.note, rsvp: true,
   };
-  return SCENES.filter((id) => present[id]);
+  return order.filter((id) => present[id]);
 }
 /** The map button of each section that has one. */
 export const mapLinks = (facts: Facts): Partial<Record<SceneId, string>> =>

@@ -1,4 +1,13 @@
-import { capitalize, dayMonth, type Facts, type SceneId } from "./facts";
+import { capitalize, dayMonth, SCENES, type Facts, type SceneId } from "@/invitations/kit/scenes/facts";
+import type { ReplyCopy } from "@/invitations/kit/scenes/WhatsAppReply";
+
+/** The order of the sections. Change it if the design tells the story another way; every one must be here. */
+export const order: readonly SceneId[] = SCENES;
+
+export const reply: ReplyCopy = {
+  ask: "Escribe tu nombre", missing: "Primero escribe tu nombre", yes: "Sí, ahí estaré", no: "No podré ir",
+  coming: "¡Te espero! Envía el mensaje en WhatsApp", declined: "Gracias por avisarme. Envía el mensaje en WhatsApp",
+};
 
 const DRESS = { formal: "Vestido largo y traje", semi_formal: "Elegante y flexible", smart_casual: "Arreglado y cómodo", unspecified: "Ven como te sientas bien" };
 const DRESS_TITLE = { formal: "Vestuario formal", semi_formal: "Vestuario semiformal", smart_casual: "Casual elegante", unspecified: "Sin código de vestuario" };

@@ -6,12 +6,19 @@
 | --- | --- | --- |
 | `direccion.md` | La dirección y la acción de cada sección | Sí, primero |
 | `scenes.ts` | El diseño: una escena por sección | Sí, casi todo el trabajo |
-| `copy.ts` | Los textos, por sección y por clave | Sí, en la voz del diseño |
+| `copy.ts` | Los textos por sección y por clave, los de la confirmación y el orden de las secciones | Sí, en la voz del diseño |
 | `Invitation.module.css` | Letra, color y la página sencilla | Sí. Conserva `--paper`, `--ink` y `--accent` como `#rrggbb` |
 | `assets/` | `foto.webp` de muestra, `fonts/` y texturas | Sí. Se piden como `/invitation-releases/<slug>/v1/…` |
-| `facts.ts` | Lee el pedido y decide qué secciones hay | Solo para cambiar el orden en `SCENES` |
-| `samples.ts` | Cuatro casos inventados: normal, completo, minimo, largo | Los nombres, si quieres |
-| `stage.ts` | El motor | No. Si le falta algo, arréglalo en `base/` para todas |
+
+Lo que es igual en todas vive en `src/invitations/kit/scenes/`, y lo usan el prototipo y la plantilla:
+
+| Pieza | Qué hace |
+| --- | --- |
+| `stage.ts` | El motor: sostiene cada sección, le dice por dónde vas bajando y cuida la barra del navegador, la memoria y el movimiento reducido |
+| `facts.ts` | Lee el pedido y decide qué secciones hay |
+| `samples.ts` | Los cuatro casos inventados: normal, completo, minimo, largo |
+
+Un prototipo no las cambia. Si al motor le falta algo que serviría a otros diseños, proponlo y hazlo en su propio PR: afecta a todas las invitaciones que ya lo usan. Si solo sirve a este, dibújalo en su escena.
 
 ## Una escena
 

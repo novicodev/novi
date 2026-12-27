@@ -1,10 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- Signed and opaque runtime URLs must be used directly. */
 import { Suspense } from "react";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
-import { sceneCopy } from "./copy";
-import { mapLinks, readFacts, sceneOrder, type XvData } from "./facts";
+import { mapLinks, readFacts, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
+import { WhatsAppReply } from "@/invitations/kit/scenes/WhatsAppReply";
+import { order, reply, sceneCopy } from "./copy";
 import styles from "./Invitation.module.css";
-import { RsvpForm } from "./RsvpForm";
 import { LiveScenes } from "./LiveScenes";
 
 const UNITS = [["days", "días"], ["hours", "horas"], ["minutes", "minutos"], ["seconds", "segundos"]] as const;
@@ -14,7 +14,7 @@ export default function Invitation({ data }: { data: XvData }) {
   const facts = readFacts(data), copy = sceneCopy(facts), links = mapLinks(facts);
   const photo = data.assets.find((asset) => asset.role === "hero");
   return <main className={styles.invitation} data-release="__slug__@1">
-    {sceneOrder(facts).map((id) => {
+    {sceneOrder(facts, order).map((id) => {
       const { title, link, footer, ...texts } = copy[id];
       return <section key={id} className={styles.scene} data-scene={id} aria-labelledby={title ? `__slug__-${id}` : undefined}>
         <div className={styles.stage}>
@@ -24,7 +24,7 @@ export default function Invitation({ data }: { data: XvData }) {
           {Object.entries(texts).map(([key, text]) => text && <p key={key} data-t={key}>{text}</p>)}
           {id === "countdown" && <div data-t="left">{UNITS.map(([unit, label]) => <span key={unit}><b data-unit={unit} suppressHydrationWarning>–</b>{label}</span>)}</div>}
           {link && links[id] && <a data-t="link" href={links[id]} target="_blank" rel="noopener noreferrer">{link}</a>}
-          {id === "rsvp" && facts.whatsapp && <RsvpForm {...facts.whatsapp} eventName={facts.eventName} guest={facts.guest} />}
+          {id === "rsvp" && facts.whatsapp && <WhatsAppReply {...facts.whatsapp} eventName={facts.eventName} guest={facts.guest} copy={reply} />}
           {id === "rsvp" && facts.rsvp === "novi" && <div data-t="novi">
             <noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript>
             <Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={facts.slug} className={styles.noviRsvp} /></Suspense>

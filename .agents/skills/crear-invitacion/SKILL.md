@@ -6,7 +6,7 @@ argument-hint: "[estilo o idea]"
 
 # Crear una invitación
 
-Lleva una idea hasta un prototipo que se mueve. **No escribas nada en `src/` aquí.** El código de Novi empieza cuando Emilio elige, con la skill `llevar-a-novi`.
+Lleva una idea hasta un prototipo que se mueve. **No escribas nada en `src/` aquí**, ni en el kit. El código de Novi empieza cuando Emilio elige, con la skill `llevar-a-novi`.
 
 Pedido: $ARGUMENTS
 

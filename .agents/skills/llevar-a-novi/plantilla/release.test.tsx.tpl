@@ -3,12 +3,13 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
+import { readFacts, SCENES, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
+import { samples } from "@/invitations/kit/scenes/samples";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
 import { compile__Pascal__ } from "./compile";
-import { readFacts, sceneOrder, type XvData } from "./facts";
+import { order } from "./copy";
 import { __camel__FixtureInput } from "./fixtures";
 import Invitation from "./Invitation";
-import { samples } from "./samples";
 
 const html = (data: XvData) => renderToStaticMarkup(<Invitation data={data} />);
 const text = (data: XvData) => html(data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -38,7 +39,8 @@ describe("__Nombre__ readable page", () => {
     expect(html(samples.normal)).toContain("https://wa.me/573000000000");
   });
   it("leaves out whatever the order did not answer", () => {
-    expect(sceneOrder(readFacts(samples.minimo))).toEqual(["cover", "countdown", "date", "reception", "rsvp"]);
+    expect([...order].sort()).toEqual([...SCENES].sort());
+    expect(sceneOrder(readFacts(samples.minimo), order).sort()).toEqual(["countdown", "cover", "date", "reception", "rsvp"]);
     expect(html({ ...samples.minimo, capabilities: {} })).not.toMatch(/wa\.me|<input|Cómo llegar|undefined|null/);
   });
   it("does not mention gifts when she prefers not to, nor calls a free dress code pending", () => {
