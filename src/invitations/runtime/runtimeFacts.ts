@@ -78,6 +78,12 @@ function enumValue<const T extends readonly string[]>(value: unknown, values: T)
   return typeof value === "string" && values.includes(value as T[number]) ? value as T[number] : null;
 }
 
+/** Answers of a `color-choice` field: the form joins every color chosen with "|". */
+function enumValues<const T extends readonly string[]>(value: unknown, values: T): Array<T[number]> {
+  if (typeof value !== "string") return [];
+  return [...new Set(value.split("|"))].flatMap((item) => enumValue(item.trim(), values) ?? []);
+}
+
 function validDate(value: unknown): value is string {
   if (typeof value !== "string" || !DATE_PATTERN.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -178,18 +184,18 @@ function resolveMoments(answers: AnswersTree): RuntimeFact<RuntimeMoment[]> {
 function resolveReservedColors(answers: AnswersTree): RuntimeFacts["reservedColors"] {
   if (answers.xvHasReservedColors === "no") return { presence: "absent", reason: "not-applicable" };
   if (answers.xvHasReservedColors !== "yes") return { presence: "absent", reason: "not-provided" };
-  const selected = enumValue(answers.xvReservedColors, RESERVED_COLORS);
+  const tokens = enumValues(answers.xvReservedColors, RESERVED_COLORS);
   const other = text(answers.xvReservedColorsOther, 120);
-  if (!selected && !other) {
+  if (!tokens.length && !other) {
     const supplied = answers.xvReservedColors !== undefined || answers.xvReservedColorsOther !== undefined;
     return { presence: "absent", reason: supplied ? "invalid" : "not-provided" };
   }
   return {
     presence: "present",
-    value: { tokens: selected ? [selected] : [], ...(other ? { other } : {}) },
+    value: { tokens, ...(other ? { other } : {}) },
     sources: [
       "form_answers.xvHasReservedColors",
-      ...(selected ? ["form_answers.xvReservedColors" as const] : []),
+      ...(tokens.length ? ["form_answers.xvReservedColors" as const] : []),
       ...(other ? ["form_answers.xvReservedColorsOther" as const] : []),
     ],
   };
