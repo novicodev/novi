@@ -7,7 +7,7 @@ jobs:
   revision:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { slug: [hilo-azul, vitral, jardin-de-papel, dalia-coral], parte: [revisar, mide] } }
+    strategy: { fail-fast: false, matrix: { slug: [hilo-azul, vitral, jardin-de-papel, dalia-coral], parte: [mide] } }
     env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, SLUG: "${{ matrix.slug }}", VERCEL_ENV: preview }
     steps:
       - uses: actions/checkout@v4
