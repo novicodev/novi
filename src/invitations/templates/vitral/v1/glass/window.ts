@@ -1,4 +1,4 @@
-import { density, isPale, lead, newCanvas, random, restartGrain, rgb, toHex, trace, within, type Ink, type Shape } from "./material";
+import { density, isPale, lead, newCanvas, random, restartGrain, rgb, toHex, trace, type Ink, type Shape } from "./material";
 
 type Matrix = [number, number, number, number, number, number];
 const NIGHT = (alpha: number) => `rgba(13,18,48,${alpha})`;
@@ -7,8 +7,9 @@ const copyOf = (source: HTMLCanvasElement, width = source.width, height = source
 
 type Options = { x?: number; y?: number; /** How dark it is without light. */ shade?: number; /** How much it glows. */ shine?: number; /** The glass it covers. Without it, a window with holes is masked, which costs more. */ outline?: Shape };
 /**
- * A stained window. It is painted once, fully lit, and kept with the blurred
- * light it throws; the scroll only decides how far the light has come in.
+ * A stained window, painted once and fully lit; the scroll only decides how far
+ * the light has come in. One that does not move is `hang` on the wall, and each
+ * frame only draws the shadow that is left on it.
  */
 export class Window {
   readonly x: number; readonly y: number;
@@ -23,30 +24,45 @@ export class Window {
     restartGrain();
     b.scale(scale, scale); this.paint(b);
     // Reduced twice, it becomes the blurred light.
-    this.glow = copyOf(copyOf(base, w / 9, h / 9).copy, w / 12, h / 12).copy;
+    const tiny = copyOf(copyOf(base, w / 9, h / 9).copy, w / 12, h / 12).copy;
+    this.glow = newCanvas(w / 3, h / 3);
+    const g = this.glow.getContext("2d")!;
+    g.imageSmoothingQuality = "high"; g.drawImage(tiny, 0, 0, this.glow.width, this.glow.height);
     const { copy, c } = copyOf(base);
     c.globalCompositeOperation = "lighter"; c.globalAlpha = shine; c.drawImage(this.glow, 0, 0, copy.width, copy.height);
     c.globalCompositeOperation = "destination-in"; c.globalAlpha = 1; c.drawImage(base, 0, 0);
     base.width = base.height = 0;
     return (this.lit = copy);
   }
-  /** `light` from 0 to 1, coming in at (`fromX`, `fromY`) of the window. */
+  /** Leaves it lit on a canvas that is not drawn again. */
+  hang(c: Ink) {
+    const lit = this.prepare();
+    c.drawImage(lit, this.x, this.y, this.w, this.h);
+    lit.width = lit.height = 0; this.lit = null;
+  }
+  private reach(light: number, sx: number, sy: number) { return Math.hypot(Math.max(sx, this.w - sx), Math.max(sy, this.h - sy)) * 1.45 * Math.max(0.02, light); }
+  /** The part the light has not reached. `light` goes from 0 to 1 and comes in at (`fromX`, `fromY`) of the window. */
+  dim(c: Ink, light: number, fromX = 0.5, fromY = 0.5) {
+    const { w, h, options: { shade = 0.8, outline } } = this, sx = fromX * w, sy = fromY * h;
+    if (light >= 1 || !outline) return;
+    c.save(); c.translate(this.x, this.y);
+    const front = c.createRadialGradient(sx, sy, 0, sx, sy, this.reach(light, sx, sy));
+    front.addColorStop(0, NIGHT(light > 0 ? 0 : shade)); front.addColorStop(0.62, NIGHT(light > 0 ? shade * 0.08 : shade)); front.addColorStop(1, NIGHT(shade));
+    c.fillStyle = front; trace(c, outline); c.fill(); c.restore();
+  }
+  /** One that moves is drawn whole each time. */
   draw(c: Ink, light: number, fromX = 0.5, fromY = 0.5) {
     const lit = this.prepare(), { w, h, options: { shade = 0.8, outline } } = this, sx = fromX * w, sy = fromY * h;
-    const reach = Math.hypot(Math.max(sx, w - sx), Math.max(sy, h - sy)) * 1.45 * Math.max(0.02, light);
+    if (light >= 1 || outline) c.drawImage(lit, this.x, this.y, w, h);
+    if (outline) { this.dim(c, light, fromX, fromY); return; }
     c.save(); c.translate(this.x, this.y);
-    if (light >= 1 || outline) c.drawImage(lit, 0, 0, w, h);
-    if (light < 1 && outline) {
-      const front = c.createRadialGradient(sx, sy, 0, sx, sy, reach);
-      front.addColorStop(0, NIGHT(light > 0 ? 0 : shade)); front.addColorStop(0.62, NIGHT(light > 0 ? shade * 0.08 : shade)); front.addColorStop(1, NIGHT(shade));
-      c.fillStyle = front; trace(c, outline); c.fill();
-    } else if (light < 1) {
+    if (light < 1) {
       if (!this.dark) { const { copy, c: d } = copyOf(lit); d.globalCompositeOperation = "source-atop"; d.fillStyle = NIGHT(shade); d.fillRect(0, 0, copy.width, copy.height); this.dark = copy; }
       c.drawImage(this.dark, 0, 0, w, h);
       if (light > 0) {
         mask ??= newCanvas(1, 1);
         if (mask.width !== lit.width || mask.height !== lit.height) { mask.width = lit.width; mask.height = lit.height; }
-        const m = mask.getContext("2d")!, scale = lit.width / w, front = m.createRadialGradient(sx * scale, sy * scale, 0, sx * scale, sy * scale, reach * scale);
+        const m = mask.getContext("2d")!, scale = lit.width / w, front = m.createRadialGradient(sx * scale, sy * scale, 0, sx * scale, sy * scale, this.reach(light, sx, sy) * scale);
         front.addColorStop(0, "#000"); front.addColorStop(0.62, "rgba(0,0,0,.92)"); front.addColorStop(1, "rgba(0,0,0,0)");
         m.globalCompositeOperation = "copy"; m.drawImage(lit, 0, 0); m.globalCompositeOperation = "destination-in"; m.fillStyle = front; m.fillRect(0, 0, mask.width, mask.height);
         c.drawImage(mask, 0, 0, w, h);
@@ -61,12 +77,10 @@ export class Window {
     for (const piece of pieces) { piece.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); }
     c.fill(); c.restore();
   }
-  /** Draws one part of it again, fully lit, over what is already drawn. */
-  piece(c: Ink, shape: Shape) { const lit = this.prepare(); c.save(); c.translate(this.x, this.y); within(c, shape, () => c.drawImage(lit, 0, 0, this.w, this.h)); c.restore(); }
   /** The same light, fallen on the wall or the floor. */
   cast(c: Ink, alpha: number, matrix: Matrix, mode: GlobalCompositeOperation = "source-over") {
-    this.prepare();
-    c.save(); c.globalCompositeOperation = mode; c.globalAlpha = alpha; c.transform(...matrix); c.imageSmoothingQuality = "high"; c.drawImage(this.glow, 0, 0, this.w, this.h); c.restore();
+    if (!this.glow) this.prepare();
+    c.save(); c.globalCompositeOperation = mode; c.globalAlpha = alpha; c.transform(...matrix); c.drawImage(this.glow, 0, 0, this.w, this.h); c.restore();
   }
 }
 

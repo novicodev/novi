@@ -2,7 +2,7 @@ import { capitalize } from "@/invitations/kit/scenes/facts";
 import type { Scene } from "@/invitations/kit/scenes/stage";
 import { drawGarment, OUTFITS } from "./garments";
 import { groundOf, linkRow, paint, part, screenOf, stack } from "./layout";
-import { arch, BODY, bounds, box, C, clamp, curve, disc, ease, fontOf, glass, lead, lerp, letters, mesh, mix, random, TAU, wedge, widthOf, within, type Ink, type Point, type Shape } from "./material";
+import { arch, BODY, bounds, box, C, clamp, curve, disc, ease, fontOf, glass, lead, lerp, letters, mesh, mix, random, TAU, trace, wedge, widthOf, within, type Ink, type Point, type Shape } from "./material";
 import { flower, leaf, rose, stem } from "./ornaments";
 import { frame, isDark, Window } from "./window";
 
@@ -34,8 +34,8 @@ export const ceremony: Scene = {
       });
     }), { x, y, shine: 0.24, outline: opening });
     return paint(context, ground, {
-      still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, false); c.restore(); },
-      live: (c, p) => window.draw(c, ease(p / 0.85) * 1.02, 0.5, lerp(1.05, 0.5, p)),
+      still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, false); c.restore(); window.hang(c); },
+      live: (c, p) => window.dim(c, ease(p / 0.85) * 1.02, 0.5, lerp(1.05, 0.5, p)),
     });
   },
 };
@@ -77,9 +77,9 @@ export const transport: Scene = {
       for (let i = 0; i < 6; i++) glass(c, wedge(m, m, 3 * k, 11 * k, (i * TAU) / 6, ((i + 1) * TAU) / 6, 3), i % 2 ? C.amber : C.milk, { w: 1.6 * u, streaks: false });
     });
     return paint(context, ground, {
-      still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, ground.pale); c.restore(); },
+      still(c) { c.save(); c.translate(x, y); frame(c, opening, 7 * u, ground.pale); c.restore(); landscape.hang(c); },
       live(c, p) {
-        landscape.draw(c, ease(p / 0.5) * 1.02, 0.74, 0.36);
+        landscape.dim(c, ease(p / 0.5) * 1.02, 0.74, 0.36);
         const t = part(p, 0.18, 0.8), gone = 1 - (1 - t) ** 2, bx = lerp(-length * 1.1, w * 0.47 - length / 2, gone);
         c.save(); c.translate(x, y); within(c, opening, () => {
           if (!t) return;
@@ -103,17 +103,14 @@ export const dress: Scene = {
     const k = Math.min(w / 118, (h - 40 * u) / 262), opening = arch(0, 0, w, h, 0.42), windows = outfits.map((garment, i) => new Window(w, h, (c) => within(c, opening, () => drawGarment(c, garment, { w, h, k, u, reserved })), { x: left + i * (w + gap), y, outline: opening })), floor = y + h + 13 * u;
     const each = (c: Ink, draw: (window: Window, i: number) => void) => windows.forEach((window, i) => { c.save(); c.translate(window.x, window.y); draw(window, i); c.restore(); });
     return paint(context, ground, {
-      still: (c) => each(c, () => frame(c, opening, 6 * u, ground.pale)),
+      still(c) { each(c, () => frame(c, opening, 6 * u, ground.pale)); windows.forEach((window) => window.hang(c)); each(c, () => lead(c, opening, 6 * u)); },
       live(c, p) {
         windows.forEach((window, i) => {
           const light = ease(part(p, i * 0.22, i * 0.22 + 0.5));
           // What comes through each window falls on the floor, longer or shorter with the sun.
           c.save(); c.beginPath(); c.rect(0, floor, W, full - floor); c.clip(); window.cast(c, (ground.pale ? 0.5 : 0.32) * light, [1, 0, lerp(0.9, 0.1, p), -0.55, window.x, floor + h * 0.55], ground.pale ? "source-over" : "lighter"); c.restore();
         });
-        each(c, (window, i) => {
-          c.save(); c.translate(-window.x, -window.y); window.draw(c, ease(part(p, i * 0.22, i * 0.22 + 0.5)) * 1.02, 0.5, 0); c.restore();
-          lead(c, opening, 6 * u);
-        });
+        windows.forEach((window, i) => window.dim(c, ease(part(p, i * 0.22, i * 0.22 + 0.5)) * 1.02, 0.5, 0));
       },
     });
   },
@@ -129,17 +126,20 @@ export const colors: Scene = {
     ]), top = tall ? (n ? H * 0.95 - texts.height : H * 0.4) : (H - texts.height) / 2;
     texts.place(tall ? W * 0.085 : W * 0.07, top);
     const columns = Math.min(n, tall ? (n <= 2 ? 2 : n === 4 ? 2 : 3) : n > 4 ? Math.ceil(n / 2) : 4) || 1, rows = Math.ceil(n / columns) || 1, [left, right] = tall ? [W * 0.05, W * 0.95] : [W * 0.48, W * 0.96], cell = (right - left) / columns, height = (tall ? top - 16 * u : H * 0.92) / rows, r = Math.min(cell * 0.36, (height - 48 * u) * 0.42, 84 * u);
+    /** Room around each disc for its shadow. */
+    const edge = 18 * u;
     const discs = known.map(({ name, hex }, i) => {
       const row = Math.floor(i / columns), inRow = row === rows - 1 ? n - row * columns : columns, dim = isDark(hex) ? 0.35 : 1, deep = mix(hex, "#1a0a1e", 0.16), pale = mix(hex, "#ffffff", 0.22);
       return {
         name: capitalize(name), hex, x: (left + right) / 2 + ((i % columns) - (inRow - 1) / 2) * cell, y: height * row + height - r - 40 * u - (rows === 1 ? ((i % 2) * 46 + 18) * u : 0),
-        window: new Window(2 * r + 8, 2 * r + 8, (c) => {
-          c.translate(4, 4);
+        window: new Window(2 * (r + edge), 2 * (r + edge), (c) => {
+          c.translate(edge, edge);
+          c.save(); c.shadowColor = "rgba(70,30,40,.4)"; c.shadowBlur = 10 * u; c.shadowOffsetY = 7 * u; c.fillStyle = C.lead; trace(c, disc(r, r, r * 0.97)); c.fill(); c.restore();
           for (let j = 0; j < 8; j++) glass(c, wedge(r, r, r * 0.62, r * 0.97, (j * TAU) / 8, ((j + 1) * TAU) / 8, 5), j % 2 ? hex : pale, { w: 2.6 * u, shine: 0.7 * dim });
           const inside = 5 + (i % 3);
           for (let j = 0; j < inside; j++) glass(c, wedge(r, r, 0, r * 0.62, (j * TAU) / inside + i, ((j + 1) * TAU) / inside + i, 5), j % 2 ? deep : hex, { w: 2.6 * u, shine: 0.7 * dim });
           glass(c, disc(r, r, r * 0.2, 24), pale, { w: 2.4 * u, shine: 0.8 * dim }); lead(c, disc(r, r, r * 0.97), 4.5 * u);
-        }, { shade: 0.55, shine: 0.16, outline: disc(r + 4, r + 4, r * 0.97) }),
+        }, { shade: 0.55, shine: 0.16, outline: disc(r + edge, r + edge, r * 0.97) }),
       };
     });
     /** A second row hangs from the discs above it, not across their names. */
@@ -150,8 +150,7 @@ export const colors: Scene = {
         const halo = c.createRadialGradient(hx, hy, r * 0.2, hx, hy, r * 1.5); halo.addColorStop(0, hex); halo.addColorStop(0.6, mix(hex, C.plaster, 0.35)); halo.addColorStop(1, "rgba(234,217,198,0)");
         c.save(); c.globalAlpha = 0.5 * t; c.fillStyle = halo; c.beginPath(); c.ellipse(hx, hy, r * 1.5, r * 1.35, 0.3, 0, TAU); c.fill(); c.restore();
         c.strokeStyle = "#5a4450"; c.lineWidth = 1.6 * u; c.beginPath(); c.moveTo(x, Math.min(cords[i], drop - r)); c.lineTo(x + dx * 0.6, drop - r * 0.95); c.stroke();
-        c.save(); c.shadowColor = "rgba(70,30,40,.4)"; c.shadowBlur = 14 * u; c.shadowOffsetY = 7 * u; c.translate(x + dx * 0.6, drop); c.rotate(-sway * 1.6); c.fillStyle = C.lead; c.beginPath(); c.arc(0, 0, r * 0.97, 0, TAU); c.fill();
-        c.shadowColor = "transparent"; c.translate(-r - 4, -r - 4); window.draw(c, part(p, 0.1 + i * 0.05, 0.5 + i * 0.05) * 1.02, 0.5, 0); c.restore();
+        c.save(); c.translate(x + dx * 0.6, drop); c.rotate(-sway * 1.6); c.translate(-r - edge, -r - edge); window.draw(c, part(p, 0.1 + i * 0.05, 0.5 + i * 0.05) * 1.02, 0.5, 0); c.restore();
       });
       c.textAlign = "center"; c.fillStyle = ground.title;
       discs.forEach(({ name, x, y }, i) => { c.globalAlpha = ease(part(p, i * 0.05 + 0.3, i * 0.05 + 0.45)); const size = Math.min((tall ? 18 : 21) * u, (cell * 0.96) / widthOf(name, 1)); c.font = fontOf(size); c.fillText(name, x, y + r + 26 * u); });
@@ -214,14 +213,16 @@ export const note: Scene = {
     ]), h = texts.height + pad * 2, y = (H - h) * 0.45, r = tall ? W * 0.46 : H * 0.36;
     texts.place(x + pad, y + pad);
     const window = new Window(2 * r, 2 * r, (c) => { c.translate(r * 0.12, r * 0.12); c.scale(0.88, 0.88); within(c, disc(r, r, r), () => { mesh(c, { x: 0, y: 0, w: 2 * r, h: 2 * r }, 3, 3, (_, v, chance) => mix(mix("#7cc0e6", "#ffcf7a", v), "#fff4d2", chance * 0.28), { seed: 5 }); flower(c, r, r, r * 0.8, { seed: 4, w: 6 }); }); });
-    return paint(context, ground, { live(c, p) {
-      const light = ease(p * 1.5), slant = lerp(-0.16, 0.05, p), edge = 20 * u, left = x - edge * 0.4, top = y - edge * 0.7, wide = w + edge * 0.8, high = h + edge * 1.4, band = [C.pink, C.amber, C.sky, C.mauve, C.lime, C.coral];
-      c.fillStyle = "rgba(96,66,92,.36)"; c.fillRect(0, 0, W, full);
+        // The patch is painted once with its glow, and only leans.
+    const left = x - 8 * u, top = y - 14 * u, wide = w + 16 * u, high = h + 28 * u, halo = 40 * u, patch = new Window(wide + 2 * halo, high + 2 * halo, (c) => {
+      const band = [C.pink, C.amber, C.sky, C.mauve, C.lime, C.coral];
+      c.translate(halo, halo); c.save(); c.shadowColor = "rgba(255,236,190,.9)"; c.shadowBlur = 24 * u; c.fillStyle = "#fff1d6"; c.fillRect(0, 0, wide, high); c.restore(); c.globalAlpha = 0.8;
+      band.forEach((color, i) => { const a = (wide * i) / 6 + 1.5 * u, b = wide / 6 - 3 * u; c.fillStyle = color; c.fillRect(a, 0, b, 10 * u); c.fillStyle = band[(i + 3) % 6]; c.fillRect(a, high - 10 * u, b, 10 * u); });
+    }, { x: left - halo, y: top - halo, shine: 0 });
+    return paint(context, ground, { still(c) { c.fillStyle = "rgba(96,66,92,.36)"; c.fillRect(0, 0, W, full); }, live(c, p) {
+      const light = ease(p * 1.5), slant = lerp(-0.16, 0.05, p);
       window.cast(c, 0.5 * light, [1, 0.1, 0.3, 0.9, W * lerp(0.05, 0.3, p), full * lerp(-0.12, -0.04, p)]); window.cast(c, 0.42 * light, [0.8, 0.1, 0.3, 0.7, W * lerp(-0.4, -0.22, p), Math.min(y + h + 26 * u, full - r)]);
-      c.save(); c.translate(W / 2, y + h / 2); c.transform(1, 0, slant, 1, 0, 0); c.translate(-W / 2, -y - h / 2); c.globalAlpha = 0.25 + 0.75 * ease(p * 1.8);
-      c.shadowColor = "rgba(255,236,190,.9)"; c.shadowBlur = 34 * u; c.fillStyle = "#fff1d6"; c.fillRect(left, top, wide, high); c.shadowBlur = 0; c.globalAlpha *= 0.8;
-      band.forEach((color, i) => { const a = left + (wide * i) / 6 + 1.5 * u, b = wide / 6 - 3 * u; c.fillStyle = color; c.fillRect(a, top, b, edge * 0.5); c.fillStyle = band[(i + 3) % 6]; c.fillRect(a, top + high - edge * 0.5, b, edge * 0.5); });
-      c.restore();
+      c.save(); c.translate(W / 2, y + h / 2); c.transform(1, 0, slant, 1, 0, 0); c.translate(-W / 2, -y - h / 2); c.globalAlpha = 0.25 + 0.75 * ease(p * 1.8); patch.draw(c, 1); c.restore();
     } });
   },
 };
