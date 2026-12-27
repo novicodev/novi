@@ -106,6 +106,40 @@ describe("resolveRuntimeFacts", () => {
     expect(facts).not.toHaveProperty("music");
   });
 
+  it.each([
+    ["one color", "white", ["white"]],
+    ["two colors", "white|gold", ["white", "gold"]],
+    ["every color, in the order chosen", "blue|red|black|pink|gold|white", ["blue", "red", "black", "pink", "gold", "white"]],
+    ["a repeated color once", "pink|pink|black", ["pink", "black"]],
+    ["the known colors beside an unknown one", "white|<b>lila</b>|gold", ["white", "gold"]],
+  ])("keeps %s from the reserved colors answer", (_name, xvReservedColors, tokens) => {
+    const facts = resolveRuntimeFacts({
+      answers: { type: "xv", xvHasReservedColors: "yes", xvReservedColors },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
+      capabilities: [],
+    });
+
+    expect(facts.reservedColors).toEqual({
+      presence: "present",
+      value: { tokens },
+      sources: ["form_answers.xvHasReservedColors", "form_answers.xvReservedColors"],
+    });
+  });
+
+  it.each([
+    ["nothing chosen", undefined, "not-provided"],
+    ["every color unmarked", "", "invalid"],
+    ["only unknown values", "lila|<b>oro</b>", "invalid"],
+  ])("omits the reserved colors with %s", (_name, xvReservedColors, reason) => {
+    const facts = resolveRuntimeFacts({
+      answers: { type: "xv", xvHasReservedColors: "yes", ...(xvReservedColors === undefined ? {} : { xvReservedColors }) },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
+      capabilities: [],
+    });
+
+    expect(facts.reservedColors).toEqual({ presence: "absent", reason });
+  });
+
   it("treats the valid undecided gift option as pending information", () => {
     const facts = resolveRuntimeFacts({
       answers: {
