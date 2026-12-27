@@ -57,13 +57,13 @@ const sheets = new Map<string, Picture>();
 function picture(key: string, u: number, color: string, theme: Theme, seed: number, a: number, b: number) {
   let found = sheets.get(key);
   if (!found) {
-    const x = a * 1.25 + 170 * u, y = b * 1.25 + 170 * u, scale = Math.min(1.25, 1300 / Math.max(x, y) / 2 + 0.35);
+    const x = a * 1.25 + 170 * u, y = b * 1.25 + 170 * u, scale = Math.min(1, 700 / Math.max(x, y));
     found = { canvas: newCanvas(x * 2 * scale, y * 2 * scale), x, y };
     const c = found.canvas.getContext("2d")!;
     c.scale(scale, scale); c.translate(x, y); sheet(c, u, color, theme, seed, a, b);
   }
   sheets.delete(key); sheets.set(key, found);
-  if (sheets.size > 9) sheets.delete(sheets.keys().next().value!);
+  if (sheets.size > 13) sheets.delete(sheets.keys().next().value!);
   return found;
 }
 
@@ -107,23 +107,32 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
         const index = here + offset, theme = themes[index];
         return theme && index < route.length - 1 ? LAYERS.map((distance, depth) => ({ at: offset * STEP + distance, depth, theme, seed: (index % 6) * 5 + depth })) : [];
       }).sort((one, other) => other.at - one.at);
+      type Layer = (typeof layers)[number];
       const reach = { a: Math.max(W * (tall ? 0.5 : 0.43), 190 * u), b: H * (tall ? 0.455 : 0.47) };
       const light = (z: number) => { const i = here + Math.floor(z / STEP), f = z / STEP - Math.floor(z / STEP); return mix(themeAt(i).light, themeAt(i + 1).light, clamp((f - 0.5) * 2)); };
 
-      const drawLayer = (c: Ink, z: number, layer: (typeof layers)[number]) => {
-        const d = layer.at - z + 1, wide = [1, 0.92, 0.98, 1.3][layer.depth], high = [1, 0.9, 0.98, 1.22][layer.depth];
-        const color = layer.theme.sheets[layer.depth % 3 === 0 && layer.depth ? 2 : layer.depth], { canvas, x, y } = picture([color, layer.seed, W, full, H].join(), u, color, layer.theme, layer.seed, reach.a * wide, reach.b * high), px = cx + shift(z, d), left = px - x / d, right = px + x / d, top = cy - y / d, bottom = cy + y / d;
+      const wide = (layer: Layer) => reach.a * [1, 0.92, 0.98, 1.3][layer.depth], high = (layer: Layer) => reach.b * [1, 0.9, 0.98, 1.22][layer.depth], colorOf = ({ depth, theme }: Layer) => theme.sheets[depth % 3 === 0 && depth ? 2 : depth];
+      const cutOut = (layer: Layer) => picture([colorOf(layer), layer.seed, W, full, H].join(), u, colorOf(layer), layer.theme, layer.seed, wide(layer), high(layer));
+      const drawLayer = (c: Ink, z: number, layer: Layer) => {
+        const d = layer.at - z + 1, color = colorOf(layer), { canvas, x, y } = cutOut(layer), px = cx + shift(z, d), left = px - x / d, right = px + x / d, top = cy - y / d, bottom = cy + y / d;
         c.save(); c.globalAlpha = clamp((d - 0.2) / 0.2); c.fillStyle = color;
         if (top > 0) c.fillRect(0, 0, W, top + 0.5); if (bottom < full) c.fillRect(0, bottom - 0.5, W, full - bottom + 1); if (left > 0) c.fillRect(0, top, left + 0.5, bottom - top); if (right < W) c.fillRect(right - 0.5, top, W - right + 1, bottom - top);
         c.drawImage(canvas, left, top, (x * 2) / d, (y * 2) / d);
         c.restore();
       };
       const visible = (z: number, at: number) => { const d = at - z + 1; return d <= 5.9 && d >= 0.22; };
+      /** Paints only what is seen through the opening of a layer. The rest is under its paper. */
+      const through = (c: Ink, z: number, layer: Layer | undefined, paint: () => void) => {
+        const d = layer ? layer.at - z + 1 : 0;
+        if (!layer || d < 0.42) { paint(); return; }
+        const w = (wide(layer) * 1.24) / d, h = (high(layer) * 1.24) / d;
+        c.save(); c.beginPath(); c.rect(Math.floor(cx + shift(z, d) - w), Math.floor(cy - h), Math.ceil(w * 2), Math.ceil(h * 2)); c.clip(); paint(); c.restore();
+      };
       /** Paints layers from far to near, with the air there is between them. `from` and `to` are what is already behind and in front. */
-      const drawLayers = (c: Ink, z: number, list: typeof layers, from: number, to: number) => {
-        const tone = light(z), air = (depth: number) => { if (!(depth > 0)) return; c.globalAlpha = 1 - Math.exp(-depth * 0.5); c.fillStyle = tone; c.fillRect(0, 0, W, full); c.globalAlpha = 1; };
+      const drawLayers = (c: Ink, z: number, list: Layer[], from: number, to: number) => {
+        const tone = light(z), air = (depth: number) => { if (!(depth > 0)) return; c.globalAlpha = 1 - Math.exp(-depth * 0.5); c.fillStyle = tone; c.fillRect(0, 0, W, full); c.globalAlpha = 1; }, seen = list.filter(({ at }) => visible(z, at));
         let before = from;
-        for (const layer of list) { if (!visible(z, layer.at)) continue; const d = layer.at - z + 1; air(Math.max(before, 1) - Math.max(d, 1)); before = d; drawLayer(c, z, layer); }
+        seen.forEach((layer, i) => { const d = layer.at - z + 1, depth = Math.max(before, 1) - Math.max(d, 1); through(c, z, layer, () => air(depth)); before = d; through(c, z, seen[i + 1], () => drawLayer(c, z, layer)); });
         air(Math.max(before, 1) - Math.max(to, 1));
       };
       const split = (z: number) => Math.max(0, Math.ceil(z / STEP - 0.13)) * STEP;
@@ -166,6 +175,11 @@ drawLayers(near, z, layers.filter(({ at }) => at < stopAt), stopAt - z + 1, 1);
       context.add(grained, true);
       for (const element of stage.querySelectorAll<HTMLElement>("a, input, [data-t='novi']")) style(element, { zIndex: "1" });
       if (!still) stage.addEventListener("focusin", () => { if (!near.canvas.isConnected) return; const { top } = sectionElement.getBoundingClientRect(), goal = first ? 0 : ARRIVE + stayOf(section) * 0.97; if (stage.style.opacity === "0" || -top > (goal + LEAVE) * full) window.scrollBy({ top: top + goal * full }); });
+
+      // The next pictures are cut while the browser rests, so they do not stop the walk.
+      const waiting = still ? [] : [...layers].reverse().filter(({ at }) => at >= 0), rest = (work: () => void) => { if ("requestIdleCallback" in window) requestIdleCallback(work); else setTimeout(work, 60); };
+      const warm = () => { const layer = waiting.shift(); if (!layer || !near.canvas.isConnected) return; cutOut(layer); rest(warm); };
+      rest(warm);
 
       return {
         advance(p) {
