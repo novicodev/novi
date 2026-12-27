@@ -8,6 +8,8 @@ Keep unit tests beside their source as `*.test.ts` or `*.test.tsx`. Repository-w
 
 For any invitation creation, revision, or audit, read `.agents/skills/invitation-design/SKILL.md` before making design or implementation decisions. Its local contracts are the repository source of truth; for Novi-specific work, also follow its `adapters/novi.md` pre-write verification requirement.
 
+New Novi invitations follow two skills in order: `.agents/skills/crear-invitacion/SKILL.md` takes an idea to a moving prototype that Emilio picks, and `.agents/skills/llevar-a-novi/SKILL.md` turns the picked design into a template and a pull request. Do not write template code before that choice. Claude Code finds the skills through the links in `.claude/skills/`; edit only the files under `.agents/skills/`.
+
 ## Build, Test, and Development Commands
 
 - `pnpm dev` — run the local app at port 3000.
