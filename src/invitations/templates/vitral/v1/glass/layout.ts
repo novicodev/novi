@@ -78,3 +78,5 @@ export function splitName(name: string, { width, max, height, leading = 0.95 }: 
 }
 /** The part of the scroll between `from` and `to`, as 0 to 1. */
 export const part = (p: number, from: number, to: number) => clamp((p - from) / (to - from));
+/** The clock counts down and the window fills up: 1 piece at :59, one more each second, all 60 at :00. */
+export const litPieces = (secondsLeft: number) => 60 - secondsLeft;
