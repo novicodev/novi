@@ -1,0 +1,50 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { readFacts, SCENES, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
+import { samples } from "@/invitations/kit/scenes/samples";
+import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
+import { compileFarolitos } from "./compile";
+import { order } from "./copy";
+import { farolitosFixtureInput } from "./fixtures";
+import Invitation from "./Invitation";
+
+const html = (data: XvData) => renderToStaticMarkup(<Invitation data={data} />);
+const text = (data: XvData) => html(data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+const withDetails = (details: XvData["content"]["details"]) => ({ ...samples.normal, content: { ...samples.normal.content, details } });
+
+describe("Farolitos release", () => {
+  it("compiles the shared XV answers, transport included", () => {
+    const compiled = compileFarolitos(farolitosFixtureInput());
+    if (!compiled.ok) throw new Error(JSON.stringify(compiled.errors));
+    expect(compiled.data.release).toEqual({ implementationKey: "farolitos", version: 1 });
+    expect(compiled.data.content.transport?.meetingPoint.name).toBe("Plaza de las Acacias");
+  });
+  it.each(["music", "gallery"] as const)("rejects an order with %s, which it does not show", (entitlement) => {
+    expect(compileFarolitos({ ...farolitosFixtureInput(), commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement, source: "addon" }] }) }).ok).toBe(false);
+  });
+  it("ships every file its styles ask for", () => {
+    const css = readFileSync(join(__dirname, "Invitation.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, path] of css.matchAll(/url\("(\/[^"]+)"\)/g)) expect(existsSync(join(process.cwd(), "public", path)), path).toBe(true);
+  });
+});
+
+describe("Farolitos readable page", () => {
+  it("states every confirmed answer without JavaScript", () => {
+    const page = text(samples.completo);
+    for (const fact of ["María Alejandra de los Ángeles", "20 de noviembre de 2027", "Lucía y Andrés Rivera", "Capilla del Prado", "Casa Alhelí", "Parque de las Acacias", "Zapatos cómodos", "Blanco", "Verde", "libros", "parqueadero", "1 de noviembre", "Tía Mónica"]) expect(page).toContain(fact);
+    expect(html(samples.normal).match(/https:\/\/maps\.google\.com/g)).toHaveLength(2);
+    expect(html(samples.normal)).toContain("https://wa.me/573000000000");
+  });
+  it("leaves out whatever the order did not answer", () => {
+    expect([...order].sort()).toEqual([...SCENES].sort());
+    expect(sceneOrder(readFacts(samples.minimo), order).sort()).toEqual(["countdown", "cover", "date", "reception", "rsvp"]);
+    expect(html({ ...samples.minimo, capabilities: {} })).not.toMatch(/wa\.me|<input|Cómo llegar|undefined|null/);
+  });
+  it("does not mention gifts when she prefers not to, nor calls a free dress code pending", () => {
+    expect(text(withDetails({ gifts: { mode: "none" } }))).not.toMatch(/regalo/i);
+    expect(text(withDetails({ dressCode: { code: "unspecified" } }))).not.toMatch(/por confirmar/i);
+  });
+});
