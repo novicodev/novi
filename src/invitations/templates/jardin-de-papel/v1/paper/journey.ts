@@ -82,7 +82,9 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
     screens,
     mount(context) {
       const { facts, W, H, full, still, stage, canvas, style } = context, page = pageOf(context), { tall, u, cx, cy } = page, route = stopsOf(facts, portrait && !still), here = route.indexOf(section);
-      const stops = own.filter(({ id }) => route.includes(id)), sectionElement = stage.parentElement!, near = canvas(), back = canvas(), paper = grain();
+      const stops = own.filter(({ id }) => route.includes(id)), sectionElement = stage.parentElement!, near = canvas(), back = newCanvas(W * Math.min(1.25, window.devicePixelRatio || 1), full * Math.min(1.25, window.devicePixelRatio || 1)).getContext("2d")!, paper = grain();
+      // What is behind is seen through air, so it needs less detail than the stop.
+      back.canvas.style.cssText = near.canvas.style.cssText; back.scale(back.canvas.width / W, back.canvas.height / full); context.add(back.canvas);
       const themes = route.map(themeOf), themeAt = (i: number) => themes[clamp(i, 0, route.length - 1)];
       style(stage, { background: themeAt(here).sheets[1] });
       const parts = stops.map(({ id, build, front }, i) => { const texts = textsOf(context), theme = themeOf(id); return { still: null as { canvas: HTMLCanvasElement; t: number } | null, at: i * STEP, theme, stay: stayOf(id), front, texts, drawing: build({ ...context, ...page, theme, texts }) }; });
