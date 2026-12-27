@@ -10,6 +10,7 @@ import { sharedRuntimeV1Build } from "./shared-runtime/v1/build";
 import { xvRomanticoV1Build } from "./xv-romantico/v1/build";
 import { vitralV1Build } from "./vitral/v1/build";
 import { jardinDePapelV1Build } from "./jardin-de-papel/v1/build";
+import { daliaCoralV1Build } from "./dalia-coral/v1/build";
 
 /**
  * Server-only compilers, one per registered template version. Kept apart from
@@ -27,6 +28,7 @@ export const templateBuilders = {
   "hilo-azul@1": hiloAzulV1Build,
   "vitral@1": vitralV1Build,
   "jardin-de-papel@1": jardinDePapelV1Build,
+  "dalia-coral@1": daliaCoralV1Build,
 } as const satisfies Record<RegisteredTemplateId, AnyTemplateBuild>;
 
 export type TemplateBuilders = typeof templateBuilders;
