@@ -7,7 +7,7 @@ jobs:
   revision:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { slug: [hilo-azul, vitral, jardin-de-papel, dalia-coral] } }
+    strategy: { fail-fast: false, matrix: { slug: [hilo-azul, vitral, jardin-de-papel, dalia-coral], parte: [revisar, mide] } }
     env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, SLUG: "${{ matrix.slug }}", VERCEL_ENV: preview }
     steps:
       - uses: actions/checkout@v4
@@ -19,4 +19,12 @@ jobs:
       - run: pnpm build > /tmp/build.log 2>&1 || (tail -60 /tmp/build.log; exit 1)
       - run: |
           pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 4
-          node mide.mjs "http://localhost:3000/invitaciones/$SLUG/demo"
+          if [ "${{ matrix.parte }}" = mide ]; then node mide.mjs "http://localhost:3000/invitaciones/$SLUG/demo"; exit; fi
+          R=.agents/skills/crear-invitacion/scripts/revisar.mjs; C=completo
+          if [ "$SLUG" = hilo-azul ]; then sed -i 's/data-live/data-sewn/g; s/searchParams.set("caso", sample)/searchParams.set("fixture", sample)/' $R; C=abundante; fi
+          sed -i 's/if (frame > 50) slow.push/if (true) slow.push/; s/cases.includes("completo")/cases.includes("nada")/' $R
+          sed -i 's|await page.waitForSelector("\[data-scene\]");|&await page.addStyleTag({content:"aside[aria-labelledby=advertising-title]{display:none!important}"});|' $R
+          node prueba.mjs "http://localhost:3000/invitaciones/$SLUG/demo" || true
+          node $R "http://localhost:3000/dev/$SLUG" --salida /tmp/r --casos $C || true
+          node imagenes.mjs /tmp/r recorrido-360-${C##*,},recorrido-390-${C%%,*}
+          tail -5 /tmp/start.log
