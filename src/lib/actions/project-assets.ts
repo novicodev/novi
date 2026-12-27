@@ -219,7 +219,7 @@ export async function updateProjectAssetIntent(
     audioTitle: submitted("audioTitle", asset.audio_title),
     audioArtist: submitted("audioArtist", asset.audio_artist),
   });
-  if (!intent.valid) return { success: false, error: "Revisa el uso, el orden y la descripción de la foto.", code: "INVALID_INTENT" };
+  if (!intent.valid) return { success: false, error: asset.mime_type.startsWith("audio/") ? "Revisa el uso y el título de la canción." : "Revisa el uso, el orden y la descripción de la foto.", code: "INVALID_INTENT" };
 
   const { error: updateError } = await supabase
     .from("project_assets")
@@ -235,6 +235,7 @@ export async function updateProjectAssetIntent(
     })
     .eq("id", assetId)
     .eq("project_id", projectId);
+  if (updateError?.code === "23505" && intent.data.assetIntent === "audio") return { success: false, error: "Este proyecto ya tiene una canción. Quítale el uso a la otra primero.", code: "CONFLICT" };
   if (updateError) return { success: false, error: updateError.message, code: "DB_ERROR" };
   return { success: true, data: { asset_id: assetId } };
 }

@@ -10,7 +10,7 @@ import { validateSlug } from "@/lib/slug";
 import type { CapabilityConfig, ContentConfig, PublicFactsConfig } from "../invitationConfigV1";
 import type { RuntimeFacts } from "../runtimeFacts";
 import type { resolveWhatsAppRsvpPayload } from "../whatsappRsvp";
-import type { SharedRuntimeDraftAsset } from "../types";
+import type { RuntimeAssetRole } from "../types";
 
 export type CompilerSource = "facts" | "brief" | "entitlements" | "assets" | "output";
 
@@ -45,7 +45,8 @@ export type SemanticRuntimeAsset = {
   projectId: string;
   purpose: "invitation" | "reference" | null;
   usageConsentAt: string | null;
-  intent: "hero" | "gallery" | "decoration";
+  intent: RuntimeAssetRole;
+  /** What a screen reader says of a photo; the title of a song. */
   alt: string;
   order: number;
 };
@@ -62,6 +63,8 @@ export type CanonicalRuntimeInput = {
   };
   commercialAccess: ResolvedCommercialAccess;
   capabilityPayloads: CapabilityPayloadCandidates;
+  /** Reviewed credit of the `audio` asset. The song a client writes in the form is only a request. */
+  music?: { title: string; artist?: string };
   assets: readonly SemanticRuntimeAsset[];
   capturedAt: string;
 };
@@ -82,7 +85,7 @@ const SemanticRuntimeAssetSchema = z
     projectId: z.uuid(),
     purpose: z.enum(["invitation", "reference"]).nullable(),
     usageConsentAt: z.iso.datetime({ offset: true }).nullable(),
-    intent: z.enum(["hero", "gallery", "decoration"]),
+    intent: z.enum(["hero", "gallery", "decoration", "audio"]),
     alt: z.string().trim().min(1).max(300).refine((value) => !/[<>]/.test(value)),
     order: z.number().int().nonnegative().max(23),
   })
@@ -282,7 +285,7 @@ export function resolveSemanticRuntimeAssets(input: {
   projectId: string;
   assets: readonly SemanticRuntimeAsset[];
 }): CompilerResult<{
-  references: SharedRuntimeDraftAsset[];
+  references: Array<{ assetId: string; role: RuntimeAssetRole; alt: string }>;
   fingerprintSource: SemanticRuntimeAsset[];
 }> {
   if (!z.uuid().safeParse(input.projectId).success) {
@@ -327,12 +330,12 @@ export function resolveSemanticRuntimeAssets(input: {
 
   const ids = new Set(parsed.map((asset) => asset.assetId));
   const orders = new Set(parsed.map((asset) => asset.order));
-  const heroCount = parsed.filter((asset) => asset.intent === "hero").length;
-  if (ids.size !== parsed.length || orders.size !== parsed.length || heroCount > 1) {
+  const heroCount = parsed.filter((asset) => asset.intent === "hero").length, songCount = parsed.filter((asset) => asset.intent === "audio").length;
+  if (ids.size !== parsed.length || orders.size !== parsed.length || heroCount > 1 || songCount > 1) {
     return compilerError(
       "assets",
       "INVALID_ASSET",
-      "Los assets deben tener identidad y orden únicos, con máximo un hero.",
+      "Los assets deben tener identidad y orden únicos, con máximo un hero y una canción.",
     );
   }
 

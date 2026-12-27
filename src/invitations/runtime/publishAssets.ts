@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { lightGalleryPhoto } from "./galleryPhoto";
 import type { SharedRuntimeDraftDocument, SharedRuntimePublishedDocument } from "./types";
 import type {
   AuthoredRuntimeDraft,
@@ -25,6 +26,9 @@ function extensionForMimeType(mimeType: string): string | null {
     "image/png": "png",
     "image/webp": "webp",
     "image/gif": "gif",
+    "audio/mpeg": "mp3",
+    "audio/mp4": "m4a",
+    "audio/ogg": "ogg",
   } as Record<string, string | undefined>)[mimeType] ?? null;
 }
 
@@ -65,6 +69,7 @@ export async function publishInvitationConfigV1Assets(
   draft: AuthoredRuntimeDraft,
   sources: RuntimeSourceAsset[],
   storage: RuntimeStorageAdapter,
+  lighten: (photo: Blob) => Promise<Blob> = lightGalleryPhoto,
 ): Promise<AuthoredRuntimePublished> {
   const sourceById = new Map(sources.map((asset) => [asset.id, asset]));
   const copiedPaths: string[] = [];
@@ -79,15 +84,17 @@ export async function publishInvitationConfigV1Assets(
       const { data, error: downloadError } = await storage.download("project-assets", source.storage_path);
       if (downloadError || !data) throw downloadError ?? new Error("Runtime asset source is missing");
 
-      const path = `runtime/${randomUUID()}/${randomUUID()}.${extension}`;
-      const { error: uploadError } = await storage.upload(RUNTIME_ASSETS_BUCKET, path, data, {
-        contentType: source.mime_type,
+      // Historical Shared snapshots keep the exact copy they were approved with.
+      const light = reference.role === "gallery" && draft.release.implementationKey !== "shared-runtime" ? await lighten(data) : null;
+      const path = `runtime/${randomUUID()}/${randomUUID()}.${light ? "webp" : extension}`;
+      const { error: uploadError } = await storage.upload(RUNTIME_ASSETS_BUCKET, path, light ?? data, {
+        contentType: light ? "image/webp" : source.mime_type,
       });
       if (uploadError) throw uploadError;
       copiedPaths.push(path);
       assets.push({ path, role: reference.role, alt: reference.alt });
     }
-    return { ...draft, assets };
+    return { ...draft, assets } as AuthoredRuntimePublished;
   } catch (error) {
     if (copiedPaths.length) await storage.remove(RUNTIME_ASSETS_BUCKET, copiedPaths);
     throw error;

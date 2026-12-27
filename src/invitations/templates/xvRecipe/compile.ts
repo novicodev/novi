@@ -13,6 +13,7 @@ import {
 import { resolveRuntimeFacts } from "@/invitations/runtime/runtimeFacts";
 import { fingerprintRuntimeSource } from "@/invitations/runtime/sourceFingerprint";
 import { resolveWhatsAppRsvpPayload } from "@/invitations/runtime/whatsappRsvp";
+import { XV_GALLERY_MAX } from "./schema";
 
 type XvSettings = { revision: number; release: { implementationKey: string; version: 1 } };
 
@@ -23,6 +24,8 @@ export type XvTemplate<Settings extends XvSettings, Draft> = {
   supportedCapabilities: Parameters<typeof resolveCapabilityConfigV1>[0]["supportedCapabilities"];
   schemas: { settings: z.ZodType<Settings>; draft: z.ZodType<Draft> };
 };
+
+const missing = (message: string): CompilerResult<never> => ({ ok: false, errors: [{ source: "assets", code: "INVALID_ASSET", message, path: ["assets"] }] });
 
 /** Every XV template compiles the same confirmed facts; only its exact schemas and look change. */
 export function compileXvTemplate<Settings extends XvSettings, Draft>(
@@ -40,7 +43,14 @@ export function compileXvTemplate<Settings extends XvSettings, Draft>(
   if (!content.ok) return content;
   const transport = resolveOrganizedTransport(input.correctedAnswers);
   if (!transport.ok) return { ok: false, errors: [{ source: "facts", code: "INVALID_SOURCE", message: "Completa el punto de encuentro, Google Maps y fecha/hora de salida del transporte.", path: ["transport"] }] };
-  const assets = resolveSemanticRuntimeAssets({ projectId: input.projectId, assets: input.assets });
+  const contracted = (capability: "music" | "gallery") => input.commercialAccess.behaviorCapabilities.includes(capability);
+  // A photo or a song outside the agreed scope never reaches the document.
+  const media = input.assets.filter(({ intent }) => intent === "hero" || (intent === "gallery" && contracted("gallery")) || (intent === "audio" && contracted("music")));
+  const photos = media.filter(({ intent }) => intent === "gallery").length;
+  if (contracted("gallery") && !photos) return missing("La galería está contratada y no tiene fotos. En Archivos, elige «Galería» en las fotos del cliente.");
+  if (photos > XV_GALLERY_MAX) return missing(`La galería muestra hasta ${XV_GALLERY_MAX} fotos y hay ${photos}. En Archivos, quita las que sobran.`);
+  if (contracted("music") && !(input.music && media.some(({ intent }) => intent === "audio"))) return missing("La música está contratada y falta la canción. En Archivos, sube el audio y elige «Música».");
+  const assets = resolveSemanticRuntimeAssets({ projectId: input.projectId, assets: media });
   if (!assets.ok) return assets;
   const capabilities = resolveCapabilityConfigV1({
     commercialAccess: input.commercialAccess,
@@ -56,14 +66,17 @@ export function compileXvTemplate<Settings extends XvSettings, Draft>(
     publicFacts: content.data.publicFacts,
     content: { ...content.data.content, ...(transport.data ? { transport: transport.data } : {}) },
     design: { ...design, artwork: template.artwork, sequence: content.data.content.moments.length === 2 ? "ceremonial" : "compact" },
-    capabilities: { ...capabilities.data, ...resolveNoviRsvpCapability(input.commercialAccess) },
+    capabilities: {
+      ...capabilities.data, ...resolveNoviRsvpCapability(input.commercialAccess),
+      ...(contracted("music") ? { music: { payload: input.music, fallback: "omit" } } : {}),
+    },
     assets: assets.data.references,
     provenance: {
       source: "event-form-answers", sourceRevision: input.factsRevision, capturedAt: input.capturedAt,
       sources: {
         facts: { fingerprint: fingerprintRuntimeSource({ facts, transport: transport.data ?? null }) },
         settings: { revision, fingerprint: fingerprintRuntimeSource(settings.data) },
-        entitlements: { fingerprint: fingerprintRuntimeSource({ commercialAccess: input.commercialAccess, payloads: input.capabilityPayloads }) },
+        entitlements: { fingerprint: fingerprintRuntimeSource({ commercialAccess: input.commercialAccess, payloads: input.capabilityPayloads, ...(input.music ? { music: input.music } : {}) }) },
         assets: { count: assets.data.references.length, fingerprint: fingerprintRuntimeSource(assets.data.fingerprintSource) },
       },
     },

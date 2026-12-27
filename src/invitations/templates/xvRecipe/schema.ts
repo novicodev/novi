@@ -18,10 +18,26 @@ export type XvRecipe<Key extends string, Variant extends string, Palette extends
 };
 
 const fingerprint = z.string().regex(/^[a-f0-9]{64}$/);
-const draftAssets = InvitationConfigV1DraftSchema.shape.assets.max(1).refine((assets) => assets.every((asset) => asset.role === "hero"));
-const publishedAssets = InvitationConfigV1PublishedSchema.shape.assets.max(1).refine((assets) => assets.every((asset) => asset.role === "hero"));
+/** Photos a gallery shows. The form takes five in all, the main one included; the operator can add the rest. */
+export const XV_GALLERY_MAX = 8;
+const xvMedia = { role: z.enum(["hero", "gallery", "audio"]) };
+const MAX_ASSETS = XV_GALLERY_MAX + 2;
+const within = (assets: ReadonlyArray<{ role: string }>) => {
+  const count = (role: string) => assets.filter((asset) => asset.role === role).length;
+  return count("hero") <= 1 && count("audio") <= 1 && count("gallery") <= XV_GALLERY_MAX;
+};
+const draftAssets = z.array(InvitationConfigV1DraftSchema.shape.assets.element.extend(xvMedia)).max(MAX_ASSETS).refine(within);
+const publishedAssets = z.array(InvitationConfigV1PublishedSchema.shape.assets.element.extend(xvMedia)).max(MAX_ASSETS).refine(within);
+/** The song's file is the `audio` asset; here goes only its reviewed credit. */
+const XvCapabilitiesSchema = ReactRsvpCapabilitiesSchema.safeExtend({
+  music: z.object({
+    payload: z.object({ title: z.string().min(1).max(160), artist: z.string().min(1).max(160).optional() }).strict(),
+    fallback: z.literal("omit"),
+  }).strict().optional(),
+});
 
-function validateSequence(value: { content: { moments: Array<{ kind: string }> }; design: { sequence: "compact" | "ceremonial" } }, ctx: z.RefinementCtx) {
+function validateDocument(value: { content: { moments: Array<{ kind: string }> }; design: { sequence: "compact" | "ceremonial" }; capabilities: { music?: unknown }; assets: ReadonlyArray<{ role: string }> }, ctx: z.RefinementCtx) {
+  if (Boolean(value.capabilities.music) !== value.assets.some((asset) => asset.role === "audio")) ctx.addIssue({ code: "custom", path: ["capabilities", "music"], message: "La canción y su archivo van juntos." });
   const kinds = value.content.moments.map((moment) => moment.kind);
   const valid = value.design.sequence === "compact"
     ? kinds.length === 1 && kinds[0] === "reception"
@@ -52,7 +68,7 @@ export function defineXvSchemas<const Key extends string, const Variant extends 
         facts: z.object({ fingerprint }).strict(),
         settings: z.object({ revision: z.number().int().positive(), fingerprint }).strict(),
         entitlements: z.object({ fingerprint }).strict(),
-        assets: z.object({ count: z.number().int().nonnegative().max(1), fingerprint }).strict(),
+        assets: z.object({ count: z.number().int().nonnegative().max(MAX_ASSETS), fingerprint }).strict(),
       }).strict(),
     }).strict(),
     publicFacts: PublicFactsConfigSchema.extend({
@@ -60,11 +76,11 @@ export function defineXvSchemas<const Key extends string, const Variant extends 
     }),
     content: ContentConfigSchema.extend({ moments: ContentConfigSchema.shape.moments.max(2), transport: OrganizedTransportSchema.optional() }),
     design: z.object({ ...look, artwork: z.literal(recipe.artwork), sequence: z.enum(["compact", "ceremonial"]) }).strict(),
-    capabilities: ReactRsvpCapabilitiesSchema,
+    capabilities: XvCapabilitiesSchema,
   }).strict();
   return {
     settings,
-    draft: base.extend({ assets: draftAssets }).superRefine(validateSequence),
-    published: base.extend({ assets: publishedAssets }).superRefine(validateSequence),
+    draft: base.extend({ assets: draftAssets }).superRefine(validateDocument),
+    published: base.extend({ assets: publishedAssets }).superRefine(validateDocument),
   };
 }

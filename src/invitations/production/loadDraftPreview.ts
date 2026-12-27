@@ -7,6 +7,9 @@ import { AuthoredRuntimeDraftSchema } from "../runtime/authoredConfig";
 import { hasRuntimeRelease } from "../runtime/registry";
 import { renderRuntimeConfig } from "../runtime/renderRuntimeConfig";
 
+/** Long enough to reach the gallery and play the song of a preview left open for a while. */
+const PREVIEW_SECONDS = 1800;
+
 export type DraftPreview = {
   data: ComponentProps<typeof InvitationRuntime>["data"];
   /** `events.runtime_revision` read together with the draft being rendered. */
@@ -57,7 +60,7 @@ export async function loadDraftPreview(projectId: string): Promise<DraftPreview 
     return row.storage_path;
   });
   const { data: signed, error: signedError } = paths.length
-    ? await supabase.storage.from("project-assets").createSignedUrls(paths, 300)
+    ? await supabase.storage.from("project-assets").createSignedUrls(paths, PREVIEW_SECONDS)
     : { data: [], error: null };
   if (
     signedError

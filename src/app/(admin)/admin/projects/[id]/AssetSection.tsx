@@ -107,6 +107,38 @@ function AssetCard({
             </button>
           </form>
         )}
+        {typeLabel === "Audio" && authorized && !asset.recovery_state && (
+          <form
+            className="mt-2 grid gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSaveIntent(asset, new FormData(event.currentTarget));
+            }}
+          >
+            <audio controls preload="none" src={originalUrl} className="w-full" />
+            <label className="grid gap-1 text-[11px] font-medium text-zinc-500">
+              Uso en la invitación
+              <select name="assetIntent" value={intent} onChange={(event) => setIntent(event.target.value)} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900">
+                <option value="">Sin asignar</option>
+                <option value="audio">Música</option>
+              </select>
+            </label>
+            {intent === "audio" && <>
+              <label className="grid gap-1 text-[11px] text-zinc-500">
+                Título de la canción
+                <input name="audioTitle" required defaultValue={asset.audio_title ?? ""} maxLength={160} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+              </label>
+              <label className="grid gap-1 text-[11px] text-zinc-500">
+                Artista (opcional)
+                <input name="audioArtist" defaultValue={asset.audio_artist ?? ""} maxLength={160} disabled={pending} className="rounded border bg-white px-2 py-1 text-xs dark:bg-zinc-900" />
+              </label>
+            </>}
+            {!intent && <input type="hidden" name="audioTitle" value="" />}
+            <button type="submit" disabled={pending} className="rounded border px-2 py-1 text-xs font-medium hover:bg-zinc-50 disabled:opacity-50 dark:hover:bg-zinc-800">
+              Guardar uso
+            </button>
+          </form>
+        )}
         <p className="text-[11px] text-zinc-400">{formatDateEsCO(asset.created_at)}</p>
         <div className="mt-2">
           {!confirm ? (
