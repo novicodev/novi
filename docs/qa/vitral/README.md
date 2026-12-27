@@ -19,4 +19,6 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - Música, galería y sobre animado: un pedido que los contrate se rechaza al generar.
 - Catálogo, demo pública y activación del flujo simplificado, en otro PR.
 
+Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
+
 ![Recorrido en 390 px](recorrido-390.webp)
