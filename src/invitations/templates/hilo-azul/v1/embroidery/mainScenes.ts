@@ -87,6 +87,12 @@ export const countdown: SceneBuilder = (W, h, { copy, days, enter }) => {
     ? [[x + R * 0.96, y + R * 0.1], [x + R * 1.14, y + R * 0.5], [W * 0.93, y + R * 1.25], [W * 0.965, by], [W * exit + 8 * u, h * 0.93], [W * exit, h]]
     : [[x + R * 0.6, y + R * 0.8], [x + R, y + R * 1.16], [W * 0.7, h * 0.87], [W * 0.84, h * 0.9], [W * exit, h]]) });
   const T: TextMap = { title: { x: v ? W * 0.5 : W * 0.62, y: v ? Math.min(h * 0.072, y - R * 1.21 - 66 * u) : h * 0.24, s: (v ? 27 : 44) * u, f: SERIF, c: C.white, align: v ? "center" : undefined, leading: 1.22, lines: copy.title.split("\n") } };
+  const sewn = new Map<string, Stitch[]>(); // each number is worked out once, not on every frame
+  const digits = (value: number, i: number) => {
+    const key = `${i}:${value}`, stitches = sewn.get(key) ?? crossStitch(String(value).padStart(2, "0"), bx[i], by, 17, small, BLOCK, { color: C.white }).stitches;
+    sewn.set(key, stitches);
+    return stitches;
+  };
   ["horas", "minutos", "segundos"].forEach((text, i) => { T[`unit${i}`] = { x: bx[i], y: by + small * 8.5 + 8 * u, s: 15 * (v ? u : u * 1.25), f: SANS, c: C.mist, align: "center", lines: [text], label: true }; });
   return {
     ground: C.blue, G, T, exit,
@@ -103,7 +109,7 @@ export const countdown: SceneBuilder = (W, h, { copy, days, enter }) => {
         else { c.fillStyle = "rgba(20,60,105,.3)"; c.beginPath(); c.arc(x + Math.cos(a) * q, y + Math.sin(a) * q, 0.9, 0, TAU); c.fill(); }
       }
       if (p > 0.35) [clock.hours, clock.minutes, clock.seconds].forEach((value, i) => {
-        const { stitches } = crossStitch(String(value).padStart(2, "0"), bx[i], by, 17, small, BLOCK, { color: C.white });
+        const stitches = digits(value, i);
         stitches.slice(0, Math.floor(stitches.length * clamp((p - 0.35) / 0.3))).forEach((s) => drawStitch(c, s));
       });
     },
