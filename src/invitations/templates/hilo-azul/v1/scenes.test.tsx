@@ -53,3 +53,15 @@ describe.each(Object.entries(orders))("Hilo azul scenes: %s", (_name, data) => {
     }
   });
 });
+
+it("sews one stitch more around the hoop each second, and starts again after closing the round", () => {
+  const facts = readFacts(hiloFixture);
+  const scene = countdown(390, 664, { facts, copy: sceneCopy(facts).countdown, days: 328, enter: 0.86, previous: null, photo: null, scale: 1, full: 745 });
+  const stitches = (seconds: number) => {
+    let empty = 0;
+    const counting = new Proxy(context, { get: (target, key: keyof Context) => (key === "arc" ? (_x: number, _y: number, radius: number) => { if (radius === 0.9) empty++; } : target[key]) });
+    scene.live!(counting, { days: 328, hours: 7, minutes: 5, seconds }, 0);
+    return 60 - empty;
+  };
+  expect([3, 2, 1, 0, 59, 58].map(stitches)).toEqual([57, 58, 59, 60, 1, 2]);
+});

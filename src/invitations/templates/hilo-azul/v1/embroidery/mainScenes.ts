@@ -103,9 +103,10 @@ export const countdown: SceneBuilder = (W, h, { copy, days, enter, full }) => {
       c.fillStyle = shine; c.fillRect(x - R, y - R, 2 * R, 2 * R); c.restore(); drawHoop(c, x, y, R, R * 0.105);
     },
     live: (c, clock, p) => {
+      const round = 60 - clock.seconds; // the clock goes down and the thread goes up: the round closes at :00 and :59 starts the next
       for (let i = 0; i < 60; i++) {
         const a = (i * TAU) / 60 - TAU / 4 + 0.02, b = a + (TAU / 60) * 0.62, q = R * 0.85;
-        if (i < clock.seconds) drawStitch(c, [x + Math.cos(a) * q, y + Math.sin(a) * q, x + Math.cos(b) * q, y + Math.sin(b) * q, 3.1 * k, i % 5 ? C.red : C.gold]);
+        if (i < round) drawStitch(c, [x + Math.cos(a) * q, y + Math.sin(a) * q, x + Math.cos(b) * q, y + Math.sin(b) * q, 3.1 * k, i % 5 ? C.red : C.gold]);
         else { c.fillStyle = "rgba(20,60,105,.3)"; c.beginPath(); c.arc(x + Math.cos(a) * q, y + Math.sin(a) * q, 0.9, 0, TAU); c.fill(); }
       }
       if (p > 0.35) [clock.hours, clock.minutes, clock.seconds].forEach((value, i) => {
