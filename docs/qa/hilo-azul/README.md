@@ -14,12 +14,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio la eligió el 2
 - **Memoria:** solo mantienen lienzo las secciones cercanas a la pantalla.
 - **Celular:** los textos y botones caben con la barra del navegador visible; la tela, el hilo y las flores siguen hasta el borde cuando se esconde. Revisada dibujando cada sección en 360, 375, 390, 412 y 430 px, con pantallas de 553 a 932 px de alto.
 - **Casos de revisión:** `/dev/hilo-azul`, `?fixture=abundante` y `?fixture=minima`. Abren en local y en la vista previa del PR, nunca en producción.
+- **Demo:** `/invitaciones/hilo-azul/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
 
 Las fuentes (Playball, Gabriela, Young Serif y Alegreya Sans) llevan su licencia OFL al lado. `retrato-muestra.webp` es un recorte del arte ficticio de la demo Jardín encantado.
 
 ## Pendiente antes de venderla
 
 - Verla en un celular real, sobre todo en un Android sencillo.
-- Catálogo, demo pública y activación del flujo simplificado, en otro PR.
+- Catálogo y activación del flujo simplificado, en otro PR.
 
 ![Recorrido en 390 px](recorrido-390.webp)

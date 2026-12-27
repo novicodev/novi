@@ -92,7 +92,8 @@ export function walk(section: SceneId, own: Array<{ id: StopId; build: (context:
       /** From how far the page is scrolled to where the camera is, and how long it has been at a stop. */
       const camera = (screens: number) => {
         const leg = LEAVE + ARRIVE;
-        let rest = first ? screens : screens - ARRIVE;
+        // Above the cover there can be something else, like the bar of a demo, or the bounce of Safari.
+        let rest = first ? Math.max(0, screens) : screens - ARRIVE;
         if (rest < 0) return { z: -STEP + STEP * ease((LEAVE + Math.max(0, screens)) / leg), t: 0 };
         for (const { at, stay } of parts) {
           if (rest <= stay || (last && at === parts[parts.length - 1].at)) return { z: at, t: 0.03 + 0.97 * clamp(rest / stay) };

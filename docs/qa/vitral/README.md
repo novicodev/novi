@@ -12,12 +12,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - **Pared:** alterna noche y día. Las secciones opcionales toman el lado contrario de la anterior, así ninguna combinación se ve repetida.
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. Cada ventana se pinta una vez, cuando el navegador está libre, y el scroll solo mueve la luz.
 - **Casos de revisión:** `/dev/vitral`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
+- **Demo:** `/invitaciones/vitral/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
 
 ## Pendiente antes de venderla
 
 - Verla en un celular real, sobre todo en un Android sencillo.
 - Música, galería y sobre animado: un pedido que los contrate se rechaza al generar.
-- Catálogo, demo pública y activación del flujo simplificado, en otro PR.
+- Catálogo y activación del flujo simplificado, en otro PR.
 
 Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
 
