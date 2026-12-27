@@ -170,13 +170,15 @@ drawLayers(near, z, layers.filter(({ at }) => at < stopAt), stopAt - z + 1, 1);
       return {
         advance(p) {
           if (still) { z = 0; t = 1; redraw(); return; }
-          const { top, bottom } = sectionElement.getBoundingClientRect(), shown = first || top <= 0.5;
+          // Once the next section covers this one, it does not need to be painted under it.
+          const { top, bottom } = sectionElement.getBoundingClientRect(), shown = (first || top <= 0.5) && (last || bottom > full * (0.85 + SPARE));
+          const appears = shown && !wasVisible;
           if (shown !== wasVisible || !shown) { stage.style.opacity = shown ? "1" : "0"; stage.style.pointerEvents = shown ? "auto" : "none"; wasVisible = shown; }
           // `p` comes smoothed by the engine; here it goes back to screens of scroll.
           const next = camera((p * (H * 0.72 + (screens - 1) * full) - H * 0.72) / full);
           // Nothing to draw before its turn, or under the section that follows.
-          if (!Number.isNaN(z) && (!shown || (!last && bottom < full * (1 + SPARE) - 1 && z === next.z))) { if (!shown) { z = next.z; t = next.t; } return; }
-          if (z === next.z && t === next.t) return;
+          if (!Number.isNaN(z) && !appears && (!shown || (!last && bottom < full * (1 + SPARE) - 1 && z === next.z))) { if (!shown) { z = next.z; t = next.t; } return; }
+          if (z === next.z && t === next.t && !appears) return;
           z = next.z; t = next.t; redraw();
         },
         tick(left) { for (const { drawing } of parts) drawing.tick?.(left); for (const part of parts) if (part.drawing.tick) part.still = null; if (parts.some(({ drawing }) => drawing.tick) && !Number.isNaN(z)) redraw(); },
