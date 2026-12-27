@@ -46,4 +46,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .invitation[data-live] { --overlap: 1.6; }
   .invitation[data-live] .scene + .scene { margin-top: calc(var(--overlap) * -100vh); margin-top: calc(var(--overlap) * -100lvh); background: transparent; }
+  /* A section lies over the one before; only the one on screen takes the taps. */
+  .invitation[data-live] .scene { pointer-events: none; }
+  .invitation[data-live] .stage { pointer-events: auto; }
 }
