@@ -11,12 +11,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - **Foto:** opcional, con cualquier encuadre. Es una parada propia después de la portada; sin foto, el camino pasa directo al mensaje.
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. Las secciones se solapan (`--overlap`) para que la cámara no se corte entre una y otra. `data-rest` marca dónde está completa cada sección y `revisar.mjs` lo usa. Mientras la cámara se mueve solo se agrandan imágenes ya recortadas.
 - **Casos de revisión:** `/dev/jardin-de-papel`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
+- **Demo:** `/invitaciones/jardin-de-papel/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
 
 ## Pendiente antes de venderla
 
 - Verla en un celular real, sobre todo en un Android sencillo: es la más pesada de las nuevas.
 - Música, galería y sobre animado: un pedido que los contrate se rechaza al generar.
-- Catálogo, demo pública y activación del flujo simplificado, en otro PR.
+- Catálogo y activación del flujo simplificado, en otro PR.
 
 Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
 

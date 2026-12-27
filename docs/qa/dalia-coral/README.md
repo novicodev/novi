@@ -1,6 +1,6 @@
 # Dalia coral
 
-Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, a partir del prototipo de la flor gigante. El nombre es una propuesta y él puede cambiarlo.
+Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, a partir del prototipo de la flor gigante.
 
 - **Idea:** una sola flor coral, muy grande, acompaña toda la invitación. Crece, gira y cambia de lugar mientras se baja, y el color de la página sube detrás como una ola.
 - **Recorrido:** flor y nombre grande → foto cortada como un pétalo → mensaje → cuenta regresiva con un pétalo que cae cada segundo y se queda en el montón → fecha y un reloj de doce pétalos por hora → capilla con la flor en su ventana → mapa en las venas de un pétalo → bus entre colinas → ropa en un riel dorado → la misma flor en cada color reservado → lluvia de pétalos y sobres, o caja con la flor de moño → indicaciones → la flor crece cuando el invitado confirma y su nombre toma el lugar de la pregunta.
@@ -12,12 +12,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - **Foto:** opcional, con cualquier encuadre. Es una parada propia después de la portada; sin foto, se pasa directo al mensaje.
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. La flor son quince imágenes que se cruzan (430 KB) y se piden una sola vez, primero las de la portada. Las secciones se solapan (`--overlap`) para que la flor pase de una a otra sin corte, y `data-rest` marca dónde está completa cada una.
 - **Casos de revisión:** `/dev/dalia-coral`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
+- **Demo:** `/invitaciones/dalia-coral/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
 
 ## Pendiente antes de venderla
 
 - Verla en un celular real, sobre todo en un Android sencillo.
 - Música, galería y sobre animado: un pedido que los contrate se rechaza al generar.
-- Catálogo, demo pública y activación del flujo simplificado, en otro PR.
+- Catálogo y activación del flujo simplificado, en otro PR.
 
 Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
 
