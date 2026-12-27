@@ -1,0 +1,25 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(process.cwd() + "/package.json")("@playwright/test");
+const url = process.argv[2], b = await chromium.launch({ channel: "chrome" }), ok = (n, v) => console.log(`${v ? "BIEN" : "MAL"} ${n}`);
+const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = await c.newPage(), errors = [], popups = [];
+c.on("page", (n) => popups.push(n.url()));
+p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text() + m.location().url)) errors.push(m.text().slice(0, 200) + " " + m.location().url); });
+const send = async (name, options = {}) => { const shot = (await p.screenshot({ type: "jpeg", quality: 60, scale: "css", ...options })).toString("base64"); for (let i = 0; i < shot.length; i += 8000) console.log(`IMG ${name} ${shot.slice(i, i + 8000)}`); };
+const r = await p.goto(url); ok(`responde ${r.status()}`, r.status() === 200);
+await p.waitForSelector("[data-live],[data-sewn]"); await p.waitForTimeout(6000); await send("inicio");
+const consent = p.locator('aside[aria-labelledby="advertising-title"]'); console.log("# aviso de anuncios visible:", await consent.count());
+const ids = await p.$$eval("[data-scene]", (n) => n.map((e) => e.dataset.scene)); console.log("# secciones", ids.join(" "));
+const end = async (id) => { await p.evaluate((scene) => { const e = document.querySelector(`[data-scene="${scene}"]`), { top, bottom } = e.getBoundingClientRect(), r = e.dataset.rest; scrollTo({ top: scrollY + (r ? top + r * innerHeight : bottom - innerHeight), behavior: "instant" }); }, id); await p.waitForTimeout(1800); };
+const left = () => p.evaluate(() => { const n = document.querySelector("[data-unit=seconds]") ?? document.querySelector('[data-scene="countdown"]'); return n.textContent; });
+await end("countdown"); const one = await left(); await p.waitForTimeout(1300); ok(`la cuenta avanza (${one})`, /\d/.test(one) && one !== await left());
+const place = ids.includes("map") ? "map" : "reception";
+for (const id of ["ceremony", place, "transport"]) { await end(id); const map = p.locator(`[data-scene="${id}"] [data-t="link"]`); ok(`${id}: el botón del mapa se puede tocar y va a Google Maps`, /^https:\/\/maps\.google/.test(await map.getAttribute("href")) && await map.evaluate((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return n === hit || n.contains(hit); })); }
+await end("rsvp"); await send("confirmar"); const yes = p.locator('[data-t="yes"]');
+await yes.tap(); ok("pide el nombre", /Primero/.test(await p.locator('[data-t="status"]').textContent()));
+await p.locator('[data-t="field"]').fill("Tía Mónica"); await p.waitForTimeout(600); await yes.tap(); await p.waitForTimeout(2800);
+ok("la escena responde", /WhatsApp/.test(await p.locator('[data-t="status"]').textContent())); ok("no abre WhatsApp", popups.length === 0 && p.url() === url); await send("confirmado");
+await p.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })); await p.waitForTimeout(1500); await send("final");
+ok("no hay botón de pedido", (await p.locator('a[href^="/request"]').count()) === 0); ok("se mueve solo hacia abajo", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+const d = await p.request.get(url.replace(/\/invitaciones\/([^/]+)\/demo/, "/dev/$1")); ok(`la página de prueba sigue cerrada (${d.status()})`, d.status() === 404);
+const s = await (await b.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })).newPage(); await s.goto(url); const t = await s.innerText("main"); ok("sin JavaScript se lee la fecha, el lugar y los regalos", /2027/.test(t) && /Casa Alhelí/.test(t) && /sobres/i.test(t));
+ok(`sin errores ${errors.join(" | ")}`, !errors.length); await b.close();

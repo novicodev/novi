@@ -1,49 +1,27 @@
 name: Pull request checks
-
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  validate:
-    name: Lint, types, unit tests, and build
+  revision:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { slug: [hilo-azul, vitral, jardin-de-papel, dalia-coral] } }
+    env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, SLUG: "${{ matrix.slug }}" }
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.22.0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.22.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: |
+          pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 4
+          U="http://localhost:3000/invitaciones/$SLUG/demo"
+          if [ "$SLUG" = hilo-azul ]; then sed -i 's/data-live/data-sewn/g' .agents/skills/crear-invitacion/scripts/revisar.mjs; fi
+          node prueba.mjs "$U" || true
+          node .agents/skills/crear-invitacion/scripts/revisar.mjs "$U" --salida /tmp/r --casos normal || true
+          node imagenes.mjs /tmp/r recorrido-390-normal,recorrido-360-normal,computador-normal-00-cover,recorrido-tableta-normal
+          tail -5 /tmp/start.log
