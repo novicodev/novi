@@ -35,10 +35,10 @@ export const gallery: SceneBuilder = (W, h, o) => {
   /** Printed the first time it is seen, and again when its photo arrives. */
   const printed: Array<{ cloth: HTMLCanvasElement; photo: boolean }> = [];
   const print = (i: number) => {
-    const image = images[i], photo = canDraw(image);
+    const image = images[i], onItsWay = image?.complete === false, photo = canDraw(image);
     if (printed[i] && (printed[i].photo === photo || !photo)) return printed[i].cloth;
     const { w, h: ph } = patches[i], cloth = piece(w, ph, rounded(w, ph, 3 * u), EDGES[i % 4], []), c = contextOf(cloth), sharp = Math.min(2, scale);
-    if (photo) printPhoto(c, image, hem, hem, w - 2 * hem, ph - 2 * hem, sharp, "face"); else if (image?.complete !== false) printFerns(c, hem, hem, w - 2 * hem, ph - 2 * hem, sharp);
+    if (photo) printPhoto(c, image, hem, hem, w - 2 * hem, ph - 2 * hem, sharp, "face"); else if (!onItsWay) printFerns(c, hem, hem, w - 2 * hem, ph - 2 * hem, sharp);
     printed[i] = { cloth, photo };
     return cloth;
   };
