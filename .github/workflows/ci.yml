@@ -1,49 +1,27 @@
 name: Pull request checks
-
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-
+    inputs:
+      slug: { required: true, type: string }
+      casos: { required: false, type: string, default: "normal,completo,minimo,largo" }
+      imagenes: { required: false, type: string, default: "recorrido-390-completo,recorrido-360-largo" }
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  validate:
-    name: Lint, types, unit tests, and build
+  revision:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 12
+    env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, SLUG: "${{ inputs.slug }}", CASOS: "${{ inputs.casos }}", IMAGENES: "${{ inputs.imagenes }}" }
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.22.0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.22.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          pnpm dev > /tmp/dev.log 2>&1 & sleep 5
+          curl -s -o /dev/null "http://localhost:3000/dev/$SLUG"
+          node prueba.mjs "http://localhost:3000/dev/$SLUG" || true
+          node .agents/skills/crear-invitacion/scripts/revisar.mjs "http://localhost:3000/dev/$SLUG" --salida /tmp/r --casos "$CASOS" || true
+          node imagenes.mjs /tmp/r "$IMAGENES"

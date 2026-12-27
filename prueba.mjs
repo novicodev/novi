@@ -1,0 +1,16 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(process.cwd() + "/package.json")("@playwright/test");
+const url = process.argv[2], b = await chromium.launch({ channel: "chrome" }), ok = (n, v) => console.log(`${v ? "BIEN" : "MAL"} ${n}`);
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage(), errors = [];
+p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.text() + m.location().url)) errors.push(m.text().slice(0, 300)); });
+await p.goto(url); await p.waitForSelector("[data-live]"); await p.waitForTimeout(800);
+const end = async (id) => { await p.evaluate((scene) => { const { bottom } = document.querySelector(`[data-scene="${scene}"]`).getBoundingClientRect(); scrollTo({ top: scrollY + bottom - innerHeight, behavior: "instant" }); }, id); await p.waitForTimeout(1500); };
+await end("countdown"); const units = p.locator("[data-unit=seconds]"), one = await units.textContent(); await p.waitForTimeout(1300); ok("la cuenta avanza", /\d/.test(one) && one !== await units.textContent());
+await end("reception"); const map = p.locator('[data-scene="reception"] [data-t="link"]'); ok("el mapa se puede tocar", await map.evaluate((n) => { const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return n === hit || n.contains(hit); })); ok("el mapa abre lo correcto", /^https:\/\/maps\.google/.test(await map.getAttribute("href")));
+await end("rsvp"); const yes = p.locator('[data-t="yes"]');
+await yes.evaluate((n) => n.addEventListener("click", (e) => e.preventDefault())); await yes.tap(); ok("pide el nombre", /Primero/.test(await p.locator('[data-t="status"]').textContent()));
+await p.locator('[data-t="field"]').fill("Tía Mónica"); await p.waitForTimeout(200); await yes.tap(); await p.waitForTimeout(2500);
+ok("confirma", /WhatsApp/.test(await p.locator('[data-t="status"]').textContent())); ok("enlace de WhatsApp con el nombre", decodeURIComponent(await yes.getAttribute("href")).includes("Tía Mónica"));
+const shot = (await p.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64"); for (let i = 0; i < shot.length; i += 8000) console.log(`IMG confirmado ${shot.slice(i, i + 8000)}`);
+await p.setViewportSize({ width: 700, height: 900 }); await p.waitForTimeout(900); ok("cambia de tamaño", (await p.locator("[data-live]").count()) === 1);
+ok(`sin errores ${errors.join(" | ")}`, !errors.length); await b.close();
