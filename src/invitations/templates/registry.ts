@@ -8,6 +8,7 @@ import { rosaCeremonialV1 } from "./rosa-ceremonial/v1/definition";
 import { sharedRuntimeV1 } from "./shared-runtime/v1/definition";
 import { xvRomanticoV1 } from "./xv-romantico/v1/definition";
 import { vitralV1 } from "./vitral/v1/definition";
+import { jardinDePapelV1 } from "./jardin-de-papel/v1/definition";
 
 /**
  * The only place that enumerates template versions. Each import is a literal
@@ -25,6 +26,7 @@ export const templateDefinitions = [
   vinoEditorialV1,
   hiloAzulV1,
   vitralV1,
+  jardinDePapelV1,
 ] as const;
 
 export type RegisteredTemplate = (typeof templateDefinitions)[number];
