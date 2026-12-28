@@ -13,6 +13,13 @@ describe("Shared Runtime WhatsApp RSVP payload", () => {
     expect(normalizeWhatsAppPhone("1234567890123456")).toBeNull();
   });
 
+  it("adds the Colombian code to a mobile saved without it", () => {
+    const payload = (contact: string) => resolveWhatsAppRsvpPayload({ eventName: "XV de Ana", candidate: { presence: "present", value: { channel: "whatsapp", contact }, sources: ["form_answers.xvRsvpPhone"] } })?.phone;
+    expect(payload("315 438 3873")).toBe("573154383873");
+    expect(payload("57 315 438 3873")).toBe("573154383873");
+    expect(payload("+1 305 555 0101")).toBe("13055550101");
+  });
+
   it("builds only a server-owned message and optional deadline", () => {
     expect(resolveWhatsAppRsvpPayload({
       eventName: "XV de Ana",

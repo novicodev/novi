@@ -5,6 +5,7 @@ import {
   COMMERCIAL_ENTITLEMENT_IDS,
   type ResolvedCommercialAccess,
 } from "@/lib/commercial/entitlements";
+import { isGoogleMapsUrl } from "@/lib/forms/maps";
 import type { AnswersTree } from "@/lib/onboarding/types";
 import { validateSlug } from "@/lib/slug";
 import type { CapabilityConfig, ContentConfig, PublicFactsConfig } from "../invitationConfigV1";
@@ -113,16 +114,7 @@ export function serializablePath(path: PropertyKey[]): Array<string | number> {
 }
 
 function resolveGoogleMapsLink(value: string): { provider: "google-maps"; href: string } | null {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    const supported = url.hostname === "maps.google.com"
-      || ((url.hostname === "google.com" || url.hostname === "www.google.com")
-        && (url.pathname === "/maps" || url.pathname.startsWith("/maps/")));
-    return supported ? { provider: "google-maps", href: url.toString() } : null;
-  } catch {
-    return null;
-  }
+  return isGoogleMapsUrl(value) ? { provider: "google-maps", href: new URL(value).toString() } : null;
 }
 
 export function resolveContentConfigV1(input: {

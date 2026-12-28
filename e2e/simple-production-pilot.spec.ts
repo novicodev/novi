@@ -15,7 +15,9 @@ test.use({ baseURL: "http://127.0.0.1:3101" });
 
 const EVIDENCE = "docs/qa/piloto-produccion-simple";
 const PHOTO = "tests/fixtures/runtime/media/portrait-a.webp";
-const PHONE = "+573001234567";
+/** Typed as most clients do; the form adds the country code. */
+const PHONE = "300 123 4567";
+const MAP = "https://maps.app.goo.gl/Sintetico1";
 const next = (page: Page) => page.getByRole("button", { name: "Continuar", exact: true }).click();
 
 for (const withNoviRsvp of [false, true]) {
@@ -49,10 +51,11 @@ for (const withNoviRsvp of [false, true]) {
       await page.locator("#receptionVenue").fill("Jardín Las Rosas");
       await page.locator("#receptionAddress").fill("Carrera 7 # 80-12");
       await page.locator("#receptionTime").fill("18:30");
-      await page.locator("#receptionMapsUrl").fill("https://maps.google.com/?q=jardin");
+      await page.locator("#receptionMapsUrl").fill(MAP);
       await next(page);
       await page.locator("#xvHosts").fill("Marta y Juan Pérez");
       await page.locator("#xvWelcome").fill("Será una alegría compartir contigo esta noche tan especial.");
+      await next(page);
       await page.locator("#xvRsvpDeadline").fill("2027-03-01");
       if (!withNoviRsvp) await page.locator("#xvRsvpPhone").fill(PHONE);
       await next(page);
@@ -63,7 +66,7 @@ for (const withNoviRsvp of [false, true]) {
       await page.getByTestId("complete-onboarding").click();
       await expect(page.getByRole("heading", { name: /Información recibida|Brief recibido/ })).toBeVisible();
       const answered = await event();
-      expect(answered.form_answers).toMatchObject({ xvDisplayName: "Valentina", ceremonyVenue: "Capilla San José", receptionVenue: "Jardín Las Rosas", ...(withNoviRsvp ? {} : { xvRsvpPhone: PHONE }) });
+      expect(answered.form_answers).toMatchObject({ xvDisplayName: "Valentina", ceremonyVenue: "Capilla San José", receptionVenue: "Jardín Las Rosas", ...(withNoviRsvp ? {} : { xvRsvpPhone: `+57 ${PHONE}` }) });
       const asset = (await service.from("project_assets").select("asset_intent,usage_consent_at,purpose,approved_alt").eq("project_id", fixture.projectId).single()).data!;
       expect(asset).toMatchObject({ asset_intent: "hero", purpose: "invitation", approved_alt: "Valentina en la foto principal de la invitación" });
       expect(asset.usage_consent_at).not.toBeNull();
@@ -104,6 +107,7 @@ for (const withNoviRsvp of [false, true]) {
         await guest.goto(`/${fixture.slug}`);
         await guest.evaluate(() => document.fonts.ready);
         await expect(guest.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();
+        await expect(guest.locator(`a[href="${MAP}"]`)).toHaveCount(1);
         await expect(guest.locator("img[alt]").first()).toHaveAttribute("src", /\/object\/public\/runtime-assets\//);
         const media = await guest.locator("img[alt]").first().evaluate((img) => ({ naturalWidth: (img as HTMLImageElement).naturalWidth, complete: (img as HTMLImageElement).complete }));
         expect(media.naturalWidth).toBeGreaterThan(100);

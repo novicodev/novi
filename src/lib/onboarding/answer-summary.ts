@@ -1,6 +1,7 @@
 import { resolveFormDefinition } from "./filter";
 import { evaluateRoute } from "./graph";
 import { getEventFormDefinition } from "./registry";
+import { formatLongDate, formatShortTime } from "@/lib/forms/wheel";
 import type { AnswersTree, FormField } from "./types";
 
 export type AnswerSummarySection = { id: string; label: string; rows: { id: string; label: string; value: string; state: "received" | "pending" | "absent" }[] };
@@ -11,6 +12,12 @@ function labelAnswer(field: FormField | undefined, value: string | boolean): str
   return field?.control === "color-choice"
     ? value.split("|").map((item) => options.get(item) ?? item).join(", ")
     : options.get(value) ?? value;
+}
+
+/** What the client reads back: option names, long dates and 12-hour times. */
+export function readableAnswer(field: FormField, value: string | boolean): string {
+  const text = typeof value === "string" && (field.control === "date" ? formatLongDate(value) : field.control === "time" ? formatShortTime(value) : "");
+  return text || labelAnswer(field, value);
 }
 
 /** Read-only: preserve recorded historical answers, while only current reachable

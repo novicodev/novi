@@ -337,6 +337,11 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
       {
         id: "xv-celebration",
         label: "La celebración",
+        groups: [
+          { title: "Ceremonia religiosa", fieldIds: ["ceremonyVenue", "ceremonyAddress", "ceremonyTime", "ceremonyMapsUrl"] },
+          { title: "Recepción", fieldIds: ["receptionVenue", "receptionAddress", "receptionTime", "receptionMapsUrl"] },
+          { title: "Transporte organizado", description: "El punto de encuentro y la salida son distintos del lugar de la celebración.", fieldIds: ["hasOrganizedTransport", "transportMeetingPoint", "transportAddress", "transportMapsUrl", "transportDepartureDate", "transportDepartureTime", "transportInstructions"] },
+        ],
         fields: [
           { id: "hasReligiousCeremony", label: "¿Habrá ceremonia religiosa?", control: "segmented", required: true, allowLegacyValue: true, options: [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }] },
           { id: "ceremonyVenue", label: "Lugar de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },

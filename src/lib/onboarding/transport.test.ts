@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isGoogleMapsUrl, resolveOrganizedTransport } from "./transport";
+import { isGoogleMapsUrl } from "@/lib/forms/maps";
+import { resolveOrganizedTransport } from "./transport";
 import { EventFormAnswersSchema } from "./answersSchema";
 import { productionTemplates } from "@/invitations/templates/registry";
 import { ORGANIZED_TRANSPORT_DESIGN_IDS } from "./filter";

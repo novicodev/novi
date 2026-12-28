@@ -1,7 +1,7 @@
 "use client";
 
 import { Controller, type Control } from "react-hook-form";
-import { HistoryIcon } from "lucide-react";
+import { CheckIcon, HistoryIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { LocalizedDateInput } from "@/components/ui/localized-date-input";
@@ -15,7 +15,10 @@ import {
 } from "@/components/ui/select";
 import { VisualChoiceCards, type VisualChoiceOption } from "@/components/ui/visual-choice-cards";
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { isGoogleMapsUrl } from "@/lib/forms/maps";
+import { tidyAnswer } from "@/lib/onboarding/section-draft";
 import type { FormField } from "@/lib/onboarding/types";
+import { cn } from "@/lib/utils";
 
 /**
  * One declarative question rendered from its `FormField` definition (WU-2).
@@ -161,7 +164,27 @@ function renderControl(
       }
     case "color-choice": {
       const selected = typeof rhf.value === "string" ? rhf.value.split("|").filter(Boolean) : [];
-      return <div role="group" aria-label={field.label} className={compactChoices ? "grid grid-cols-6 gap-1.5" : "grid grid-cols-3 gap-2 min-[390px]:grid-cols-6"}>{(field.options ?? []).map((option) => { const active = selected.includes(option.value); return <button key={option.value} type="button" aria-pressed={active} onClick={() => rhf.onChange(active ? selected.filter((value) => value !== option.value).join("|") : [...selected, option.value].join("|"))} className={compactChoices ? "flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[10px] border px-1 text-[8px] transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" : "flex min-h-16 flex-col items-center justify-center gap-2 rounded-xl border px-2 text-xs transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"}><span aria-hidden="true" className={compactChoices ? `size-[18px] rounded-full border border-border ${option.swatchClassName ?? "bg-muted"}` : `size-6 rounded-full border border-border ${option.swatchClassName ?? "bg-muted"}`} />{option.label}</button>; })}</div>;
+      return (
+        <div role="group" aria-label={field.label} className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {(field.options ?? []).map((option) => {
+            const active = selected.includes(option.value);
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => rhf.onChange((active ? selected.filter((value) => value !== option.value) : [...selected, option.value]).join("|"))}
+                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border px-2 text-sm transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <span aria-hidden="true" className={cn("relative size-7 rounded-full border border-border", option.swatchClassName ?? "bg-muted")}>
+                  {active && <CheckIcon className="absolute -right-2 -top-1 size-4 rounded-full bg-primary p-0.5 text-primary-foreground" strokeWidth={3} />}
+                </span>
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      );
     }
     case "toggle":
       return (
@@ -179,6 +202,30 @@ function renderControl(
           errorId={error ? `${field.id}-error` : undefined}
         />
       );
+    case "phone":
+    case "maps": {
+      const value = typeof rhf.value === "string" ? rhf.value : "";
+      return (
+        <>
+          <Input
+            id={field.id}
+            type={field.control === "phone" ? "tel" : "text"}
+            inputMode={field.control === "phone" ? "tel" : "url"}
+            autoCapitalize="none"
+            value={value}
+            onChange={(e) => rhf.onChange(e.target.value)}
+            onBlur={() => { rhf.onChange(tidyAnswer(field, value)); rhf.onBlur(); }}
+            placeholder={field.placeholder}
+            maxLength={field.maxLength}
+            aria-invalid={invalid}
+            aria-describedby={error ? `${field.id}-error` : field.help ? `${field.id}-description` : undefined}
+          />
+          {field.control === "maps" && isGoogleMapsUrl(value) && (
+            <a href={value} target="_blank" rel="noopener noreferrer" className="onboarding-link w-fit">Comprobar el lugar<span className="sr-only"> (abre en otra pestaña)</span></a>
+          )}
+        </>
+      );
+    }
     case "text":
     default:
       return (
@@ -201,7 +248,7 @@ export function AnswerField({ field, control, error, compactChoices = false }: A
       control={control}
       name={field.id}
       render={({ field: rhf }) => (
-        <Field data-invalid={!!error}>
+        <Field data-invalid={!!error} data-answer={field.id}>
           <FieldLabel htmlFor={field.control === "visual-choice" || field.control === "color-choice" ? undefined : field.id} id={`${field.id}-label`}>
             {field.label}
           </FieldLabel>

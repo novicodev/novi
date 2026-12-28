@@ -1,3 +1,4 @@
+import { completePhone } from "@/lib/forms/phone";
 import type { RuntimeFacts } from "./runtimeFacts";
 import type { InvitationRsvp } from "./types";
 
@@ -23,7 +24,9 @@ export function resolveWhatsAppRsvpPayload(input: {
   eventName: string;
 }): InvitationRsvp | null {
   if (input.candidate?.presence !== "present" || input.candidate.value.channel !== "whatsapp") return null;
-  const phone = normalizeWhatsAppPhone(input.candidate.value.contact);
+  // A Colombian mobile saved without its country code would open a broken chat.
+  const contact = input.candidate.value.contact;
+  const phone = normalizeWhatsAppPhone(completePhone(contact) ?? contact);
   const eventName = input.eventName.trim();
   if (!phone || !eventName || eventName.length > 120 || /[<>]/.test(eventName)) return null;
 

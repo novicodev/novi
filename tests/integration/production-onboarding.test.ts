@@ -222,10 +222,11 @@ describe.sequential("standardized onboarding against local database", () => {
     expect(data).toEqual({ success: true, data: { revision: 1 } });
     expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 0, currentStep: "revisar" })).toMatchObject({ success: false, code: "REVISION_CONFLICT" });
     expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 1, sectionId: "xv-celebration", currentStep: "xv-content", answers: { hasReligiousCeremony: "no", receptionVenue: "Salón", receptionAddress: "Calle 1", receptionTime: "18:00" } })).toMatchObject({ success: true });
-    expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 2, sectionId: "xv-content", currentStep: "assets", answers: { xvWelcome: "Te esperamos", xvMusicInfo: "Mi canción", xvRsvpDeadline: "2026-12-01" } })).toMatchObject({ success: true });
+    expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 2, sectionId: "xv-content", currentStep: "xv-guests", answers: { xvWelcome: "Te esperamos", xvMusicInfo: "Mi canción" } })).toMatchObject({ success: true });
+    expect(await saveProjectOnboardingCheckpoint({ token, expectedRevision: 3, sectionId: "xv-guests", currentStep: "assets", answers: { xvRsvpDeadline: "2026-12-01" } })).toMatchObject({ success: true });
     const brief = await service.from("project_briefs").select("project_id").eq("project_id", projectId);
     expect(brief.error).toBeNull();
     expect(brief.data).toEqual([]);
-    expect(await completeProjectOnboarding({ token, expectedRevision: 3 })).toMatchObject({ success: true });
+    expect(await completeProjectOnboarding({ token, expectedRevision: 4 })).toMatchObject({ success: true });
   });
 });

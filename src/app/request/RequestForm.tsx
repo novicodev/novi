@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { LocalizedDateInput } from "@/components/ui/localized-date-input";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { completePhone } from "@/lib/forms/phone";
 import { ServiceRequestSchema } from "@/lib/validation/service-request";
 import { getPortfolioFamily, selectionLabel, storedSelectionLabel } from "@/lib/portfolio/catalog";
 import { submitServiceRequest } from "@/lib/actions/service-requests";
@@ -80,7 +81,8 @@ export function RequestForm({
   async function onSubmit(values: FormValues) {
     const key = idempotencyKey || `${globalThis.crypto.randomUUID()}${globalThis.crypto.randomUUID()}`;
     setIdempotencyKey(key);
-    const input = { ...values, eventDate: values.eventDate || undefined, honeypot: values.website ?? "", idempotencyKey: key, reviewedQuote: quote, attribution: browserAttribution() };
+    const contactValue = values.contactChannel === "whatsapp" ? completePhone(values.contactValue) ?? values.contactValue : values.contactValue;
+    const input = { ...values, contactValue, eventDate: values.eventDate || undefined, honeypot: values.website ?? "", idempotencyKey: key, reviewedQuote: quote, attribution: browserAttribution() };
     const parsed = ServiceRequestSchema.safeParse(input);
     if (!parsed.success) {
       const messages: Partial<Record<keyof FormValues, string>> = {
@@ -123,7 +125,7 @@ export function RequestForm({
         setEditing(false);
       }}
     />}
-    <form hidden={editing} noValidate onSubmit={handleSubmit(onSubmit)} className="request-form flex flex-col gap-7">
+    <form hidden={editing} noValidate onSubmit={handleSubmit(onSubmit)} className="request-form flex flex-col gap-8">
       <input type="hidden" {...register("familySlug")} />
       <input type="hidden" {...register("variantSlug")} />
       <FieldSet>
@@ -142,13 +144,13 @@ export function RequestForm({
           </Field>
           <Field data-invalid={Boolean(errors.contactValue)}>
             <FieldLabel htmlFor="request-contact">{isEmail ? "Tu email" : "Tu número de WhatsApp"}</FieldLabel>
-            <Input id="request-contact" {...register("contactValue")} type={isEmail ? "email" : "tel"} inputMode={isEmail ? "email" : "tel"} autoComplete={isEmail ? "email" : "tel"} placeholder={isEmail ? "nombre@correo.com" : "+57 300 123 4567"} maxLength={160} aria-invalid={Boolean(errors.contactValue)} aria-describedby={errors.contactValue ? "request-contact-error" : "request-contact-help"} />
-            <FieldDescription id="request-contact-help">{isEmail ? "Te escribiremos a este correo." : "Incluye el código de país, por ejemplo +57 para Colombia."}</FieldDescription>
+            <Input id="request-contact" {...register("contactValue", { onBlur: () => { const complete = !isEmail && completePhone(values.contactValue ?? ""); if (complete) setValue("contactValue", complete); } })} type={isEmail ? "email" : "tel"} inputMode={isEmail ? "email" : "tel"} autoComplete={isEmail ? "email" : "tel"} placeholder={isEmail ? "nombre@correo.com" : "300 123 4567"} maxLength={160} aria-invalid={Boolean(errors.contactValue)} aria-describedby={errors.contactValue ? "request-contact-error" : "request-contact-help"} />
+            <FieldDescription id="request-contact-help">{isEmail ? "Te escribiremos a este correo." : "Si no es de Colombia, empieza por el indicativo del país, como +1."}</FieldDescription>
             <FieldError id="request-contact-error" errors={[errors.contactValue]} />
           </Field>
         </FieldGroup>
       </FieldSet>
-      <FieldSet className="border-t border-border pt-6">
+      <FieldSet className="border-t border-border pt-7">
         <FieldLegend>Sobre tu evento</FieldLegend>
         <FieldGroup>
           <Field data-invalid={Boolean(errors.eventType)}>
@@ -171,25 +173,25 @@ export function RequestForm({
         </FieldGroup>
       </FieldSet>
       <Field data-invalid={Boolean(errors.consent)}>
-        <label htmlFor="request-consent" className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm leading-6"><input id="request-consent" type="checkbox" className="mt-1 size-5 shrink-0 accent-foreground" {...register("consent")} aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "request-consent-error" : undefined} />Acepto que Novi me contacte sobre esta solicitud.</label>
+        <label htmlFor="request-consent" className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-base leading-7"><input id="request-consent" type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--primary)]" {...register("consent")} aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "request-consent-error" : undefined} />Acepto que Novi me contacte sobre esta solicitud.</label>
         <FieldError id="request-consent-error" errors={[errors.consent]} />
       </Field>
       <label className="absolute -left-[9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" {...register("website")} /></label>
-      {quote && <section aria-label="Resumen de tu solicitud" className="flex flex-col gap-4 border-t border-border pt-6">
-        <h2 className="text-xl font-medium">Revisa tu solicitud</h2>
+      {quote && <section aria-label="Resumen de tu solicitud" className="flex flex-col gap-4 border-t border-border pt-7">
+        <h2 className="onboarding-form-section-title">Revisa tu solicitud</h2>
         <p>{storedSelectionLabel(quote.design, quote.variant)}</p>
-        <p className="text-sm text-muted-foreground">{quote.addons.some((addon) => addon.id === "novi-rsvp") ? "RSVP Novi sustituye la confirmación por WhatsApp." : "Confirmación por WhatsApp incluida."}</p>
-        <dl className="flex flex-col gap-2 text-sm" aria-live="polite">
+        <p className="text-muted-foreground">{quote.addons.some((addon) => addon.id === "novi-rsvp") ? "RSVP Novi sustituye la confirmación por WhatsApp." : "Confirmación por WhatsApp incluida."}</p>
+        <dl className="flex flex-col gap-2" aria-live="polite">
           <div className="flex justify-between gap-3"><dt>Evento</dt><dd>{{ boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro" }[values.eventType ?? "boda"]}</dd></div>
           <div className="flex justify-between gap-3"><dt>Fecha</dt><dd>{values.eventDate ? values.eventDate.split("-").reverse().join("/") : "Por confirmar"}</dd></div>
         </dl>
         <InvitationPriceSummary designId={selectedDesign?.familySlug} addons={addons} quote={quote} />
-        <p className="text-sm text-muted-foreground">Te escribimos para confirmar contigo los extras antes de acordar el pedido.</p>
+        <p className="text-muted-foreground">Te escribimos para confirmar contigo los extras antes de acordar el pedido.</p>
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => setEditing(true)}>Volver a configurar</Button>
       </section>}
-      {result?.success === false && <p role="alert">{result.error}</p>}
+      {result?.success === false && <p role="alert" className="onboarding-status rounded-xl px-4 py-3" data-tone="error">{result.error}</p>}
       <div className="flex flex-col gap-3">
-        <p className="text-sm leading-6 text-muted-foreground">Revisaremos tu solicitud y te contactaremos. No tienes que pagar ahora.</p>
+        <p className="text-muted-foreground">Revisaremos tu solicitud y te contactaremos. No tienes que pagar ahora.</p>
         <Button type="submit" disabled={isSubmitting} className="w-full">{isSubmitting ? "Enviando…" : priceChanged ? "Aceptar nuevo total y enviar solicitud" : "Enviar solicitud"}</Button>
       </div>
     </form>
