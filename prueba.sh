@@ -13,7 +13,7 @@ recorrido-a|recorrido-b|recorrido-c)
 base-recorrido)
   git fetch -q --depth 1 origin main; rm -rf ./src ./e2e ./tests; git checkout -q FETCH_HEAD -- src e2e tests; git clean -fdq src e2e tests
   pnpm exec playwright install chromium > /dev/null 2>&1
-  pnpm exec playwright test ${CASOS:-catalog-filters} --retries=0 > /tmp/e.log 2>&1; r=$?
+  pnpm exec playwright test ${CASOS:-advertising-consent} --retries=0 > /tmp/e.log 2>&1; r=$?
   filtra /tmp/e.log 200; exit $r ;;
 antes|despues)
   if [ "$1" = antes ]; then cp e2e/capturas.spec.ts /tmp/; git fetch -q --depth 1 origin main; rm -rf ./src ./e2e ./tests; git checkout -q FETCH_HEAD -- src e2e tests; cp /tmp/capturas.spec.ts e2e/; fi
