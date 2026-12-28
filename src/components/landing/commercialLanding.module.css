@@ -17,6 +17,7 @@
 .price span { font-family: var(--font-sans), sans-serif; font-weight: 400; font-size: 17px; color: var(--ink-soft); }
 .prices li { padding-block: 11px; border-bottom: 1px solid var(--line); }
 .note { margin-block: 14px; font-size: 17px; line-height: 1.6; color: var(--ink-soft); }
+.note a { color: var(--wine); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .prices .extra { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-block: 16px; }
 .extra h3 { font-size: 17px; font-weight: 600; }
 .extra p { margin-top: 4px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
