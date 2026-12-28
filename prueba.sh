@@ -20,6 +20,10 @@ base)
   pnpm exec playwright install chromium > /dev/null 2>&1
   pnpm exec playwright test e2e/admin-order-scope.spec.ts --retries=0 > /tmp/e.log 2>&1
   grep -aE "✓|✘|passed|failed|Error|waiting for|> +[0-9]+ \|" /tmp/e.log | head -40 | sed 's/^/# /' ;;
+catalogo)
+  pnpm exec playwright install chromium > /dev/null 2>&1
+  pnpm exec playwright test e2e/catalog-filters.spec.ts --retries=0 > /tmp/e.log 2>&1
+  grep -aE "✓|✘|passed|failed|Error|> +[0-9]+ \|" /tmp/e.log | head -40 | sed 's/^/# /' ;;
 simple)
   pnpm exec playwright install chromium > /dev/null 2>&1
   pnpm exec playwright test e2e/simple-production.spec.ts e2e/admin-order-scope.spec.ts --retries=0 > /tmp/e.log 2>&1; r=$?
