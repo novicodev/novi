@@ -96,7 +96,7 @@ describe("SectionScreen — field visibility from the wizard definition", () => 
     );
     for (const label of [
       "¿Cómo quieres que se vistan tus invitados?",
-      "¿Qué quieres contar sobre los regalos?",
+      "¿Qué quieren contar sobre los regalos?",
       "Confirmación de asistencia (RSVP)",
     ]) {
       expect(html).toContain(label);
