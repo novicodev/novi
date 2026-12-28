@@ -7,8 +7,8 @@ const FPS = 24, b = await chromium.launch({ channel: "chrome" });
 const emit = (n, buf) => { const s = buf.toString("base64"); for (let i = 0; i < s.length; i += 8000) console.log(`IMG ${n} ${s.slice(i, i + 8000)}`); };
 const css = 'aside,button[aria-label*="la canci"]{display:none!important}html{scrollbar-width:none}';
 // Paradas del recorrido y segundo en que se llega y se sale de cada una.
-const stops = { "hilo-azul": [0, 1290, 2430], vitral: [0, 1410, 2430], "jardin-de-papel": [0, 1050, 3358], "dalia-coral": [0, 900, 2790] };
-const speed = { "hilo-azul": 2.6, vitral: 2, "jardin-de-papel": 1.2, "dalia-coral": 1.2 };
+const stops = { "hilo-azul": [0, 1800, 2790], vitral: [0, 1800, 2760], "jardin-de-papel": [0, 1050, 3358], "dalia-coral": [0, 900, 2790] };
+const speed = { "hilo-azul": 1.6, vitral: 1.6, "jardin-de-papel": 1.2, "dalia-coral": 1.2 };
 const T = [[0, 0.45], [1.5, 2.45], [3.6, 5]];
 const at = (ys, t) => { for (let i = 0; i < 3; i++) { if (t <= T[i][1] && t >= T[i][0]) return ys[i]; if (i < 2 && t > T[i][1] && t < T[i + 1][0]) { const k = (t - T[i][1]) / (T[i + 1][0] - T[i][1]), e = k * k * (3 - 2 * k); return ys[i] + (ys[i + 1] - ys[i]) * e; } } return ys[2]; };
 await Promise.all(Object.entries(stops).map(async ([s, ys]) => { try {

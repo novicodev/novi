@@ -16,10 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - if: (matrix.tarea == 'integracion' || matrix.tarea == 'recorrido')
+      - if: (matrix.tarea == 'integracion' || matrix.tarea == 'recorrido' || matrix.tarea == 'simple')
         uses: supabase/setup-cli@v1
         with: { version: 2.109.1 }
-      - if: (matrix.tarea == 'integracion' || matrix.tarea == 'recorrido')
+      - if: (matrix.tarea == 'integracion' || matrix.tarea == 'recorrido' || matrix.tarea == 'simple')
         run: |
           supabase start > /tmp/sb.log 2>&1 || (tail -60 /tmp/sb.log | sed 's/^/# /'; exit 1)
           supabase status -o env > /tmp/sb.env
