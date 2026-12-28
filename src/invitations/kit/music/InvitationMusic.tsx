@@ -36,7 +36,7 @@ export function InvitationMusic({ song, children }: { song: Song; children: Reac
     if (!own || !root) return;
     let waiting = 0;
     const settle = () => {
-      const W = document.documentElement.clientWidth, notice = parseFloat(getComputedStyle(own).getPropertyValue("--consent-space")) || 0, boxes = busyBoxes(root, own), named = Math.min(ROUND + NAME + (own.querySelector<HTMLElement>("[data-name]")?.offsetWidth ?? 0), W * 0.74);
+      const W = document.documentElement.clientWidth, lifted = getComputedStyle(own), notice = ["--consent-space", "--action-space"].reduce((sum, name) => sum + (parseFloat(lifted.getPropertyValue(name)) || 0), 0), boxes = busyBoxes(root, own), named = Math.min(ROUND + NAME + (own.querySelector<HTMLElement>("[data-name]")?.offsetWidth ?? 0), W * 0.74);
       const free = (where: Place, width: number) => {
         const right = W - GAP, left = right - width, top = where === "top" ? Math.max(0, root.getBoundingClientRect().top) + GAP : innerHeight - notice - GAP - ROUND, bottom = top + ROUND;
         return !boxes.some((text) => text.left < right + 6 && text.right > left - 6 && text.top < bottom + 6 && text.bottom > top - 6);
