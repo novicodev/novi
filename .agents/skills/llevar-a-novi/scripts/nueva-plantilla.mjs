@@ -5,8 +5,9 @@
  * escribe los archivos que son iguales en toda plantilla de XV y la registra. No toca otras plantillas.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, relative, sep } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { isApart, problemOf } from "../../crear-invitacion/scripts/modulos.mjs";
 
 const { values, positionals: [slug] } = parseArgs({ allowPositionals: true, options: { nombre: { type: "string" }, variante: { type: "string" } } });
 const fail = (message) => { console.error(`${message}\nNo se cambió nada.`); process.exit(1); };
@@ -17,18 +18,15 @@ const prototype = join("prototipos", slug), template = join("src/invitations/tem
 const plantilla = join(import.meta.dirname, "../plantilla"), written = readdirSync(plantilla).map((file) => file.replace(/\.tpl$/, ""));
 for (const file of ["copy.ts", "scenes.ts", "Invitation.module.css"]) if (!existsSync(join(prototype, file))) fail(`Falta ${join(prototype, file)}.`);
 for (const path of [template, assets, review]) if (existsSync(path)) fail(`${path} ya existe.`);
-/** Everything of the design goes along: its code and styles in any folder. The brief, the images and the review pictures are not part of it. */
-const NOT_DESIGN = new Set(["direccion.md", "assets", "revision"]);
-const design = readdirSync(prototype).filter((name) => !NOT_DESIGN.has(name) && !name.startsWith("."))
+/** Everything of the design goes along: its code and styles, in any folder. */
+const design = readdirSync(prototype).filter((name) => !isApart(name))
   .flatMap((name) => statSync(join(prototype, name)).isDirectory() ? readdirSync(join(prototype, name), { recursive: true }).map((file) => join(name, file)) : [name])
   .filter((file) => !statSync(join(prototype, file)).isDirectory());
 for (const file of design) {
-  if (![".ts", ".tsx", ".css"].includes(extname(file))) fail(`No sé qué hacer con ${join(prototype, file)}. Si es una imagen o una fuente, va en assets/; si no hace parte del diseño, sácalo.`);
+  if (![".ts", ".css"].includes(extname(file))) fail(`No sé qué hacer con ${join(prototype, file)}. El código va en .ts, que es lo que abre el visor. Si es una imagen o una fuente, va en assets/; si no hace parte del diseño, sácalo.`);
   if (written.includes(file)) fail(`${join(prototype, file)} se llama igual que un archivo de toda plantilla. Cámbiale el nombre.`);
-  for (const [, path] of readFileSync(join(prototype, file), "utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) {
-    const target = relative(prototype, join(dirname(join(prototype, file)), path));
-    if (target.split(sep)[0] === ".." || !["", ".ts", ".tsx", `${sep}index.ts`].some((end) => design.includes(target + end))) fail(`${join(prototype, file)} importa "${path}", que no está en el diseño.`);
-  }
+  const problem = extname(file) === ".ts" && problemOf(prototype, join(prototype, file));
+  if (problem) fail(problem);
 }
 
 const pascal = slug.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join(""), camel = pascal[0].toLowerCase() + pascal.slice(1);

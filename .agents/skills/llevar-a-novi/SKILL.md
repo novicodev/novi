@@ -13,6 +13,7 @@ El diseño ya está decidido: aquí se conserva y se hace funcionar con pedidos 
 - Emilio tiene que haber elegido **este** diseño en sus palabras. Si no lo ha hecho, muéstrale el prototipo y pregunta. No construyas mientras tanto.
 - El prototipo está en `prototipos/<slug>/`. Si viene de otro lugar (otra carpeta, una página), crea la carpeta con `crear-invitacion/scripts/empezar.mjs` y pasa sus dibujos a escenas; lo demás ya está.
 - Lee `AGENTS.md`, `docs/invitation-architecture.md` y `references/piezas.md`, que dice qué pieza de Novi resuelve cada cosa. No vuelvas a escribir lo que ya existe.
+- Lee `invitation-design/adapters/novi.md` y haz su verificación previa **antes de correr el generador**. Si un contrato vigente ya no coincide con estas guías, detente y dilo.
 - Trabaja en una rama nueva desde `main`: `feat/<slug>`.
 
 ## 1. Crear la plantilla

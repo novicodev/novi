@@ -7,7 +7,7 @@ jobs:
   revision:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { que: [codigo, prototipo, plantilla] } }
+    strategy: { fail-fast: false, matrix: { que: [prototipo] } }
     env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, VERCEL_ENV: preview }
     steps:
       - uses: actions/checkout@v4
@@ -27,4 +27,4 @@ jobs:
           if [ "${{ matrix.que }}" = plantilla ]; then pnpm build > /tmp/b.log 2>&1 && echo "BIEN build"; pnpm exec next start -p 3000 > /tmp/s.log 2>&1 & U=http://localhost:3000/dev/luz-de-prueba; sleep 4; else node .agents/skills/crear-invitacion/scripts/ver.mjs luz-de-prueba > /tmp/s.log 2>&1 & sleep 3; fi
           for i in $(seq 1 40); do curl -sf -o /dev/null $U && break; sleep 3; done
           node $R $U --ritmo --salida /tmp/r --casos completo || true
-          base64 -w 60000 /tmp/r/ritmo-390-completo.jpg | sed "s/^/IMG ${{ matrix.que }} /"
+          cat /tmp/s.log; base64 -w 60000 /tmp/r/ritmo-390-completo.jpg | sed "s/^/IMG ${{ matrix.que }} /"

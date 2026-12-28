@@ -5,7 +5,7 @@
 | Archivo | Qué hace | ¿Se cambia? |
 | --- | --- | --- |
 | `direccion.md` | La premisa, el recorrido y el papel de cada dato | Sí, primero |
-| `scenes.ts` | El diseño: reúne las escenas. Si crece, repártelo en carpetas propias (`mundo/recorrido.ts`) e impórtalas con ruta relativa: pasan completas a la plantilla | Sí, casi todo el trabajo |
+| `scenes.ts` | El diseño: reúne las escenas. Si crece, repártelo en carpetas propias (`mundo/recorrido.ts`) e impórtalas con ruta relativa: pasan completas a la plantilla. Solo `.ts`, sin JSX, `enum` ni propiedades declaradas en el constructor, y nombrando el archivo (`./mundo/recorrido`), no la carpeta. De fuera, solo `@/invitations/kit/` | Sí, casi todo el trabajo |
 | `copy.ts` | Los textos por sección y por clave, los de la confirmación y el orden de las secciones | Sí, en la voz del diseño |
 | `Invitation.module.css` | Letra, color y la página sencilla | Sí. Conserva `--paper`, `--ink` y `--accent` como `#rrggbb` |
 | `assets/` | `foto.webp` de muestra, `fonts/` y texturas | Sí. Se piden como `/invitation-releases/<slug>/v1/…` |

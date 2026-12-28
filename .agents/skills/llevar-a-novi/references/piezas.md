@@ -31,6 +31,6 @@ Hilo azul (PR 422) se hizo antes y tiene su propio motor y su propia lectura de 
 
 ## Ponerla en venta, en otro PR
 
-`lib/portfolio/catalog.ts` (familia, número siguiente y `unavailableAddons` con los extras que la plantilla no entrega), demo en `app/invitaciones/<slug>/demo` con `requestHref`, `production/flag.ts` para la producción simplificada y miniatura de 800 × 1000 en `public/portfolio/`. Compara con cómo entraron las N°12 a N°15. Antes: verla en un celular real y hacer un pedido de prueba completo en local.
+`lib/portfolio/catalog.ts` (familia, número siguiente y `unavailableAddons` con los extras que la plantilla no entrega), demo en `app/invitaciones/<slug>/demo` con `requestHref`, `production/flag.ts` para la producción simplificada, miniatura de 800 × 1000 en `public/portfolio/` e imágenes para compartir (`docs/compartir-invitaciones.md`). Compara con cómo entraron las N°12 a N°15. Antes: verla en un celular real y hacer un pedido de prueba completo en local.
 
-El precio, la colección y lo que incluye los decide Emilio: pregúntaselos. No los deduzcas de otra plantilla ni de cuánto movimiento tiene el diseño. Mira cómo están hoy en `lib/commercial/pricing.ts` y en el catálogo.
+El precio, la colección y lo que incluye los decide Emilio: pregúntaselos. No los deduzcas de otra plantilla ni de cuánto movimiento tiene el diseño. Se guardan en `collection`, dentro de la familia, y en `lib/commercial/pricing.ts`. Sin colección, el diseño sale al precio general.
