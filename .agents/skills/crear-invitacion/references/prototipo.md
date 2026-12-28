@@ -4,8 +4,8 @@
 
 | Archivo | Qué hace | ¿Se cambia? |
 | --- | --- | --- |
-| `direccion.md` | La dirección y la acción de cada sección | Sí, primero |
-| `scenes.ts` | El diseño: una escena por sección | Sí, casi todo el trabajo |
+| `direccion.md` | La premisa, el recorrido y el papel de cada dato | Sí, primero |
+| `scenes.ts` | El diseño: reúne las escenas. Si crece, repártelo en carpetas propias (`mundo/recorrido.ts`) e impórtalas con ruta relativa: pasan completas a la plantilla | Sí, casi todo el trabajo |
 | `copy.ts` | Los textos por sección y por clave, los de la confirmación y el orden de las secciones | Sí, en la voz del diseño |
 | `Invitation.module.css` | Letra, color y la página sencilla | Sí. Conserva `--paper`, `--ink` y `--accent` como `#rrggbb` |
 | `assets/` | `foto.webp` de muestra, `fonts/` y texturas | Sí. Se piden como `/invitation-releases/<slug>/v1/…` |
@@ -46,12 +46,29 @@ const gifts: Scene = {
 - `advance(p)` da la misma imagen sin importar qué `p` hubo antes, porque la gente sube y baja, y el motor desarma las escenas lejanas para no llenar la memoria. Si dibujas por acumulación, guarda en la escena hasta dónde vas y empieza de cero en `mount`.
 - Si escribes un texto **en el dibujo** y no en la página, avisa dónde quedó con `written({ x, y, w, h })`. Así el botón de la canción no lo tapa.
 - `opening` (milisegundos) es para la portada: corre sola al abrir.
-- Con movimiento reducido, `advance` llega una vez con `1`. Esa imagen tiene que estar completa.
+- Con movimiento reducido, `advance` llega una vez con `1`. Esa imagen tiene que estar completa: ahí el recorrido se cuenta con composición, no con movimiento.
 - Puedes dibujar con canvas, SVG o elementos con CSS (`add(nodo)`). Elige lo que mejor imite el material.
-- Una sección sin escena conserva la página sencilla. Sirve mientras avanzas, no para entregar.
+- Una sección puede quedarse quieta: `screens: 1` y un `mount` que solo acomoda los textos, o ninguna escena y su composición en el CSS del diseño. Si dibujas detrás, mira que el dibujo no tape los textos: `revisar.mjs` no lo nota. Anótalo en la ficha, para que sea una decisión y no un olvido.
 - **Galería:** `placePhotos(stage, redibujar)` te da cada foto y su botón. Dibuja la foto en el material del diseño y pon el botón encima, del mismo tamaño y de 44 px o más: al tocarlo se ve completa. Puede haber de 1 a 8, verticales u horizontales; algunas llegan tarde y alguna puede fallar, así que el marco también tiene que verse bien vacío. Que no sea una cuadrícula igual a la de otra invitación. Mira cómo lo hacen `vitral`, `jardin-de-papel` y `dalia-coral`.
 - `fit` devuelve 0 si ni la letra más pequeña cabe: dale más espacio.
 - Los números de la cuenta regresiva son `[data-unit]` y se actualizan solos. Si la escena la dibuja, marca el bloque con `data-spoken` para dejarlo solo en voz alta.
+
+## Que se sienta un solo recorrido
+
+El motor monta cada sección por separado y desarma las lejanas. Tres maneras de que no se note el corte, de la más simple a la más costosa. Usa la primera que alcance:
+
+1. **Relevo:** la última imagen de una sección es la primera de la siguiente: el mismo color, un objeto en el mismo lugar o la misma dirección. En Hilo azul, el hilo sale por donde entra después.
+2. **Mundo compartido:** un módulo del diseño dibuja el escenario (hora, luz, horizonte) según el avance total, y cada escena le pasa su tramo. Calcúlalo con `sceneOrder`, porque pueden faltar secciones.
+3. **Secciones solapadas:** cada una empieza bajo la anterior y un módulo común lleva la cámara, sin cortes. Mira `flower/journey.ts` y `flower/stops.ts` en `dalia-coral`, que es la más corta, y `paper/journey.ts` en `jardin-de-papel`, que tiene profundidad y es la más pesada.
+   - En el CSS, `--overlap` con margen negativo, solo dentro de `prefers-reduced-motion: no-preference`, y toques solo para la sección que se ve.
+   - `screens` incluye la llegada y la salida. Al enfocar un campo con el teclado, la página baja hasta donde se ve.
+   - `revisar.mjs` necesita saber dónde está completa cada sección. Díselo desde `mount`, en pantallas desde su inicio: `stage.parentElement!.dataset.rest = "0.95"`.
+
+El orden también cuenta la historia: cámbialo en `order`, dentro de `copy.ts`. Tienen que estar las trece.
+
+## Interacción
+
+Tocar, arrastrar o inclinar puede revelar algo del mundo. Nunca es la única forma de llegar a un dato, ni bloquea la bajada (`touch-action: pan-y`). Escucha en un nodo que agregues con `add()`, que se va con la escena: el motor no avisa cuando la desarma. Lo que se agrega así no lo anuncia un lector de pantalla; si es un control de verdad, tiene que existir en la página y responder al teclado.
 
 ## Topes
 

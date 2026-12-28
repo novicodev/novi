@@ -7,6 +7,8 @@
 /* The readable page: what is seen without JavaScript, and the starting place of every text. */
 .scene { position: relative; background: var(--paper); }
 .stage { position: relative; display: grid; justify-items: center; align-content: safe center; gap: .5em; padding: 14vh 8vw; text-align: center; }
+/* Over whatever `canvas()` draws behind them, also in a section that leaves its texts where they are. */
+.stage > :where(*) { position: relative; }
 .stage p { max-width: 34rem; white-space: pre-line; overflow-wrap: anywhere; }
 .stage h1 { color: var(--accent); font: 400 clamp(3rem, 16vw, 6.5rem)/1 Georgia, serif; overflow-wrap: anywhere; }
 .stage h2 { font: 400 1.9em/1.15 Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; }

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * node nueva-plantilla.mjs <slug> --nombre "Vitral" --variante vidriera
- * Convierte prototipos/<slug>/ en la plantilla <slug>@1 de Novi: copia el diseño sin cambiarlo,
+ * Convierte prototipos/<slug>/ en la plantilla <slug>@1 de Novi: copia el diseño con sus carpetas, sin cambiarlo,
  * escribe los archivos que son iguales en toda plantilla de XV y la registra. No toca otras plantillas.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 
 const { values, positionals: [slug] } = parseArgs({ allowPositionals: true, options: { nombre: { type: "string" }, variante: { type: "string" } } });
@@ -14,9 +14,22 @@ const word = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 if (!word.test(slug ?? "") || !values.nombre || !word.test(values.variante ?? "")) fail('Uso: nueva-plantilla.mjs <slug> --nombre "Nombre" --variante palabra-en-minusculas');
 if (/["\\`$<>]/.test(values.nombre)) fail("El nombre no puede llevar comillas ni símbolos.");
 const prototype = join("prototipos", slug), template = join("src/invitations/templates", slug, "v1"), assets = join("public/invitation-releases", slug, "v1"), review = join("src/app/dev", slug, "page.tsx");
-const DESIGN = ["copy.ts", "scenes.ts", "Invitation.module.css"];
-for (const file of DESIGN) if (!existsSync(join(prototype, file))) fail(`Falta ${join(prototype, file)}.`);
+const plantilla = join(import.meta.dirname, "../plantilla"), written = readdirSync(plantilla).map((file) => file.replace(/\.tpl$/, ""));
+for (const file of ["copy.ts", "scenes.ts", "Invitation.module.css"]) if (!existsSync(join(prototype, file))) fail(`Falta ${join(prototype, file)}.`);
 for (const path of [template, assets, review]) if (existsSync(path)) fail(`${path} ya existe.`);
+/** Everything of the design goes along: its code and styles in any folder. The brief, the images and the review pictures are not part of it. */
+const NOT_DESIGN = new Set(["direccion.md", "assets", "revision"]);
+const design = readdirSync(prototype).filter((name) => !NOT_DESIGN.has(name) && !name.startsWith("."))
+  .flatMap((name) => statSync(join(prototype, name)).isDirectory() ? readdirSync(join(prototype, name), { recursive: true }).map((file) => join(name, file)) : [name])
+  .filter((file) => !statSync(join(prototype, file)).isDirectory());
+for (const file of design) {
+  if (![".ts", ".tsx", ".css"].includes(extname(file))) fail(`No sé qué hacer con ${join(prototype, file)}. Si es una imagen o una fuente, va en assets/; si no hace parte del diseño, sácalo.`);
+  if (written.includes(file)) fail(`${join(prototype, file)} se llama igual que un archivo de toda plantilla. Cámbiale el nombre.`);
+  for (const [, path] of readFileSync(join(prototype, file), "utf8").matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)) {
+    const target = relative(prototype, join(dirname(join(prototype, file)), path));
+    if (target.split(sep)[0] === ".." || !["", ".ts", ".tsx", `${sep}index.ts`].some((end) => design.includes(target + end))) fail(`${join(prototype, file)} importa "${path}", que no está en el diseño.`);
+  }
+}
 
 const pascal = slug.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join(""), camel = pascal[0].toLowerCase() + pascal.slice(1);
 const css = readFileSync(join(prototype, "Invitation.module.css"), "utf8");
@@ -50,9 +63,8 @@ edits.push([filter, source.replace(list, `$1, "${slug}"]`)]);
 
 mkdirSync(template, { recursive: true });
 mkdirSync(dirname(review), { recursive: true });
-for (const file of DESIGN) cpSync(join(prototype, file), join(template, file));
+for (const file of design) cpSync(join(prototype, file), join(template, file));
 if (existsSync(join(prototype, "assets"))) cpSync(join(prototype, "assets"), assets, { recursive: true });
-const plantilla = join(import.meta.dirname, "../plantilla");
 for (const file of readdirSync(plantilla)) writeFileSync(file === "page.tsx.tpl" ? review : join(template, file.replace(/\.tpl$/, "")), fill(readFileSync(join(plantilla, file), "utf8")));
 for (const [file, text] of edits) writeFileSync(file, text);
-console.log(`Listo: ${slug}@1 en ${template}\nRevisión: pnpm dev y http://localhost:3000/dev/${slug}\nAún no se vende: catálogo, demo pública y producción simplificada van en otro PR.`);
+console.log(`Listo: ${slug}@1 en ${template}, con ${design.length} archivos del diseño\nRevisión: pnpm dev y http://localhost:3000/dev/${slug}\nAún no se vende: catálogo, demo pública y producción simplificada van en otro PR.`);
