@@ -1,6 +1,6 @@
 # Dalia coral
 
-Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, a partir del prototipo de la flor gigante.
+Plantilla de XV años, N°15 del catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, a partir del prototipo de la flor gigante.
 
 - **Idea:** una sola flor coral, muy grande, acompaña toda la invitación. Crece, gira y cambia de lugar mientras se baja, y el color de la página sube detrás como una ola.
 - **Recorrido:** flor y nombre grande → foto cortada como un pétalo → mensaje → cuenta regresiva con un pétalo que cae cada segundo y se queda en el montón → fecha y un reloj de doce pétalos por hora → capilla con la flor en su ventana → mapa en las venas de un pétalo → bus entre colinas → fotos de lado a lado, que suben una sobre otra con el borde de un pétalo → ropa en un riel dorado → la misma flor en cada color reservado → lluvia de pétalos y sobres, o caja con la flor de moño → indicaciones → la flor crece cuando el invitado confirma y su nombre toma el lugar de la pregunta.
@@ -14,13 +14,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - **Canción (extra):** la flor de la invitación, pequeña, que gira mientras suena. Solo suena cuando alguien la toca, se detiene al cambiar de aplicación y el botón cambia de esquina si taparía un texto.
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. La flor son quince imágenes que se cruzan (430 KB) y se piden una sola vez, primero las de la portada. Las secciones se solapan (`--overlap`) para que la flor pase de una a otra sin corte, y `data-rest` marca dónde está completa cada una.
 - **Casos de revisión:** `/dev/dalia-coral`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
-- **Demo:** `/invitaciones/dalia-coral/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
+- **Demo:** `/invitaciones/dalia-coral/demo`, con datos ficticios y la confirmación inactiva. Lleva el botón «Quiero esta» y puede salir en buscadores.
 
-## Pendiente antes de venderla
+## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo.
-- Sobre animado: un pedido que lo contrate se rechaza al generar.
-- Catálogo y activación del flujo simplificado, en otro PR.
+- Sobre animado: no se ofrece al configurar este diseño (`unavailableAddons` en el catálogo) y el servidor lo rechaza.
+- Música y galería: antes de confirmar un pedido con esos extras, la base de datos necesita la migración `20261227210000_novi_music_and_gallery.sql`.
 
 Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
 

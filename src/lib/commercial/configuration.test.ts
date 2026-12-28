@@ -12,6 +12,10 @@ describe("public commercial navigation", () => {
     expect(readConfiguration("luz-de-gracia",{})).toBeNull();
     for (const addons of ["giftRegistry","music,music"]) expect(readConfiguration("cielo-floral",{addons})).toMatchObject({ validAddons: false, addons: [] });
   });
+  it("drops an extra the design cannot deliver and asks to review the selection", () => {
+    expect(readConfiguration("vitral", { addons: "music,animated-envelope" })).toMatchObject({ validAddons: false, addons: ["music"] });
+    expect(readConfiguration("vitral", { addons: "music,photo-gallery,novi-rsvp" })).toMatchObject({ validAddons: true, addons: ["music", "photo-gallery", "novi-rsvp"] });
+  });
   it("normalizes hostile variant/event values to the catalog rather than propagating them", () => {
     const selection = readConfiguration("cielo-floral",{ variant: "../private",eventType: "unapproved",configured: "1" });
     expect(selection).toMatchObject({ variant: { slug: "cielo-luminoso" },eventType: "xv",addons: [] });

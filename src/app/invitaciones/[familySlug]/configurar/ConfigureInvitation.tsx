@@ -4,9 +4,10 @@ import { browserAttribution, trackPublicEvent } from "@/lib/analytics/browser";
 import { PublicEventSchema } from "@/lib/analytics/contracts";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { COMMERCIAL_ADDONS, CommercialAddonSelectionSchema, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
+import { CommercialAddonSelectionSchema, formatAddonPrice, type CommercialAddonId } from "@/lib/commercial/addons";
 import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
 import { configurationParams } from "@/lib/commercial/configuration";
+import { offeredAddons } from "@/lib/commercial/eligibility";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FieldSet, FieldLegend } from "@/components/ui/field";
@@ -35,7 +36,7 @@ export function ConfigureInvitation({ familySlug, variantSlug, eventType, initia
   }}>
     <Card><CardHeader><CardTitle>Invitación base incluida</CardTitle><CardDescription>Datos de tu evento, celebración, contenido, foto principal y confirmación por WhatsApp.</CardDescription></CardHeader></Card>
     <FieldSet><FieldLegend>Servicios adicionales</FieldLegend><div className="grid gap-3 sm:grid-cols-2">
-      {COMMERCIAL_ADDONS.map((addon) => <div key={addon.id}
+      {offeredAddons(familySlug).map((addon) => <div key={addon.id}
         className={`flex cursor-pointer flex-col gap-3 rounded-xl border p-5 transition-colors hover:border-ring focus-within:ring-2 focus-within:ring-ring/50 ${addons.includes(addon.id) ? "border-ring bg-muted/40" : "border-border bg-card"}`}
         >
         <label className="flex cursor-pointer flex-col gap-3" onClick={(event) => { if (window.getSelection()?.toString()) event.preventDefault(); }}>

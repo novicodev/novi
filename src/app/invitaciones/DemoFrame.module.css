@@ -4,6 +4,15 @@
     linear-gradient(180deg, #f2ede3 0%, #f8f5ed 18rem, #f8f5ed 100%);
 }
 
+/* The height of `.choose` with its margin: a design that reads them keeps its texts and its music button above. */
+.withChoice { --action-space: 68px; --action-lift: 68px; }
+
+/* The demo bar pushes a full-screen cover down, so there the button would cover its last texts: it waits until the bar is gone. */
+@media (scripting: enabled) {
+  .withChoice[data-waiting] { --action-lift: 0px; }
+  .withChoice[data-waiting] .choose { visibility: hidden; opacity: 0; }
+}
+
 .demoBar {
   display: flex;
   flex-wrap: wrap;
@@ -124,6 +133,7 @@
   text-decoration: none;
   white-space: nowrap;
   box-shadow: 0 6px 20px rgba(27, 23, 20, 0.28);
+  transition: opacity 0.25s, visibility 0.25s;
 }
 
 @media (max-width: 639px) {

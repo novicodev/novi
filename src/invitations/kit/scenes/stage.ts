@@ -65,8 +65,9 @@ export function mountScenes(root: HTMLElement, scenes: Scenes, facts: Facts): ()
     view: null as SceneView | null, undo: [] as Array<() => void>, styled: new Set<HTMLElement>(), target: 0, shown: -1,
   }));
   type Part = (typeof parts)[number];
+  // `--action-space` is what a fixed button of the page around takes at the bottom, as in the public demos.
   const probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+  probe.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:calc(100svh - var(--action-space, 0px));visibility:hidden;pointer-events:none";
   root.append(probe);
   let W = 0, H = 0, full = 0, frame = 0, last = 0, opened = 0, resizing = 0, reply: Reply | null = null;
 

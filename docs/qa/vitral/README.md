@@ -1,6 +1,6 @@
 # Vitral
 
-Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, después de ver el prototipo.
+Plantilla de XV años, N°13 del catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, después de ver el prototipo.
 
 - **Idea:** todo está hecho de vidrio de color, plomo y sol. La foto es el centro de una ventana y la luz entra a cada sección mientras se baja.
 - **Recorrido:** foto entre flores de vidrio y nombre cortado en vidrio → mensaje con la luz que cruza la pared → rosetón con los días y un vidrio más por segundo → fecha y un reloj por hora → campana con azucenas → mapa donde el plomo son las calles → bus → ventanal con las fotos → una ventana por prenda → discos de colores → sobre o caja que se arma por piezas → indicaciones en un cuadro de sol → el nombre del invitado en vidrio al responder.
@@ -14,13 +14,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - **Pared:** alterna noche y día. Las secciones opcionales toman el lado contrario de la anterior, así ninguna combinación se ve repetida.
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. Cada ventana se pinta una vez, cuando el navegador está libre, y el scroll solo mueve la luz.
 - **Casos de revisión:** `/dev/vitral`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
-- **Demo:** `/invitaciones/vitral/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
+- **Demo:** `/invitaciones/vitral/demo`, con datos ficticios y la confirmación inactiva. Lleva el botón «Quiero esta» y puede salir en buscadores.
 
-## Pendiente antes de venderla
+## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo.
-- Sobre animado: un pedido que lo contrate se rechaza al generar.
-- Catálogo y activación del flujo simplificado, en otro PR.
+- Sobre animado: no se ofrece al configurar este diseño (`unavailableAddons` en el catálogo) y el servidor lo rechaza.
+- Música y galería: antes de confirmar un pedido con esos extras, la base de datos necesita la migración `20261227210000_novi_music_and_gallery.sql`.
 
 Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
 

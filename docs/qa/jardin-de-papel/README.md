@@ -1,6 +1,6 @@
 # Jardín de papel
 
-Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, después de ver el prototipo.
+Plantilla de XV años, N°14 del catálogo. Emilio pidió llevarla a Novi el 27 de diciembre de 2026, después de ver el prototipo.
 
 - **Idea:** la invitación es un jardín de papel recortado y se recorre hacia adentro. Se entra por las letras XV, que son ventanas, y cada sección es un claro donde la cámara se detiene.
 - **Recorrido:** XV y nombre → foto en un arco de papel → mensaje → rosetones que se despliegan con los días, horas, minutos y segundos → calendario del mes con una flor en el día → capilla → pueblo desplegable con el camino a la fiesta → bus → fotos colgadas de cuerdas → ropa de papel colgada → una flor por color reservado → carta que se dobla en sobre, o caja con moño → indicaciones → una flor con el nombre del invitado al responder.
@@ -13,13 +13,13 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio pidió llevarla
 - **Canción (extra):** una flor de papel que gira mientras suena. Solo suena cuando alguien la toca, se detiene al cambiar de aplicación y el botón cambia de esquina si taparía un texto.
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. Las secciones se solapan (`--overlap`) para que la cámara no se corte entre una y otra. `data-rest` marca dónde está completa cada sección y `revisar.mjs` lo usa. Mientras la cámara se mueve solo se agrandan imágenes ya recortadas.
 - **Casos de revisión:** `/dev/jardin-de-papel`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
-- **Demo:** `/invitaciones/jardin-de-papel/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
+- **Demo:** `/invitaciones/jardin-de-papel/demo`, con datos ficticios y la confirmación inactiva. Lleva el botón «Quiero esta» y puede salir en buscadores.
 
-## Pendiente antes de venderla
+## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo: es la más pesada de las nuevas.
-- Sobre animado: un pedido que lo contrate se rechaza al generar.
-- Catálogo y activación del flujo simplificado, en otro PR.
+- Sobre animado: no se ofrece al configurar este diseño (`unavailableAddons` en el catálogo) y el servidor lo rechaza.
+- Música y galería: antes de confirmar un pedido con esos extras, la base de datos necesita la migración `20261227210000_novi_music_and_gallery.sql`.
 
 Recorrido del caso completo en Chrome, a 390 px y con la barra del navegador escondida:
 

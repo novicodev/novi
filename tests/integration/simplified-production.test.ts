@@ -7,6 +7,10 @@ import { seedHistoricalClosure } from "../helpers/historical-closure";
 import { historicalOrder, syntheticNoviOrder } from "../helpers/commercial-fixtures";
 import { defaultProductionSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { cuentoDeHadasFixtureInput } from "@/invitations/templates/cuento-de-hadas/v1/fixtures";
+import { daliaCoralFixtureInput } from "@/invitations/templates/dalia-coral/v1/fixtures";
+import { hiloAzulFixtureInput } from "@/invitations/templates/hilo-azul/v1/fixtures";
+import { jardinDePapelFixtureInput } from "@/invitations/templates/jardin-de-papel/v1/fixtures";
+import { vitralFixtureInput } from "@/invitations/templates/vitral/v1/fixtures";
 import { productionTemplateForDesign } from "@/invitations/templates/registry";
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import { rosaFixtureInput } from "@/invitations/templates/rosa-ceremonial/v1/fixtures";
@@ -22,6 +26,10 @@ const designs = {
   "rosa-ceremonial": { settings: defaultRosaSettings, answers: () => rosaFixtureInput().correctedAnswers },
   "xv-romantico": { settings: () => defaultProductionSettings(productionTemplateForDesign("xv-romantico")!), answers: () => xvRomanticoFixtureInput().correctedAnswers },
   "cuento-de-hadas": { settings: () => defaultProductionSettings(productionTemplateForDesign("cuento-de-hadas")!), answers: () => cuentoDeHadasFixtureInput().correctedAnswers },
+  "hilo-azul": { settings: () => defaultProductionSettings(productionTemplateForDesign("hilo-azul")!), answers: () => hiloAzulFixtureInput().correctedAnswers },
+  "vitral": { settings: () => defaultProductionSettings(productionTemplateForDesign("vitral")!), answers: () => vitralFixtureInput().correctedAnswers },
+  "jardin-de-papel": { settings: () => defaultProductionSettings(productionTemplateForDesign("jardin-de-papel")!), answers: () => jardinDePapelFixtureInput().correctedAnswers },
+  "dalia-coral": { settings: () => defaultProductionSettings(productionTemplateForDesign("dalia-coral")!), answers: () => daliaCoralFixtureInput().correctedAnswers },
 };
 
 async function pilotProject(orderDesign = "rosa-ceremonial", design: keyof typeof designs = "rosa-ceremonial", confirmed = true) {
@@ -101,13 +109,13 @@ describe.sequential("simplified production: save draft → publish previewed rev
     expect(JSON.stringify((await f.publicRow())?.published_runtime)).not.toContain("Lucía Renombrada");
   });
 
-  it("saves and publishes Cuento de hadas with no database recipe of its own", async () => {
-    const f = await pilotProject("cuento-de-hadas", "cuento-de-hadas");
+  it.each([["cuento-de-hadas", "castillo"], ["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"]] as const)("saves and publishes %s with no database recipe of its own", async (design, variant) => {
+    const f = await pilotProject(design, design);
     const saved = await saveInvitationDraft(f.projectId);
-    expect(saved).toMatchObject({ success: true, data: { release: "cuento-de-hadas@1" } });
+    expect(saved).toMatchObject({ success: true, data: { release: `${design}@1` } });
     if (!saved.success) return;
-    expect(await publishInvitationDraft(f.projectId, saved.data.revision)).toMatchObject({ success: true, data: { release: "cuento-de-hadas@1" } });
-    expect((await f.publicRow())?.published_runtime).toMatchObject({ release: { implementationKey: "cuento-de-hadas", version: 1 }, design: { variant: "castillo" } });
+    expect(await publishInvitationDraft(f.projectId, saved.data.revision)).toMatchObject({ success: true, data: { release: `${design}@1` } });
+    expect((await f.publicRow())?.published_runtime).toMatchObject({ release: { implementationKey: design, version: 1 }, design: { variant } });
   });
 
   it("refuses to save or publish when the template differs from the ordered design", async () => {

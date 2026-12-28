@@ -156,7 +156,7 @@ export function mountEmbroidery(root: HTMLElement, facts: Facts): () => void {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, copy = sceneCopy(facts), sections = [...root.querySelectorAll<HTMLElement>("[data-scene]")];
   const probe = document.createElement("div"), needle = document.createElement("span"), stop = new AbortController(), listen = { signal: stop.signal, passive: true };
   let views: SceneView[] = [], W = 0, H = 0, full = 0, run = 0, frameId = 0, last = 0, coverStart = 0, idle = 0, resizing = 0, greeted = false, reply: Reply | null = null;
-  probe.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none";
+  probe.style.cssText = "position:fixed;top:0;width:0;height:100vh;height:calc(100svh - var(--action-space, 0px));visibility:hidden;pointer-events:none";
   needle.innerHTML = NEEDLE; needle.dataset.needle = ""; needle.ariaHidden = "true";
   root.append(probe);
 
