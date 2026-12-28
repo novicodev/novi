@@ -1,9 +1,12 @@
 /* eslint-disable @next/next/no-img-element -- Signed and opaque runtime URLs must be used directly. */
 import { Suspense, type ReactNode } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
+import { PhotoGallery } from "@/invitations/kit/gallery/PhotoGallery";
+import { InvitationMusic } from "@/invitations/kit/music/InvitationMusic";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { Embroidery } from "./Embroidery";
 import { readFacts, sceneCopy, sceneOrder, type HiloAzulData, type SceneId } from "./facts";
+import { MusicArt } from "./MusicArt";
 import { RsvpForm } from "./RsvpForm";
 import styles from "./Invitation.module.css";
 
@@ -29,6 +32,7 @@ export default function Invitation({ data }: { data: HiloAzulData }) {
     </>,
     countdown: <>{texts("countdown")}<div data-spoken><Countdown target={facts.start} variant="classic" className={styles.countdown} /></div></>,
     date: <>{texts("date")}<p data-spoken><time dateTime={facts.start}>{copy.cover.date}</time></p></>,
+    gallery: <>{texts("gallery")}<PhotoGallery photos={facts.gallery} /></>,
     rsvp: <>
       <h2 data-spoken id="hilo-rsvp">{facts.rsvp ? "¿Vienes?" : "Te espero"}</h2>
       {copy.rsvp.deadline && <p data-t="deadline">{copy.rsvp.deadline}</p>}
@@ -44,6 +48,7 @@ export default function Invitation({ data }: { data: HiloAzulData }) {
     {sceneOrder(facts).map((id) => <section key={id} className={styles.scene} data-scene={id} aria-labelledby={copy[id].title || id === "rsvp" ? `hilo-${id}` : undefined}>
       <div className={styles.stage}>{content[id] ?? texts(id)}</div>
     </section>)}
+    {facts.music && <InvitationMusic song={facts.music}><MusicArt /></InvitationMusic>}
     <Embroidery facts={facts} />
   </main>;
 }

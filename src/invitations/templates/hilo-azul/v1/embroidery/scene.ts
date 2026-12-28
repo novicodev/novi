@@ -13,6 +13,8 @@ export type SceneInput = {
   /** Where the red thread comes in, and the ground of the previous section. */
   enter: number; previous: string | null;
   photo: HTMLImageElement | null; scale: number;
+  /** The photos of the gallery, which can still be on their way. */
+  images?: HTMLImageElement[];
   /** Height once the browser bar hides. What the guest reads stays inside `h`; the cloth goes on to here. */
   full: number;
 };
@@ -26,8 +28,12 @@ export type Scene = {
   live?: (c: Context, clock: Clock, p: number) => void;
   /** Redrawn with the scroll. `max` is the furthest progress reached. */
   moving?: (c: Context, p: number, max: number) => void;
+  /** Heavy work to do before the guest arrives, one part per call. Says whether it did something. */
+  ahead?: () => boolean;
   /** The stitches go over the moving pieces. */
   front?: boolean;
+  /** Where the buttons of the photos go: left, top, width and height. They stay over what `moving` draws. */
+  photos?: Array<[number, number, number, number]>;
   /** Stitches that answer the guest. */
   reply?: { name: (name: string) => Stitch[]; party: Stitch[] };
 };

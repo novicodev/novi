@@ -11,8 +11,14 @@ type Placed = { element: HTMLElement; x: number; y: number; top: number };
 
 /** The texts of a section. They come closer with the paper they are on, always around the center of the screen. */
 export function textsOf(context: SceneContext) {
-  const { W, H, text, style, fit } = context, all: Placed[] = [];
+  const { W, H, text, style, fit } = context, all: Placed[] = [], held: Placed[] = [];
   return {
+    /** A button over something the scene draws. It moves with the paper, like the texts. */
+    hold(element: HTMLElement | undefined, x: number, y: number, w: number, h: number) {
+      if (!element) return;
+      style(element, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, transformOrigin: `${W / 2 - x}px ${H / 2 - y}px` });
+      held.push({ element, x, y, top: 0 });
+    },
     /** Puts texts one under another, each with its largest letter that fits. What was not answered leaves no gap. */
     stack(width: number, rows: Row[]) {
       const placed: Placed[] = [];
@@ -43,7 +49,7 @@ export function textsOf(context: SceneContext) {
     },
     /** `scale` is how close the paper is; beyond the stop the texts fade before they are too large to read. */
     move(scale: number, drift: number, opacity: number) {
-      for (const { element } of all) { element.style.opacity = String(opacity); element.style.visibility = opacity ? "visible" : "hidden"; element.style.transform = `translate(${drift.toFixed(1)}px, 0px) scale(${scale.toFixed(4)})`; }
+      for (const { element } of [...all, ...held]) { element.style.opacity = String(opacity); element.style.visibility = opacity ? "visible" : "hidden"; element.style.transform = `translate(${drift.toFixed(1)}px, 0px) scale(${scale.toFixed(4)})`; }
     },
   };
 }

@@ -1,7 +1,7 @@
 @font-face { font-family: "Elsie Swash Caps"; src: url("/invitation-releases/jardin-de-papel/v1/fonts/elsieswashcaps.woff2") format("woff2"); font-weight: 900; font-display: swap; }
 @font-face { font-family: "Figtree"; src: url("/invitation-releases/jardin-de-papel/v1/fonts/figtree.woff2") format("woff2"); font-weight: 500; font-display: swap; }
 
-.invitation { --paper: #fffaf2; --ink: #0f4f49; --accent: #b01650; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; font: 500 1.125rem/1.5 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.invitation { --paper: #fffaf2; --ink: #0f4f49; --accent: #b01650; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #0f4f49; --viewer-ink: #fffaf2; --viewer-key: #ffd0dc; --music-back: #fffaf2; --music-ink: #0f4f49; --music-sign: #7d0c39; font: 500 1.125rem/1.5 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 .invitation * { box-sizing: border-box; margin: 0; }
 
 /* The readable page: what is seen without JavaScript, and the starting place of every text. */
@@ -14,6 +14,7 @@
 .scene[data-scene="ceremony"] { background: #ffe9b8; }
 .scene[data-scene="reception"] { background: #dcc8f5; }
 .scene[data-scene="transport"] { background: #bbe2f2; }
+.scene[data-scene="gallery"] { background: #b4dfd8; }
 .scene[data-scene="dress"] { background: #ffc0d1; }
 .scene[data-scene="colors"] { background: #f3e3c6; }
 .scene[data-scene="gifts"] { background: #bde5c4; }
@@ -50,3 +51,10 @@
   .invitation[data-live] .scene { pointer-events: none; }
   .invitation[data-live] .stage { pointer-events: auto; }
 }
+
+/* A paper flower that turns while the song plays. */
+.musicArt { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 5px rgb(20 8 30 / .34)); }
+.musicArt > g { transform-origin: 28px 28px; animation: turn 16s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt > g { animation-play-state: running; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .musicArt > g { animation: none; } }

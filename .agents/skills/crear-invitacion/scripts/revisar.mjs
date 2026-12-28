@@ -51,6 +51,14 @@ function inspect({ id }) {
     if (live && rects.some(({ top, bottom }) => top < -1 || bottom > H + 1)) problems.push(`${short(node)} queda cortado o debajo de la barra del navegador`);
     if (node.matches("a, input, button") && rects[0].height < 44) problems.push(`${short(node)} es difícil de tocar: mide ${Math.round(rects[0].height)} px de alto`);
   }
+  for (const button of stage.querySelectorAll("[data-gallery] button")) {
+    const { left, right, top, bottom, width, height } = button.getBoundingClientRect();
+    if (hidden(button) || getComputedStyle(button).pointerEvents === "none") continue;
+    if (width < 44 || height < 44) problems.push(`una foto es difícil de tocar: mide ${Math.round(width)} × ${Math.round(height)} px`);
+    if (left < -1 || right > W + 1 || (live && (top < -1 || bottom > H + 1))) problems.push("una foto se sale de la pantalla");
+  }
+  const music = document.querySelector("audio")?.parentElement?.querySelector("button")?.getBoundingClientRect();
+  if (music) for (const { node, rects } of boxes) if (!hidden(node) && rects.some((text) => text.left < music.right - 2 && text.right > music.left + 2 && text.top < music.bottom - 2 && text.bottom > music.top + 2)) problems.push(`el botón de la canción tapa ${short(node)}`);
   for (let i = 0; i < boxes.length; i++) for (let k = i + 1; k < boxes.length; k++) {
     const [a, b] = [boxes[i], boxes[k]];
     if (a.node.contains(b.node) || b.node.contains(a.node)) continue;
@@ -77,7 +85,7 @@ async function review({ screen, sample }) {
   let weight = 0;
   page.on("pageerror", (error) => note(where, `error de la página: ${error.message}`));
   page.on("console", (message) => { if (message.type() === "error" && !/favicon|foto\.webp/.test(message.text() + message.location().url)) note(where, `error en la consola: ${message.text().slice(0, 160)}`); });
-  page.on("response", async (response) => { if (/^(image|font)\//.test(response.headers()["content-type"] ?? "")) weight += (await response.body().catch(() => "")).length; });
+  page.on("response", async (response) => { if (/^(image|font)\//.test(response.headers()["content-type"] ?? "") && !/foto\.webp|xv-muestras/.test(response.url())) weight += (await response.body().catch(() => "")).length; });
   await page.goto(link(sample), { waitUntil: "load" });
   await page.waitForSelector("[data-scene]");
   await page.waitForSelector("[data-live]", { timeout: 6000 }).catch(() => note(where, "la invitación no se activó: se quedó en la página sencilla"));
@@ -100,7 +108,7 @@ async function review({ screen, sample }) {
     await page.screenshot({ path: file, type: "jpeg", quality: 70, scale: "css" });
     shots.push(file);
   }
-  if (weight > 600_000) note("peso", `imágenes y fuentes suman ${Math.round(weight / 1000)} KB; el tope es 600 KB sin la foto de la clienta`);
+  if (weight > 600_000) note("peso", `imágenes y fuentes suman ${Math.round(weight / 1000)} KB; el tope es 600 KB sin las fotos de la clienta`);
   // One picture with the whole invitation, to look at it at a glance and for the pull request.
   const sheet = await context.newPage(), wide = Math.min(screen.width, 480), columns = Math.min(shots.length, 6);
   await sheet.setViewportSize({ width: columns * (wide / 2 + 8) + 8, height: 600 });
@@ -111,7 +119,8 @@ async function review({ screen, sample }) {
 /** A simple phone: four times slower than this computer, alone so that nothing else competes with it. */
 async function measure() {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await context.newPage();
-  await page.goto(link(cases[0]), { waitUntil: "load" });
+  // The case with every section.
+  await page.goto(link(cases.includes("completo") ? "completo" : cases[0]), { waitUntil: "load" });
   await page.waitForSelector("[data-live]", { timeout: 6000 }).catch(() => {});
   await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: 4 });
   for (const id of await page.$$eval("[data-scene]", (nodes) => nodes.map((node) => node.dataset.scene))) {

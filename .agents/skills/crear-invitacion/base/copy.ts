@@ -29,6 +29,7 @@ export function sceneCopy(facts: Facts): Record<SceneId, Record<string, string>>
     ceremony: ceremony ? { title: "La ceremonia", when: when(ceremony), place: ceremony.name, address: ceremony.address, link: ceremony.map && "Cómo llegar" } : {},
     reception: { title: "La fiesta", when: when(reception), place: reception.name, address: reception.address, link: reception.map && "Cómo llegar" },
     transport: transport ? { title: "Vamos en bus", when: `Sale: ${when(transport)}`, place: transport.name, address: transport.address, text: transport.instructions, link: "Punto de encuentro" } : {},
+    gallery: { title: "Mis fotos", text: facts.gallery.length > 1 ? "Toca una para verla completa" : "Tócala para verla completa" },
     dress: dress ? { title: DRESS_TITLE[dress.code], text: dress.note || DRESS[dress.code] } : {},
     colors: colors ? { title: "Colores reservados", text: [...colors.known.map(({ name }) => capitalize(name)), colors.written].filter(Boolean).join(", ") } : {},
     gifts: gifts ? { title: GIFTS[gifts.mode as keyof typeof GIFTS], text: gifts.details || "Que vengas ya es el regalo." } : {},

@@ -16,6 +16,8 @@ export type SceneContext = {
   text(key: string): HTMLElement | null;
   /** Adds art behind the texts, or in front of them. It is removed with the scene. */
   add<T extends Element>(node: T, front?: boolean): T;
+  /** Says where a text drawn on the canvas is, so the music button does not cover it. */
+  written(box: { x: number; y: number; w: number; h: number }): void;
   /** A canvas of the whole screen, already scaled to CSS pixels. */
   canvas(front?: boolean): CanvasRenderingContext2D;
   /** Changes an element of the page; its own style comes back when the scene goes. */
@@ -31,8 +33,8 @@ export type SceneView = {
   reply?(reply: Reply): void;
 };
 export type Scene = {
-  /** Screens of scroll it holds. 1 does not hold. */
-  screens?: number;
+  /** Screens of scroll it holds. 1 does not hold. A gallery can hold more the more photos it has. */
+  screens?: number | ((facts: Facts) => number);
   /** Milliseconds it plays by itself when the page opens, for the cover. */
   opening?: number;
   mount(context: SceneContext): SceneView | void;
@@ -93,6 +95,7 @@ export function mountScenes(root: HTMLElement, scenes: Scenes, facts: Facts): ()
       text: (key) => stage.querySelector<HTMLElement>(`[data-t="${key}"]`),
       style: (element, styles) => { if (element) style(part, element as HTMLElement, styles); },
       fit: (element, box) => { if (!element) return box.max; style(part, element as HTMLElement, {}); return fit(element as HTMLElement, box); },
+      written: ({ x, y, w, h }) => { const mark = add(document.createElement("span")); mark.dataset.written = ""; mark.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;pointer-events:none`; },
       canvas: (front) => {
         const canvas = document.createElement("canvas"), scale = Math.min(2, devicePixelRatio || 1);
         canvas.width = Math.round(W * scale); canvas.height = Math.round(full * scale);
@@ -151,7 +154,7 @@ export function mountScenes(root: HTMLElement, scenes: Scenes, facts: Facts): ()
     W = root.clientWidth; H = probe.clientHeight;
     if (W < 300 || H < 480) { delete root.dataset.live; return; }
     root.dataset.live = "";
-    for (const { section, scene } of parts) section.style.setProperty("--screens", String(still ? 1 : scene?.screens ?? 1));
+    for (const { section, scene } of parts) section.style.setProperty("--screens", String(still ? 1 : typeof scene?.screens === "function" ? scene.screens(facts) : scene?.screens ?? 1));
     full = Math.max(H, parts[0].stage.clientHeight);
     if (still) for (const part of parts) part.target = part.shown = 1;
     update();

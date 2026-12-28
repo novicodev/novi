@@ -159,6 +159,7 @@ export const date: Scene = {
         glass(c, disc(r, r, 4.5 * u, 16), C.fuchsia, { w: 1.4 * u, streaks: false });
       }, { x: cx - r - 4, y: clockY - r - 4, outline: disc(r + 4, r + 4, r) }) };
     });
+    clocks.forEach(({ cx }) => context.written({ x: cx - r, y: clockY - r, w: several ? 2 * r : room, h: 2 * r + (several ? (tall ? 56 : 72) * u : 0) }));
     const write = (c: Ink) => {
       c.textAlign = "left"; c.fillStyle = ground.title; c.font = fontOf((tall ? 27 : 44) * u); c.fillText(capitalize(facts.weekday), side, tall ? y + h + 43 * u : H * 0.17);
       WEEK.forEach((day, i) => {

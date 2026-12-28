@@ -15,7 +15,7 @@ describe("Hilo azul release", () => {
   });
   it("rejects add-ons it does not show and another template's settings", () => {
     const input = hiloAzulFixtureInput();
-    expect(compileHiloAzul({ ...input, commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement: "music", source: "addon" }] }) }).ok).toBe(false);
+    expect(compileHiloAzul({ ...input, commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement: "envelopeMotion", source: "addon" }] }) }).ok).toBe(false);
     expect(compileHiloAzul({ ...input, settings: { ...input.settings, variant: "castillo" as never } }).ok).toBe(false);
   });
   it("ships its fonts with their licenses", () => {

@@ -12,6 +12,7 @@ export type XvData = {
     countdown?: unknown;
     whatsappRsvp?: { payload: { phone: string; message: string; deadline?: string | null } };
     noviRsvp?: unknown;
+    music?: { payload: { title: string; artist?: string } };
   };
   assets: Array<{ role: string; src: string; alt: string }>;
   guest: { name: string } | null;
@@ -19,6 +20,8 @@ export type XvData = {
 };
 type Details = XvData["content"]["details"];
 export type Color = { name: string; hex: string };
+export type Photo = { src: string; alt: string };
+export type Song = { src: string; title: string; artist: string };
 
 const TIME_ZONE = "America/Bogota";
 const at = (date: string, time: string) => `${date}T${time}:00-05:00`;
@@ -50,8 +53,17 @@ function reservedColors(details: Details["reservedColors"]) {
   return { known: [...known, ...extra], written: readable ? "" : capitalize(details.other!.trim()) };
 }
 
+/** The photos and the song exist only when the order has them: the form does not promise them. */
+export function readMedia({ assets, capabilities }: Pick<XvData, "assets" | "capabilities">): { gallery: Photo[]; music: Song | null } {
+  const credit = capabilities.music?.payload, song = credit && assets.find(({ role }) => role === "audio");
+  return {
+    gallery: assets.filter(({ role }) => role === "gallery").map(({ src, alt }) => ({ src, alt })),
+    music: song ? { src: song.src, title: credit.title, artist: credit.artist ?? "" } : null,
+  };
+}
+
 /** Only confirmed answers. Whatever the client did not answer is null or empty, never a placeholder. */
-export function readFacts({ content, publicFacts: { event }, capabilities, guest, design }: XvData) {
+export function readFacts({ content, publicFacts: { event }, capabilities, assets, guest, design }: XvData) {
   const start = event.startsAt, date = start.slice(0, 10);
   const place = (kind: "ceremony" | "reception") => {
     const moment = content.moments.find((candidate) => candidate.kind === kind);
@@ -78,6 +90,7 @@ export function readFacts({ content, publicFacts: { event }, capabilities, guest
     /** "No mencionar regalos" removes the section; it never becomes "Sin regalos". */
     gifts: gifts && gifts.mode !== "none" ? { mode: gifts.mode, details: gifts.details?.trim() ?? "" } : null,
     note: note?.trim() ?? "",
+    ...readMedia({ assets, capabilities }),
     countdown: Boolean(capabilities.countdown),
     rsvp: capabilities.noviRsvp ? "novi" as const : whatsapp ? "whatsapp" as const : null,
     whatsapp: whatsapp ? { phone: whatsapp.phone, message: whatsapp.message } : null,
@@ -90,13 +103,13 @@ export function readFacts({ content, publicFacts: { event }, capabilities, guest
 export type Facts = ReturnType<typeof readFacts>;
 
 /** Every section a complete invitation has. A design may give them another order, not drop one. */
-export const SCENES = ["cover", "message", "countdown", "date", "ceremony", "reception", "transport", "dress", "colors", "gifts", "note", "rsvp"] as const;
+export const SCENES = ["cover", "message", "countdown", "date", "ceremony", "reception", "transport", "gallery", "dress", "colors", "gifts", "note", "rsvp"] as const;
 export type SceneId = (typeof SCENES)[number];
 /** What was not answered is not in the list, and the next section takes its place. */
 export function sceneOrder(facts: Facts, order: readonly SceneId[] = SCENES): SceneId[] {
   const present: Record<SceneId, unknown> = {
     cover: true, message: facts.message || facts.hosts, countdown: facts.countdown, date: true, ceremony: facts.ceremony, reception: true,
-    transport: facts.transport, dress: facts.dress, colors: facts.colors, gifts: facts.gifts, note: facts.note, rsvp: true,
+    transport: facts.transport, gallery: facts.gallery.length, dress: facts.dress, colors: facts.colors, gifts: facts.gifts, note: facts.note, rsvp: true,
   };
   return order.filter((id) => present[id]);
 }

@@ -9,5 +9,5 @@ export const metadata: Metadata = { title: "Vitral · revisión de diseño", rob
 export default async function Page({ searchParams }: { searchParams: Promise<{ caso?: string }> }) {
   if (process.env.NODE_ENV !== "development" && process.env.VERCEL_ENV !== "preview") notFound();
   const { caso = "normal" } = await searchParams, data = Object.hasOwn(samples, caso) ? samples[caso] : samples.normal;
-  return <Invitation data={caso === "minimo" ? data : { ...data, assets: [{ role: "hero", src: "/invitation-releases/vitral/v1/foto.webp", alt: "Quinceañera ficticia" }] }} />;
+  return <Invitation data={caso === "minimo" ? data : { ...data, assets: [{ role: "hero", src: "/invitation-releases/vitral/v1/foto.webp", alt: "Quinceañera ficticia" }, ...data.assets] }} />;
 }

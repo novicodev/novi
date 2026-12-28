@@ -32,6 +32,11 @@ describe("Hilo azul readable page", () => {
     expect(colors("lila y verde").spools.map((spool) => spool.name)).toEqual(["blanco", "lila", "verde"]);
     expect(colors("tonos pastel")).toMatchObject({ spools: [{ name: "blanco" }], written: "Tonos pastel" });
   });
+  it("shows the photos and names the song only when the order has them", () => {
+    expect(html(hiloAbundantFixture).match(/aria-label="Ampliar: /g)).toHaveLength(4);
+    expect(html(hiloAbundantFixture)).toContain("Escuchar la canción: Vals de papel, de Novi");
+    expect(html(hiloFixture)).not.toMatch(/Ampliar|<audio|data-scene="gallery"/);
+  });
   it("names each kind of gift, and nothing when she prefers not to mention them", () => {
     const gifts = (mode: NonNullable<HiloAzulData["content"]["details"]["gifts"]>["mode"]) => text(html(withDetails({ gifts: { mode } })));
     expect(gifts("cash_envelopes")).toContain("Lluvia de sobres");

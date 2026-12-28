@@ -26,7 +26,7 @@ export const THEMES = {
 /** What surrounds each stop, and how many screens of scroll the camera stays there. No two neighbors share a color, whatever is missing. */
 const PLAN: Record<StopId, { theme: keyof typeof THEMES; stay: number }> = {
   cover: { theme: "yellow", stay: 0.12 }, portrait: { theme: "teal", stay: 0.5 }, message: { theme: "pink", stay: 0.45 }, countdown: { theme: "orange", stay: 0.8 }, date: { theme: "blue", stay: 0.9 }, ceremony: { theme: "yellow", stay: 0.8 }, reception: { theme: "lilac", stay: 0.95 },
-  transport: { theme: "blue", stay: 0.9 }, dress: { theme: "pink", stay: 0.7 }, colors: { theme: "sand", stay: 0.7 }, gifts: { theme: "green", stay: 1.2 }, note: { theme: "orange", stay: 0.45 }, rsvp: { theme: "yellow", stay: 0.5 },
+  transport: { theme: "blue", stay: 0.9 }, gallery: { theme: "teal", stay: 1.1 }, dress: { theme: "pink", stay: 0.7 }, colors: { theme: "sand", stay: 0.7 }, gifts: { theme: "green", stay: 1.2 }, note: { theme: "orange", stay: 0.45 }, rsvp: { theme: "yellow", stay: 0.5 },
 };
 /** Screens of scroll to leave a stop and to reach the next one, and how far each section lies under the one before. */
 export const LEAVE = 0.55, ARRIVE = 0.7, SPARE = 0.6;

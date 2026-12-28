@@ -1,9 +1,13 @@
 import { clamp, contextOf, createCanvas, random, TAU, type Context } from "./thread";
 
-type Focus = "center" | "top" | "bottom";
+/** `face` is for the gallery, where a wide patch must not cut the head of a portrait. */
+type Focus = "center" | "top" | "bottom" | "face";
 
-/** Brush-painted emulsion: the print ends where the brush stopped, not in a straight line. */
-function brushedEdge(w: number, h: number) {
+let lastEdge: HTMLCanvasElement | null = null;
+/** Brush-painted emulsion: the print ends where the brush stopped, not in a straight line. The last one is kept, because the photos of a gallery share their size. */
+function brushedEdge(width: number, height: number) {
+  const w = Math.round(width), h = Math.round(height);
+  if (lastEdge?.width === w && lastEdge.height === h) return lastEdge;
   const canvas = createCanvas(w, h), c = contextOf(canvas), r = random(23), u = w / 366;
   c.fillStyle = "#000";
   c.fillRect(15 * u, 12 * u, w - 30 * u, h - 24 * u);
@@ -21,6 +25,7 @@ function brushedEdge(w: number, h: number) {
     c.globalAlpha = 0.6 + r() * 0.4;
     c.fillRect(x, side ? h - 14 * u : 12 * u - tip, 1.3 * u, 2 * u + tip);
   }
+  lastEdge = canvas;
   return canvas;
 }
 
@@ -31,7 +36,7 @@ function brushedEdge(w: number, h: number) {
 export function printPhoto(c: Context, photo: HTMLImageElement, x: number, y: number, w: number, h: number, scale: number, focus: Focus) {
   const W = w * scale, H = h * scale, sheet = createCanvas(W, H), s = contextOf(sheet);
   const zoom = Math.max(W / photo.naturalWidth, H / photo.naturalHeight), pw = photo.naturalWidth * zoom, ph = photo.naturalHeight * zoom;
-  const place: [number, number, number, number] = [(W - pw) / 2, (H - ph) * { top: 0, center: 0.5, bottom: 1 }[focus], pw, ph];
+  const place: [number, number, number, number] = [(W - pw) / 2, (H - ph) * { top: 0, face: 0.2, center: 0.5, bottom: 1 }[focus], pw, ph];
   s.fillStyle = "#fff"; s.fillRect(0, 0, W, H); s.drawImage(photo, ...place);
   const tint = (mode: GlobalCompositeOperation, color: string, alpha = 1) => { s.globalCompositeOperation = mode; s.globalAlpha = alpha; s.fillStyle = color; s.fillRect(0, 0, W, H); };
   tint("color", "#808080");
@@ -42,8 +47,9 @@ export function printPhoto(c: Context, photo: HTMLImageElement, x: number, y: nu
   tint("screen", "#0c2a50");
   tint("multiply", "#f4f8fa");
   s.globalCompositeOperation = "source-over";
-  const r = random(9);
-  for (let i = 0; i < 1400; i++) { s.globalAlpha = r() * 0.1; s.fillStyle = r() > 0.5 ? "#fff" : "#0b2747"; s.fillRect(r() * W, r() * H, scale * (0.6 + r()), scale * (0.6 + r())); }
+  // The same grain on a small patch as on the cover.
+  const r = random(9), grains = Math.round(1400 * clamp((w * h) / 200_000, 0.15, 1));
+  for (let i = 0; i < grains; i++) { s.globalAlpha = r() * 0.1; s.fillStyle = r() > 0.5 ? "#fff" : "#0b2747"; s.fillRect(r() * W, r() * H, scale * (0.6 + r()), scale * (0.6 + r())); }
   tint("destination-in", "#000"); // keeps the sheet opaque before it takes the brushed edge
   s.drawImage(brushedEdge(W, H), 0, 0);
   c.drawImage(sheet, x, y, w, h);

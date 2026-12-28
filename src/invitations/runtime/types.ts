@@ -263,7 +263,9 @@ export type InvitationData = {
 /** Stored in events.published_runtime; guest identity is resolved per request. */
 export type PublishedInvitationData = Omit<InvitationData, "guest">;
 
-export type SharedRuntimeResolvedAsset = SharedRuntimePublishedAsset & { src: string };
+/** Media of an authored release. A song is not decoration, so only templates that play it accept its role. */
+export type RuntimeAssetRole = SharedRuntimePublishedAsset["role"] | "audio";
+export type SharedRuntimeResolvedAsset = Omit<SharedRuntimePublishedAsset, "role"> & { role: RuntimeAssetRole; src: string };
 
 /** Shared document enriched only at the server rendering boundary. */
 export type SharedRuntimeInvitationData = Omit<SharedRuntimePublishedDocument, "assets"> & {

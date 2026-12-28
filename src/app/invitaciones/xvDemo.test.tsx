@@ -20,7 +20,7 @@ describe.each(demos)("public demo of %s", (slug, name, Demo, metadata) => {
   const html = renderToStaticMarkup(<Demo />), text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
   it("shows every section, with its map, countdown, gifts and reply", () => {
-    for (const id of ["cover", "message", "countdown", "date", "ceremony", "transport", "dress", "colors", "gifts", "note", "rsvp"]) expect(html).toContain(`data-scene="${id}"`);
+    for (const id of ["cover", "message", "countdown", "date", "ceremony", "transport", "gallery", "dress", "colors", "gifts", "note", "rsvp"]) expect(html).toContain(`data-scene="${id}"`);
     for (const fact of ["Renata", "Sábado 20 de noviembre de 2027", "Capilla del Prado", "Casa Alhelí", "Parque de las Acacias", "Rosa", "Lila", "Lluvia de sobres", "1 de noviembre", "#LosXVdeRenata"]) expect(text).toContain(fact);
     // Ceremony, party and meeting point of the bus.
     expect(html.match(/href="https:\/\/maps\.google\.com/g)).toHaveLength(3);
@@ -30,6 +30,13 @@ describe.each(demos)("public demo of %s", (slug, name, Demo, metadata) => {
     expect(text).toContain(`Diseño ${name}`);
     expect(new Set(html.match(/wa\.me\/\d+/g))).toEqual(new Set(["wa.me/573000000000"]));
     expect(html).not.toContain("/request");
+  });
+  it("shows invented photos and an original song, which waits for a touch", () => {
+    const media = [...html.matchAll(/<(?:img|audio)[^>]* src="([^"]+)"/g)].map((match) => match[1]);
+    expect(media.filter((src) => src.startsWith("/invitation-releases/xv-muestras/v1/"))).toHaveLength(5);
+    for (const src of media) expect(existsSync(join(process.cwd(), "public", src)), src).toBe(true);
+    expect(html).toContain("Escuchar la canción: Vals de papel, de Novi");
+    expect(html).not.toMatch(/autoplay/i);
   });
   it("has its own address and a photograph that exists", () => {
     expect(metadata.alternates?.canonical).toBe(`https://invitanovi.com/invitaciones/${slug}/demo`);

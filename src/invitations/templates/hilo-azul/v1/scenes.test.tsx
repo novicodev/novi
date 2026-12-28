@@ -1,13 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ceremony, colors, dress, gifts, note, transport } from "./embroidery/detailScenes";
+import { gallery } from "./embroidery/galleryScene";
 import { countdown, cover, date, map, message, rsvp } from "./embroidery/mainScenes";
 import type { Context } from "./embroidery/thread";
 import { readFacts, sceneCopy, sceneOrder, type HiloAzulData } from "./facts";
 import { hiloAbundantFixture, hiloFixture, hiloReducedFixture } from "./fixtures";
 import Invitation from "./Invitation";
 
-const builders = { cover, message, countdown, date, ceremony, map, transport, dress, colors, gifts, note, rsvp };
+const builders = { cover, message, countdown, date, ceremony, map, transport, gallery, dress, colors, gifts, note, rsvp };
 /** A canvas that measures and accepts every call, enough to compose the scenes without a browser. */
 const context = new Proxy({} as Record<string, unknown>, {
   get(target, key: string) {
@@ -29,7 +30,9 @@ const longest: HiloAzulData = {
     transport: { ...hiloAbundantFixture.content.transport!, instructions: long },
   },
 };
-const orders = { hiloFixture, hiloAbundantFixture, hiloReducedFixture, longest, "without RSVP": { ...hiloReducedFixture, capabilities: {} } };
+const [photo] = hiloAbundantFixture.assets.filter(({ role }) => role === "gallery");
+const withPhotos = (count: number): HiloAzulData => ({ ...hiloFixture, assets: Array.from({ length: count }, (_, i) => ({ ...photo, src: `${photo.src}?${i}` })) });
+const orders = { hiloFixture, hiloAbundantFixture, hiloReducedFixture, longest, "without RSVP": { ...hiloReducedFixture, capabilities: {} }, "one photo": withPhotos(1), "eight photos": withPhotos(8) };
 
 describe.each(Object.entries(orders))("Hilo azul scenes: %s", (_name, data) => {
   const markup = renderToStaticMarkup(<Invitation data={data} />);
@@ -46,6 +49,11 @@ describe.each(Object.entries(orders))("Hilo azul scenes: %s", (_name, data) => {
         expect(text.y, `${id}.${key}`).toBeGreaterThanOrEqual(0);
         expect(text.y + height, `${id}.${key}`).toBeLessThanOrEqual(H);
       }
+      for (const [x, y, w, h] of scene.photos ?? []) {
+        expect(Math.min(x, y, w - 44, h - 44), id).toBeGreaterThanOrEqual(0);
+        expect([x + w <= W, y + h <= H], id).toEqual([true, true]);
+      }
+      expect(scene.photos?.length ?? 0).toBe(id === "gallery" ? facts.gallery.length : 0);
       scene.before?.(context);
       for (const p of [0, 0.5, 1]) { scene.moving?.(context, p, p); scene.live?.(context, { days: 328, hours: 7, minutes: 5, seconds: 30 }, p); }
       expect(scene.G.flatMap((group) => group.p.flat()).some((value) => typeof value === "number" && !Number.isFinite(value)), id).toBe(false);

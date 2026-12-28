@@ -22,8 +22,8 @@ describe("__Nombre__ release", () => {
     expect(compiled.data.release).toEqual({ implementationKey: "__slug__", version: 1 });
     expect(compiled.data.content.transport?.meetingPoint.name).toBe("Plaza de las Acacias");
   });
-  it.each(["music", "gallery"] as const)("rejects an order with %s, which it does not show", (entitlement) => {
-    expect(compile__Pascal__({ ...__camel__FixtureInput(), commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement, source: "addon" }] }) }).ok).toBe(false);
+  it("rejects an order with the animated envelope, which it does not show", () => {
+    expect(compile__Pascal__({ ...__camel__FixtureInput(), commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement: "envelopeMotion", source: "addon" }] }) }).ok).toBe(false);
   });
   it("ships every file its styles ask for", () => {
     const css = readFileSync(join(__dirname, "Invitation.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -42,6 +42,11 @@ describe("__Nombre__ readable page", () => {
     expect([...order].sort()).toEqual([...SCENES].sort());
     expect(sceneOrder(readFacts(samples.minimo), order).sort()).toEqual(["countdown", "cover", "date", "reception", "rsvp"]);
     expect(html({ ...samples.minimo, capabilities: {} })).not.toMatch(/wa\.me|<input|Cómo llegar|undefined|null/);
+  });
+  it("shows the photos and names the song only when the order has them", () => {
+    expect(html(samples.completo).match(/aria-label="Ampliar: /g)).toHaveLength(4);
+    expect(html(samples.completo)).toContain("Escuchar la canción: Vals de papel, de Novi");
+    expect(html(samples.normal)).not.toMatch(/Ampliar|<audio|data-scene="gallery"/);
   });
   it("does not mention gifts when she prefers not to, nor calls a free dress code pending", () => {
     expect(text(withDetails({ gifts: { mode: "none" } }))).not.toMatch(/regalo/i);

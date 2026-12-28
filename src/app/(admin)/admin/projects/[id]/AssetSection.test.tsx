@@ -29,8 +29,13 @@ describe("photos in Datos y fotos", () => {
     expect(editable(render({ asset_intent: null, display_order: null, approved_alt: null }))).toEqual(["assetIntent"]);
   });
 
-  it("offers no use for references and audio, which the invitation cannot show", () => {
+  it("offers no use for references, which the invitation cannot show", () => {
     expect(editable(render({ purpose: "reference", usage_consent_at: null, asset_intent: null }))).toEqual([]);
-    expect(editable(render({ mime_type: "audio/mpeg", asset_intent: "audio" }))).toEqual([]);
+  });
+
+  it("asks a song only for its name, and lets the operator hear it", () => {
+    const html = render({ mime_type: "audio/mpeg", asset_intent: "audio", display_order: null, approved_alt: null, audio_title: "Vals sintético" });
+    expect(editable(html)).toEqual(["assetIntent", "audioTitle", "audioArtist"]);
+    expect(html).toContain("<audio");
   });
 });

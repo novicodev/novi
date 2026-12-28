@@ -27,14 +27,14 @@ Crea la carpeta desde la raíz del repo, una por dirección:
 node .agents/skills/crear-invitacion/scripts/empezar.mjs <slug> "<Nombre>"
 ```
 
-Llena `prototipos/<slug>/direccion.md`, con las doce secciones. Si una sección no tiene una acción propia, o un texto largo no tiene dónde caber, la dirección no está lista.
+Llena `prototipos/<slug>/direccion.md`, con las trece secciones. Si una sección no tiene una acción propia, o un texto largo no tiene dónde caber, la dirección no está lista.
 
 ## 2. Prototipo
 
 Lee `references/prototipo.md` antes de escribir. El prototipo usa los mismos datos y el mismo motor que tendrá la plantilla, por eso después se copia sin rehacerlo.
 
 - Empieza por la portada y las dos secciones más difíciles. Míralas, corrige y sigue con el resto.
-- Tiene que quedar **completo**: portada, mensaje, cuenta regresiva, fecha y horas, ceremonia, fiesta con mapa, bus, vestuario, colores reservados, regalos, indicaciones y confirmación.
+- Tiene que quedar **completo**: portada, mensaje, cuenta regresiva, fecha y horas, ceremonia, fiesta con mapa, bus, galería, vestuario, colores reservados, regalos, indicaciones y confirmación.
 - Cada sección se arma con las respuestas del formulario. Lo que no se respondió no aparece ni deja hueco. Nunca pongas un dato dentro de un dibujo.
 - Datos y fotos siempre inventados. Nunca nombres, fotos ni textos de clientas, tampoco los de invitaciones ya vendidas.
 - Codex hace solo recursos gráficos (fotos, texturas). El encargo está en `references/codex.md`. La invitación la construyes tú.

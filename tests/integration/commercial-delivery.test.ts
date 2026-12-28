@@ -11,7 +11,7 @@ import { submitServiceRequest } from "@/lib/actions/service-requests";
 import { defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { historicalOrder } from "../helpers/commercial-fixtures";
 import { seedHistoricalClosure } from "../helpers/historical-closure";
-import { COMMERCIAL_ADDONS } from "@/lib/commercial/addons";
+import { COMMERCIAL_ADDONS, type CommercialAddonId } from "@/lib/commercial/addons";
 vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate: async () => ({ authorized: true, data: { user_id: actor } }) }));
 import { convertServiceRequest } from "@/lib/actions/project-onboarding-admin";
 
@@ -70,6 +70,17 @@ describe("commercial delivery persistence", () => {
     expect((await confirm(order("cuento-de-hadas", "cuento-de-hadas"))).error).toBeNull();
     expect((await confirm(order("cuento-de-hadas", "rosa-ceremonial"))).error?.message).toContain("Undeliverable commercial scope");
     expect((await confirm(order("rosa-ceremonial", "rosa-ceremonial"))).error?.message).toContain("Undeliverable commercial scope");
+  });
+  it("accepts music and gallery for the open templates, never the envelope", async () => {
+    const confirm = async (addons: CommercialAddonId[]) => {
+      const price = historicalQuote("rosa-ceremonial", "tul-floral", addons);
+      const snapshot = { ...historicalOrder({ eventName: scope.eventName, catalogDesignId: "rosa-ceremonial", confirmedAddonIds: [] }), design: { id: "vitral", name: "Vitral" }, variant: { id: "vidriera", name: "Vidriera" },
+        delivery: { destination: "novi", release: { implementationKey: "vitral", version: 1 } }, addons: price.addons, calculatedTotal: price.total, agreedTotal: price.total, payment: { mode: "full", amount: price.total } };
+      const base = await args(snapshot as never);
+      return service.rpc("confirm_base_invitation_request", { ...base.rpc, p_total: price.total, p_deposit: price.total, p_confirmed_addons: addons });
+    };
+    expect((await confirm(["music", "photo-gallery", "novi-rsvp"])).error).toBeNull();
+    expect((await confirm(["music", "animated-envelope"])).error?.message).toContain("Undeliverable commercial scope");
   });
   it.each([
     { addons: [], variantSlug: undefined, evidence: false },
