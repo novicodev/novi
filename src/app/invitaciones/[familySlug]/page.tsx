@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { designPicture } from "@/lib/shareMetadata";
 import { designCode, designLabel, getPortfolioFamily, portfolioFamilySlugs, variantCode } from "@/lib/portfolio/catalog";
 
 type FamilyPageProps = {
@@ -31,9 +32,7 @@ export async function generateMetadata({ params }: FamilyPageProps): Promise<Met
   const family = getPortfolioFamily((await params).familySlug);
   if (!family) return {};
 
-  const selectedVariant = getSelectedVariant(family);
   return {
-    metadataBase: new URL("https://novi.com.co"),
     title: `${designLabel(family)} — Novi`,
     description: family.description,
     alternates: { canonical: family.familyRoute },
@@ -41,9 +40,10 @@ export async function generateMetadata({ params }: FamilyPageProps): Promise<Met
       title: `${designLabel(family)} — Invitación digital Novi`,
       description: family.description,
       url: family.familyRoute,
-      locale: "es_ES",
+      siteName: "Novi",
+      locale: "es_CO",
       type: "website",
-      images: [{ url: selectedVariant.thumbnail, alt: selectedVariant.alt }],
+      images: [designPicture(family)],
     },
   };
 }

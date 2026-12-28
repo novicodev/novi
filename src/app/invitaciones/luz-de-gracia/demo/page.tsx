@@ -3,6 +3,8 @@ import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 import { compileLuz } from "@/invitations/templates/luz-de-gracia/v1/compile";
 import { luzDeGraciaFixtureInput } from "@/invitations/templates/luz-de-gracia/v1/fixtures";
+import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { designPicture } from "@/lib/shareMetadata";
 import { DemoFrame } from "../../DemoFrame";
 
 export const metadata: Metadata = {
@@ -11,8 +13,10 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Luz de Gracia — Demo de Primera Comunión — Novi",
     description: "Demo del diseño Luz de Gracia para Primera Comunión: marfil, olivo, oro antiguo y un arco ceremonial.",
-    locale: "es_ES",
+    siteName: "Novi",
+    locale: "es_CO",
     type: "website",
+    images: [designPicture(getPortfolioFamily("luz-de-gracia")!)],
   },
 };
 

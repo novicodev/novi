@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { getPortfolioFamily, type PortfolioFamilySlug } from "@/lib/portfolio/catalog";
+import { designPicture } from "@/lib/shareMetadata";
 import type { XvData } from "@/invitations/kit/scenes/facts";
 import { samples } from "@/invitations/kit/scenes/samples";
 
 type XvDemo = {
   /** The folder of the page, `/invitaciones/<slug>/demo`. */
-  slug: string;
+  slug: PortfolioFamilySlug;
   name: string;
   /** What someone reads when the link is shared. */
   description: string;
@@ -35,6 +37,6 @@ export function xvDemoMetadata({ slug, name, description }: XvDemo): Metadata {
     title: `${name} · Mis XV · Renata`,
     description: `${description} Demostración Novi con datos ficticios.`,
     alternates: { canonical: url },
-    openGraph: { title: `${name} · Demostración Novi`, description, type: "website", locale: "es_CO", url },
+    openGraph: { title: `${name} · Demostración Novi`, description, siteName: "Novi", type: "website", locale: "es_CO", url, images: [designPicture(getPortfolioFamily(slug)!)] },
   };
 }
