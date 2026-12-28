@@ -76,6 +76,15 @@ for (const width of [390, 1440]) {
       expect((await eventRow()).status).toBe("published");
       await expect(page.locator("[data-next-action]")).toHaveText("Ver invitación");
 
+      // The link shared by WhatsApp shows whose celebration it is, never the demo or a client's photo.
+      const shared = await (await page.request.get(`/${fixture.slug}?invitacion=token-de-muestra`)).text();
+      const tag = (name: string) => shared.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1] ?? "";
+      expect(tag("title")).toContain("Lucía Isabel");
+      expect(tag("description")).toMatch(/^[A-ZÁÉ][a-záé]+ \d{1,2} de [a-z]+ de \d{4} · \S/);
+      expect(tag("url")).toBe(`https://invitanovi.com/${fixture.slug}`);
+      expect(tag("image")).toBe("https://invitanovi.com/brand/compartir/invitaciones/novi.jpg");
+      expect((await page.request.get("/brand/compartir/invitaciones/novi.jpg")).headers()["content-type"]).toBe("image/jpeg");
+
       // 6. A correction after publishing shows in the header of any tab.
       expect((await service.from("events").update({ form_answers: { ...rosaFixtureInput().correctedAnswers, xvDisplayName: "Lucía Inés" } }).eq("id", fixture.eventId)).error).toBeNull();
       await page.goto(`/admin/projects/${fixture.projectId}`);
