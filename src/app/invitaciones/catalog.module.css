@@ -10,7 +10,7 @@
 .tabs a:focus-visible { outline-offset: -2px !important; }
 .groups { display: flex; flex-direction: column; gap: 96px; padding-block: 56px 104px; }
 .groups h2 { margin-bottom: 36px; font-size: 46px; }
-.groups h3 { font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 38px; line-height: 1.05; }
+.design h3, .design h4, .wideCopy h3 { font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 38px; line-height: 1.05; }
 .arch { position: relative; display: block; height: 440px; border-radius: 999px 999px 0 0; overflow: hidden; }
 .arch img { object-fit: cover; }
 a.arch:hover img { filter: brightness(1.04); }
@@ -19,7 +19,7 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 60px 36px; margin-inline: -6px; padding-inline: 6px; overflow-x: clip; }
 .design { position: relative; }
 .design::after { content: ""; position: absolute; top: 440px; left: 0; right: -100vw; border-top: 1px solid var(--ink); pointer-events: none; }
-.design h3 { margin-top: 19px; }
+.design :is(h3, h4) { margin-top: 19px; }
 .design > p { margin-top: 4px; color: var(--muted-warm); }
 .actions { display: flex; gap: 22px; }
 .wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 36px; align-items: center; }
@@ -28,6 +28,29 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .wideCopy h3 { font-size: 48px; }
 .wideCopy p { max-width: 430px; font-size: 19px; line-height: 1.6; color: var(--ink-soft); }
 .grid + .wide { margin-top: 60px; }
+/* The collection is not another row of arches: its own ground, the whole cover of each design, and movement. */
+.collection { background: var(--wine-deep); color: var(--ivory); }
+.collectionInner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); gap: 72px; padding-block: 84px 72px; }
+.collectionIntro { align-self: start; position: sticky; top: 72px; }
+.collectionIntro h3, .classicsIntro h3 { font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 46px; line-height: 1.06; letter-spacing: -.018em; }
+.collectionIntro em { display: block; color: #f0c9b8; }
+.collectionIntro p { margin-top: 20px; font-size: 19px; line-height: 1.6; color: #e9dcd3; }
+.collectionIntro strong { font-weight: 600; color: var(--ivory); }
+.collectionDesigns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 52px 32px; }
+.motionDesign { display: flex; flex-direction: column; }
+.screen { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; background: var(--wine); }
+.screen img, .motionVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.motionVideo { opacity: 0; transition: opacity .5s; pointer-events: none; }
+.motionVideo[data-playing] { opacity: 1; }
+.motionDesign h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 18px; font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 29px; line-height: 1.15; }
+.motionDesign h4 span { flex-shrink: 0; font-size: 19px; color: #f0c9b8; }
+.motionDesign > p { flex: 1; margin-top: 8px; font-size: 16px; line-height: 1.5; color: #e9dcd3; }
+.collection .actions a { color: var(--ivory); }
+.collection .actions a:hover { color: #f0c9b8; }
+.collection .motionDesign a:focus-visible { outline-color: var(--ivory); }
+.classicsIntro { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-block: 84px 36px; }
+.classicsIntro p { font-size: 19px; color: var(--ink-soft); }
+.classicsIntro strong { font-weight: 600; color: var(--ink); }
 @media (max-width: 760px) {
   .intro { padding-top: 22px; }
   .intro h1 { font-size: 44px; }
@@ -36,11 +59,21 @@ a.arch:focus-visible { outline-offset: -4px !important; }
   .tabs a { font-size: 22px; }
   .groups { gap: 60px; padding-block: 36px 64px; }
   .groups h2 { margin-bottom: 22px; font-size: 34px; }
-  .groups h3 { font-size: 28px; }
+  .design h3, .design h4, .wideCopy h3 { font-size: 28px; }
+  .collectionInner { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 48px 40px; }
+  .collectionIntro { position: static; }
+  .collectionIntro h3, .classicsIntro h3 { font-size: 34px; }
+  .collectionIntro p { margin-top: 12px; font-size: 17px; line-height: 1.5; }
+  /* One design at a time, with the next one showing at the edge. */
+  .collectionDesigns { display: flex; gap: 16px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+  .motionDesign { flex: 0 0 min(76vw, 340px); scroll-snap-align: start; }
+  .motionDesign h4 { margin-top: 14px; font-size: 25px; }
+  .classicsIntro { margin-block: 52px 24px; }
+  .classicsIntro p { font-size: 17px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 14px; }
   .design .arch { height: 226px; }
   .design::after { top: 226px; }
-  .design h3 { margin-top: 13px; }
+  .design :is(h3, h4) { margin-top: 13px; }
   .design > p, .actions { font-size: 15px; }
   .actions { gap: 16px; }
   .wide { grid-template-columns: minmax(0, 1fr); }

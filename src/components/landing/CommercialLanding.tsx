@@ -2,7 +2,7 @@ import Link from "next/link";
 import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
 import { catalogEventCategories } from "@/lib/portfolio/catalogFilters";
 import { madeToOrderDesigns } from "@/lib/portfolio/madeToOrder";
-import { BASE_INVITATION } from "@/lib/commercial/pricing";
+import { BASE_INVITATION, COLLECTION_BASE_PRICES } from "@/lib/commercial/pricing";
 import { COMMERCIAL_ADDONS, formatAddonPrice } from "@/lib/commercial/addons";
 import { EventCarousel, type EventSlide } from "./EventCarousel";
 import { SiteFrame } from "./SiteChrome";
@@ -10,6 +10,7 @@ import site from "./site.module.css";
 import styles from "./commercialLanding.module.css";
 
 const basePrice = formatAddonPrice(BASE_INVITATION.price);
+const collectionPrice = formatAddonPrice(COLLECTION_BASE_PRICES["en-movimiento"]);
 const included = [
   "Información de tu evento", "Fecha y cuenta regresiva", "Ubicación de la celebración",
   "Código de vestimenta", "Foto principal y textos", "Confirmación por WhatsApp", "Enlace listo para compartir",
@@ -23,7 +24,7 @@ const faqs = [
   ["¿Cómo funciona el proceso?", "Elige un diseño, selecciona los extras que quieras y envía tu solicitud. Revisamos contigo el alcance, el precio y el pago o anticipo. Una vez confirmado y activado el pedido, recibes acceso para completar la información de tu evento. Con esos datos preparamos tu invitación."],
   ["¿Puedo ver la invitación antes de elegir?", "Sí. Cada diseño disponible tiene una demo completa que puedes abrir y recorrer. Las demos usan datos de ejemplo y pueden mostrar extras opcionales; revisa lo que incluye la base y elige los que quieras al configurar."],
   ["¿Puedo hacer cambios?", "Personalizamos los colores, datos, fotos y textos del diseño elegido para tu celebración. Tu pedido incluye 2 rondas de cambios; en cada una puedes pedir varios cambios juntos, y los cambios extra se cotizan por WhatsApp."],
-  ["¿Qué incluye el precio base?", `Desde ${basePrice} COP tienes tu invitación con los datos del evento, fecha, cuenta regresiva, ubicación, código de vestimenta, foto principal, textos, confirmación por WhatsApp y enlace para compartir. Música, galería, sobre animado y gestión de invitados son extras opcionales.`],
+  ["¿Qué incluye el precio base?", `Desde ${basePrice} COP tienes tu invitación con los datos del evento, fecha, cuenta regresiva, ubicación, código de vestimenta, foto principal, textos, confirmación por WhatsApp y enlace para compartir. Las invitaciones en movimiento incluyen lo mismo y empiezan en ${collectionPrice} COP. Música, galería, sobre animado y gestión de invitados son extras opcionales.`],
   ["¿Cómo funciona la confirmación de asistencia?", "En la invitación base, tus invitados confirman directamente por WhatsApp. Si agregas gestión de invitados, las confirmaciones y los cupos se gestionan desde Novi en lugar del RSVP básico por WhatsApp."],
   ["¿Cuánto tarda en estar lista?", "De 1 a 2 días hábiles desde que recibimos tus datos y fotos."],
   ["¿Cómo recibo mi invitación?", "Recibes un enlace a tu invitación digital lista para compartir. Puedes enviarlo a tus invitados por WhatsApp o por el canal que prefieras."],
@@ -64,6 +65,7 @@ export function CommercialLanding() {
         <div>
           <h2 id="includes-title">Todo lo esencial, incluido</h2>
           <p className={styles.price}>{basePrice} <span>COP</span></p>
+          <p className={styles.note}>Las <Link href="/invitaciones?evento=xv" className={site.textLink}>invitaciones en movimiento</Link> empiezan en {collectionPrice}.</p>
           <ul>{included.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
         <div>

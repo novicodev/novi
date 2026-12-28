@@ -20,6 +20,7 @@ describe("commercial landing catalog and pricing", () => {
   it("uses canonical prices in visible copy and metadata", () => {
     expect(html).toContain(formatAddonPrice(BASE_INVITATION.price));
     expect(metadata.description).toContain(formatAddonPrice(BASE_INVITATION.price));
+    expect(html).toMatch(/invitaciones en movimiento<\/a> empiezan en \$79\.900/);
     for (const addon of COMMERCIAL_ADDONS) {
       expect(html).toContain(addon.name);
       expect(html).toContain(formatAddonPrice(addon.price));

@@ -32,7 +32,7 @@ export function buildRequestQuote(familySlug: string, variantSlug: string, addon
     version: 1,
     design: { id: family.slug, name: family.name },
     variant: { id: variant.slug, name: variant.name },
-    ...commercialPriceEvidence(addons),
+    ...commercialPriceEvidence(family.slug, addons),
   };
 }
 

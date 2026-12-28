@@ -183,7 +183,7 @@ export function RequestForm({
           <div className="flex justify-between gap-3"><dt>Evento</dt><dd>{{ boda: "Boda", xv: "15 años", cumpleanos: "Cumpleaños", "first-communion": "Primera Comunión", otro: "Otro" }[values.eventType ?? "boda"]}</dd></div>
           <div className="flex justify-between gap-3"><dt>Fecha</dt><dd>{values.eventDate ? values.eventDate.split("-").reverse().join("/") : "Por confirmar"}</dd></div>
         </dl>
-        <InvitationPriceSummary addons={addons} quote={quote} />
+        <InvitationPriceSummary designId={selectedDesign?.familySlug} addons={addons} quote={quote} />
         <p className="text-sm text-muted-foreground">Te escribimos para confirmar contigo los extras antes de acordar el pedido.</p>
         <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => setEditing(true)}>Volver a configurar</Button>
       </section>}

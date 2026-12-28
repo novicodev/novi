@@ -51,7 +51,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const slugResult = EventSlugSchema.safeParse(eventSlug);
   const initialDesign = quote?.design.id ?? catalogDesignId ?? "";
   const initialAddons = quote?.addons.map((addon) => addon.id) ?? requestedAddons;
-  const quotedPriceChanged = quote != null && quote.total !== invitationSelectionPrice(quote.addons.map((addon) => addon.id)).total;
+  const quotedPriceChanged = quote != null && quote.total !== invitationSelectionPrice(quote.design.id, quote.addons.map((addon) => addon.id)).total;
   const [design, setDesign] = useState(initialDesign);
   const [variant, setVariant] = useState(quote?.variant.id ?? "");
   const [destination, setDestination] = useState("");
@@ -65,7 +65,7 @@ export function RequestActions({ id, status, projectId, contactName = "", reques
   const [paymentMode, setPaymentMode] = useState<PaymentMode>("full");
   const [customDeposit, setCustomDeposit] = useState("");
   const router = useRouter();
-  const price = invitationSelectionPrice(addons);
+  const price = invitationSelectionPrice(design, addons);
   const agreed = adjusting ? (agreedInput === "" ? NaN : Number(agreedInput)) : price.total;
   const deposit = paymentToStart(agreed, paymentMode, customDeposit === "" ? null : Number(customDeposit));
   const scope = {

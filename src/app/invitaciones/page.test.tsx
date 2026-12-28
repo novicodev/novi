@@ -1,13 +1,17 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import PortfolioPage, { metadata } from "./page";
 import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
 import { BASE_INVITATION } from "@/lib/commercial/pricing";
+import { motionPreview } from "@/lib/portfolio/collections";
 import { formatAddonPrice } from "@/lib/commercial/addons";
 
 async function render(evento?: string | string[]) {
   return renderToStaticMarkup(await PortfolioPage({ searchParams: Promise.resolve({ evento }) }));
 }
+const collection = availablePortfolioDemos.filter((family) => family.collection), classics = availablePortfolioDemos.filter((family) => !family.collection);
 const cardsOf = (html: string) => html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
 
 beforeEach(() => vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573000000000"));
@@ -17,18 +21,38 @@ describe("PortfolioPage", () => {
   it("groups designs by event, with demo and request links on every available demo", async () => {
     const html = await render();
     const cards = cardsOf(html);
-    expect(cards.map((card) => card.match(/<h3[^>]*>([^<]+)/)?.[1])).toEqual([
-      "N°10", "N°01", "N°02", "N°03", "N°05", "N°08", "N°12", "N°13", "N°14", "N°15", "N°11",
+    expect(cards.map((card) => card.match(/N°\d\d/)?.[0])).toEqual([
+      "N°12", "N°13", "N°14", "N°15", "N°10", "N°01", "N°02", "N°03", "N°05", "N°08", "N°11",
     ]);
-    availablePortfolioDemos.forEach((family, index) => {
+    [...collection, ...classics].forEach((family, index) => {
       expect(cards[index]).toContain(`href="${family.demoRoute}"`);
       expect(cards[index]).toContain(`href="/invitaciones/${family.slug}/configurar?variant=${family.primaryVariant}&amp;eventType=xv"`);
       expect(cards[index]).toContain(family.alt);
-      expect(cards[index]).not.toContain(family.description);
+      expect(cards[index].includes(family.description)).toBe(Boolean(family.collection));
     });
     expect(html.indexOf(">XV años</h2>")).toBeLessThan(html.indexOf(">Bodas</h2>"));
     expect(html).not.toContain("Tierra editorial");
     expect(html).not.toContain("Ritual dorado");
+  });
+
+  it("sets the collection in motion apart, first and with its own price", async () => {
+    const html = await render("xv"), start = html.indexOf("Invitaciones <em>en movimiento</em>"), rest = html.indexOf("Diseños <em>clásicos</em>");
+    expect(start).toBeGreaterThan(0);
+    const inside = html.slice(start, rest), after = html.slice(rest);
+    expect(inside).toContain("Desde <strong>$79.900</strong> COP");
+    expect(inside).not.toContain("$59.900");
+    expect(after).toContain("Desde <strong>$59.900</strong> COP");
+    for (const family of collection) {
+      expect(inside).toContain(family.name);
+      expect(after).not.toContain(family.name);
+      for (const file of Object.values(motionPreview(family))) expect(existsSync(join(process.cwd(), "public", file)), file).toBe(true);
+    }
+    // Nothing plays or downloads by itself: `MotionPreview` starts each one when it is seen.
+    expect(inside.match(/<video/g)).toHaveLength(4);
+    expect(inside).not.toMatch(/autoplay/i);
+    expect(inside.match(/preload="none"/g)).toHaveLength(4);
+    expect(after).not.toContain("<video");
+    expect(await render("boda")).not.toContain("en movimiento");
   });
 
   it("offers weddings made to order through WhatsApp only", async () => {
