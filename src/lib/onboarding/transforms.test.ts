@@ -220,6 +220,19 @@ describe("answersToInvitationConfig", () => {
   });
 });
 
+describe("wedding confirmation", () => {
+  const project = (answers: AnswersTree, capabilities: string[]) => answersToInvitationConfig({ type: "boda", coupleNames: "Ana y Luis", ...answers }, basicDefault, undefined, capabilities).rsvp;
+
+  it("opens WhatsApp with the number of the couple", () => {
+    expect(project({ rsvpPhone: "+57 300 123 4567", rsvpDeadline: "2030-06-01" }, ["whatsappRsvp"]))
+      .toMatchObject({ enabled: true, channel: "whatsapp", whatsappNumber: "+57 300 123 4567", deadline: "2030-06-01" });
+  });
+  it("uses the guest list when it was bought and respects a confirmation turned off by hand", () => {
+    expect(project({}, ["noviRsvp"])).toMatchObject({ enabled: true, channel: "novi", whatsappNumber: "" });
+    expect(project({ rsvp: false, rsvpPhone: "+57 300 123 4567" }, ["whatsappRsvp"])).toMatchObject({ enabled: false });
+  });
+});
+
 describe("legacyToAnswers", () => {
   it("maps the legacy draft event shape into the canonical answers tree", () => {
     expect(
@@ -263,6 +276,9 @@ describe("registry ↔ transform invariant (design D5 ownership)", () => {
       welcome: "X",
       celebrationInfo: "X",
       rsvp: true,
+      mapsUrl: "https://maps.app.goo.gl/AbC123",
+      rsvpPhone: "+57 300 123 4567",
+      rsvpDeadline: "2030-06-01",
     };
     const config = answersToInvitationConfig(samples, basicDefault) as Record<string, unknown>;
     for (const section of merged.sections) {

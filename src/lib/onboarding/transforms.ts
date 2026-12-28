@@ -116,6 +116,9 @@ export function answersToInvitationConfig(
     text(normalized.additionalInfo);
 
   const xvRsvpMode = normalized.type === "xv" && capabilities ? resolveXvRsvpMode(capabilities) : null;
+  // A wedding shows the confirmation once it has somewhere to go, unless the team turned it off.
+  const weddingRsvpMode = normalized.type === "boda" && normalized.rsvp !== false && capabilities ? resolveXvRsvpMode(capabilities) : null;
+  const weddingRsvp = weddingRsvpMode === "novi" || (weddingRsvpMode === "whatsapp" && Boolean(normalized.rsvpPhone));
   const projections: Array<[string, string | boolean | null]> = [
     ["event.type", text(normalized.type)],
     ["event.protagonists", protagonists],
@@ -125,12 +128,12 @@ export function answersToInvitationConfig(
     ["location.name", text(normalized.receptionVenue) ?? text(normalized.location)],
     ["event.description", description],
     ["location.address", text(normalized.receptionAddress) ?? text(normalized.address)],
-    ["location.mapsUrl", text(normalized.receptionMapsUrl)],
+    ["location.mapsUrl", text(normalized.receptionMapsUrl) ?? text(normalized.mapsUrl)],
     ["intro.story", normalized.xvCopyMode === "exact" ? text(normalized.xvSourceText) : text(normalized.xvDedication) ?? text(normalized.message)],
     ["hero.subtitle", text(normalized.xvWelcome) ?? text(normalized.welcome)],
-    ["rsvp.enabled", xvRsvpMode ? true : (bool(normalized.xvRsvp) ?? bool(normalized.rsvp))],
-    ["rsvp.whatsappNumber", text(normalized.xvRsvpPhone)],
-    ["rsvp.deadline", text(normalized.xvRsvpDeadline)],
+    ["rsvp.enabled", xvRsvpMode || weddingRsvp ? true : (bool(normalized.xvRsvp) ?? bool(normalized.rsvp))],
+    ["rsvp.whatsappNumber", text(normalized.xvRsvpPhone) ?? (normalized.type === "boda" ? text(normalized.rsvpPhone) : null)],
+    ["rsvp.deadline", text(normalized.xvRsvpDeadline) ?? text(normalized.rsvpDeadline)],
   ];
 
   for (const [path, value] of projections) {
@@ -140,6 +143,10 @@ export function answersToInvitationConfig(
   if (normalized.type === "xv" && capabilities) {
     set("rsvp.channel", xvRsvpMode ?? "whatsapp");
     if (xvRsvpMode === "novi") set("rsvp.whatsappNumber", "");
+  }
+  if (weddingRsvp) {
+    set("rsvp.channel", weddingRsvpMode!);
+    if (weddingRsvpMode === "novi") set("rsvp.whatsappNumber", "");
   }
 
   return config as unknown as InvitationConfig;
