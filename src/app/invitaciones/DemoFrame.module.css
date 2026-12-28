@@ -4,6 +4,9 @@
     linear-gradient(180deg, #f2ede3 0%, #f8f5ed 18rem, #f8f5ed 100%);
 }
 
+/* The height of `.choose` with its margin: a design that reads it keeps its texts and its music button above. */
+.withChoice { --action-space: 68px; }
+
 .demoBar {
   display: flex;
   flex-wrap: wrap;

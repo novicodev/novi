@@ -12,7 +12,7 @@ function keepRsvpInert(event: MouseEvent) {
 /** Frame shared by the demos this app renders itself. */
 export function DemoFrame({ name, eventType, requestHref, children }: { name: string; eventType: string; requestHref?: string; children: ReactNode }) {
   return (
-    <div className={styles.page} onClickCapture={keepRsvpInert}>
+    <div className={requestHref ? `${styles.page} ${styles.withChoice}` : styles.page} onClickCapture={keepRsvpInert}>
       <aside className={styles.demoBar} aria-label="Información de la demo">
         <div className={styles.demoIdentity}>
           <span className={styles.demoTag}>Demo</span>
