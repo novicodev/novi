@@ -14,3 +14,7 @@ Todos miden 800 × 1000 px (4:5) y quedan bajo el límite adoptado para este pas
 La composición se revisó en la [hoja visual de cuatro diseños](qa/thumbnails-contact-sheet.webp) a ancho de tarjeta de 400 px. También se revisó el catálogo local renderizado a 390 y 1440 px: las cuatro imágenes cargaron después de entrar en viewport, no hubo recortes del foco y la primera fila contrastó claramente entre verde y vino. El contenedor de Next conserva `aspect-[4/5]` con `object-cover` tanto en móvil como en escritorio. Para regenerar una imagen, abrir `https://invitanovi.com/invitaciones/<slug>/demo` en Chromium con viewport 800 × 1000 y `prefers-reduced-motion: reduce`, esperar `document.fonts.ready`, capturar la primera sección de `main`, aplicar recorte centrado a 800 × 1000 y exportar WebP a calidad 82. Revisar el resultado visual y el peso antes de reemplazarlo.
 
 Tierra editorial aún no tiene demo. Ritual dorado tiene una copia local, pero su revisión humana de propiedad intelectual y su ruta pública siguen pendientes. Las cinco variantes secundarias son acabados del catálogo, no demos independientes. Sus SVG provisionales permanecen hasta un trabajo posterior con fuentes aprobadas.
+
+## Portadas de las N°12 a N°15
+
+Hilo azul, Vitral, Jardín de papel y Dalia coral salen de su demo en Chrome a 800 × 1000 px, sin la barra de la demo, el botón «Quiero esta» ni el botón de música, y a WebP por debajo de 100 KB. En Dalia coral la portada se redujo al 84 % sobre su mismo fondo liso, porque el arco del catálogo cortaba el nombre.
