@@ -5,8 +5,9 @@ const slug = process.argv[2], b = await chromium.launch({ channel: "chrome" }), 
 const ok = (n, v) => out.push(`${v ? "BIEN" : "MAL"} ${slug} ${n}`);
 const p = await (await b.newContext({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })).newPage();
 p.on("pageerror", (e) => errors.push(e.message));
+await p.addInitScript(() => { const add = () => { const s = document.createElement("style"); s.textContent = 'aside[aria-labelledby="advertising-title"]{display:none!important}:root{--consent-space:0px!important}'; document.documentElement.append(s); }; document.documentElement ? add() : document.addEventListener("DOMContentLoaded", add); });
 const send = async (name, o = {}) => { const s = (await p.screenshot({ type: "jpeg", quality: 60, scale: "css", ...o })).toString("base64"); for (let i = 0; i < s.length; i += 8000) out.push(`IMG ${slug}-${name} ${s.slice(i, i + 8000)}`); };
-await p.goto("http://localhost:3000/invitaciones"); await p.getByRole("button", { name: "Rechazar", exact: true }).tap(); await p.waitForTimeout(600);
+await p.goto("http://localhost:3000/invitaciones"); await p.waitForTimeout(600);
 const card = p.locator("article", { has: p.locator(`a[href="/invitaciones/${slug}/demo"]`) }); ok("tarjeta", await card.count() === 1); out.push(`# ${slug} ${(await card.innerText()).replace(/\s+/g, " ")}`);
 if (slug === "vitral") { await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 250)); } scrollTo(0, 0); }); await p.waitForTimeout(800); await send("catalogo", { fullPage: true }); }
 await card.getByRole("link", { name: /^Ver demo/ }).tap(); await p.waitForURL(`**/${slug}/demo`); await p.waitForSelector("[data-live],[data-sewn]"); await p.waitForTimeout(6000);
