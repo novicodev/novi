@@ -1,5 +1,6 @@
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { CommercialAddonSelectionSchema, type CommercialAddonId } from "./addons";
+import { offeredAddons } from "./eligibility";
 
 export type ConfigurationQuery = Record<string, string | string[] | undefined>;
 
@@ -11,9 +12,11 @@ export function readConfiguration(familySlug: string, query: ConfigurationQuery)
     ?? family.variants.find((item) => item.slug === family.primaryVariant)!;
   const raw = query.addons;
   const parsed = CommercialAddonSelectionSchema.safeParse(typeof raw === "string" ? raw.split(",").filter(Boolean) : raw ?? []);
+  const requested = parsed.success ? parsed.data : [];
+  const addons = requested.filter((id) => offeredAddons(family.slug).some((addon) => addon.id === id));
   const eventType = typeof query.eventType === "string" && family.requestEventTypes.some((type) => type === query.eventType)
     ? query.eventType : family.requestEventTypes.length === 1 ? family.requestEventTypes[0] : undefined;
-  return { family, variant, addons: parsed.success ? parsed.data : [], validAddons: parsed.success, eventType };
+  return { family, variant, addons, validAddons: parsed.success && addons.length === requested.length, eventType };
 }
 
 export function configurationParams(variant: string, addons: readonly CommercialAddonId[], eventType?: string) {

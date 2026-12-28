@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { MouseEvent, ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import styles from "./DemoFrame.module.css";
 
 /** Demo data is fictitious, so its confirmation must not write to a real number. */
@@ -9,11 +9,18 @@ function keepRsvpInert(event: MouseEvent) {
   if ((event.target as Element).closest('a[href^="https://wa.me/"]')) event.preventDefault();
 }
 
-/** Frame shared by the demos this app renders itself. */
-export function DemoFrame({ name, eventType, requestHref, children }: { name: string; eventType: string; requestHref?: string; children: ReactNode }) {
+/** Frame shared by the demos this app renders itself. `fullCover` is for designs whose cover fills the screen with texts at the bottom. */
+export function DemoFrame({ name, eventType, requestHref, fullCover = false, children }: { name: string; eventType: string; requestHref?: string; fullCover?: boolean; children: ReactNode }) {
+  const bar = useRef<HTMLElement>(null), [waiting, setWaiting] = useState(fullCover);
+  useEffect(() => {
+    if (!fullCover || !bar.current) return;
+    const observer = new IntersectionObserver(([entry]) => setWaiting(entry.intersectionRatio > 0.4), { threshold: [0, 0.4, 1] });
+    observer.observe(bar.current);
+    return () => observer.disconnect();
+  }, [fullCover]);
   return (
-    <div className={styles.page} onClickCapture={keepRsvpInert}>
-      <aside className={styles.demoBar} aria-label="Información de la demo">
+    <div className={requestHref ? `${styles.page} ${styles.withChoice}` : styles.page} data-waiting={waiting ? "" : undefined} onClickCapture={keepRsvpInert}>
+      <aside ref={bar} className={styles.demoBar} aria-label="Información de la demo">
         <div className={styles.demoIdentity}>
           <span className={styles.demoTag}>Demo</span>
           <strong>{name}</strong>

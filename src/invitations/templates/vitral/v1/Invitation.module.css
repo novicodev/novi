@@ -29,7 +29,7 @@
 
 /* Staged: the section reaches the bottom when the browser bar hides, and the padding keeps the texts above it when it shows. */
 .invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); }
-.invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 4vh 8vw; padding: 4svh 8vw calc(4svh + 100lvh - 100svh); }
+.invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 4vh 8vw; padding: 4svh 8vw calc(4svh + 100lvh - 100svh + var(--action-space, 0px)); }
 
 .musicArt { width: 100%; height: 100%; }
 .musicArt > g { transform-origin: 28px 28px; animation: turn 14s linear infinite; animation-play-state: paused; }

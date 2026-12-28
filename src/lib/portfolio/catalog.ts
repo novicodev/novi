@@ -1,3 +1,5 @@
+import type { CommercialAddonId } from "@/lib/commercial/addons";
+
 export const portfolioFamilySlugs = [
   "jardin-encantado",
   "vino-editorial",
@@ -9,6 +11,10 @@ export const portfolioFamilySlugs = [
   "cielo-floral",
   "luz-de-gracia",
   "cuento-de-hadas",
+  "hilo-azul",
+  "vitral",
+  "jardin-de-papel",
+  "dalia-coral",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -27,6 +33,10 @@ export const portfolioVariantSlugs = [
   "cielo-luminoso",
   "arco-eucaristico",
   "castillo",
+  "bordado",
+  "vidriera",
+  "recorte",
+  "flor-gigante",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -66,6 +76,8 @@ export type PortfolioFamily = {
   demoKind?: PortfolioDemoKind;
   /** False when the commercial request funnel cannot represent this event yet. */
   requestEnabled?: boolean;
+  /** Extras nobody can deliver with this design, so the configurator never offers them. */
+  unavailableAddons?: readonly CommercialAddonId[];
 };
 
 /**
@@ -329,6 +341,110 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     demoRoute: "/invitaciones/cuento-de-hadas/demo",
     readiness: "ready",
     demoKind: "native",
+  },
+  {
+    slug: "hilo-azul",
+    number: "12",
+    name: "Hilo azul",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Tu historia bordada con hilo rojo sobre tela, con tu foto impresa en azul.",
+    tags: ["Artesanal", "Animada", "Azul"],
+    thumbnail: "/portfolio/hilo-azul.webp",
+    alt: "Portada de Hilo azul: foto impresa en azul sobre tela, flores bordadas y el nombre ficticio Renata en hilo rojo.",
+    primaryVariant: "bordado",
+    variants: [
+      {
+        slug: "bordado",
+        name: "Bordado",
+        thumbnail: "/portfolio/hilo-azul.webp",
+        alt: "Quinceañera ficticia de espaldas en tonos azules, con flores bordadas al lado y el nombre Renata cosido en rojo.",
+      },
+    ],
+    familyRoute: "/invitaciones/hilo-azul",
+    demoRoute: "/invitaciones/hilo-azul/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+  },
+  {
+    slug: "vitral",
+    number: "13",
+    name: "Vitral",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Flores, ventanas y nombre en vidrio de color, que se iluminan mientras bajas.",
+    tags: ["Luminosa", "Animada", "Colorida"],
+    thumbnail: "/portfolio/vitral.webp",
+    alt: "Portada de Vitral: flores de vidrio de color alrededor de una foto en un jardín y el nombre ficticio Renata en vidrio.",
+    primaryVariant: "vidriera",
+    variants: [
+      {
+        slug: "vidriera",
+        name: "Vidriera",
+        thumbnail: "/portfolio/vitral.webp",
+        alt: "Quinceañera ficticia de espaldas en un jardín de noche, enmarcada por rosas y glicinas de vidrio.",
+      },
+    ],
+    familyRoute: "/invitaciones/vitral",
+    demoRoute: "/invitaciones/vitral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+  },
+  {
+    slug: "jardin-de-papel",
+    number: "14",
+    name: "Jardín de papel",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Un jardín de papel recortado que se recorre de principio a fin.",
+    tags: ["Floral", "Animada", "Delicada"],
+    thumbnail: "/portfolio/jardin-de-papel.webp",
+    alt: "Portada de Jardín de papel: letras XV recortadas entre flores de papel sobre fondo verde y el nombre ficticio Renata.",
+    primaryVariant: "recorte",
+    variants: [
+      {
+        slug: "recorte",
+        name: "Recorte",
+        thumbnail: "/portfolio/jardin-de-papel.webp",
+        alt: "Letras XV como ventanas de papel, con flores de colores arriba y abajo sobre verde profundo.",
+      },
+    ],
+    familyRoute: "/invitaciones/jardin-de-papel",
+    demoRoute: "/invitaciones/jardin-de-papel/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+  },
+  {
+    slug: "dalia-coral",
+    number: "15",
+    name: "Dalia coral",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Una dalia coral que te acompaña en cada parte de la invitación.",
+    tags: ["Floral", "Animada", "Coral"],
+    thumbnail: "/portfolio/dalia-coral.webp",
+    alt: "Portada de Dalia coral: una flor coral muy grande sobre fondo durazno y el nombre ficticio Renata.",
+    primaryVariant: "flor-gigante",
+    variants: [
+      {
+        slug: "flor-gigante",
+        name: "Flor gigante",
+        thumbnail: "/portfolio/dalia-coral.webp",
+        alt: "Flor coral en el centro de una página durazno, con el nombre Renata en letra vino.",
+      },
+    ],
+    familyRoute: "/invitaciones/dalia-coral",
+    demoRoute: "/invitaciones/dalia-coral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
   },
 ];
 

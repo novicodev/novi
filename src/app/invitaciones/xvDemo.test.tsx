@@ -25,11 +25,12 @@ describe.each(demos)("public demo of %s", (slug, name, Demo, metadata) => {
     // Ceremony, party and meeting point of the bus.
     expect(html.match(/href="https:\/\/maps\.google\.com/g)).toHaveLength(3);
   });
-  it("is presented as a demo, writes to no real number and cannot be ordered yet", () => {
+  it("is presented as a demo, writes to no real number and leads to its own order", () => {
     expect(text).toContain("Datos ficticios");
     expect(text).toContain(`Diseño ${name}`);
     expect(new Set(html.match(/wa\.me\/\d+/g))).toEqual(new Set(["wa.me/573000000000"]));
-    expect(html).not.toContain("/request");
+    expect(html).toContain(`href="/request?design=${slug}"`);
+    expect(text).toContain("Quiero esta");
   });
   it("shows invented photos and an original song, which waits for a touch", () => {
     const media = [...html.matchAll(/<(?:img|audio)[^>]* src="([^"]+)"/g)].map((match) => match[1]);
@@ -38,8 +39,9 @@ describe.each(demos)("public demo of %s", (slug, name, Demo, metadata) => {
     expect(html).toContain("Escuchar la canción: Vals de papel, de Novi");
     expect(html).not.toMatch(/autoplay/i);
   });
-  it("has its own address and a photograph that exists", () => {
+  it("has its own address, open to search engines, and a photograph that exists", () => {
     expect(metadata.alternates?.canonical).toBe(`https://invitanovi.com/invitaciones/${slug}/demo`);
+    expect(metadata.robots).toBeUndefined();
     expect(existsSync(join(__dirname, slug, "demo/page.tsx"))).toBe(true);
     const [, photo] = html.match(/<img[^>]* src="([^"]+)"/)!;
     expect(existsSync(join(process.cwd(), "public", photo))).toBe(true);

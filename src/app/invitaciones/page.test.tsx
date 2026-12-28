@@ -18,7 +18,7 @@ describe("PortfolioPage", () => {
     const html = await render();
     const cards = cardsOf(html);
     expect(cards.map((card) => card.match(/<h3[^>]*>([^<]+)/)?.[1])).toEqual([
-      "N°10", "N°01", "N°02", "N°03", "N°05", "N°08", "N°11",
+      "N°10", "N°01", "N°02", "N°03", "N°05", "N°08", "N°12", "N°13", "N°14", "N°15", "N°11",
     ]);
     availablePortfolioDemos.forEach((family, index) => {
       expect(cards[index]).toContain(`href="${family.demoRoute}"`);
@@ -53,8 +53,8 @@ describe("celebration URL filters", () => {
     expect(html).toContain('href="/invitaciones?evento=boda"');
     expect(html).not.toContain('href="/invitaciones?evento=cumpleanos"');
     expect(html).not.toContain('href="/invitaciones?evento=first-communion"');
-    expect(html).toContain("XV años: 6 diseños");
-    expect(cardsOf(html)).toHaveLength(6);
+    expect(html).toContain("XV años: 10 diseños");
+    expect(cardsOf(html)).toHaveLength(10);
   });
 
   it.each(["unknown", "", ["xv", "boda"]])("resolves invalid or repeated queries to Todos: %j", async (query) => {
