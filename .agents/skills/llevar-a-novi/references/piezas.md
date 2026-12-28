@@ -23,7 +23,7 @@ Hilo azul (PR 422) se hizo antes y tiene su propio motor y su propia lectura de 
 
 ## Límites de hoy
 
-- **Sobre animado:** ninguna plantilla de XV de esta base lo admite. Un pedido que lo contrate se rechaza al generar. Dilo en el PR y antes de vender.
+- **Sobre animado:** ninguna plantilla de XV de esta base lo admite. Un pedido que lo contrate se rechaza al generar. Por eso no se ofrece en las N°12 a N°15.
 - **Canción:** el formulario solo recibe el nombre. Alguien de Novi sube el archivo en Archivos (MP3, M4A u OGG, hasta 4 MB) y lo marca como «Música».
 - **Galería:** quien compra sube hasta 5 fotos en el formulario, contando la de portada. Desde Archivos se completan hasta 8.
 - **Enlaces cortos de Google Maps** (`maps.app.goo.gl`): el formulario los acepta, pero el botón de ceremonia y fiesta no aparece. En el bus sí funciona.
@@ -32,4 +32,4 @@ Hilo azul (PR 422) se hizo antes y tiene su propio motor y su propia lectura de 
 
 ## Ponerla en venta, en otro PR
 
-`lib/portfolio/catalog.ts` (familia y precio), página y demo en `app/invitaciones/<slug>/`, `production/flag.ts` si usa producción simplificada, y miniatura. Compara con cómo entró `cuento-de-hadas`. Antes: verla en un celular real y hacer un pedido de prueba completo en local.
+`lib/portfolio/catalog.ts` (familia, número siguiente y `unavailableAddons` con los extras que la plantilla no entrega; el precio es el mismo para todas), demo en `app/invitaciones/<slug>/demo` con `requestHref`, `production/flag.ts` para la producción simplificada y miniatura de 800 × 1000 en `public/portfolio/`. Compara con cómo entraron las N°12 a N°15. Antes: verla en un celular real y hacer un pedido de prueba completo en local.
