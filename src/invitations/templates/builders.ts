@@ -11,6 +11,7 @@ import { xvRomanticoV1Build } from "./xv-romantico/v1/build";
 import { vitralV1Build } from "./vitral/v1/build";
 import { jardinDePapelV1Build } from "./jardin-de-papel/v1/build";
 import { daliaCoralV1Build } from "./dalia-coral/v1/build";
+import { medianocheV1Build } from "./medianoche/v1/build";
 
 /**
  * Server-only compilers, one per registered template version. Kept apart from
@@ -29,6 +30,7 @@ export const templateBuilders = {
   "vitral@1": vitralV1Build,
   "jardin-de-papel@1": jardinDePapelV1Build,
   "dalia-coral@1": daliaCoralV1Build,
+  "medianoche@1": medianocheV1Build,
 } as const satisfies Record<RegisteredTemplateId, AnyTemplateBuild>;
 
 export type TemplateBuilders = typeof templateBuilders;
