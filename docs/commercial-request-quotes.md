@@ -1,6 +1,6 @@
 # Cotización de solicitud comercial — #285
 
-La solicitud guarda el precio que el visitante revisó, con diseño, variante y desglose inmutable. Base: 59.900 COP; addons: catálogo canónico. La revisión administrativa posterior sigue determinando el alcance y precio acordados del pedido.
+La solicitud guarda el precio que el visitante revisó, con diseño, variante y desglose inmutable. Base: 59.900 COP, o 79.900 COP en las Invitaciones en movimiento; addons: catálogo canónico. La revisión administrativa posterior sigue determinando el alcance y precio acordados del pedido.
 
 ## Contrato
 

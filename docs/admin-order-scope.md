@@ -7,7 +7,7 @@ Decisión solicitada por el propietario el 2026-10-02. Ajusta la revisión comer
 - **Solicitud:** contacto, canal, evento/fecha, diseño y extras solicitados, mensaje, estado con labels legibles y notas. Estado y nota siguen usando sus acciones existentes. Las notas son explícitas, no autosave; el feedback distingue “Estado actualizado” y “Nota guardada”.
 - **Pedido:** nombre, diseño final editable, base incluida, extras clicables, desglose y total; ajuste opcional y pago para iniciar. La selección inicial filtra `requested_addons` por el catálogo canónico. No otorga permisos hasta la activación existente.
 - `src/lib/commercial/addons.ts`: IDs, nombres comerciales, descripciones, precios y moneda de los extras; admin usa `name`, preserva el `label` legacy para consumidores existentes.
-- `src/lib/commercial/pricing.ts`: `BASE_INVITATION` e `invitationSelectionPrice`, compartidos con el configurador público. Hoy todos los diseños pertenecen al mismo producto base de $59.900 COP; no tienen precios distintos. `portfolio/catalog.ts` conserva la identidad del diseño.
+- `src/lib/commercial/pricing.ts`: `baseInvitation` e `invitationSelectionPrice`, compartidos con el configurador público. Todos los diseños son el mismo producto base; el precio general es $59.900 COP y las Invitaciones en movimiento (`collection` en `portfolio/catalog.ts`) parten de $79.900 COP desde el 2026-12-27, por decisión del propietario. Los extras cuestan igual en todos.
 - `src/lib/commercial/order.ts`: Zod compartido, cálculo del umbral y construcción del snapshot. No crea otra lista ni tabla de precios.
 
 ## Confirmación

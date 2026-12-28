@@ -46,6 +46,15 @@ describe("admin requests UI contract", () => {
     expect(html).toContain("$69.800");
     expect(html).not.toContain("$89.800");
   });
+  it("prices each design by its collection and honors a request quoted before the change only with a reason", () => {
+    const current = buildRequestQuote("vitral", "vidriera", []);
+    const show = (quote: typeof current) => renderToStaticMarkup(<RequestActions id="r1" status="qualified" contactName="XV Alma" quote={quote} expectedUpdatedAt="2026-10-01T00:00:00Z" />);
+    expect(show(current)).toContain("$79.900");
+    expect(show(current)).not.toContain("El precio actual difiere");
+    const before = show({ ...current, base: { ...current.base, price: 59900 }, total: 59900 });
+    expect(before).toContain("El precio actual difiere");
+    expect(before).toContain('value="59900"');
+  });
   it("requires an explicit adjustment reason when honoring an older quoted price", () => {
     const quote = { ...buildRequestQuote("cielo-floral", "cielo-luminoso", []), total: 45000 };
     const html = renderToStaticMarkup(<RequestActions id="r1" status="qualified" contactName="XV Alma" quote={quote} expectedUpdatedAt="2026-10-01T00:00:00Z" />);

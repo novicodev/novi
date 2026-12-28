@@ -24,9 +24,9 @@ describe("deliverable commercial scope", () => {
     expect(offeredAddons(design).map(({ id }) => id)).toEqual(all);
     expect(noviAddonIds(design, variant)).toEqual(all);
     const quote = buildRequestQuote(design, variant, all);
-    expect(quote.total).toBe(59900 + 9900 + 14900 + 29900);
+    expect(quote.total).toBe(79900 + 9900 + 14900 + 29900);
     const order = { ...scope, catalogDesignId: design, variantSlug: variant, confirmedAddonIds: [...all], delivery: { destination: "novi", release: { implementationKey: design, version: 1 } } } as const;
-    expect(buildOrderSnapshot({ ...order, confirmedAddonIds: [...all] })).toMatchObject({ design: { id: design }, variant: { id: variant }, calculatedTotal: quote.total });
+    expect(buildOrderSnapshot({ ...order, confirmedAddonIds: [...all] })).toMatchObject({ design: { id: design }, variant: { id: variant }, basePrice: 79900, calculatedTotal: quote.total });
     expect(() => buildRequestQuote(design, variant, ["animated-envelope"])).toThrow();
     expect(OrderScopeSchema.safeParse({ ...order, confirmedAddonIds: ["animated-envelope"] }).success).toBe(false);
   });

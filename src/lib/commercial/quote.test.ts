@@ -8,7 +8,7 @@ describe("commercial request quote", () => {
     for (let mask = 0; mask < 16; mask++) {
       const selected = COMMERCIAL_ADDONS.filter((_, index) => mask & (1 << index)).map(({ id }) => id);
       const quote = buildRequestQuote("vino-editorial", "vino-tipografico", selected);
-      expect(quote.total).toBe(invitationSelectionPrice(selected).total);
+      expect(quote.total).toBe(invitationSelectionPrice("vino-editorial", selected).total);
       expect(quote.total).toBe(quote.base.price + quote.addons.reduce((total, addon) => total + addon.price, 0));
     }
   });
@@ -24,6 +24,9 @@ describe("commercial request quote", () => {
     expect(matchesReviewedQuote({ ...quote, total: 1 }, quote)).toBe(false);
     expect(matchesReviewedQuote({ ...quote, base: { ...quote.base, price: 1 } }, quote)).toBe(false);
     expect(matchesReviewedQuote(undefined, quote)).toBe(false);
+    // Someone who reviewed a design of the collection at the general price sees the new one before sending.
+    const collection = buildRequestQuote("vitral", "vidriera", []);
+    expect(matchesReviewedQuote({ ...collection, base: { ...collection.base, price: 59900 }, total: 59900 }, collection)).toBe(false);
   });
   it("rejects duplicate addons and incompatible variants", () => {
     expect(() => buildRequestQuote("vino-editorial", "vino-tipografico", ["music", "music"])).toThrow();
