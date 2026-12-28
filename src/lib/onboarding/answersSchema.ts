@@ -82,8 +82,12 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
 
   if (field.id === "transportMapsUrl") return z.string(typeError).trim().max(500).refine(isGoogleMapsUrl, "Usa un enlace de Google Maps https válido");
 
-  if (field.id === "ceremonyMapsUrl" || field.id === "receptionMapsUrl") {
+  if (["ceremonyMapsUrl", "receptionMapsUrl", "mapsUrl"].includes(field.id)) {
     return z.string(typeError).trim().max(500, "Enlace demasiado largo").refine(validHttpsUrl, "Usa un enlace https válido");
+  }
+
+  if (field.id === "giftRegistryUrl") {
+    return z.string(typeError).trim().max(500, "Enlace demasiado largo").refine(validHttpsUrl, "Pega el enlace completo, el que empieza por https://");
   }
 
   switch (field.control) {

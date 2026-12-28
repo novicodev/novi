@@ -6,7 +6,7 @@ Los proyectos nuevos continúan en Shared Runtime con `projects.template_id = NU
 La selección comercial del catálogo identifica el diseño acordado; el cliente no
 elige variantes, paletas, tipografías, composición ni decoraciones durante el intake.
 
-Flujo de XV: **Datos → Celebración → Mensaje → Invitados → Fotos → Revisión**. Los
+Flujo de XV y de boda: **Datos → Celebración → Mensaje → Invitados → Fotos → Revisión**. Los
 demás eventos conservan **Datos → Celebración → Contenido → Fotos → Revisión** (Primera
 Comunión, sin Fotos). «Mensaje» usa el ID `xv-content` del antiguo paso único, así que
 quien se quedó ahí retoma en ese punto; «Invitados» es `xv-guests`.
@@ -41,8 +41,16 @@ La captura nueva usa una vista de los IDs de respuesta existentes:
   color/tipografía, referencias estéticas, notas creativas y preguntas duplicadas.
 - Los colores reservados para invitados permanecen: son dress code factual, no
   una paleta de la invitación.
-- Otros tipos conservan sus IDs y modelo de ubicaciones actual. Por ejemplo, boda
-  mantiene `ceremonyInfo`; no se fuerza a todos los eventos a tener dos ubicaciones.
+- Boda: nombres de los dos y fecha; `ceremonyType` (religiosa, civil o solo recepción) abre
+  los datos de la ceremonia (`ceremony*`). La recepción usa los IDs de siempre (`location`,
+  `address`, `time`, `mapsUrl`), así que las bodas anteriores conservan sus respuestas.
+  Suma historia, niños y lista de regalos con enlace. Lo que comparte con XV lleva el mismo
+  nombre sin el prefijo `xv` (`rsvpPhone`, `giftDetails`, `reservedColors`…).
+- `runtimeFacts` entrega una boda con la misma forma que unos XV: ceremonia y recepción,
+  mapas, vestuario, regalos y confirmación por WhatsApp. Lo propio de una boda va en
+  `facts.wedding`; ninguna plantilla admite bodas todavía, y la primera decidirá cómo
+  mostrarlo. Itinerario, hospedaje y padrinos esperan a ese diseño.
+- Los demás tipos conservan sus IDs y su único lugar.
 
 Fecha/nombre y datos de recepción son obligatorios para XV; los datos de ceremonia
 lo son cuando se confirma que habrá ceremonia. Maps sigue siendo opcional y solo
