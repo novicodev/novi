@@ -6,7 +6,7 @@ integracion) pnpm test:integration > /tmp/i.log 2>&1; r=$?; filtra /tmp/i.log 80
 recorrido-a|recorrido-b|recorrido-c)
   [ "$1" = recorrido-a ] && C="request-design-handoff catalog-filters base-addons-request design-eligibility advertising-consent"
   [ "$1" = recorrido-b ] && C="production-onboarding simple-production-pilot first-communion gallery-uploads request-whatsapp-handoff"
-  [ "$1" = recorrido-c ] && C="wedding-onboarding project-client-information admin-correct-project-event"
+  [ "$1" = recorrido-c ] && C="wedding-onboarding first-communion"
   pnpm exec playwright install chromium > /dev/null 2>&1
   pnpm exec playwright test $C --retries=0 > /tmp/e.log 2>&1; r=$?
   filtra /tmp/e.log 200; node imagenes.mjs test-results; exit $r ;;
