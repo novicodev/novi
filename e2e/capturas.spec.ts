@@ -9,7 +9,7 @@ for (const width of [390, 1440]) test(`capturas ${width}`, async ({ page }) => {
   const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
   const actor = (await service.auth.admin.listUsers({ perPage: 1000 })).data.users.find((user) => user.email === env.TEST_ADMIN_EMAIL)!;
   const fixture = await seedReactRsvpProject(service, actor.id, "rosa-ceremonial", false, { seedAnswers: false });
-  const shot = async (name: string, fullPage = true) => { await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(500); await page.screenshot({ path: `capturas/${width}-${name}.png`, fullPage }); };
+  const shot = async (name: string, fullPage = true) => { await page.evaluate(() => document.fonts.ready); if (fullPage) await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur(); window.scrollTo(0, 0); }); await page.mouse.move(1, 1); await page.waitForTimeout(500); await page.screenshot({ path: `capturas/${width}-${name}.png`, fullPage }); };
   const next = async () => { await page.getByRole("button", { name: "Continuar", exact: true }).click(); await page.waitForTimeout(1500); };
   const fill = async () => { for (const [id, value] of Object.entries(values)) if (await page.locator(`#${id}`).count()) await page.locator(`#${id}`).fill(value); };
   try {
