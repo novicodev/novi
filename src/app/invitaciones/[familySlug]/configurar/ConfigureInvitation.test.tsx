@@ -19,6 +19,8 @@ describe("optional addon demo references", () => {
     const html = renderToStaticMarkup(<ConfigureInvitation familySlug="dalia-coral" variantSlug="flor-gigante" initialAddons={[]} />);
     for (const name of ["Música", "Galería de fotos", "Gestión de invitados"]) expect(html).toContain(name);
     expect(html).not.toContain("Sobre animado");
+    expect(html).toContain("$79.900");
+    expect(render()).toContain("$59.900");
     expect(render()).toContain("Sobre animado");
   });
   it("omits demo controls when there is no curated reference", () => {

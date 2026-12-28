@@ -78,7 +78,12 @@ export type PortfolioFamily = {
   requestEnabled?: boolean;
   /** Extras nobody can deliver with this design, so the configurator never offers them. */
   unavailableAddons?: readonly CommercialAddonId[];
+  /** Line with its own base price and its own place in the catalog. Without one, the design is a classic. */
+  collection?: PortfolioCollection;
 };
+
+/** "Invitaciones en movimiento": scenes that draw themselves while the guest scrolls. */
+export type PortfolioCollection = "en-movimiento";
 
 /**
  * Public commercial discovery data only. Operational origins, repository
@@ -367,6 +372,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
   },
   {
     slug: "vitral",
@@ -393,6 +399,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
   },
   {
     slug: "jardin-de-papel",
@@ -419,6 +426,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
   },
   {
     slug: "dalia-coral",
@@ -445,6 +453,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
   },
 ];
 
