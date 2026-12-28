@@ -18,3 +18,7 @@ Tierra editorial aún no tiene demo. Ritual dorado tiene una copia local, pero s
 ## Portadas de las N°12 a N°15
 
 Hilo azul, Vitral, Jardín de papel y Dalia coral salen de su demo en Chrome a 800 × 1000 px, sin la barra de la demo, el botón «Quiero esta» ni el botón de música, y a WebP por debajo de 100 KB. En Dalia coral la portada se redujo al 84 % sobre su mismo fondo liso, porque el arco del catálogo cortaba el nombre.
+
+## Vista en movimiento de las N°12 a N°15
+
+El catálogo muestra estas cuatro con la portada completa y un recorrido de su demo. `public/portfolio/movimiento/<slug>.webp` es la portada a 960 × 1200 px y `<slug>.mp4` dura cinco segundos: H.264, 600 × 750 px, 24 cuadros por segundo, sin sonido, entre 200 y 700 KB. Salen de la demo en Chrome, con datos ficticios y sin la barra de la demo ni los botones. El video se descarga solo cuando la tarjeta está a la vista, y nunca si la persona pidió menos movimiento o ahorro de datos. Si cambia la portada de una de estas plantillas, hay que volver a grabar los dos archivos.

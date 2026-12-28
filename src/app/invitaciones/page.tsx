@@ -7,9 +7,11 @@ import { availablePortfolioDemos, designCode, type PortfolioFamily } from "@/lib
 import { artCrop } from "@/lib/portfolio/artCrop";
 import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories, type CatalogEventType } from "@/lib/portfolio/catalogFilters";
 import { madeToOrderDesigns } from "@/lib/portfolio/madeToOrder";
-import { BASE_INVITATION } from "@/lib/commercial/pricing";
+import { BASE_INVITATION, COLLECTION_BASE_PRICES } from "@/lib/commercial/pricing";
+import { catalogCollections, motionPreview } from "@/lib/portfolio/collections";
 import { formatAddonPrice } from "@/lib/commercial/addons";
 import { configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
+import { MotionPreview } from "./MotionPreview";
 import styles from "./catalog.module.css";
 
 const basePrice = formatAddonPrice(BASE_INVITATION.price);
@@ -22,19 +24,39 @@ export const metadata: Metadata = {
   openGraph: { title, description, locale: "es_CO", type: "website", images: ["/brand/og.png"] },
 };
 
-function Design({ family, eventType, first }: { family: PortfolioFamily; eventType: CatalogEventType; first: boolean }) {
+type DesignProps = { family: PortfolioFamily; eventType: CatalogEventType };
+
+function Actions({ family, eventType }: DesignProps) {
   const requestEvent = family.requestEventTypes.includes(eventType) ? eventType : undefined;
+  return (
+    <div className={styles.actions}>
+      <a href={family.demoRoute} className={site.textLink}>Ver demo<span className="sr-only">: {family.name}</span></a>
+      {family.requestEnabled !== false && <Link href={`/invitaciones/${family.slug}/configurar?${configurationParams(family.primaryVariant, [], requestEvent)}`} className={site.textLink}>Pedir<span className="sr-only">: {family.name}</span></Link>}
+    </div>
+  );
+}
+
+function Design({ family, eventType, first, Title }: DesignProps & { first: boolean; Title: "h3" | "h4" }) {
   return (
     <article className={styles.design}>
       <a href={family.demoRoute} className={styles.arch}>
         <Image src={family.thumbnail} alt={family.alt} fill sizes="(max-width: 760px) 50vw, 342px" preload={first} style={artCrop(family.thumbnail)} />
       </a>
-      <h3>{designCode(family)}</h3>
+      <Title>{designCode(family)}</Title>
       <p>{family.name}</p>
-      <div className={styles.actions}>
-        <a href={family.demoRoute} className={site.textLink}>Ver demo<span className="sr-only">: {family.name}</span></a>
-        {family.requestEnabled !== false && <Link href={`/invitaciones/${family.slug}/configurar?${configurationParams(family.primaryVariant, [], requestEvent)}`} className={site.textLink}>Pedir<span className="sr-only">: {family.name}</span></Link>}
-      </div>
+      <Actions family={family} eventType={eventType} />
+    </article>
+  );
+}
+
+/** A design of a collection: its whole cover, moving, with its name first. */
+function MotionDesign({ family, eventType }: DesignProps) {
+  return (
+    <article className={styles.motionDesign}>
+      <a href={family.demoRoute} className={styles.screen}><MotionPreview {...motionPreview(family)} alt={family.alt} /></a>
+      <h4>{family.name} <span>{designCode(family)}</span></h4>
+      <p>{family.description}</p>
+      <Actions family={family} eventType={eventType} />
     </article>
   );
 }
@@ -47,8 +69,13 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
     ...category,
     designs: filterCatalogFamilies(availablePortfolioDemos, category.id),
     madeToOrder: madeToOrderDesigns.filter((design) => design.catalogEventType === category.id),
+  })).map(({ designs, ...group }) => ({
+    ...group,
+    collections: catalogCollections.map((collection) => ({ ...collection, designs: designs.filter((family) => family.collection === collection.id) })).filter((collection) => collection.designs.length > 0),
+    classics: designs.filter((family) => !family.collection),
+    total: designs.length + group.madeToOrder.length,
   }));
-  const count = groups.reduce((total, { designs, madeToOrder }) => total + designs.length + madeToOrder.length, 0);
+  const count = groups.reduce((sum, { total }) => sum + total, 0);
   const selectedLabel = catalogEventCategories.find(({ id }) => id === selected)?.label ?? "Todos";
 
   return (
@@ -64,25 +91,45 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
         <p role="status" className="sr-only">{selectedLabel}: {count} {count === 1 ? "diseño" : "diseños"}</p>
       </div>
 
-      <div className={`${site.container} ${styles.groups}`}>
-        {groups.length === 0 && <p>Todavía no hay diseños disponibles para esta celebración. Puedes explorar todos los diseños.</p>}
-        {groups.map(({ id, label, designs, madeToOrder }) => (
+      <div className={styles.groups}>
+        {groups.length === 0 && <p className={site.container}>Todavía no hay diseños disponibles para esta celebración. Puedes explorar todos los diseños.</p>}
+        {groups.map(({ id, label, collections, classics, madeToOrder }) => (
           <section key={id} aria-labelledby={`evento-${id}`}>
-            <h2 id={`evento-${id}`} className={selected ? "sr-only" : undefined}>{label}</h2>
-            {designs.length > 0 && <div className={styles.grid}>
-              {designs.map((family, index) => <Design key={family.slug} family={family} eventType={id} first={index === 0} />)}
-            </div>}
-            {madeToOrder.map((design) => (
-              <article key={design.number} className={styles.wide}>
-                <div className={styles.wideArch}><div className={styles.arch}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 60vw, 342px" style={artCrop(design.thumbnail)} /></div></div>
-                <div className={styles.wideCopy}>
-                  <h3>{designCode(design)}</h3>
-                  <p>{design.description}</p>
-                  <p>Desde <strong>{basePrice}</strong> COP.</p>
-                  <WhatsAppLink className={site.button} message={design.whatsappMessage}>Pedir la mía por WhatsApp</WhatsAppLink>
+            <h2 id={`evento-${id}`} className={selected ? "sr-only" : site.container}>{label}</h2>
+            {collections.map((collection) => (
+              <section key={collection.id} className={styles.collection} aria-labelledby={collection.id}>
+                <div className={`${site.container} ${styles.collectionInner}`}>
+                  <div className={styles.collectionIntro}>
+                    <h3 id={collection.id}>{collection.lead} <em>{collection.accent}</em></h3>
+                    <p>{collection.description}</p>
+                    <p>Desde <strong>{formatAddonPrice(COLLECTION_BASE_PRICES[collection.id])}</strong> COP.</p>
+                  </div>
+                  <div className={styles.collectionDesigns}>
+                    {collection.designs.map((family) => <MotionDesign key={family.slug} family={family} eventType={id} />)}
+                  </div>
                 </div>
-              </article>
+              </section>
             ))}
+            {(classics.length > 0 || madeToOrder.length > 0) && <div className={site.container}>
+              {collections.length > 0 && <div className={styles.classicsIntro}>
+                <h3>Diseños <em>clásicos</em></h3>
+                <p>Desde <strong>{basePrice}</strong> COP.</p>
+              </div>}
+              {classics.length > 0 && <div className={styles.grid}>
+                {classics.map((family, index) => <Design key={family.slug} family={family} eventType={id} first={index === 0 && collections.length === 0} Title={collections.length ? "h4" : "h3"} />)}
+              </div>}
+              {madeToOrder.map((design) => (
+                <article key={design.number} className={styles.wide}>
+                  <div className={styles.wideArch}><div className={styles.arch}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 60vw, 342px" style={artCrop(design.thumbnail)} /></div></div>
+                  <div className={styles.wideCopy}>
+                    <h3>{designCode(design)}</h3>
+                    <p>{design.description}</p>
+                    <p>Desde <strong>{basePrice}</strong> COP.</p>
+                    <WhatsAppLink className={site.button} message={design.whatsappMessage}>Pedir la mía por WhatsApp</WhatsAppLink>
+                  </div>
+                </article>
+              ))}
+            </div>}
           </section>
         ))}
       </div>
