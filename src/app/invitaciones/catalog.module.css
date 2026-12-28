@@ -37,7 +37,8 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .collectionIntro p { margin-top: 20px; font-size: 19px; line-height: 1.6; text-wrap: pretty; color: #e9dcd3; }
 .collectionIntro strong { font-weight: 600; color: var(--ivory); }
 .collectionDesigns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 52px 32px; }
-.motionDesign { display: flex; flex-direction: column; }
+/* Positioned, so the hidden texts of its links stay inside the row that scrolls. */
+.motionDesign { position: relative; display: flex; flex-direction: column; }
 .screen { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; background: var(--wine); }
 .screen img, .motionVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .motionVideo { opacity: 0; transition: opacity .5s; pointer-events: none; }
