@@ -1,6 +1,6 @@
 # Hilo azul
 
-Plantilla de XV años, aún sin publicar en el catálogo. Emilio la eligió el 26 de diciembre de 2026 entre cinco prototipos con movimiento.
+Plantilla de XV años, N°12 del catálogo. Emilio la eligió el 26 de diciembre de 2026 entre cinco prototipos con movimiento.
 
 - **Idea:** la foto queda impresa en azul sobre tela, como un cianotipo, y un hilo rojo borda la invitación mientras se baja. El hilo sale de cada sección por donde entra en la siguiente.
 - **Recorrido:** portada y nombre bordado → mensaje → bastidor con los días y una puntada por segundo → fecha y un reloj por momento → capilla con campana → mapa bordado → bus → fotos en retazos azules cosidos → ropa tendida → carretes → sobres o caja → indicaciones → el nombre del invitado bordado al responder.
@@ -16,14 +16,14 @@ Plantilla de XV años, aún sin publicar en el catálogo. Emilio la eligió el 2
 - **Memoria:** solo mantienen lienzo las secciones cercanas a la pantalla.
 - **Celular:** los textos y botones caben con la barra del navegador visible; la tela, el hilo y las flores siguen hasta el borde cuando se esconde. Revisada dibujando cada sección en 360, 375, 390, 412 y 430 px, con pantallas de 553 a 932 px de alto.
 - **Casos de revisión:** `/dev/hilo-azul`, `?fixture=abundante` y `?fixture=minima`. Abren en local y en la vista previa del PR, nunca en producción.
-- **Demo:** `/invitaciones/hilo-azul/demo`, con datos ficticios y la confirmación inactiva. No está enlazada en el catálogo ni sale en buscadores.
+- **Demo:** `/invitaciones/hilo-azul/demo`, con datos ficticios y la confirmación inactiva. Lleva el botón «Quiero esta» y puede salir en buscadores.
 
 Las fuentes (Playball, Gabriela, Young Serif y Alegreya Sans) llevan su licencia OFL al lado. `retrato-muestra.webp` es un recorte del arte ficticio de la demo Jardín encantado.
 
-## Pendiente antes de venderla
+## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo.
-- Sobre animado: un pedido que lo contrate se rechaza al generar.
-- Catálogo y activación del flujo simplificado, en otro PR.
+- Sobre animado: no se ofrece al configurar este diseño (`unavailableAddons` en el catálogo) y el servidor lo rechaza.
+- Música y galería: antes de confirmar un pedido con esos extras, la base de datos necesita la migración `20261227210000_novi_music_and_gallery.sql`.
 
 ![Recorrido en 390 px](recorrido-390.webp)
