@@ -34,9 +34,9 @@ Before Creative Direction, identify as much as the available input supports:
 
 An uploaded image can be a visual reference without being an authorized production asset. Record its role, and verify ownership or permitted use before shipping it.
 
-Do not force this into a universal schema when the platform already owns canonical models. In Novi, map these concepts onto the verified onboarding, project brief, and invitation configuration contracts rather than creating parallel persistence.
-
 ## Semantic pending state
+
+Novi templates never show pending text: an answer the client did not give is omitted and its section disappears. What follows is for drafts and standalone invitations.
 
 Use stable machine-readable markers for required facts that are intentionally shown as pending, for example:
 

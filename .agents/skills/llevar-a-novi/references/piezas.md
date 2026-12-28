@@ -27,9 +27,10 @@ Hilo azul (PR 422) se hizo antes y tiene su propio motor y su propia lectura de 
 - **Canción:** el formulario solo recibe el nombre. Alguien de Novi sube el archivo en Archivos (MP3, M4A u OGG, hasta 4 MB) y lo marca como «Música».
 - **Galería:** quien compra sube hasta 5 fotos en el formulario, contando la de portada. Desde Archivos se completan hasta 8.
 - **Enlaces cortos de Google Maps** (`maps.app.goo.gl`): el formulario los acepta, pero el botón de ceremonia y fiesta no aparece. En el bus sí funciona.
-- **Varios colores reservados:** llegan completos solo con el PR 423 fusionado.
 - **Fecha límite:** se muestra con WhatsApp, no con la confirmación de Novi.
 
 ## Ponerla en venta, en otro PR
 
-`lib/portfolio/catalog.ts` (familia, número siguiente y `unavailableAddons` con los extras que la plantilla no entrega; el precio es el mismo para todas), demo en `app/invitaciones/<slug>/demo` con `requestHref`, `production/flag.ts` para la producción simplificada y miniatura de 800 × 1000 en `public/portfolio/`. Compara con cómo entraron las N°12 a N°15. Antes: verla en un celular real y hacer un pedido de prueba completo en local.
+`lib/portfolio/catalog.ts` (familia, número siguiente y `unavailableAddons` con los extras que la plantilla no entrega), demo en `app/invitaciones/<slug>/demo` con `requestHref`, `production/flag.ts` para la producción simplificada y miniatura de 800 × 1000 en `public/portfolio/`. Compara con cómo entraron las N°12 a N°15. Antes: verla en un celular real y hacer un pedido de prueba completo en local.
+
+El precio, la colección y lo que incluye los decide Emilio: pregúntaselos. No los deduzcas de otra plantilla ni de cuánto movimiento tiene el diseño. Mira cómo están hoy en `lib/commercial/pricing.ts` y en el catálogo.

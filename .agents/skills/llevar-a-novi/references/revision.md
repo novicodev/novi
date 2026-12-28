@@ -11,11 +11,19 @@
 - Los dibujos que se mueven no pasan por encima de los textos.
 - Al escribir el nombre, el teclado no desarma la escena.
 
+**Recorrido** (`ritmo-*.jpg` y subir y bajar a mano)
+
+- Los momentos de la ficha se reconocen y tienen calma alrededor. Las secciones quietas se ven intencionales.
+- Cada paso de una sección a otra conserva lo que dice la ficha, también cuando falta la sección de en medio.
+- La cuenta regresiva hace lo que dice su frase, segundo a segundo y al pasar de :00 a :59. Si promete sumar, suma.
+- Subir deja la misma imagen que bajar.
+
 **Datos**
 
 - ✓ Se ve bien con los cuatro casos: normal, completo, mínimo y largo.
 - Cada tipo de regalo, cada vestuario y «No mencionar regalos». Con lo que no se respondió, la sección desaparece.
-- Ceremonia otro día, fiesta de día y hora irregular (4:20 p. m.). Los textos no afirman nada que el pedido no diga: ni «esta noche» en una fiesta de día, ni un vals, ni un programa.
+- Ceremonia otro día, fiesta de día y hora irregular (4:20 p. m.). Los textos no afirman nada que el pedido no diga: ni «esta noche» en una fiesta de día, ni un vals, ni un programa. Lo que ocurre en el mundo dibujado no cuenta como dato, y el texto no lo promete.
+- Las frases, leídas en voz alta, no tienen doble sentido en Colombia. La invitación es de una quinceañera.
 - Sin foto, con foto horizontal y con foto oscura.
 - El enlace de WhatsApp y el mapa abren lo correcto.
 
@@ -26,7 +34,7 @@
 
 **Originalidad y permisos**
 
-- Nada recuerda a una película, marca, obra o invitación de otro estudio.
+- Sin leer nada, nadie diría «esto es de tal película», marca, obra o estudio. Tampoco lo dicen los nombres de archivos, el código, el catálogo ni el PR.
 - Fuentes con su licencia al lado, e imágenes con su origen anotado.
 - Ningún nombre, foto, teléfono o texto de una clienta real, tampoco en las capturas del PR.
 

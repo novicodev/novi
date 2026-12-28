@@ -1,14 +1,28 @@
-# Final QA
+# Review and QA
 
-QA is the final verification after the visual review loop; it does not replace that loop. Record failures, fixes, remaining pending facts, and evidence.
+First look and refine; then verify. Record the consequential issues found, what was refined, remaining pending facts, and evidence.
 
 A sparse-input design can pass draft QA while remaining not ready to publish. Grade only implemented and contracted capabilities; report missing prerequisites instead of treating every absent optional feature as a defect.
 
-## Effective pipeline
+## Look before you verify
 
-`Brief → Creative Direction → Section Choreography → Creative Quality Gate → Component Strategy → Implementation Architecture → Implementation → Render/Preview → Inspect → Critique → Refine → Verify`
+`Render → Inspect → Critique → Refine → Inspect again`
 
-Do not advance to Component Strategy until the creative artifact and choreography pass both originality gates. Do not treat a successful build as visual approval.
+When rendering tools are available, looking is mandatory. If they are not, say that the visual review is incomplete; do not infer quality from source code or a clean build.
+
+Inspect the whole sequence at narrow and wide sizes, plus the widths where layout or crop changes. Look at transitions at the start, middle, and end, and scroll in both directions: pictures of finished sections do not show rhythm. Exercise the interactions needed to see the real experience.
+
+Look for:
+
+- flat composition, weak hierarchy, or a template-builder feel;
+- every section with the same scale, alignment, density, or intensity, and no rest;
+- abrupt, mechanical, or absent transitions;
+- decoration that is arbitrary, cumulative, or obstructive;
+- clipped or repetitive typography, accidental dead space, exhausting density;
+- poor photographic crop, focal point, quality, or color relationship;
+- mobile layouts that merely stack desktop cards.
+
+Relate each problem to the direction, the choreography, or the guest's experience, not to taste alone. If the result is mediocre, or one of the four questions of the creative direction fails in front of it, revise and render again.
 
 ## Release gates
 
@@ -21,9 +35,9 @@ Do not advance to Component Strategy until the creative artifact and choreograph
 
 ### Visual quality, originality, and emotional fit
 
-- The creative artifact is visible in the rendered result.
-- Signature Moments remain legible and memorable rather than being flattened during implementation.
-- The invitation passes the generic-landing and corpus-differentiation gates.
+- The premise is felt in the rendered result, and its memorable moments remain memorable.
+- The four questions of the creative direction have good answers.
+- Copy read aloud has no unintended double meaning where the guests live.
 - Hierarchy, rhythm, photography, typography, surfaces, ornamentation, and transitions fit the event.
 
 ### Responsive and interaction quality

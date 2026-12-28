@@ -26,4 +26,4 @@ Its separation of section components and shared behavior is useful. Its repeated
 
 Extract a principle—such as scale contrast, a photographic interruption, a restrained utility pattern, or an intimate transition—and re-derive it from the current brief. Do not inherit typography, colors, motif counts, section order, or copy simply because they recur in the corpus.
 
-During the corpus-differentiation gate, name any meaningful similarity and the brief-derived reason for keeping it. If there is no reason, redesign the sequence.
+When you ask the four questions, name any meaningful similarity and the brief-derived reason for keeping it. If there is no reason, redesign the sequence.
