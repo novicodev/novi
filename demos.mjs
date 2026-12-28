@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 const { chromium } = createRequire(process.cwd() + "/package.json")("@playwright/test");
+process.on("uncaughtException", (e) => { console.log(out.join("\n")); console.log("Error:", e.message.slice(0, 500)); process.exit(1); });
 const slug = process.argv[2], b = await chromium.launch({ channel: "chrome" }), errors = [], out = [];
 const ok = (n, v) => out.push(`${v ? "BIEN" : "MAL"} ${slug} ${n}`);
 const p = await (await b.newContext({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })).newPage();
@@ -17,7 +18,9 @@ for (const id of await p.$$eval("[data-scene]", (n) => n.map((e) => e.dataset.sc
     return { texts, song: song ? hit(song) : null }; }, id);
   ok(`${id}: tapa ${JSON.stringify(hits.texts)} canción ${hits.song}`, !hits.texts.length && !hits.song); if (hits.texts.length || id === "rsvp" || id === "countdown") await send(`b-${id}`);
 }
-await choose.tap(); await p.waitForURL("**/configurar?**"); await p.waitForTimeout(1200); await send("c-configurar", { fullPage: true });
+const at = () => p.evaluate(() => { const c = [...document.querySelectorAll("a")].find((a) => a.textContent === "Quiero esta"), r = c.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { mio: e === c, encima: e && e.outerHTML.slice(0, 220), r: [r.x, r.y, r.width, r.height].map(Math.round), z: e && getComputedStyle(e).zIndex }; });
+const seen = await at(); ok(`el botón recibe el toque en la respuesta ${JSON.stringify(seen)}`, seen.mio); await p.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await p.waitForTimeout(1200); const first = await at(); ok(`el botón recibe el toque en la portada ${JSON.stringify(first)}`, first.mio);
+await choose.tap({ timeout: 6000 }).catch((e) => { out.push(`Error ${e.message.slice(0, 1500).replace(/\n/g, " / ")}`); return choose.evaluate((a) => a.click()); }); await p.waitForURL("**/configurar?**"); await p.waitForTimeout(1200); await send("c-configurar", { fullPage: true });
 const text = await p.locator("main").innerText(); ok("ofrece música, galería y gestión, sin sobre", /Música/.test(text) && /Galería de fotos/.test(text) && /Gestión de invitados/.test(text) && !/Sobre animado/.test(text)); ok("precio base $59.900", /59\.900/.test(text));
 for (const n of [/Añadir música/, /Añadir galería/, /Añadir gestión/]) await p.getByRole("checkbox", { name: n }).check(); ok("total con todo $114.600", /114\.600/.test(await p.locator("main").innerText()));
 await p.getByRole("button", { name: "Continuar", exact: true }).tap(); await p.waitForURL("**/request?**"); await p.waitForTimeout(800); const req = await p.locator("main").innerText(); ok("la solicitud lleva el diseño y el total", /N°1[2-5]/.test(req) && /114\.600/.test(req)); await send("d-solicitud", { fullPage: true });
