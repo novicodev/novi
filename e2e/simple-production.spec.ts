@@ -79,7 +79,7 @@ for (const width of [390, 1440]) {
       // The link shared by WhatsApp shows whose celebration it is, never the demo or a client's photo.
       const shared = await (await page.request.get(`/${fixture.slug}?invitacion=token-de-muestra`)).text();
       const tag = (name: string) => shared.match(new RegExp(`<meta property="og:${name}" content="([^"]*)"`))?.[1] ?? "";
-      expect(tag("title")).toContain("Lucía Isabel");
+      expect(tag("title")).toBe("Los XV de Lucía");
       expect(tag("description")).toMatch(/^[A-ZÁÉ][a-záé]+ \d{1,2} de [a-z]+ de \d{4} · \S/);
       expect(tag("url")).toBe(`https://invitanovi.com/${fixture.slug}`);
       expect(tag("image")).toBe("https://invitanovi.com/brand/compartir/invitaciones/novi.jpg");
