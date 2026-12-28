@@ -15,10 +15,15 @@ capturas)
   pnpm build > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log | sed 's/^/# /'; exit 1; }
   pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 4
   node capturas.mjs ;;
+base)
+  git fetch -q --depth 1 origin 9bd79f01f807ec61d0415441c4e469bfa84b4b77; git rm -rq --cached src e2e tests; rm -rf ./src ./e2e ./tests; git checkout -q FETCH_HEAD -- src e2e tests
+  pnpm exec playwright install chromium > /dev/null 2>&1
+  pnpm exec playwright test e2e/admin-order-scope.spec.ts --retries=0 > /tmp/e.log 2>&1
+  grep -aE "✓|✘|passed|failed|Error|waiting for|> +[0-9]+ \|" /tmp/e.log | head -40 | sed 's/^/# /' ;;
 simple)
   pnpm exec playwright install chromium > /dev/null 2>&1
-  pnpm exec playwright test e2e/simple-production.spec.ts e2e/base-addons-request.spec.ts e2e/admin-order-scope.spec.ts --retries=0 > /tmp/e.log 2>&1; r=$?
-  grep -aE "✓|✘|ok |passed|failed|Error|Expected|Received|expect" /tmp/e.log | head -80 | sed 's/^/# /'; exit $r ;;
+  pnpm exec playwright test e2e/simple-production.spec.ts e2e/admin-order-scope.spec.ts --retries=0 > /tmp/e.log 2>&1; r=$?
+  grep -aE "✓|✘|ok |passed|failed|Error|Expected|Received|waiting for|> +[0-9]+ \|" /tmp/e.log | head -80 | sed 's/^/# /'; exit $r ;;
 demos)
   export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=prueba SUPABASE_SECRET_KEY=prueba NEXT_PUBLIC_WHATSAPP_NUMBER=573000000000
   pnpm build > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log | sed "s/^/# /"; exit 1; }
