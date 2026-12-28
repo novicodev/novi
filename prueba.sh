@@ -9,7 +9,7 @@ arte)
   export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=prueba SUPABASE_SECRET_KEY=prueba NEXT_PUBLIC_WHATSAPP_NUMBER=573000000000
   pnpm build > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log | sed 's/^/# /'; exit 1; }
   pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 4
-  node ${2:-arte.mjs} ;;
+  node arte.mjs & node clips.mjs; wait %2 ;;
 demos)
   export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:55321 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=prueba SUPABASE_SECRET_KEY=prueba NEXT_PUBLIC_WHATSAPP_NUMBER=573000000000
   pnpm build > /tmp/build.log 2>&1 || { tail -60 /tmp/build.log | sed "s/^/# /"; exit 1; }
