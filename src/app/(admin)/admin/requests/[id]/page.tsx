@@ -95,7 +95,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
           <div><dt className="font-medium">Total cotizado</dt><dd>{quote ? `${formatAddonPrice(quote.total)} ${quote.currency}` : "Por confirmar"}</dd></div>
           {request.source && <div><dt className="font-medium">Origen</dt><dd>{request.source}</dd></div>}
           {attribution.success && ATTRIBUTION_KEYS.map((key) => attribution.data[key] && <div key={key}><dt className="font-medium">{key}</dt><dd>{attribution.data[key]}</dd></div>)}
-          {quote && <div className="sm:col-span-2"><h3 className="mb-3 font-medium">Cotización guardada</h3><InvitationPriceSummary addons={[]} quote={quote} /></div>}
+          {quote && <div className="text-sm sm:col-span-2"><h3 className="mb-3 font-medium">Cotización guardada</h3><InvitationPriceSummary addons={[]} quote={quote} /></div>}
           {request.internal_notes && <div className="sm:col-span-2"><dt className="font-medium">Notas internas registradas</dt><dd className="whitespace-pre-wrap">{request.internal_notes}</dd></div>}
         </dl>
       </RequestActions>

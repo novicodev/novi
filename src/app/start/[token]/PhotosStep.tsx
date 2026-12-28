@@ -3,7 +3,7 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StepHeader } from "@/components/onboarding/onboarding-primitives";
+import { OnboardingTitle } from "@/components/onboarding/onboarding-primitives";
 import { deleteProjectOnboardingAsset, uploadProjectOnboardingAsset } from "@/lib/actions/project-onboarding";
 import { photoErrorMessage, PHOTO_TYPES, PHOTO_TYPE_ERROR } from "@/lib/onboarding/photos";
 import { fitUpload } from "@/lib/storage/fit-upload";
@@ -131,31 +131,31 @@ export function PhotosStep({ token, assets, onAssets, gallery, busy, onBusy }: {
     <Button type="button" variant="ghost" className="min-h-11" aria-label={label} disabled={busy} onClick={() => void remove(asset)}>Eliminar</Button>;
 
   return <>
-    <StepHeader title={<h2>Fotos para tu invitación</h2>} description="Se guardan solas al elegirlas. Si no las tienes aún, puedes enviarlas después." />
-    {askConsent && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" checked={consent} disabled={uploading} onChange={(event) => { setConsent(event.target.checked); const held = uploads.filter((upload) => upload.state === "waiting"); if (event.target.checked && held.length) void send(held); }} className="size-5 shrink-0" />Autorizo el uso de mis fotos en la invitación.</label>}
+    <OnboardingTitle lead="Tus" accent="fotos" description="Se guardan solas al elegirlas. Si aún no las tienes, puedes enviarlas después." />
+    {askConsent && <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" checked={consent} disabled={uploading} onChange={(event) => { setConsent(event.target.checked); const held = uploads.filter((upload) => upload.state === "waiting"); if (event.target.checked && held.length) void send(held); }} className="size-5 shrink-0 accent-[var(--primary)]" />Autorizo el uso de mis fotos en la invitación.</label>}
 
     <section aria-labelledby="hero-photo-title" className="flex flex-col gap-3" data-testid="hero-photo">
-      <h3 id="hero-photo-title" className="text-sm font-medium">Foto principal</h3>
+      <h2 id="hero-photo-title" className="onboarding-form-section-title">Foto principal</h2>
       {picker("production-photo", heroInput, "hero")}
       {heroUpload || hero
         ? <PhotoThumbnail key={heroUpload?.url ?? hero!.id} asset={heroUpload ? { filename: heroUpload.file.name, preview_url: heroUpload.url } : hero!} className={`aspect-[4/5] w-full max-w-56 ${heroUpload ? "opacity-60" : ""}`} />
-        : <button type="button" disabled={busy} onClick={() => heroInput.current?.click()} className="onboarding-upload-dropzone flex min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium"><ImagePlus className="size-6" aria-hidden="true" />Elegir foto</button>}
+        : <button type="button" disabled={busy} onClick={() => heroInput.current?.click()} className="onboarding-upload-dropzone flex aspect-[4/5] w-full max-w-56 flex-col items-center justify-center gap-2 rounded-t-full rounded-b-xl px-4 text-base font-medium"><ImagePlus className="size-6" aria-hidden="true" />Elegir foto</button>}
       {heroUpload && status(heroUpload)}
       {hero && !heroUpload && <div className="flex gap-2"><Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => heroInput.current?.click()}>Cambiar foto</Button>{removeButton(hero, "Eliminar foto principal")}</div>}
     </section>
 
     {gallery && <section aria-labelledby="gallery-photos-title" className="flex flex-col gap-3" data-testid="gallery-photos">
-      <h3 id="gallery-photos-title" className="text-sm font-medium">Galería</h3>
+      <h2 id="gallery-photos-title" className="onboarding-form-section-title">Galería</h2>
       {picker("gallery-photo", galleryInput, "gallery")}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {galleryPhotos.map((asset, index) => <li key={asset.id} className="flex flex-col gap-1"><PhotoThumbnail asset={asset} className="aspect-square w-full" />{removeButton(asset, `Eliminar foto ${index + 1} de la galería`)}</li>)}
         {galleryUploads.map((upload) => <li key={upload.url} className="flex flex-col gap-2"><PhotoThumbnail asset={{ filename: upload.file.name, preview_url: upload.url }} className="aspect-square w-full opacity-60" />{status(upload)}</li>)}
         {room > 0 && <li><button type="button" disabled={busy} onClick={() => galleryInput.current?.click()} className="onboarding-upload-dropzone flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium"><ImagePlus className="size-6" aria-hidden="true" />Agregar fotos</button></li>}
       </ul>
-      <p className="text-xs text-muted-foreground">Hasta {MAX_CLIENT_PROJECT_ASSETS} fotos en total, contando la principal.</p>
+      <p className="text-sm text-muted-foreground">Hasta {MAX_CLIENT_PROJECT_ASSETS} fotos en total, contando la principal.</p>
     </section>}
 
-    {others.length > 0 && <section className="flex flex-col gap-3"><h3 className="text-sm font-medium">Otros archivos enviados</h3><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{others.map((asset) => <li key={asset.id} className="flex flex-col gap-1"><PhotoThumbnail asset={asset} className="aspect-square w-full" />{removeButton(asset, `Eliminar ${asset.filename}`)}</li>)}</ul></section>}
+    {others.length > 0 && <section className="flex flex-col gap-3"><h2 className="onboarding-form-section-title">Otros archivos enviados</h2><ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{others.map((asset) => <li key={asset.id} className="flex flex-col gap-1"><PhotoThumbnail asset={asset} className="aspect-square w-full" />{removeButton(asset, `Eliminar ${asset.filename}`)}</li>)}</ul></section>}
     <p role="status" aria-live="polite" className="text-sm empty:hidden">{message}</p>
   </>;
 }

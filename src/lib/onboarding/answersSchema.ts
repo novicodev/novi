@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { isGoogleMapsUrl } from "./transport";
+import { isGoogleMapsUrl } from "@/lib/forms/maps";
+import { completePhone } from "@/lib/forms/phone";
 import { EVENT_TYPES } from "./types";
 import type { AnswersTree, EventFormDefinition, FormField } from "./types";
 import { baseEventFormDefinition, eventTypeDeltas, mergeFormDefinitions } from "./registry";
@@ -67,6 +68,16 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
       .string()
       .trim()
       .regex(GUEST_COUNT_PATTERN, "Invitados inválido");
+  }
+
+  // Controls of the capture view. The stored contract below stays permissive,
+  // so that answers saved before them can still be read and corrected.
+  if (field.control === "phone" || field.control === "maps") {
+    let schema = z.string(typeError).trim().max(field.maxLength ?? 200, field.control === "maps" ? "Enlace demasiado largo" : "Texto demasiado largo");
+    if (required) schema = schema.min(1, "Campo obligatorio");
+    return field.control === "maps"
+      ? schema.refine((value) => !value || isGoogleMapsUrl(value), "Este enlace no es de Google Maps. Copia el que aparece al tocar Compartir.")
+      : schema.refine((value) => !value || completePhone(value) !== null, "Escribe el número con el indicativo del país, por ejemplo +57 300 123 4567.");
   }
 
   if (field.id === "transportMapsUrl") return z.string(typeError).trim().max(500).refine(isGoogleMapsUrl, "Usa un enlace de Google Maps https válido");

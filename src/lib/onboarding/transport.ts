@@ -1,15 +1,7 @@
 import { z } from "zod";
+import { isGoogleMapsUrl } from "@/lib/forms/maps";
 import type { AnswersTree } from "./types";
 
-export function isGoogleMapsUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return false;
-    return url.hostname === "maps.app.goo.gl" && url.pathname.length > 1
-      || url.hostname === "maps.google.com"
-      || ["google.com", "www.google.com"].includes(url.hostname) && (url.pathname === "/maps" || url.pathname.startsWith("/maps/"));
-  } catch { return false; }
-}
 const text = (max: number) => z.string().trim().min(1).max(max).refine((value) => !/[<>]/.test(value));
 export const OrganizedTransportSchema = z.object({
   meetingPoint: z.object({ name: text(200), address: text(300).optional(), mapsUrl: z.string().max(500).refine(isGoogleMapsUrl, "Usa un enlace de Google Maps https válido") }).strict(),

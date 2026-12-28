@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,16 @@ export function StepHeader({
   );
 }
 
+/** Screen heading in the brand voice: plain words, then the accented ones. */
+export function OnboardingTitle({ lead, accent, description, headingRef }: { lead: string; accent?: string; description?: string; headingRef?: Ref<HTMLHeadingElement> }) {
+  return (
+    <header className="flex flex-col gap-2">
+      <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} className="onboarding-title focus:outline-none">{lead}{accent && <> <em>{accent}</em></>}</h1>
+      {description && <p className="onboarding-title-description">{description}</p>}
+    </header>
+  );
+}
+
 export function OnboardingFormSection({
   title,
   description,
@@ -72,7 +82,8 @@ export function OnboardingActionBar({
   onNext,
   nextTestId,
 }: {
-  onBack: () => void;
+  /** Left out when there is nowhere to go back to. */
+  onBack?: () => void;
   nextLabel?: string;
   backLabel?: string;
   nextDisabled?: boolean;
@@ -83,10 +94,10 @@ export function OnboardingActionBar({
 }) {
   return (
     <div className="onboarding-action-bar flex items-center justify-between gap-4">
-      <Button type="button" variant="ghost" onClick={onBack} disabled={backDisabled}>
+      {onBack && <Button type="button" variant="ghost" onClick={onBack} disabled={backDisabled}>
         {backLabel}
-      </Button>
-      <Button type={nextType} onClick={onNext} disabled={nextDisabled} data-testid={nextTestId}>
+      </Button>}
+      <Button type={nextType} className="ml-auto" onClick={onNext} disabled={nextDisabled} data-testid={nextTestId}>
         {nextLabel}
       </Button>
     </div>

@@ -6,7 +6,10 @@ Los proyectos nuevos continúan en Shared Runtime con `projects.template_id = NU
 La selección comercial del catálogo identifica el diseño acordado; el cliente no
 elige variantes, paletas, tipografías, composición ni decoraciones durante el intake.
 
-Flujo: **Datos → Celebración → Contenido → Fotos/assets → Revisión**.
+Flujo de XV: **Datos → Celebración → Mensaje → Invitados → Fotos → Revisión**. Los
+demás eventos conservan **Datos → Celebración → Contenido → Fotos → Revisión** (Primera
+Comunión, sin Fotos). «Mensaje» usa el ID `xv-content` del antiguo paso único, así que
+quien se quedó ahí retoma en ese punto; «Invitados» es `xv-guests`.
 Se reutilizan `SectionScreen`, `AnswerField`, validadores declarativos, uploads,
 checkpoints con revisión optimista y los componentes/estilos de onboarding.
 
@@ -42,9 +45,25 @@ La captura nueva usa una vista de los IDs de respuesta existentes:
   mantiene `ceremonyInfo`; no se fuerza a todos los eventos a tener dos ubicaciones.
 
 Fecha/nombre y datos de recepción son obligatorios para XV; los datos de ceremonia
-lo son cuando se confirma que habrá ceremonia. Maps sigue siendo opcional y valida
-HTTPS. La revisión detecta faltantes, muestra fechas legibles, permite editar por
+lo son cuando se confirma que habrá ceremonia. Maps sigue siendo opcional y solo
+acepta enlaces de Google Maps, también los cortos del celular (`src/lib/forms/maps.ts`, la
+misma regla del compilador y de la configuración publicada). El WhatsApp de confirmaciones
+exige indicativo y completa el +57 de los celulares colombianos (`src/lib/forms/phone.ts`);
+los pedidos anteriores sin indicativo se corrigen al volver a generar la invitación. La revisión detecta faltantes, muestra fechas legibles, permite editar por
 sección y bloquea finalización ante datos obligatorios ausentes o diseño no asignado.
+
+## Lo que la clienta no debe perder
+
+- Si falta un dato, la pantalla lleva a esa pregunta y pone el cursor en ella.
+- Lo escrito sin guardar queda en el dispositivo (`src/lib/onboarding/section-draft.ts`),
+  por sección y para una sola revisión del servidor: si otra persona guardó después, esa
+  copia se descarta. Se borra al guardar el paso o al enviar el formulario.
+- «Editar» desde la revisión abre un solo paso y vuelve directo a ella.
+- La revisión muestra nombres de opciones, fechas largas y hora de 12 horas.
+
+Los títulos, grupos y textos de cada paso son datos de la definición (`FormSection.title`,
+`description` y `groups`): otro evento los usa sin tocar las pantallas. El marco visual
+común (solicitud, configuración y formulario privado) es `components/onboarding/FormShell`.
 
 ## Owners canónicos
 
