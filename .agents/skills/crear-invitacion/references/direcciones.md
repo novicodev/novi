@@ -17,6 +17,7 @@ Visto el 27 de diciembre de 2026. Si dudas, manda el código:
 
 - **Plantilla, demo y en venta:** Moño rosa (N°02), Rosa floral (`rosa-ceremonial`, N°05), Cuento de hadas (N°10), Hilo azul (N°12), Vitral (N°13), Jardín de papel (N°14) y Dalia coral (N°15).
 - **Demo y en venta, sin plantilla:** Jardín verde (N°01), Azul lavanda (N°03) y Cielo floral (N°08).
+- **Plantilla en revisión, sin demo ni venta:** El baile de medianoche.
 - **Plantilla sin venta:** XV romántico (N°06, sin demo) y Luz de Gracia (N°09, con demo, de Primera Comunión).
 - **Solo prototipo:** Loza pintada (con un motor anterior: hay que pasar sus dibujos a escenas), Botica y Tres bosques (les falta la galería).
 - **En el computador de Emilio, sin aprobar:** Jardín durazno.
@@ -33,6 +34,7 @@ Visto el 27 de diciembre de 2026. Si dudas, manda el código:
 | Loza pintada | Un pincel completa una vajilla blanca | Foto en un plato que gira | Sansita Swashed y Rosarivo | Un pétalo por segundo en el plato; sobres en una sopera |
 | Jardín de papel | Caminas hacia adentro de un jardín recortado, sin cortes | Se entra por las letras XV | Elsie Swash Caps y Figtree | Rosetones que se despliegan; la carta se dobla |
 | Dalia coral | Una sola protagonista te acompaña, crece y cambia de lugar | La flor completa y el nombre grande | Bodoni Moda y Jost | Un pétalo por segundo; lluvia de pétalos |
+| El baile de medianoche | El cristal se abre y cambia de forma | Puertas giratorias sobre el nombre y el palacio | Bodoni Moda y Jost | Reloj de joyería, gemas y paquete de cristal |
 | Botica | Frascos que se llenan de color | La foto aparece al llenarse un frasco | Grenze Gotisch y Grenze | Una gota por segundo; sobres en un tarro |
 | Tres bosques | Cruzas bosques de plata, oro y diamante hasta un baile en el lago | La foto entre los troncos | Milonga y Alice | Un paso de vals por segundo; el árbol da sobres |
 | Jardín durazno | Foto y flores en tonos durazno. Secciones apiladas | Foto grande dentro de un arco | Luxurious Script y Marcellus | Cuatro números |
