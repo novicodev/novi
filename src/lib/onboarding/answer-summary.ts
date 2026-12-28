@@ -17,7 +17,7 @@ function labelAnswer(field: FormField | undefined, value: string | boolean): str
 /** What the client reads back: option names, long dates and 12-hour times. */
 export function readableAnswer(field: FormField, value: string | boolean): string {
   const text = typeof value === "string" && (field.control === "date" ? formatLongDate(value) : field.control === "time" ? formatShortTime(value) : "");
-  return text || labelAnswer(field, value);
+  return text ? text[0].toUpperCase() + text.slice(1) : labelAnswer(field, value);
 }
 
 /** Read-only: preserve recorded historical answers, while only current reachable
