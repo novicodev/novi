@@ -1,34 +1,40 @@
-# Implementation Architecture
+# Implementation
 
-Architecture materializes the approved Creative Direction and Section Choreography. It must not simplify the concept merely to fit existing components.
+Implementation materializes the approved direction and choreography. If a convention conflicts with them, reconsider the boundary or keep the piece local before weakening the design.
 
-## Component boundaries
+## Components
 
-The route entrypoint or `index.astro` should primarily compose the experience. Extract a section or unit when it owns meaningful visual identity, layout responsibility, behavior, data transformation, or an independently testable concern. Keep trivial wrappers local or inline; more files are not automatically better.
+Look at what exists only after the direction and the four questions. Availability is evidence about production, not a source of concepts. For each need:
 
-Prefer event-local components when the direction needs a specific composition. Shared code is most valuable for stable behavior, data normalization, accessibility mechanics, and genuinely repeated visual primitives.
+- **Reuse** when a piece already has the responsibility and does not distort the design.
+- **Adapt or wrap** when the behavior is useful but the look must be local.
+- **Create local** when the direction needs a new section, transition, or composition.
+
+Share stable behavior: data normalization, countdown, RSVP, accessibility mechanics, visual primitives that truly repeat. Keep compositions local. A component that needs many visual props to express different concepts is abstracting composition, and its boundary is wrong. Do not build a universal renderer, page builder, or section DSL to express one invitation.
+
+In a component catalog, `composition` entries with `status: reference` are for study, not for import; `importable` means the code exists, not that it should be chosen. Promote something to shared code only after it has shipped, has another credible use, excludes event-specific facts and assets, and has a small API that passes QA.
+
+Extract a unit when it owns visual identity, layout, behavior, data transformation, or something worth testing alone. More files are not automatically better.
+
+## Assets
+
+Plan assets once their purpose is known. For each one that ships, record its purpose, source and license or client ownership, where it appears, crop, format and weight, and fallback. Choose between code, an existing asset, a licensed one, or a generated one by fidelity, rights, maintenance, and performance.
+
+Never generate substitutes for client photographs or silently replace them. Generated imagery must not imply a real person, place, relationship, or event detail the client did not supply. Omit unused assets.
 
 ## Resilient baseline
 
-Confirmed event information must remain usable without custom fonts, decorative assets, media playback, motion, or client-side JavaScript. Provide appropriate fallbacks:
+Confirmed information stays usable without custom fonts, decorative assets, media, motion, or client-side JavaScript:
 
-- unreadable or missing hero media becomes an intentional surface with legible copy;
-- missing decoration disappears without leaving a layout hole;
-- unavailable audio is absent or disabled and never autoplays;
-- an unavailable countdown leaves the confirmed date/time visible;
-- missing gallery items are omitted;
-- pending map or RSVP data never creates a broken active control.
+- missing hero media becomes an intentional surface with legible copy;
+- missing decoration or gallery items leave no hole;
+- audio is opt-in, never autoplays, and is absent when unavailable;
+- the confirmed date stays visible without the countdown;
+- pending map or RSVP data never creates a broken control.
 
-## Responsive, accessibility, and motion
+## Responsive, accessible, and light
 
-Design breakpoints around composition failures, not a predetermined device width. Inspect narrow, wide, and risky intermediate layouts for crop, hierarchy, reading order, touch targets, focus, overflow, and decorative collisions.
-
-Use semantic markup, valid language metadata, readable contrast, visible focus, keyboard-operable interactions, meaningful alternative text, and appropriately sized targets. Decorative layers must not intercept interaction or pollute assistive output.
-
-Motion should reinforce the concept and hierarchy. It must not carry essential information, block interaction, compete with reading, or ignore `prefers-reduced-motion`. Music is opt-in.
-
-## Avoid configuration-shaped creativity
-
-Do not create a universal renderer, page builder, or section DSL merely to express one invitation. Do not replace authored composition with a list such as `Hero A + Details B + RSVP A`.
-
-If implementation conventions conflict with the approved direction, reconsider the boundary or keep the composition local before weakening the design.
+- Set breakpoints where the composition fails, not at a predetermined width. Check narrow, wide, and risky intermediate layouts for crop, hierarchy, reading order, touch targets, focus, overflow, and collisions.
+- Use semantic markup, language metadata, readable contrast, visible focus, keyboard-operable controls, and meaningful alternative text. Decoration neither blocks interaction nor reaches assistive technology.
+- Respect `prefers-reduced-motion`. Motion never carries essential information or competes with reading.
+- Choose the smallest technology that expresses the choreography. A new dependency needs a stated benefit and explicit approval.

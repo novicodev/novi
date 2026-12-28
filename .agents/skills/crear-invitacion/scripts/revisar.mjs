@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * node revisar.mjs <url> [--salida carpeta] [--casos normal,completo,minimo,largo]
+ * node revisar.mjs <url> [--salida carpeta] [--casos normal,completo,minimo,largo] [--ritmo]
  * Recorre la invitación en un navegador de verdad, a tamaños de celular, tableta y
  * computador, y busca lo que se rompe siempre. Sirve para el prototipo y para /dev/<slug>.
+ * Con --ritmo suma una tira de la bajada completa, con los pasos entre secciones, para mirar cómo se cuenta.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -10,8 +11,8 @@ import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-const { values, positionals: [address] } = parseArgs({ allowPositionals: true, options: { salida: { type: "string", default: "revision" }, casos: { type: "string", default: "normal,completo,minimo,largo" } } });
-if (!address) { console.error("Uso: revisar.mjs <url> [--salida carpeta] [--casos normal,largo]"); process.exit(1); }
+const { values, positionals: [address] } = parseArgs({ allowPositionals: true, options: { salida: { type: "string", default: "revision" }, casos: { type: "string", default: "normal,completo,minimo,largo" }, ritmo: { type: "boolean", default: false } } });
+if (!address) { console.error("Uso: revisar.mjs <url> [--salida carpeta] [--casos normal,largo] [--ritmo]"); process.exit(1); }
 const require = createRequire(join(process.cwd(), "package.json"));
 let chromium;
 try { ({ chromium } = require("@playwright/test")); } catch { console.error("Falta Playwright. Está en el repositorio: pnpm install, y si no hay navegador, pnpm exec playwright install chromium."); process.exit(1); }
@@ -135,9 +136,31 @@ async function measure() {
   }
   await context.close();
 }
+/** The whole way down, a picture every half screen: what the ends of the sections do not show. It is looked at, not graded. */
+async function rhythm(sample) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), page = await context.newPage(), frames = [], file = join(values.salida, `ritmo-390-${sample}.jpg`);
+  await page.goto(link(sample), { waitUntil: "load" });
+  await page.waitForSelector("[data-live]", { timeout: 6000 }).catch(() => {});
+  await page.waitForTimeout(5000);
+  const sections = await page.$$eval("[data-scene]", (nodes) => nodes.map((node) => ({ id: node.dataset.scene, top: node.getBoundingClientRect().top + scrollY })));
+  const { end, step } = await page.evaluate(() => ({ end: document.documentElement.scrollHeight - innerHeight, step: innerHeight / 2 }));
+  for (let y = 0; ; y = Math.min(end, y + step)) {
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
+    await page.waitForTimeout(500);
+    frames.push({ id: sections.findLast(({ top }) => top <= y + step)?.id ?? "", image: (await page.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64") });
+    if (y >= end) break;
+  }
+  const sheet = await context.newPage();
+  await sheet.setViewportSize({ width: 1400, height: 600 });
+  await sheet.setContent(`<body style="margin:0;padding:8px;display:grid;gap:8px 4px;grid-template-columns:repeat(10,1fr);background:#fff;font:13px system-ui">${frames.map(({ id, image }, i) => `<div>${id === frames[i - 1]?.id ? "&nbsp;" : `<b>${id}</b>`}<img style="width:100%;display:block" src="data:image/jpeg;base64,${image}"></div>`).join("")}`);
+  await sheet.screenshot({ path: file, type: "jpeg", quality: 75, fullPage: true });
+  await context.close();
+  return `Bajada completa en ${file}. Pantallas hasta la sección siguiente: ${sections.map(({ id, top }, i) => `${id} ${(((sections[i + 1]?.top ?? end + step * 2) - top) / (step * 2)).toFixed(1)}`).join(", ")}.`;
+}
 const pending = SCREENS.flatMap((screen) => (screen.cases ? cases : cases.slice(0, 1)).map((sample) => ({ screen, sample })));
 await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, async () => { for (let job; (job = pending.shift());) await review(job); }));
 await measure();
+const pace = values.ritmo ? await rhythm(cases.includes("completo") ? "completo" : cases[0]) : "";
 if (/\/dev\//.test(address)) {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } }), page = await context.newPage();
   await page.goto(link(cases[0]));
@@ -147,7 +170,7 @@ if (/\/dev\//.test(address)) {
 }
 await browser.close();
 const lines = [...[...found].map(([text, places]) => `- ${text} (${[...places].sort().join("; ")})`), ...slow.map((text) => `- celular sencillo (simulado): ${text}, se puede sentir lento`)];
-const report = `# Revisión de ${address}\n\n${lines.length ? `${lines.length} cosas por mirar:\n\n${lines.join("\n")}` : "Sin problemas en lo que se revisa solo."}\n\nFalta siempre: mirar las imágenes recorrido-*.jpg y abrirla en un celular real.\n`;
+const report = `# Revisión de ${address}\n\n${lines.length ? `${lines.length} cosas por mirar:\n\n${lines.join("\n")}` : "Sin problemas en lo que se revisa solo."}\n${pace && `\n${pace}\n`}\nFalta siempre: mirar las imágenes${pace ? " recorrido-*.jpg y ritmo-*.jpg" : " recorrido-*.jpg"} y abrirla en un celular real.\n`;
 writeFileSync(join(values.salida, "resumen.md"), report);
 console.log(report);
 process.exitCode = lines.length ? 2 : 0;

@@ -1,12 +1,22 @@
 # __nombre__
 
-- **Material y acción:** de qué está hecha y qué hace ese material al bajar.
-- **Portada:** qué se ve primero, dónde va la foto y qué pasa si no hay foto.
-- **Letra:** qué papel cumple cada fuente y su licencia.
-- **En qué se distingue:** al menos tres de cinco (material, composición de la portada, letra, forma de bajar, manera de contar las secciones), comparada con `references/direcciones.md`.
-- **Lo que no se hace:** clichés y recursos ya usados en el catálogo.
+Una página. Si algo no está decidido, escríbelo así.
 
-| Sección | Qué hace el material | Si el texto es muy largo |
+- **Premisa:** qué vive el invitado, en una frase, sin materiales ni efectos.
+- **Punto de partida:** de dónde nace.
+- **Mundo:** espacio, luz, escala, hora y las reglas que lo hacen creíble.
+- **Recorrido:** la secuencia en una línea, con su intensidad. Por ejemplo: llegada íntima → silencio → revelación grande → datos rápidos → despedida.
+- **Momentos memorables:** pocos, dos a cuatro como guía. Qué pasa al empezar, a la mitad y al final de cada uno.
+- **Foto y nombre:** cómo se vuelven parte del mundo, y qué se ve si no hay foto.
+- **Letra y color:** qué papel cumple cada fuente, con su licencia, y cómo cambia el color en el recorrido.
+- **Referencias:** qué se toma de cada una y qué no se toca.
+- **Lo que no se hace:** clichés, objetos obvios y recursos ya usados.
+
+## Papel de cada dato
+
+Momento, transición, apoyo o pausa. Varias pueden compartir un mismo espacio, y el orden de las filas se cambia según la historia (`order` en `copy.ts`). Una sección quieta es una decisión válida.
+
+| Dato | Papel | Cómo vive en el mundo |
 | --- | --- | --- |
 | Portada | | |
 | Mensaje | | |
@@ -22,6 +32,10 @@
 | Indicaciones | | |
 | Confirmación (sí y no) | | |
 
-## Imágenes que hay que pedir
+## Si los datos cambian
 
-Ninguna, o los encargos para Codex.
+Nombre y mensaje muy largos, secciones que faltan (también las vecinas de un momento), fiesta de día y foto mala o ausente: qué pasa en cada caso.
+
+## Imágenes que hacen falta
+
+Ninguna, o los encargos según `references/imagenes.md` de la skill.
