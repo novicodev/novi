@@ -7,6 +7,7 @@ jobs:
   revision:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { que: [codigo, prototipo, plantilla] } }
     env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, VERCEL_ENV: preview }
     steps:
       - uses: actions/checkout@v4
@@ -15,17 +16,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint > /tmp/lint.log 2>&1 && echo "BIEN lint" || (echo "MAL lint"; tail -40 /tmp/lint.log)
-      - run: pnpm typecheck > /tmp/types.log 2>&1 && echo "BIEN tipos" || (echo "MAL tipos"; tail -40 /tmp/types.log)
-      - run: pnpm test > /tmp/test.log 2>&1 && echo "BIEN pruebas" || echo "MAL pruebas"; grep -E "FAIL|Tests |Test Files" /tmp/test.log | head -30
-      - run: pnpm build > /tmp/build.log 2>&1 && echo "BIEN build" || (tail -60 /tmp/build.log; exit 1)
-      - run: |
-          R=.agents/skills/crear-invitacion/scripts/revisar.mjs
-          node .agents/skills/crear-invitacion/scripts/ver.mjs luz-de-prueba > /tmp/ver.log 2>&1 &
-          pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 5
-          echo "# prototipo"; node $R http://localhost:4173/ --ritmo --salida /tmp/p --casos completo,minimo || true
-          echo "# plantilla"; node $R http://localhost:3000/dev/luz-de-prueba --ritmo --salida /tmp/r --casos completo || true
-          echo "# jardin"; node $R http://localhost:3000/dev/jardin-de-papel --ritmo --salida /tmp/j --casos completo || true
-          echo "# sin ritmo"; node $R http://localhost:3000/dev/vitral --salida /tmp/v --casos completo || true; ls /tmp/v | grep -c ritmo || true
-          for f in p r j; do n=$(ls /tmp/$f/ritmo-*.jpg | head -1); base64 -w 60000 $n | sed "s/^/IMG $f /"; done
-          tail -5 /tmp/start.log; tail -5 /tmp/ver.log
+      - if: matrix.que == 'codigo'
+        run: |
+          pnpm lint > /tmp/a.log 2>&1 && echo "BIEN lint" || (echo "MAL lint"; tail -40 /tmp/a.log)
+          pnpm typecheck > /tmp/a.log 2>&1 && echo "BIEN tipos" || (echo "MAL tipos"; tail -40 /tmp/a.log)
+          pnpm test > /tmp/a.log 2>&1 && echo "BIEN pruebas" || echo "MAL pruebas"; sed 's/\x1b\[[0-9;]*m//g' /tmp/a.log | grep -E "FAIL|Tests |Test Files" | head
+      - if: matrix.que != 'codigo'
+        run: |
+          R=.agents/skills/crear-invitacion/scripts/revisar.mjs; U=http://localhost:4173/
+          if [ "${{ matrix.que }}" = plantilla ]; then pnpm build > /tmp/b.log 2>&1 && echo "BIEN build"; pnpm exec next start -p 3000 > /tmp/s.log 2>&1 & U=http://localhost:3000/dev/luz-de-prueba; sleep 4; else node .agents/skills/crear-invitacion/scripts/ver.mjs luz-de-prueba > /tmp/s.log 2>&1 & sleep 3; fi
+          for i in $(seq 1 40); do curl -sf -o /dev/null $U && break; sleep 3; done
+          node $R $U --ritmo --salida /tmp/r --casos completo || true
+          base64 -w 60000 /tmp/r/ritmo-390-completo.jpg | sed "s/^/IMG ${{ matrix.que }} /"

@@ -48,7 +48,7 @@ const gifts: Scene = {
 - `opening` (milisegundos) es para la portada: corre sola al abrir.
 - Con movimiento reducido, `advance` llega una vez con `1`. Esa imagen tiene que estar completa: ahí el recorrido se cuenta con composición, no con movimiento.
 - Puedes dibujar con canvas, SVG o elementos con CSS (`add(nodo)`). Elige lo que mejor imite el material.
-- Una sección puede quedarse quieta: `screens: 1` y un `mount` que solo acomoda los textos, o ninguna escena y su composición en el CSS del diseño. Anótalo en la ficha, para que sea una decisión y no un olvido.
+- Una sección puede quedarse quieta: `screens: 1` y un `mount` que solo acomoda los textos, o ninguna escena y su composición en el CSS del diseño. Si dibujas detrás, mira que el dibujo no tape los textos: `revisar.mjs` no lo nota. Anótalo en la ficha, para que sea una decisión y no un olvido.
 - **Galería:** `placePhotos(stage, redibujar)` te da cada foto y su botón. Dibuja la foto en el material del diseño y pon el botón encima, del mismo tamaño y de 44 px o más: al tocarlo se ve completa. Puede haber de 1 a 8, verticales u horizontales; algunas llegan tarde y alguna puede fallar, así que el marco también tiene que verse bien vacío. Que no sea una cuadrícula igual a la de otra invitación. Mira cómo lo hacen `vitral`, `jardin-de-papel` y `dalia-coral`.
 - `fit` devuelve 0 si ni la letra más pequeña cabe: dale más espacio.
 - Los números de la cuenta regresiva son `[data-unit]` y se actualizan solos. Si la escena la dibuja, marca el bloque con `data-spoken` para dejarlo solo en voz alta.
