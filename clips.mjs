@@ -7,7 +7,8 @@ const FPS = 24, b = await chromium.launch({ channel: "chrome" });
 const emit = (n, buf) => { const s = buf.toString("base64"); for (let i = 0; i < s.length; i += 8000) console.log(`IMG ${n} ${s.slice(i, i + 8000)}`); };
 const css = 'aside,button[aria-label*="la canci"]{display:none!important}html{scrollbar-width:none}';
 // Paradas del recorrido y segundo en que se llega y se sale de cada una.
-const stops = { "hilo-azul": [0, 1290, 2430], vitral: [0, 1410, 2430], "jardin-de-papel": [0, 1050, 3480], "dalia-coral": [0, 900, 2790] };
+const stops = { "hilo-azul": [0, 1290, 2430], vitral: [0, 1410, 2430], "jardin-de-papel": [0, 1050, 3358], "dalia-coral": [0, 900, 2790] };
+const speed = { "hilo-azul": 2.6, vitral: 2, "jardin-de-papel": 1.2, "dalia-coral": 1.2 };
 const T = [[0, 0.45], [1.5, 2.45], [3.6, 5]];
 const at = (ys, t) => { for (let i = 0; i < 3; i++) { if (t <= T[i][1] && t >= T[i][0]) return ys[i]; if (i < 2 && t > T[i][1] && t < T[i + 1][0]) { const k = (t - T[i][1]) / (T[i + 1][0] - T[i][1]), e = k * k * (3 - 2 * k); return ys[i] + (ys[i + 1] - ys[i]) * e; } } return ys[2]; };
 await Promise.all(Object.entries(stops).map(async ([s, ys]) => { try {
@@ -18,8 +19,8 @@ await Promise.all(Object.entries(stops).map(async ([s, ys]) => { try {
   await p.clock.install({ time: new Date("2026-12-28T10:00:00-05:00") }); await p.goto(url); await p.addStyleTag({ content: css });
   for (let i = 0; i < 10; i++) { await p.clock.runFor(700); await p.waitForTimeout(250); }
   await p.clock.pauseAt(new Date("2026-12-28T10:01:00-05:00"));
-  const out = `/tmp/${s}.mp4`, ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", out], { stdio: ["pipe", "inherit", "inherit"] });
-  for (let f = 0; f < 5 * FPS; f++) { await p.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), at(ys, f / FPS)); await p.clock.runFor(1000 / FPS); const shot = await p.screenshot({ type: "jpeg", quality: 95 }); if (!ff.stdin.write(shot)) await new Promise((r) => ff.stdin.once("drain", r)); }
+  const out = `/tmp/${s}.mp4`, ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-preset", "veryslow", "-crf", "27", "-vf", "scale=in_range=pc:out_range=tv,format=yuv420p", "-color_range", "tv", "-movflags", "+faststart", "-an", out], { stdio: ["pipe", "inherit", "inherit"] });
+  for (let f = 0; f < 5 * FPS; f++) { await p.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), at(ys, f / FPS)); await p.clock.runFor(1000 / FPS * speed[s]); const shot = await p.screenshot({ type: "jpeg", quality: 95 }); if (!ff.stdin.write(shot)) await new Promise((r) => ff.stdin.once("drain", r)); }
   ff.stdin.end(); await new Promise((r) => ff.on("close", r)); console.log(`# ${s} ${statSync(out).size}`); emit(`${s}-clip`, readFileSync(out));
 } catch (e) { console.log("Error", s, e.message.slice(0, 400)); } }));
 await b.close();
