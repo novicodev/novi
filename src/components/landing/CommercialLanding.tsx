@@ -65,7 +65,7 @@ export function CommercialLanding() {
         <div>
           <h2 id="includes-title">Todo lo esencial, incluido</h2>
           <p className={styles.price}>{basePrice} <span>COP</span></p>
-          <p className={styles.note}>Las <Link href="/invitaciones?evento=xv" className={site.textLink}>invitaciones en movimiento</Link> empiezan en {collectionPrice}.</p>
+          <p className={styles.note}>Las <Link href="/invitaciones?evento=xv">invitaciones en movimiento</Link> empiezan en {collectionPrice}.</p>
           <ul>{included.map((item) => <li key={item}>{item}</li>)}</ul>
         </div>
         <div>
