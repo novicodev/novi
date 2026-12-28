@@ -2,7 +2,7 @@
 .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: min(100% - 40px, 1040px); margin-inline: auto; padding-block: 14px; }
 .header a { display: inline-flex; align-items: center; min-height: 44px; }
 .logo { display: block; width: auto; height: 32px; }
-.main { width: min(100% - 40px, 1040px); margin-inline: auto; padding-block: 8px max(48px, env(safe-area-inset-bottom)); }
+.main { width: min(100% - 40px, 1040px); margin-inline: auto; padding-block: 8px calc(48px + env(safe-area-inset-bottom, 0px) + var(--consent-space, 0px)); }
 .narrow > * { max-width: 560px; }
 .layout { display: flex; flex-direction: column; gap: 24px; }
 .content { min-width: 0; }
@@ -16,7 +16,8 @@
 @media (min-width: 900px) {
   .header { padding-block: 24px; }
   .logo { height: 38px; }
-  .main { padding-block: 24px 96px; }
+  /* The advertising notice must never cover the last button. */
+  .main { padding-block: 24px calc(96px + var(--consent-space, 0px)); }
   .layout { display: grid; grid-template-columns: 260px minmax(0, 580px); justify-content: space-between; gap: 72px; align-items: start; }
   .side { position: sticky; top: 32px; }
   .cover { flex-direction: column; align-items: stretch; gap: 18px; }
