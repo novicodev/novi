@@ -26,4 +26,4 @@ const text = await p.locator("main").innerText(); ok("ofrece música, galería y
 for (const n of [/Añadir música/, /Añadir galería/, /Añadir gestión/]) await p.getByRole("checkbox", { name: n }).check(); ok("total con todo $114.600", /114\.600/.test(await p.locator("main").innerText()));
 await p.getByRole("button", { name: "Continuar", exact: true }).tap(); await p.waitForURL("**/request?**"); await p.waitForTimeout(800); const req = await p.locator("main").innerText(); ok("la solicitud lleva el diseño y el total", /N°1[2-5]/.test(req) && /114\.600/.test(req)); await send("d-solicitud", { fullPage: true });
 await p.goto(`http://localhost:3000/request?family=${slug}&configured=1&addons=music,animated-envelope`); ok(`un enlace con sobre vuelve a configurar (${p.url().split("3000")[1]})`, /configurar\?.*addons=music&/.test(p.url()));
-ok(`sin errores ${errors.join(" | ")}`, !errors.length); console.log(out.join("\n")); await b.close();
+ok(`sin errores ${errors.join(" | ")}`, !errors.length); for (const line of out) process.stdout.write(line.startsWith("IMG") ? line.replace("IMG ", "IMG ") + "\n" : line + "\n"); await b.close();
