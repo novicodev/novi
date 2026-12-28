@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
+import { eventLine, invitationMetadata } from "@/lib/shareMetadata";
 import { getRenderer } from "@/invitations/legacy/InvitationRenderer";
 import { getTemplate } from "@/invitations/legacy/templates/registry";
 import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
@@ -53,12 +54,10 @@ export async function generateMetadata({
       const runtime = await loadInvitationData(slug);
       if (!runtime) return { title: "No encontrado — Novi" };
       const title = runtime.content.hero.title.trim() || slug;
-      const description = isLegacyRuntimeDocument(runtime)
-        ? `${runtime.event.name} — ${runtime.event.venue.name}`
-        : isAuthoredRuntimeDocument(runtime)
-          ? `${runtime.publicFacts.event.name} — ${runtime.publicFacts.event.venue.name}`
-          : `${runtime.facts.event.name} — ${runtime.facts.event.venue.name}`;
-      return { title: `${title} — Novi`, description };
+      const event = isLegacyRuntimeDocument(runtime)
+        ? runtime.event
+        : isAuthoredRuntimeDocument(runtime) ? runtime.publicFacts.event : runtime.facts.event;
+      return invitationMetadata({ slug, title, description: eventLine(event), template: runtime.release.implementationKey });
     }
 
     if (pipeline !== "legacy-template") {
@@ -72,10 +71,7 @@ export async function generateMetadata({
     const description =
       config?.event.description || config?.hero.subtitle || `Invitación ${title}`;
 
-    return {
-      title: `${title} — Novi`,
-      description,
-    };
+    return invitationMetadata({ slug, title, description });
   } catch {
     return { title: "Invitación — Novi" };
   }
