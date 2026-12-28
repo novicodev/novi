@@ -27,10 +27,10 @@ export function problemOf(prototype, file) {
   for (const path of new Set([...importsOf(source).filter((name) => name.startsWith(".")), ...importsOf(code)])) {
     const own = path.startsWith(".");
     if (!own && !path.startsWith(KIT)) return `${file} importa "${path}". Un prototipo solo importa sus propios archivos y ${KIT}…`;
-    const target = own ? resolve(dirname(file), path) : resolve("src/invitations/kit", path.slice(KIT.length)), module = locateModule(target);
+    const target = own ? resolve(dirname(file), path) : resolve("src/invitations/kit", path.slice(KIT.length)), found = locateModule(target);
     if (own && isApart(relative(prototype, target).split(sep)[0])) return `${file} importa "${path}", que está fuera del código del prototipo.`;
-    if (!module && locateModule(join(target, "index"))) return `${file} importa la carpeta "${path}". Nombra el archivo: "${path.replace(/\/$/, "")}/index".`;
-    if (!module?.endsWith(".ts")) return `${file} importa "${path}", que no existe como archivo .ts.`;
+    if (!found && locateModule(join(target, "index"))) return `${file} importa la carpeta "${path}". Nombra el archivo: "${path.replace(/\/$/, "")}/index".`;
+    if (!found?.endsWith(".ts")) return `${file} importa "${path}", que no existe como archivo .ts.`;
   }
   return null;
 }
