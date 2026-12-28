@@ -29,14 +29,12 @@ export function xvDemoData(photo: string, message = RENATA): XvData {
   };
 }
 
-/** These designs are not in the catalog yet: whoever has the link can open the demo, but search engines leave it out. */
 export function xvDemoMetadata({ slug, name, description }: XvDemo): Metadata {
   const url = `https://invitanovi.com/invitaciones/${slug}/demo`;
   return {
     title: `${name} · Mis XV · Renata`,
     description: `${description} Demostración Novi con datos ficticios.`,
     alternates: { canonical: url },
-    robots: { index: false },
     openGraph: { title: `${name} · Demostración Novi`, description, type: "website", locale: "es_CO", url },
   };
 }

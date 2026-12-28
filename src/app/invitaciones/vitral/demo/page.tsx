@@ -6,7 +6,7 @@ const name = "Vitral";
 export const metadata = xvDemoMetadata({ slug: "vitral", name, description: "Una invitación de XV hecha de vidrio de color, que se ilumina mientras bajas." });
 
 export default function Demo() {
-  return <DemoFrame name={name} eventType="XV años">
+  return <DemoFrame name={name} eventType="XV años" requestHref="/request?design=vitral">
     <Invitation data={xvDemoData("/invitation-releases/vitral/v1/foto.webp")} />
   </DemoFrame>;
 }

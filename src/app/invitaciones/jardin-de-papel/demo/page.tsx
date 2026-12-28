@@ -6,7 +6,7 @@ const name = "Jardín de papel";
 export const metadata = xvDemoMetadata({ slug: "jardin-de-papel", name, description: "Una invitación de XV que se recorre como un jardín de papel recortado." });
 
 export default function Demo() {
-  return <DemoFrame name={name} eventType="XV años">
+  return <DemoFrame name={name} eventType="XV años" requestHref="/request?design=jardin-de-papel">
     <Invitation data={xvDemoData("/invitation-releases/jardin-de-papel/v1/foto.webp")} />
   </DemoFrame>;
 }

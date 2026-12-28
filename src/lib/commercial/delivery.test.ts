@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildOrderSnapshot, OrderScopeSchema } from "./order";
 import { noviAddonIds } from "./delivery";
+import { offeredAddons } from "./eligibility";
 import { buildRequestQuote } from "./quote";
 
 const scope = {
@@ -17,6 +18,17 @@ describe("deliverable commercial scope", () => {
       expect(OrderScopeSchema.safeParse({ ...scope, catalogDesignId: design, variantSlug: variant,
         delivery: { destination: "novi", release: { implementationKey: design, version: 1 } }, confirmedAddonIds: [addon] }).success).toBe(false);
     }
+  });
+  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"]] as const)("offers for %s exactly the extras its template delivers", (design, variant) => {
+    const all = ["music", "photo-gallery", "novi-rsvp"] as const;
+    expect(offeredAddons(design).map(({ id }) => id)).toEqual(all);
+    expect(noviAddonIds(design, variant)).toEqual(all);
+    const quote = buildRequestQuote(design, variant, all);
+    expect(quote.total).toBe(59900 + 9900 + 14900 + 29900);
+    const order = { ...scope, catalogDesignId: design, variantSlug: variant, confirmedAddonIds: [...all], delivery: { destination: "novi", release: { implementationKey: design, version: 1 } } } as const;
+    expect(buildOrderSnapshot({ ...order, confirmedAddonIds: [...all] })).toMatchObject({ design: { id: design }, variant: { id: variant }, calculatedTotal: quote.total });
+    expect(() => buildRequestQuote(design, variant, ["animated-envelope"])).toThrow();
+    expect(OrderScopeSchema.safeParse({ ...order, confirmedAddonIds: ["animated-envelope"] }).success).toBe(false);
   });
   it("requires explicit destination and exact compatible recipe without fallback", () => {
     for (const changes of [{ delivery: undefined }, { variantSlug: undefined },

@@ -1,3 +1,5 @@
+import type { CommercialAddonId } from "@/lib/commercial/addons";
+
 export const portfolioFamilySlugs = [
   "jardin-encantado",
   "vino-editorial",
@@ -9,6 +11,10 @@ export const portfolioFamilySlugs = [
   "cielo-floral",
   "luz-de-gracia",
   "cuento-de-hadas",
+  "hilo-azul",
+  "vitral",
+  "jardin-de-papel",
+  "dalia-coral",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -27,6 +33,10 @@ export const portfolioVariantSlugs = [
   "cielo-luminoso",
   "arco-eucaristico",
   "castillo",
+  "bordado",
+  "vidriera",
+  "recorte",
+  "flor-gigante",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -66,6 +76,8 @@ export type PortfolioFamily = {
   demoKind?: PortfolioDemoKind;
   /** False when the commercial request funnel cannot represent this event yet. */
   requestEnabled?: boolean;
+  /** Extras nobody can deliver with this design, so the configurator never offers them. */
+  unavailableAddons?: readonly CommercialAddonId[];
 };
 
 /**
@@ -329,6 +341,110 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     demoRoute: "/invitaciones/cuento-de-hadas/demo",
     readiness: "ready",
     demoKind: "native",
+  },
+  {
+    slug: "hilo-azul",
+    number: "12",
+    name: "Hilo azul",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Tu historia bordada con hilo rojo sobre tela, con tu foto impresa en azul.",
+    tags: ["Artesanal", "Animada", "Azul"],
+    thumbnail: "/portfolio/hilo-azul.webp",
+    alt: "ALT-hilo-azul",
+    primaryVariant: "bordado",
+    variants: [
+      {
+        slug: "bordado",
+        name: "Bordado",
+        thumbnail: "/portfolio/hilo-azul.webp",
+        alt: "ALTV-hilo-azul",
+      },
+    ],
+    familyRoute: "/invitaciones/hilo-azul",
+    demoRoute: "/invitaciones/hilo-azul/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+  },
+  {
+    slug: "vitral",
+    number: "13",
+    name: "Vitral",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Flores, ventanas y nombre en vidrio de color, que se iluminan mientras bajas.",
+    tags: ["Luminosa", "Animada", "Colorida"],
+    thumbnail: "/portfolio/vitral.webp",
+    alt: "ALT-vitral",
+    primaryVariant: "vidriera",
+    variants: [
+      {
+        slug: "vidriera",
+        name: "Vidriera",
+        thumbnail: "/portfolio/vitral.webp",
+        alt: "ALTV-vitral",
+      },
+    ],
+    familyRoute: "/invitaciones/vitral",
+    demoRoute: "/invitaciones/vitral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+  },
+  {
+    slug: "jardin-de-papel",
+    number: "14",
+    name: "Jardín de papel",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Un jardín de papel recortado que se recorre de principio a fin.",
+    tags: ["Floral", "Animada", "Delicada"],
+    thumbnail: "/portfolio/jardin-de-papel.webp",
+    alt: "ALT-jardin-de-papel",
+    primaryVariant: "recorte",
+    variants: [
+      {
+        slug: "recorte",
+        name: "Recorte",
+        thumbnail: "/portfolio/jardin-de-papel.webp",
+        alt: "ALTV-jardin-de-papel",
+      },
+    ],
+    familyRoute: "/invitaciones/jardin-de-papel",
+    demoRoute: "/invitaciones/jardin-de-papel/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+  },
+  {
+    slug: "dalia-coral",
+    number: "15",
+    name: "Dalia coral",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Una dalia coral que te acompaña en cada parte de la invitación.",
+    tags: ["Floral", "Animada", "Coral"],
+    thumbnail: "/portfolio/dalia-coral.webp",
+    alt: "ALT-dalia-coral",
+    primaryVariant: "flor-gigante",
+    variants: [
+      {
+        slug: "flor-gigante",
+        name: "Flor gigante",
+        thumbnail: "/portfolio/dalia-coral.webp",
+        alt: "ALTV-dalia-coral",
+      },
+    ],
+    familyRoute: "/invitaciones/dalia-coral",
+    demoRoute: "/invitaciones/dalia-coral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
   },
 ];
 

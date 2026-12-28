@@ -82,6 +82,22 @@ describe("commercial delivery persistence", () => {
     expect((await confirm(["music", "photo-gallery", "novi-rsvp"])).error).toBeNull();
     expect((await confirm(["music", "animated-envelope"])).error?.message).toContain("Undeliverable commercial scope");
   });
+  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"]] as const)("takes %s from the public request to a confirmed order with its three extras", async (design, variant) => {
+    const extras: CommercialAddonId[] = ["music", "photo-gallery", "novi-rsvp"];
+    const key = crypto.randomUUID(), contactValue = `${key}@novi.test`, quote = buildRequestQuote(design, variant, extras);
+    const request = { contactName: "Catalog synthetic", contactChannel: "email", contactValue, eventType: "xv", consent: true, idempotencyKey: key, familySlug: design, variantSlug: variant };
+    expect(await submitServiceRequest({ ...request, requestedAddons: ["animated-envelope"], reviewedQuote: quote })).toMatchObject({ success: false, code: "UNDELIVERABLE_ADDONS" });
+    expect(await submitServiceRequest({ ...request, requestedAddons: extras, reviewedQuote: quote })).toMatchObject({ success: true, data: { quote: { total: 114600 } } });
+    const saved = await service.from("service_requests").update({ status: "qualified" }).eq("contact_value", contactValue).select("id,updated_at,catalog_design_id,requested_addons").single();
+    expect(saved.data).toMatchObject({ catalog_design_id: design, requested_addons: extras });
+    const result = await convertServiceRequest({ requestId: saved.data!.id, expectedUpdatedAt: saved.data!.updated_at, eventName: "XV sintético", catalogDesignId: design, variantSlug: variant,
+      confirmedAddonIds: extras, delivery: { destination: "novi", release: { implementationKey: design, version: 1 } } });
+    expect(result).toMatchObject({ success: true });
+    const project = (await service.from("projects").select("order_id,catalog_design_id,project_mode").eq("id", result.success ? result.data.projectId : "").single()).data!;
+    expect(project).toMatchObject({ catalog_design_id: design, project_mode: "shared-runtime" });
+    expect((await service.from("orders").select("commercial_snapshot").eq("id", project.order_id).single()).data?.commercial_snapshot)
+      .toMatchObject({ design: { id: design }, variant: { id: variant }, agreedTotal: 114600, delivery: { destination: "novi" } });
+  });
   it.each([
     { addons: [], variantSlug: undefined, evidence: false },
     { addons: ["music", "photo-gallery"], variantSlug: null, evidence: false },

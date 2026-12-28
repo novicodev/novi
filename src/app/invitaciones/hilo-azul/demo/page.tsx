@@ -12,7 +12,7 @@ const { content } = xvDemoData("", "Mi mamá dice que las cosas bonitas se hacen
 const data: HiloAzulData = { ...hiloAbundantFixture, content, guest: null };
 
 export default function Demo() {
-  return <DemoFrame name={name} eventType="XV años">
+  return <DemoFrame name={name} eventType="XV años" requestHref="/request?design=hilo-azul">
     <Invitation data={data} />
   </DemoFrame>;
 }
