@@ -156,7 +156,7 @@ function renderControl(
           onBlur={rhf.onBlur}
           invalid={invalid}
           variant="row"
-          className={`${isYesNo ? "onboarding-boolean-choice " : ""}${compactChoices ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}
+          className={`${isYesNo ? "onboarding-boolean-choice " : ""}${compactChoices ? "grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2" : "grid-cols-2 sm:grid-cols-3"}`}
           descriptionId={field.help ? `${field.id}-description` : undefined}
           errorId={error ? `${field.id}-error` : undefined}
         />
