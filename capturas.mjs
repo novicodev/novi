@@ -8,7 +8,7 @@ const open = async (url, w, h, o = {}) => { const p = await (await b.newContext(
 const walk = (p) => p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 200)); } scrollTo(0, 0); });
 for (const [w, h] of [[1440, 900], [390, 844], [768, 1000], [320, 700]]) for (const q of w === 1440 || w === 390 ? ["?evento=xv", "", "?evento=boda"] : ["?evento=xv"]) {
   const p = await open(`/invitaciones${q}`, w, h, { isMobile: w < 700, hasTouch: w < 700 });
-  if (q === "?evento=xv" && w !== 390) emit(`cat-${w}-entrada`, await p.screenshot({ type: "jpeg", quality: 70 }));
+  if (q === "?evento=xv" ) emit(`cat-${w}-entrada`, await p.screenshot({ type: "jpeg", quality: 70 }));
   await walk(p); await p.waitForTimeout(6500); ok(`${w}${q} sin desborde`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   emit(`cat-${w}${q.replace(/\W/g, "-")}`, await p.screenshot({ type: "jpeg", quality: 55, fullPage: true }));
 }
