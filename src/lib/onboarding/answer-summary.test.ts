@@ -46,7 +46,7 @@ describe("what the client reads back", () => {
   it("shows color names, a long date and a 12-hour time", () => {
     const fields = new Map(productionDefinition("xv", []).sections.flatMap((section) => section.fields).map((field) => [field.id, field]));
     expect(readableAnswer(fields.get("xvReservedColors")!, "white|gold")).toBe("Blanco, Dorado");
-    expect(readableAnswer(fields.get("xvDate")!, "2027-03-20")).toBe("sábado, 20 de marzo de 2027");
+    expect(readableAnswer(fields.get("xvDate")!, "2027-03-20")).toBe("Sábado, 20 de marzo de 2027");
     expect(readableAnswer(fields.get("receptionTime")!, "18:30")).toBe("6:30 p. m.");
     expect(readableAnswer(fields.get("receptionVenue")!, "Salón")).toBe("Salón");
   });

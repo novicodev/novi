@@ -174,7 +174,7 @@ function renderControl(
                 type="button"
                 aria-pressed={active}
                 onClick={() => rhf.onChange((active ? selected.filter((value) => value !== option.value) : [...selected, option.value]).join("|"))}
-                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border px-2 text-sm transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border bg-card px-2 text-sm transition-[background-color,border-color,box-shadow] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <span aria-hidden="true" className={cn("relative size-7 rounded-full border border-border", option.swatchClassName ?? "bg-muted")}>
                   {active && <CheckIcon className="absolute -right-2 -top-1 size-4 rounded-full bg-primary p-0.5 text-primary-foreground" strokeWidth={3} />}

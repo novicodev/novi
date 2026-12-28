@@ -144,7 +144,7 @@ export function RequestForm({
           </Field>
           <Field data-invalid={Boolean(errors.contactValue)}>
             <FieldLabel htmlFor="request-contact">{isEmail ? "Tu email" : "Tu número de WhatsApp"}</FieldLabel>
-            <Input id="request-contact" {...register("contactValue", { onBlur: () => { const complete = !isEmail && completePhone(values.contactValue ?? ""); if (complete) setValue("contactValue", complete); } })} type={isEmail ? "email" : "tel"} inputMode={isEmail ? "email" : "tel"} autoComplete={isEmail ? "email" : "tel"} placeholder={isEmail ? "nombre@correo.com" : "300 123 4567"} maxLength={160} aria-invalid={Boolean(errors.contactValue)} aria-describedby={errors.contactValue ? "request-contact-error" : "request-contact-help"} />
+            <Input id="request-contact" {...register("contactValue", { onBlur: () => { const complete = !isEmail && completePhone(values.contactValue ?? ""); if (complete) setValue("contactValue", complete); } })} type={isEmail ? "email" : "tel"} inputMode={isEmail ? "email" : "tel"} autoComplete={isEmail ? "email" : "tel"} placeholder={isEmail ? "nombre@correo.com" : "Ej.: 300 123 4567"} maxLength={160} aria-invalid={Boolean(errors.contactValue)} aria-describedby={errors.contactValue ? "request-contact-error" : "request-contact-help"} />
             <FieldDescription id="request-contact-help">{isEmail ? "Te escribiremos a este correo." : "Si no es de Colombia, empieza por el indicativo del país, como +1."}</FieldDescription>
             <FieldError id="request-contact-error" errors={[errors.contactValue]} />
           </Field>

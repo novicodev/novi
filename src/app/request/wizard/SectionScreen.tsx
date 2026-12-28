@@ -178,7 +178,7 @@ export function SectionScreen({
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit(onSubmit)} noValidate className={cn("flex flex-col gap-8", className)} data-onboarding-section={sectionId}>
+    <form ref={formRef} onSubmit={(event) => { void handleSubmit(onSubmit)(event); }} noValidate className={cn("flex flex-col gap-8", className)} data-onboarding-section={sectionId}>
       <StepHeader
         title={undefined}
         description={contact ? "Solo necesitamos una forma de mantenernos en contacto." : sectionId === "event-essentials" ? "Cuéntanos los datos que definen la fecha." : sectionId === "event-logistics" ? "Esto nos ayuda a preparar el tono y la logística de tu invitación." : undefined}

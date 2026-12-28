@@ -13,9 +13,10 @@ export function productionSteps(eventType: string, definition: EventFormDefiniti
 const XV_INPUTS: Record<string, Partial<FormField>> = {
   xvDisplayName: { label: "Nombre de la quinceañera", help: "Escríbelo como debe aparecer en la invitación." },
   xvHosts: { label: "Quiénes invitan (opcional)", help: undefined },
-  xvRsvpPhone: { control: "phone", label: "WhatsApp que recibe las confirmaciones", placeholder: "300 123 4567", help: "Tus invitados escriben a este número al tocar «Confirmar». Si es de otro país, empieza por el indicativo, como +1." },
+  xvRsvpPhone: { control: "phone", label: "WhatsApp que recibe las confirmaciones", placeholder: "Ej.: 300 123 4567", help: "Tus invitados escriben a este número al tocar «Confirmar». Si es de otro país, empieza por el indicativo, como +1." },
   xvRsvpDeadline: { label: "Fecha límite para confirmar (opcional)", help: undefined },
-  xvDressCodeNotes: { label: "Otra indicación de vestuario (opcional)" },
+  xvDressCodeNotes: { label: "Otra indicación de vestuario (opcional)", placeholder: "Ej.: vestido largo y corbata" },
+  xvGiftDetails: { label: "Detalles sobre los regalos (opcional)", placeholder: "Ej.: habrá un cofre para los sobres" },
   xvReservedColors: { label: "¿Qué colores deben evitar los invitados?" },
   xvReservedColorsOther: { label: "Otro color (opcional)" },
   xvGuestInstructions: { label: "Algo más que deban saber (opcional)", help: "Por ejemplo, número de pases, solo adultos o dónde parquear." },
@@ -41,7 +42,7 @@ export function productionDefinition(eventType: string, capabilities: readonly s
   });
   if (eventType === "xv") {
     const message = pick(["xvHosts", "xvWelcome", "xvMusicInfo"], ["xvMusicInfo"]).map((field) => ({ ...field, visibleWhen: undefined, ...(field.id === "xvWelcome" ? { label: "Frase o mensaje (opcional)" } : {}) }));
-    const guests = pick(["xvDressCode", "xvDressCodeNotes", "xvHasReservedColors", "xvReservedColors", "xvReservedColorsOther", "xvGifts", "xvGiftDetails", "xvGuestInstructions", "xvRsvpPhone", ...(resolveXvRsvpMode(capabilities) ? ["xvRsvpDeadline"] : [])]);
+    const guests = pick(["xvDressCode", "xvDressCodeNotes", "xvHasReservedColors", "xvReservedColors", "xvReservedColorsOther", "xvGifts", "xvGiftDetails", "xvRsvpPhone", ...(resolveXvRsvpMode(capabilities) ? ["xvRsvpDeadline"] : []), "xvGuestInstructions"]);
     return { sections: [
       { id: "xv-essentials", label: "Datos", title: ["La", "quinceañera"], description: "Con esto empieza la invitación.", fields: pick(["xvDisplayName", "xvDate"], ["xvDate"]).map((field) => field.id === "xvDate" ? { ...field, help: undefined } : field) },
       { id: "xv-celebration", label: "Celebración", title: ["La", "celebración"], description: "Dónde y a qué hora es.", groups: original.sections.find((section) => section.id === "xv-celebration")?.groups, fields: pick(["hasReligiousCeremony", "ceremonyVenue", "ceremonyAddress", "ceremonyTime", "ceremonyMapsUrl", "receptionVenue", "receptionAddress", "receptionTime", "receptionMapsUrl", "hasOrganizedTransport", "transportMeetingPoint", "transportAddress", "transportMapsUrl", "transportDepartureDate", "transportDepartureTime", "transportInstructions"], ["ceremonyVenue", "ceremonyAddress", "ceremonyTime", "receptionVenue", "receptionAddress", "receptionTime"]) },
