@@ -30,7 +30,7 @@ export function PaymentSection({
       {paymentConfiguration && (
         <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
           <h2 className="text-sm font-semibold">Opción de pago acordada</h2>
-          <p className="mt-2 text-sm">{paymentConfiguration.mode ? PAYMENT_MODE_LABELS[paymentConfiguration.mode] : "Pago para iniciar"} · {new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(paymentConfiguration.amount)} COP</p>
+          <p className="mt-2 text-sm">{paymentConfiguration.amount === 0 ? "Sin pago para empezar" : paymentConfiguration.mode ? PAYMENT_MODE_LABELS[paymentConfiguration.mode] : "Pago para iniciar"} · {new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(paymentConfiguration.amount)} COP</p>
         </section>
       )}
       <PaymentSummaryCard summary={summary} error={summaryError} />

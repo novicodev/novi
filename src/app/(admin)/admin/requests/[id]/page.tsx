@@ -7,7 +7,9 @@ import { productionDefinition } from "@/lib/onboarding/production";
 import { REQUEST_INTAKE_INPUTS } from "@/lib/onboarding/request-intake";
 import { RequestActions } from "../RequestActions";
 import { RequestQuoteSchema } from "@/lib/commercial/quote";
-import { InvitationPriceSummary } from "@/components/InvitationPriceSummary";
+import { buttonVariants } from "@/components/ui/button";
+import { formatEventHeadline } from "@/lib/orders/orderHeader";
+import { whatsappUrl } from "@/lib/organizer/guests";
 import { formatAddonPrice } from "@/lib/commercial/addons";
 import { formatRelative } from "@/lib/human-time";
 
@@ -47,14 +49,22 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const quote = parsedQuote.success ? parsedQuote.data : null;
   const intake = await getRequestIntakeSummary(id);
   const labels = new Map(productionDefinition(request.event_type, REQUEST_INTAKE_INPUTS).sections.flatMap((section) => section.fields.map((field) => [field.id, field.label] as const)));
+  const client = request.contact_name.trim().split(/\s+/)[0];
+  const contactUrl = request.contact_channel === "whatsapp" ? whatsappUrl(request.contact_value) : `mailto:${request.contact_value}`;
+  // The public form puts the design ahead of the client's own words; the order below already shows it.
+  const message = quote ? request.message?.replace(/^Diseño elegido: [^\n]*(\n+|$)/, "") : request.message;
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="max-w-5xl space-y-6">
       <Link href="/admin/requests" className="text-sm underline">
         ← Solicitudes
       </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{request.public_ref}</h1>
-        <p className="mt-1 text-sm text-zinc-500">Solicitud recibida {formatRelative(request.created_at)} · {STATUS_LABELS[request.status] ?? request.status}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="break-words text-2xl font-semibold">{request.contact_name}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{formatEventHeadline(request.event_type, request.event_date ?? null)} · Solicitud recibida {formatRelative(request.created_at)} · {STATUS_LABELS[request.status] ?? request.status}</p>
+          {message && <p className="mt-3 max-w-[60ch] whitespace-pre-wrap break-words">{request.source === "admin" ? message.trim() : `«${message.trim()}»`}</p>}
+        </div>
+        {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "min-h-11 px-4" })}>Escribir a {client} por {request.contact_channel === "whatsapp" ? "WhatsApp" : "correo"}</a>}
       </div>
       <RequestActions
         id={id}
@@ -63,16 +73,14 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
         contactName={request.contact_name}
         contactChannel={request.contact_channel}
         contactValue={request.contact_value}
-        eventType={request.event_type}
-        eventDate={request.event_date}
         quote={quote}
         requestedAddons={request.requested_addons}
-        intakeState={request.intake_state}
         catalogDesignId={request.catalog_design_id}
         expectedUpdatedAt={request.updated_at}
         intakeRevision={intake?.revision}
       >
         <dl className="grid gap-4 break-words text-sm sm:grid-cols-2">
+          <div><dt className="font-medium">Referencia</dt><dd>{request.public_ref}</dd></div>
           <div>
             <dt className="font-medium">Cliente y contacto</dt>
             <dd>
@@ -86,16 +94,11 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
               {request.event_date ? ` · ${request.event_date}` : ""}
             </dd>
           </div>
-          <div>
-            <dt className="font-medium">Mensaje comercial</dt>
-            <dd className="whitespace-pre-wrap">{request.message || "Sin información adicional."}</dd>
-          </div>
           <div><dt className="font-medium">Diseño elegido</dt><dd>{quote ? `${quote.design.name} · ${quote.variant.name}` : "Por confirmar"}</dd></div>
           <div><dt className="font-medium">Extras solicitados</dt><dd>{quote ? quote.addons.map((addon) => addon.name).join(" · ") || "Sin extras" : "Por confirmar"}</dd></div>
           <div><dt className="font-medium">Total cotizado</dt><dd>{quote ? `${formatAddonPrice(quote.total)} ${quote.currency}` : "Por confirmar"}</dd></div>
           {request.source && <div><dt className="font-medium">Origen</dt><dd>{request.source}</dd></div>}
           {attribution.success && ATTRIBUTION_KEYS.map((key) => attribution.data[key] && <div key={key}><dt className="font-medium">{key}</dt><dd>{attribution.data[key]}</dd></div>)}
-          {quote && <div className="text-sm sm:col-span-2"><h3 className="mb-3 font-medium">Cotización guardada</h3><InvitationPriceSummary addons={[]} quote={quote} /></div>}
           {request.internal_notes && <div className="sm:col-span-2"><dt className="font-medium">Notas internas registradas</dt><dd className="whitespace-pre-wrap">{request.internal_notes}</dd></div>}
         </dl>
       </RequestActions>
