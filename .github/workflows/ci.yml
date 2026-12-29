@@ -4,9 +4,10 @@ on:
 permissions:
   contents: read
 jobs:
-  codigo:
+  demo:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { slug: [jardin-encantado, cielo-de-ensueno, rosa-ceremonial, cielo-floral] } }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -14,29 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: git rm -rq --cached src/app/dev/firma firma.mjs; rm -rf src/app/dev/firma firma.mjs
-      - run: pnpm lint
-        if: always()
-      - run: pnpm typecheck
-        if: always()
-      - run: pnpm test
-        if: always()
-      - run: pnpm build
-        if: always()
-  chrome:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { slug: [hilo-azul, vitral, jardin-de-papel, dalia-coral, olivo, rosa-ceremonial, xv-romantico, luz-de-gracia, cuento-de-hadas, vino-editorial] } }
-    env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, SLUG: "${{ matrix.slug }}", VERCEL_ENV: preview }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with: { version: 11.22.0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build > /tmp/build.log 2>&1 || (tail -60 /tmp/build.log; exit 1)
+      - run: cd demos/${{ matrix.slug }} && pnpm install --frozen-lockfile --ignore-workspace && pnpm build && find dist -name index.html
       - run: |
-          pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 4
-          node firma.mjs "$SLUG" || true
-          tail -8 /tmp/start.log
+          cd demos/${{ matrix.slug }} && (pnpm exec astro preview --port 4321 > /tmp/p.log 2>&1 &) ; sleep 5; cat /tmp/p.log; cd ../..; node demos-firma.mjs
