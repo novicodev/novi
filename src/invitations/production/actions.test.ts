@@ -3,6 +3,7 @@ import { isSigned, withSignature } from "@/invitations/kit/signature/signature";
 import { defaultRosaSettings, defaultXvRomanticoSettings } from "@/invitations/runtime/productionSettings";
 import { rosaFixtureInput } from "@/invitations/templates/rosa-ceremonial/v1/fixtures";
 import type { AuthoredRuntimeDraft } from "@/invitations/runtime/authoredConfig";
+import { samplePhoto } from "@/../tests/helpers/photo";
 
 const { getAuthorizedClient, createServiceRoleClient } = vi.hoisted(() => ({
   getAuthorizedClient: vi.fn(),
@@ -116,7 +117,7 @@ function harness(options: Options = {}) {
 
 function serviceWithStorage(ready = true) {
   const storage = {
-    download: vi.fn().mockResolvedValue({ data: new Blob(["image"]), error: null }),
+    download: vi.fn().mockResolvedValue({ data: samplePhoto(), error: null }),
     upload: vi.fn().mockResolvedValue({ error: null }),
     remove: vi.fn().mockResolvedValue({ error: null }),
   };
@@ -297,6 +298,18 @@ describe("simplified production actions", () => {
     });
     expect(JSON.stringify(updates[0].payload.published_runtime)).not.toContain(`${projectId}/assets/`);
     expect(updates[0].filters).toEqual(expect.arrayContaining([["runtime_revision", 4], ["runtime_draft_stale", false]]));
+  });
+
+  it("does not publish a main photo that cannot be read", async () => {
+    const { client, updates } = harness({ storedDraft: await savedDraft() });
+    getAuthorizedClient.mockResolvedValue(client);
+    const storage = serviceWithStorage();
+    storage.download.mockResolvedValue({ data: new Blob(["damaged"]), error: null });
+    const { publishInvitationDraft } = await import("./actions");
+
+    expect(await publishInvitationDraft(projectId, 4)).toMatchObject({ success: false, code: "STORAGE_ERROR" });
+    expect(storage.upload).not.toHaveBeenCalled();
+    expect(updates).toHaveLength(0);
   });
 
   it.each([

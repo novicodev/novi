@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { lightGalleryPhoto } from "./galleryPhoto";
+import { isLightened, lightPhoto } from "./lightPhoto";
 import type { SharedRuntimeDraftDocument, SharedRuntimePublishedDocument } from "./types";
 import type {
   AuthoredRuntimeDraft,
@@ -69,7 +69,7 @@ export async function publishInvitationConfigV1Assets(
   draft: AuthoredRuntimeDraft,
   sources: RuntimeSourceAsset[],
   storage: RuntimeStorageAdapter,
-  lighten: (photo: Blob) => Promise<Blob> = lightGalleryPhoto,
+  lighten: typeof lightPhoto = lightPhoto,
 ): Promise<AuthoredRuntimePublished> {
   const sourceById = new Map(sources.map((asset) => [asset.id, asset]));
   const copiedPaths: string[] = [];
@@ -85,7 +85,8 @@ export async function publishInvitationConfigV1Assets(
       if (downloadError || !data) throw downloadError ?? new Error("Runtime asset source is missing");
 
       // Historical Shared snapshots keep the exact copy they were approved with.
-      const light = reference.role === "gallery" && draft.release.implementationKey !== "shared-runtime" ? await lighten(data) : null;
+      const { role } = reference;
+      const light = draft.release.implementationKey !== "shared-runtime" && isLightened(role, source.mime_type) ? await lighten(data, role) : null;
       const path = `runtime/${randomUUID()}/${randomUUID()}.${light ? "webp" : extension}`;
       const { error: uploadError } = await storage.upload(RUNTIME_ASSETS_BUCKET, path, light ?? data, {
         contentType: light ? "image/webp" : source.mime_type,

@@ -12,6 +12,7 @@ import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { RosaDraftSchema } from "./schema";
 import { rosaFixtureInput } from "./fixtures";
+import { samplePhoto } from "@/../tests/helpers/photo";
 vi.mock("server-only", () => ({}));
 
 export function candidate(reduced = false) {
@@ -83,7 +84,7 @@ describe("Rosa release boundaries and retained snapshots", () => {
     await expect(publishInvitationConfigV1Snapshot({
       draft,
       sources: [{ id: draft.assets[0].assetId, storage_path: "private/scoped.png", mime_type: "image/png" }],
-      storage: { download: async () => ({ data: new Blob(["representative media"]), error: null }), upload: async () => ({ error: null }), remove },
+      storage: { download: async () => ({ data: samplePhoto(), error: null }), upload: async () => ({ error: null }), remove },
       persist: async (approved, published) => {
         expect(approved).toEqual(draft);
         expect(published.release).toEqual(draft.release);
