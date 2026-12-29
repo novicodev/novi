@@ -92,6 +92,7 @@ export function ProjectWorkspaceTabs({
     runtimeRelease: { implementationKey: string; version: number } | null;
     runtimeRevision: number;
     runtimeDraftStale: boolean;
+    runtimeDraftSigned: boolean;
     runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState | null;
   } | null;
   brief: Brief | null;
@@ -285,6 +286,7 @@ export function ProjectWorkspaceTabs({
                   revision: event.runtimeRevision,
                   release: `${event.runtimeRelease.implementationKey}@${event.runtimeRelease.version}`,
                   stale: event.runtimeDraftStale,
+                  signed: event.runtimeDraftSigned,
                   published: event.status === "published",
                 } : null} />
               ) : (

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { withSignature } from "@/invitations/kit/signature/signature";
 import { compileRuntimeConfig, type CompileRuntimeConfigInput } from "@/invitations/runtime/compileRuntimeConfig";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
@@ -88,6 +89,13 @@ describe("template registry", () => {
       const data = renderRuntimeConfig({ config: published as Parameters<typeof renderRuntimeConfig>[0]["config"], assets });
       const markup = renderToStaticMarkup(await InvitationRuntime({ data }));
       expect(markup).toMatch(new RegExp(`data-(?:runtime-)?release="${id}"`));
+
+      expect(markup).not.toContain("data-signature");
+      if (!isProductionTemplate(definition)) return;
+      const signed = definition.documentSchema.published.parse(withSignature(published as { capabilities: object }, true));
+      const closing = renderToStaticMarkup(await InvitationRuntime({ data: renderRuntimeConfig({ config: signed as Parameters<typeof renderRuntimeConfig>[0]["config"], assets }) }));
+      expect(closing.match(/data-signature=""/g)).toHaveLength(1);
+      expect(closing).toContain(`utm_content=${definition.release.implementationKey}"`);
     });
 
     it("does not compile another template's sources", () => {

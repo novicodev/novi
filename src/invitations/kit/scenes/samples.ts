@@ -1,9 +1,11 @@
+import { noviSignature } from "@/invitations/kit/signature/signature";
 import type { XvData } from "./facts";
 
 /** Invented people and places. Never put a real client's name, photo or text here. */
 const map = { provider: "google-maps" as const, href: "https://maps.google.com/?q=Medellin" };
 const rsvp = (deadline?: string): XvData["capabilities"] => ({
   countdown: { payload: { target: "event-start" } },
+  noviSignature,
   whatsappRsvp: { payload: { phone: "573000000000", message: "Confirmo mi asistencia a los XV.", ...(deadline ? { deadline } : {}) } },
 });
 const reception = { kind: "reception" as const, date: "2027-11-20", time: "19:00", venue: { name: "Casa Alhelí", address: "Carrera de muestra 18, Medellín", map } };

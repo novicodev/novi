@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import styles from "./DemoFrame.module.css";
 
-/** Demo data is fictitious, so its confirmation must not write to a real number. */
-function keepRsvpInert(event: MouseEvent) {
-  if ((event.target as Element).closest('a[href^="https://wa.me/"]')) event.preventDefault();
+/** Demo data is fictitious, so its confirmation must not write to a real number, and its signature must not count as a visit from an invitation. */
+function keepDemoApart(event: MouseEvent) {
+  const link = (event.target as Element).closest("a");
+  if (link?.matches('[href^="https://wa.me/"]')) event.preventDefault();
+  if (link?.matches("[data-signature]")) link.setAttribute("href", "/invitaciones");
 }
 
 /** Frame shared by the demos this app renders itself. `fullCover` is for designs whose cover fills the screen with texts at the bottom. */
@@ -19,7 +21,7 @@ export function DemoFrame({ name, eventType, requestHref, fullCover = false, chi
     return () => observer.disconnect();
   }, [fullCover]);
   return (
-    <div className={requestHref ? `${styles.page} ${styles.withChoice}` : styles.page} data-waiting={waiting ? "" : undefined} onClickCapture={keepRsvpInert}>
+    <div className={requestHref ? `${styles.page} ${styles.withChoice}` : styles.page} data-waiting={waiting ? "" : undefined} onClickCapture={keepDemoApart}>
       <aside ref={bar} className={styles.demoBar} aria-label="Información de la demo">
         <div className={styles.demoIdentity}>
           <span className={styles.demoTag}>Demo</span>

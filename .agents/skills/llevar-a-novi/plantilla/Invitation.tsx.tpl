@@ -5,6 +5,7 @@ import { InvitationMusic } from "@/invitations/kit/music/InvitationMusic";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { mapLinks, readFacts, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
 import { WhatsAppReply } from "@/invitations/kit/scenes/WhatsAppReply";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { order, reply, sceneCopy } from "./copy";
 import styles from "./Invitation.module.css";
 import { LiveScenes } from "./LiveScenes";
@@ -34,6 +35,7 @@ export default function Invitation({ data }: { data: XvData }) {
           </div>}
           {footer && <p data-t="footer">{footer}</p>}
         </div>
+        {id === "rsvp" && <NoviSignature data={data} design="__slug__" foot />}
       </section>;
     })}
     {facts.music && <InvitationMusic song={facts.music}><span className={styles.musicArt} /></InvitationMusic>}

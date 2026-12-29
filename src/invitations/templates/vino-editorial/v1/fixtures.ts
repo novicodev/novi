@@ -1,4 +1,5 @@
 /** Fictitious sources for visual review; never a production selection source. */
+import { noviSignature } from "@/invitations/kit/signature/signature";
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { VinoEditorialData } from "./Invitation";
 import type { CompileVinoEditorialInput } from "./compile";
@@ -19,7 +20,7 @@ export const minimal: VinoEditorialData = {
     hero: { title, protagonist: "Alma" }, narrative: {}, details: {},
     moments: [{ kind: "reception", date: "2027-10-16", time: "19:00", venue }],
   },
-  assets: [], guest: null, capabilities: {}, design: { heroFocalPoint: "center" },
+  assets: [], guest: null, capabilities: { noviSignature }, design: { heroFocalPoint: "center" },
 };
 
 export const demo: VinoEditorialData = {

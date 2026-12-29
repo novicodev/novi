@@ -2,6 +2,7 @@
 import { canDraw, drawCover, placePhotos, rowsOf } from "@/invitations/kit/gallery/placed";
 import type { Scenes } from "@/invitations/kit/scenes/stage";
 import { couple, type WeddingFacts, type WeddingSceneId } from "@/invitations/kit/scenes/wedding";
+import { SIGNATURE_ROOM } from "@/invitations/kit/signature/signature";
 import { clamp, lerp, measure, part, picture, wrap, type Ink } from "./desk/common";
 import { engraving, flat, foil, lay, loose, pressed, ribbon, round, scaleOf, sheet, sprig, type Desk } from "./desk/paper";
 
@@ -244,7 +245,9 @@ const note = sheet("salvia", "note", (desk) => {
 /* 11. The answer: the card goes into its envelope, and the seal closes it */
 const CLOSING = 2.6;
 const rsvp = sheet("marfil", "rsvp", (desk) => {
-  const { W, H, full, place, rule, still, text, style } = desk, facts = desk.facts, w = Math.min(W * 0.93, 620), x = (W - w) / 2, h = Math.min(w * 0.64, full * 0.31), hinge = full - h - Math.max(full * 0.035, (full - H) * 0.55), cw = w * 0.88, cx = (W - cw) / 2, cardTop = H * 0.075, tip = h * 0.60, seal = clamp(h * 0.26, 40, 66), inside = cw * 0.86, ix = (W - inside) / 2;
+  const { W, H, full, place, rule, still, text, style, signature } = desk, facts = desk.facts, w = Math.min(W * 0.93, 620), x = (W - w) / 2, h = Math.min(w * 0.64, full * 0.31), below = Math.max(full * 0.035, (full - H) * 0.55, signature ? SIGNATURE_ROOM : 0), hinge = full - h - below, cw = w * 0.88, cx = (W - cw) / 2, cardTop = H * 0.075, tip = h * 0.60, seal = clamp(h * 0.26, 40, 66), inside = cw * 0.86, ix = (W - inside) / 2;
+  // Under the envelope, halfway to the edge.
+  style(signature, { paddingBottom: `${below / 2 - 9}px` });
   // It closes when someone answers, and opens again, the same way back, to change the answer.
   let closed = false, turnedAt = -CLOSING, coming = true;
   const since = (time: number, a: number, b: number) => { const t = still ? CLOSING : clamp(time - turnedAt, 0, CLOSING); return part(closed ? t : CLOSING - t, a, b); };

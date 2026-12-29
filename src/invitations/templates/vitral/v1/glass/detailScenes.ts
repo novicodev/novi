@@ -231,7 +231,7 @@ export const note: Scene = {
 export const rsvp: Scene = {
   screens: 1,
   mount(context) {
-    const { facts, W, H, full, stage, still, style, text } = context, { tall, u } = screenOf(context), ground = groundOf("rsvp", facts), low = full, cx = W / 2, garland = tall ? W : W * 0.62, k = tall ? u : u * 1.25;
+    const { facts, W, H, full, stage, still, style, text, signature } = context, { tall, u } = screenOf(context), ground = groundOf("rsvp", facts), low = full, cx = W / 2, garland = tall ? W : W * 0.62, k = tall ? u : u * 1.25;
     const title = facts.rsvp ? "¿Vienes?" : "Te espero", size = Math.min((tall ? W * 0.72 : W * 0.34) / widthOf(title, 1), H * 0.14), titleY = H * (tall ? 0.19 : 0.2);
     // The question is always lit, even before anyone answers.
     const question = new Window(W, size * 1.7, (c) => { letters(c, title, cx - widthOf(title, size) / 2, size * 1.2, size, { seed: 3, w: size * 0.045 }); }, { y: titleY - size * 1.2 });
@@ -252,8 +252,12 @@ export const rsvp: Scene = {
       { key: "field", size: 18 * u, family: BODY, color: C.cream, button: { ...button, background: "rgba(255,255,255,.1)" } }, { key: "yes", size: 18 * u, family: BODY, color: ground.onButton, before: 11 * u, button: { ...button, background: ground.button } }, { key: "no", size: 17 * u, family: BODY, color: C.cream, before: 11 * u, button: { ...button, background: "transparent" } },
     ]).place(x, top);
     const alone = !field;
+    // Between the texts and the flower in the middle of the garland.
+    const signed = signature ? low * 0.962 - 34 * k - 44 : low;
+    style(signature, { bottom: `${low - signed - 44}px` });
     if (text("novi")) style(text("novi"), { position: "absolute", left: `${(W - Math.min(W * 0.86, 520)) / 2}px`, width: `${Math.min(W * 0.86, 520)}px`, top: `${H * 0.29}px`, maxHeight: `${H * 0.54}px`, overflowY: "auto" });
-    stack(context, W * 0.8, [{ key: "footer", ...small, color: "#ffd98f", height: 74 * u }]).place(W * 0.1, text("novi") ? H * 0.8 - 60 * u : alone ? H * 0.45 : end + 14 * u);
+    const foot = text("novi") ? H * 0.8 - 60 * u : alone ? H * 0.45 : end + 14 * u;
+    stack(context, W * 0.8, [{ key: "footer", ...small, color: "#ffd98f", height: Math.min(74 * u, Math.max(24, signed - foot)) }]).place(W * 0.1, foot);
 
     let guest = facts.rsvp === "whatsapp" ? facts.guest : "", lit = facts.rsvp === "whatsapp" ? 0 : 1, goal = lit, progress = 0, last = 0;
     const drawName = (c: Ink) => {

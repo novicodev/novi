@@ -19,6 +19,9 @@ describe("public demo of Olivo", () => {
     expect(new Set(html.match(/wa\.me\/\d+/g))).toEqual(new Set(["wa.me/573000000000"]));
     expect(html).toContain('href="/request?design=olivo"');
   });
+  it("closes with the signature that a sold one has", () => {
+    expect(html.match(/data-signature=""/g)).toHaveLength(1);
+  });
   it("shows invented photos and a song that waits for a touch", () => {
     const media = [...html.matchAll(/<(?:img|audio)[^>]* src="([^"]+)"/g)].map((match) => match[1]);
     expect(new Set(media).size).toBe(5);

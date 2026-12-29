@@ -3,6 +3,8 @@ import { CoverReveal } from "./CoverReveal";
 import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { isSigned } from "@/invitations/kit/signature/signature";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { projectNarrative } from "@/invitations/runtime/narrative";
 import { renderDetails } from "@/invitations/runtime/contentDetails";
@@ -121,6 +123,6 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
       {novi && <><noscript>Activa JavaScript para confirmar.</noscript>
         <Suspense fallback={<p>Abre tu enlace personalizado para confirmar.</p>}><NoviRsvp slug={event.slug} className={s.response} /></Suspense></>}
     </section>}
-    {(footer?.message || footer?.hashtag) && <footer>{footer.message && <p>{footer.message}</p>}{footer.hashtag && <p>{footer.hashtag}</p>}</footer>}
+    {(footer?.message || footer?.hashtag || isSigned(data)) && <footer>{footer?.message && <p>{footer.message}</p>}{footer?.hashtag && <p>{footer.hashtag}</p>}<NoviSignature data={data} design="vino-editorial" /></footer>}
   </main></div>;
 }

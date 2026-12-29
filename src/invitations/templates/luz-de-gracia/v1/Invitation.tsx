@@ -4,6 +4,7 @@ import { Suspense, type CSSProperties } from "react";
 import { Hero } from "@/invitations/kit/hero/Hero";
 import { Reveal } from "@/invitations/kit/motion/Reveal";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { renderDetails } from "@/invitations/runtime/contentDetails";
 import { projectNarrative } from "@/invitations/runtime/narrative";
@@ -247,6 +248,7 @@ export default function Invitation({ data }: { data: LuzInvitationData }) {
           Primera Comunión <span aria-hidden="true">·</span> {datePart(start, { day: "numeric", month: "long", year: "numeric" })}
         </p>
         {content.footer?.message && <p className={styles.footerMessage}>{content.footer.message}</p>}
+        <NoviSignature data={data} design="luz-de-gracia" />
       </footer>
     </main>
   );

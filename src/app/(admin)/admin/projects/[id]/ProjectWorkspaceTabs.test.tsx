@@ -26,7 +26,7 @@ const base: Props = {
   project: { id: "p1", slug: "ana-luis", status: "ready" },
   event: {
     id: "e1", slug: "ana-luis", name: "Ana y Luis", status: "draft",
-    hasPublishedRuntime: false, hasRuntimeDraft: false, runtimeRelease: null, runtimeRevision: 0, runtimeDraftStale: true, runtimeLifecycle: "none" as never,
+    hasPublishedRuntime: false, hasRuntimeDraft: false, runtimeRelease: null, runtimeRevision: 0, runtimeDraftStale: true, runtimeDraftSigned: false, runtimeLifecycle: "none" as never,
   },
   brief: null,
   indicators: { project: { status: "ready", valid: true, label: "Listo" }, event: { status: "draft", label: "Borrador" }, diverged: false, summary: "" } as never,

@@ -31,10 +31,10 @@ function releaseLabel(context: RuntimeBuildContext) {
   return `${context.candidate.release.implementationKey}@${context.candidate.release.version}`;
 }
 
-async function resolveSimpleBuild(projectId: string) {
+async function resolveSimpleBuild(projectId: string, options?: { signature?: boolean }) {
   const supabase = await getAuthorizedClient();
   if (!supabase) return { success: false, error: "Authentication required", code: "UNAUTHORIZED" } as const;
-  const built = await resolveProjectRuntimeBuild(supabase, projectId);
+  const built = await resolveProjectRuntimeBuild(supabase, projectId, options);
   if (!built.success) return built;
   if (!SIMPLE_PRODUCTION_DESIGN_IDS.includes(built.data.candidate.release.implementationKey)) {
     return { success: false, error: "Esta plantilla aún usa el flujo de aprobación.", code: "VALIDATION_ERROR" } as const;
@@ -42,11 +42,13 @@ async function resolveSimpleBuild(projectId: string) {
   return { success: true, data: { supabase, context: built.data } } as const;
 }
 
+/** `signature` puts or takes away «Hecha con novi»; without it the draft keeps what it had. */
 export async function saveInvitationDraft(
   projectId: string,
+  signature?: boolean,
 ): Promise<ActionResult<{ revision: number; release: string; savedAt: string }>> {
-  if (!ProjectIdSchema.safeParse(projectId).success) return invalidInput();
-  const resolved = await resolveSimpleBuild(projectId);
+  if (!ProjectIdSchema.safeParse(projectId).success || !z.boolean().optional().safeParse(signature).success) return invalidInput();
+  const resolved = await resolveSimpleBuild(projectId, { signature });
   if (!resolved.success) return resolved;
   const { supabase, context } = resolved.data;
 
