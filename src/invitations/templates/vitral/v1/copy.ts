@@ -25,7 +25,7 @@ export function sceneCopy(facts: Facts): Record<SceneId, Record<string, string>>
   const otherDay = (date: string) => (date === facts.date ? "" : capitalize(dayMonth(date)));
   const when = (moment: { date: string; hour: string }) => [otherDay(moment.date), moment.hour].filter(Boolean).join(", ");
   return {
-    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.guest && `Para ${facts.guest}` },
+    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.greeting },
     message: { text: facts.message, hosts: facts.hosts && (/invita/i.test(facts.hosts) ? facts.hosts : `${facts.message ? "Invitan" : "Te invitan"} ${facts.hosts}`) },
     countdown: { title: "Cada segundo\nse enciende un vidrio" },
     date: { title: `${facts.weekday} ${facts.day} de ${facts.month}`, moments: facts.moments.map(({ label, hour }) => `${label}: ${hour}`).join("\n") },

@@ -32,7 +32,7 @@ export default function Invitation({ data }: { data: XvData }) {
           {id === "rsvp" && facts.whatsapp && <WhatsAppReply {...facts.whatsapp} eventName={facts.eventName} guest={facts.guest} copy={reply} />}
           {id === "rsvp" && facts.rsvp === "novi" && <div data-t="novi">
             <noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript>
-            <Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={facts.slug} className={styles.noviRsvp} /></Suspense>
+            <Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={facts.slug} className={styles.noviRsvp} scene={facts.noviScene} /></Suspense>
           </div>}
           {footer && <p data-t="footer">{footer}</p>}
         </div>

@@ -20,6 +20,8 @@
 .copy h1 { margin-top: 2.15rem; padding: .11em .18em .16em .06em; color: #9f5e77; text-shadow: 0 2px 10px #fff8; overflow-wrap: normal; font: min(var(--fit),clamp(6.4rem,15.8vw,9.5rem))/.8 SatinScript, cursive; }
 .copy h1[data-long] { font-size: min(var(--fit),clamp(3.6rem,16vw,4.4rem)); line-height: .96; }
 .stamp { margin-top: 2.65rem; font: .65rem SatinMono, monospace; letter-spacing: .19em; text-transform: uppercase; color: #976075; }
+.guest { margin-top: 1.3rem; font: italic 500 1.45rem/1.25 SatinSerif, serif; color: #9b5570; overflow-wrap: anywhere; text-wrap: balance; }
+.copy .guest + a { margin-top: 1.5rem; }
 .copy a { display: inline-block; margin-top: 3.35rem; font-size: .6rem; letter-spacing: .2em; text-transform: uppercase; color: #976075; }
 .star, .copy span { color: #c47c8d; }
 .star { position: absolute; font: clamp(1.1rem,3vw,1.75rem)/1 SatinSerif, serif; text-shadow: 0 0 2px #fffaf7, 0 0 12px #e7af9c, 0 0 24px #d9a14e99; }

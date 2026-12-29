@@ -1,5 +1,6 @@
 import type { ContentConfig } from "@/invitations/runtime/invitationConfigV1";
 import type { OrganizedTransport } from "@/lib/onboarding/transport";
+import { guestGreeting, namesGuest } from "../guest/greeting";
 
 /**
  * What an XV invitation can say. The prototype and the template read the same
@@ -16,7 +17,7 @@ export type XvData = {
     music?: { payload: { title: string; artist?: string } };
   };
   assets: Array<{ role: string; src: string; alt: string }>;
-  guest: { name: string } | null;
+  guest: { name: string; treatment?: string | null } | null;
   design: { heroFocalPoint: "center" | "top" | "bottom" };
 };
 type Details = XvData["content"]["details"];
@@ -96,7 +97,11 @@ export function readFacts({ content, publicFacts: { event }, capabilities, asset
     rsvp: capabilities.noviRsvp ? "novi" as const : whatsapp ? "whatsapp" as const : null,
     whatsapp: whatsapp ? { phone: whatsapp.phone, message: whatsapp.message } : null,
     deadline: whatsapp?.deadline ?? "",
-    guest: capabilities.noviRsvp ? "" : guest?.name.trim() ?? "",
+    /** Who opened a personal link, and how the cover greets them: "Querida familia Pérez". Both empty for the general link. */
+    guest: namesGuest(capabilities) ? guest?.name.trim() ?? "" : "",
+    greeting: guestGreeting({ capabilities, guest }),
+    /** The answer kept by Novi also plays the scene of the design. */
+    noviScene: Boolean(capabilities.noviRsvp) && namesGuest(capabilities),
     footer: [content.footer?.message, content.footer?.hashtag].filter(Boolean).join("\n"),
     focus: design.heroFocalPoint,
   };

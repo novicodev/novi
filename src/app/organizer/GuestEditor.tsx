@@ -28,14 +28,8 @@ import {
 } from "@/lib/organizer/guests";
 import type { GuestInput } from "@/lib/guest-rsvp/schemas";
 import type { GuestStatus } from "@/lib/guest-rsvp/types";
+import { browserToken } from "./browserToken";
 
-const TOKEN_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
-function browserToken() {
-  return Array.from(
-    crypto.getRandomValues(new Uint8Array(24)),
-    (byte) => TOKEN_ALPHABET[byte % 64],
-  ).join("");
-}
 export type GuestSaveInput = GuestInput & { status: GuestStatus };
 
 type Props = {

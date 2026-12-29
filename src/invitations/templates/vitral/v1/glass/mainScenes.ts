@@ -11,7 +11,7 @@ export const cover: Scene = {
   mount(context) {
     const { facts, W, H, full, photo, style } = context, { tall, u } = screenOf(context), ground = groundOf("cover", facts);
     const name = splitName(facts.name, { width: tall ? W * 0.88 : W * 0.4, max: tall ? H * 0.17 : H * 0.24, height: tall ? H * 0.24 : H * 0.5 }), { size } = name, leading = size * 0.95, lines = name.text.length;
-    const h = full, k = tall ? u : h / 800, wide = tall ? W : W * 0.52, left = W - wide, base = tall ? H - (facts.guest ? 118 : 92) * u : H * 0.56 + ((lines - 1) * leading) / 2, first = base - (lines - 1) * leading;
+    const h = full, k = tall ? u : h / 800, wide = tall ? W : W * 0.52, left = W - wide, base = tall ? H - (!facts.greeting ? 92 : facts.greeting.length > 26 ? 148 : 126) * u : H * 0.56 + ((lines - 1) * leading) / 2, first = base - (lines - 1) * leading;
     const P = (a: number, b: number): Point => [left + a * wide, b * h];
 
     const picture = (c: Ink) => {
@@ -61,7 +61,7 @@ export const cover: Scene = {
     stack(context, width, [
       { key: "kicker", size: (tall ? 24 : 34) * u, color: C.cream, leading: 1.25, align },
       { key: "date", size: Math.max(14.5, (tall ? 15.5 : 20) * u), family: BODY, color: "#f3d9c4", before: (tall ? 2 : 8) * u, align },
-      { key: "guest", size: (tall ? 16.5 : 21) * u, family: BODY, color: "#ffd98f", before: (tall ? 4 : 10) * u, height: 30 * u, align },
+      { key: "guest", size: (tall ? 23 : 32) * u, color: "#ffd98f", leading: 1.2, before: (tall ? 6 : 14) * u, height: (tall ? 52 : 82) * u, align },
     ]).place(x, base + (tall ? 18 : 34) * u);
     return paint(context, ground, { still: (c) => window.hang(c), live(c, p) { const light = ease(p) * 1.02; window.dim(c, light, tall ? 0.72 : 0.82, 0.22); beside?.draw(c, light, 0.9, 0.3); } });
   },

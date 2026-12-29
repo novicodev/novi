@@ -4,12 +4,17 @@ import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { PhotoGallery } from "@/invitations/kit/gallery/PhotoGallery";
 import { InvitationMusic } from "@/invitations/kit/music/InvitationMusic";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { WhatsAppReply, type ReplyCopy } from "@/invitations/kit/scenes/WhatsAppReply";
 import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { Embroidery } from "./Embroidery";
 import { readFacts, sceneCopy, sceneOrder, type HiloAzulData, type SceneId } from "./facts";
 import { MusicArt } from "./MusicArt";
-import { RsvpForm } from "./RsvpForm";
 import styles from "./Invitation.module.css";
+
+const reply: ReplyCopy = {
+  ask: "Escribe tu nombre y lo bordo aquí", missing: "Primero escribe tu nombre", yes: "Sí, ahí estaré", no: "No podré ir",
+  coming: "¡Te espero! Envía el mensaje en WhatsApp", declined: "Gracias por avisarme. Envía el mensaje en WhatsApp",
+};
 
 /**
  * The readable invitation, complete without JavaScript. `Embroidery` then sews
@@ -37,10 +42,10 @@ export default function Invitation({ data }: { data: HiloAzulData }) {
     rsvp: <>
       <h2 data-spoken id="hilo-rsvp">{facts.rsvp ? "¿Vienes?" : "Te espero"}</h2>
       {copy.rsvp.deadline && <p data-t="deadline">{copy.rsvp.deadline}</p>}
-      {facts.whatsapp && <RsvpForm {...facts.whatsapp} eventName={facts.eventName} guest={facts.guest} />}
+      {facts.whatsapp && <WhatsAppReply {...facts.whatsapp} eventName={facts.eventName} guest={facts.guest} copy={reply} show={2900} typing />}
       {facts.rsvp === "novi" && <div data-t="novi">
         <noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript>
-        <Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={facts.slug} className={styles.noviRsvp} /></Suspense>
+        <Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={facts.slug} className={styles.noviRsvp} scene={facts.noviScene} /></Suspense>
       </div>}
       {copy.rsvp.footer && <p data-t="footer">{copy.rsvp.footer}</p>}
     </>,
