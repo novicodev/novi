@@ -11,7 +11,7 @@ export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale, full }) =
   const { v, u } = frame(W, h), G: StitchGroup[] = [];
   const fh = v ? Math.min(h * 0.8, W * 1.64) : h * 0.95, fw = (fh * 900) / 1640, fx = v ? (W - fw) / 2 : W * 0.6, fy = v ? h * 0.012 : h * 0.025;
   const { lines, size } = fitName(facts.name, v ? W * 0.885 : facts.name.length < 9 ? W * 0.6 : W * 0.52, v ? h * 0.2 : h * 0.42, v ? h * 0.235 : h * 0.66, SCRIPT);
-  const n = lines.length, line = size * 0.94, height = (copy.guest ? 94 : 70) * u, tail = size * (/[gjpqy]/.test(lines[n - 1]) ? 0.32 : 0.1) + 5 * u;
+  const n = lines.length, line = size * 0.94, greets = (v ? 22 : 30) * u, height = (!copy.guest ? 70 : measure(copy.guest, greets, SERIF) > W * 0.74 ? 130 : 104) * u, tail = size * (/[gjpqy]/.test(lines[n - 1]) ? 0.32 : 0.1) + 5 * u;
   const fv = v ? Math.min(fh, Math.min(h * 0.865, h - height - tail) - (n - 1) * line - size * 0.42 - fy) : fh, y0 = v ? fy + fv + size * 0.42 : h * 0.6 - (n - 1) * line * 0.5, y1 = y0 + (n - 1) * line;
   const lastWidth = measure(lines[n - 1], size, SCRIPT), lastX = v ? (W - lastWidth) / 2 + W * 0.01 : W * 0.055;
   const P = (a: number, b: number): Point => [fx + a * fw, fy + b * fv], k = fw / 366;
@@ -30,9 +30,9 @@ export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale, full }) =
   const exit = v ? 0.86 : 0.5, x1 = lastX + lastWidth - size * 0.02, rest = h - y1;
   G.push({ a: 0.9, b: 1, needle: true, p: redThread([[x1, y1 - size * 0.1], [Math.min(W * 0.97, x1 + 18 * u), y1 + rest * 0.3], [W * exit - 26 * u, y1 + rest * 0.62], [W * exit, full]]) });
   const T: TextMap = {}, small = (v ? 18 : 22) * u;
-  stackText(T, W * 0.06, v ? Math.max(y1 + tail, Math.min(y1 + rest * 0.4, h - height)) : y1 + size * 0.3, v ? W * 0.74 : W * 0.5, [
+  stackText(T, W * 0.06, v ? Math.max(y1 + tail, Math.min(y1 + rest * 0.4, h - height)) : y1 + size * 0.3, v ? W * 0.74 : W * 0.42, [
     { k: "kicker", t: copy.kicker, s: (v ? 23 : 34) * u, f: SERIF, c: C.deepBlue, leading: 1.36 }, { k: "date", t: copy.date, s: small, f: SANS, c: C.blue, leading: 1.25 },
-    { k: "guest", t: copy.guest, s: small, f: SANS, c: C.wine, leading: 1.25, before: 2 * u, height: small * 1.3 },
+    { k: "guest", t: copy.guest, s: greets, f: SERIF, c: C.wine, leading: 1.2, before: 7 * u, height: greets * 2.45, min: 0.6 },
   ]);
   return { ground: C.cloth, G, T, exit, before: (c) => (photo ? printPhoto(c, photo, fx, fy, fw, fv, scale, facts.focus) : printFerns(c, fx, fy, fw, fv, scale)) };
 };

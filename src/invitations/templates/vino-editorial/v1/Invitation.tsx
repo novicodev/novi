@@ -58,7 +58,7 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
         <p className={s.kicker}>Mis XV</p>
         <h1 style={nameStyle(name)} data-long={name.length > 10 || undefined}>{name}</h1>
         <p className={s.stamp}>{weekday} · {day} {monthYear}</p>
-        {greeting && <p>{greeting}</p>}
+        {greeting && <p className={s.guest}>{greeting}</p>}
         <a href="#celebracion">Descubre la invitación <span aria-hidden="true">↓</span></a>
       </div>
     </section>

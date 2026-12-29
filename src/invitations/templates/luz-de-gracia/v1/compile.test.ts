@@ -74,7 +74,7 @@ describe("Luz de Gracia canonical compilation", () => {
     });
     if (!result.ok) throw new Error("fixture");
     expect(result.data.capabilities).toEqual({
-      noviRsvp: { payload: { version: 1, source: "invitation-token" }, fallback: "generic" },
+      noviRsvp: { payload: { version: 1, source: "invitation-token", greeting: true }, fallback: "generic" },
     });
     expect(result.data.capabilities).not.toHaveProperty("music");
     expect(result.data.capabilities).not.toHaveProperty("countdown");

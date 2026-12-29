@@ -180,7 +180,7 @@ export const rsvp: Build = ({ facts, W, H, full, tall, u, cx, cy, still, stage, 
     const k = part(t, 0, 0.5);
     beds.forEach(({ x, height, piece, size }, i) => { const h = height * k, odd = i % 2; c.strokeStyle = odd ? "#2b8f74" : "#3f9d7c"; c.lineWidth = 5 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x, ground); c.quadraticCurveTo(x + (odd ? 14 : -14) * u, ground - h * 0.5, x, ground - h); c.stroke(); place(c, greens[2], x + (odd ? 6 : -6) * u, ground - h * 0.42, u * 0.55 * k, odd ? -0.5 : -2.6, 0.05); place(c, piece, x, ground - h, size * u * k, (1 - k) * -2 + i); });
     if (grown && guest) {
-      const stem = part(grown, 0, 0.45), bloom = part(grown, 0.35, 1), h = (tall ? Math.min(214 * u, ground - (low + field.h * 2 + 100 * u)) : 300 * u) * stem, x = tall ? cx : W * 0.72;
+      const stem = part(grown, 0, 0.45), bloom = part(grown, 0.35, 1), under = novi ? low + novi.offsetHeight + 84 * u : low + field.h * 2 + 100 * u, h = (tall ? Math.max(150 * u, Math.min(214 * u, ground - under)) : 300 * u) * stem, x = tall ? cx : W * 0.72;
       c.strokeStyle = "#1a6f60"; c.lineWidth = 6.5 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x, ground); c.quadraticCurveTo(x - 18 * u, ground - h * 0.5, x, ground - h); c.stroke(); for (const [at, angle] of [[0.3, -0.5], [0.44, -2.6]]) place(c, greens[2], x - 8 * u, ground - h * at, u * 0.7 * stem, angle, 0.05);
       place(c, flowers.pink, x, ground - h, u * 1.2 * bloom, (1 - bloom) * -2.4);
     }
