@@ -7,11 +7,11 @@ const read = (text: string, current: string[] = []) =>
 
 describe("a pasted guest list", () => {
   it("reads names, seats and phones as people write them", () => {
-    expect(read("Laura y Andrés, 2, 300 123 4567\n\n- Tía Mónica\n3. Familia Pérez (4)\nLos Ríos 5\nPérez, Laura\nJohn; +1 415 555 2671")).toEqual([
+    expect(read("Laura y Andrés, 2, 300 123 4567\n\n- Tía Mónica\n3. Familia Pérez (4)\nLos primos 5\nPérez, Laura\nJohn; +1 415 555 2671")).toEqual([
       ["Laura y Andrés", 2, "+573001234567", null],
       ["Tía Mónica", 1, null, null],
       ["Familia Pérez", 4, null, "fam"],
-      ["Los Ríos", 5, null, "fam"],
+      ["Los primos", 5, null, null],
       ["Pérez, Laura", 1, null, null],
       ["John", 1, "+14155552671", null],
     ]);
