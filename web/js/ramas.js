@@ -43,7 +43,7 @@ export function plan(x                    )       {
   const camino                                                                         = {
     cover: [[[ancha ? -10 : -8, -14], [X(0.055), H * 0.1], [X(0.03), H * 0.3], [X(0.045), H * 0.52], [X(0.07), H * 0.7], [X(0.17), H * 0.86]], [[W + 10, H * 0.2], [X(0.965), H * 0.33], [X(0.965), H * 0.52], [X(0.94), H * 0.68], [X(0.86), H * 0.83], [X(0.87), H * 0.97]]],
     figures: [[[X(0.06), H * 0.08], [X(0.035), H * 0.3], [X(0.06), H * 0.5], [X(0.05), H * 0.72], [X(0.03), H * 0.92]], [[X(0.94), H * 0.1], [X(0.97), H * 0.3], [X(0.945), H * 0.52], [X(0.965), H * 0.74], [X(0.95), H * 0.93]]],
-    date: [-1, 1].map((l) => { const a = (g        , k = 1)    => [W / 2 + l * Math.sin((g * Math.PI) / 180) * F.r * k, F.cy + (l > 0 ? 8 : 0) - Math.cos((g * Math.PI) / 180) * F.r * k]; return [[X(0.5 + l * 0.43), Math.max(-20, F.cy - F.r * 1.32)], a(38, 1.1), a(66, 1.05), a(100), a(134), a(160, 1.02), [X(0.5 + l * 0.36), F.cy + F.r * 1.3], [X(0.5 + l * 0.455), F.cuenta + 30]]       ; })              ,
+    date: [-1, 1].map((l) => { const a = (g        , k = 1)    => [W / 2 + l * Math.sin((g * Math.PI) / 180) * F.r * k, F.cy + (l > 0 ? 8 : 0) - Math.cos((g * Math.PI) / 180) * F.r * k]; return [[X(0.5 + l * 0.43), Math.max(-20, F.cy - F.r * 1.32)], a(38, 1.1), a(66, 1.05), a(96), a(122, 1.04), [X(0.5 + l * (ancha ? 0.33 : 0.455)), F.cy + F.r * (ancha ? 1.35 : 1.16)], [X(0.5 + l * (ancha ? 0.4 : 0.475)), F.cuenta + 30]]       ; })              ,
     ceremony: [-1, 1].map((l) => [[X(0.5 + l * 0.44), H * 0.04], [W / 2 + l * (N.r + (ancha ? 60 : 24)), N.cy - N.r * 0.35], [W / 2 + l * (N.r + (ancha ? 46 : 25)), N.cy + (N.pie - N.cy) * 0.45], [W / 2 + l * (N.r + (ancha ? 60 : 22)), N.pie - 20]]       )              ,
     rsvp: [
       [[X(0.03), H * 0.12], [X(0.01), H * 0.32], [X(0.05), H * 0.52], [X(0.17), Q.y - H * 0.075], [X(0.31), Q.y + H * 0.02], [X(0.455), Q.y + H * 0.004], [X(0.57), Q.y - H * 0.05], [X(0.7), Q.y - H * 0.085], [X(0.8), Q.y - H * 0.055]],
@@ -75,11 +75,12 @@ export function plan(x                    )       {
     if (cual) { ramita("cover", H * 0.75, [[X(0.78), H * 0.775], [X(0.63), H * 0.835]]); const q = cerca(sitio("cover") + H * 0.8); flor(1, q.x - u * 0.2, q.y, 1.15, q.s, true); } else { const q0 = cerca(20); viste([[q0.x, q0.y], [X(ancha ? 0.14 : 0.19), H * 0.045], [X(ancha ? 0.24 : 0.36), H * 0.095]], 0, q0.s, 0.72, 0.85, 0.3); const q = cerca(H * 0.79); flor(0, q.x + u * 0.1, q.y, 1.2, q.s, true); ramita("cover", H * 0.84, [[X(0.3), H * 0.9], [X(0.44), H * 0.9]], 0.85); }
     if (partes.includes("figures")) historia(x, n).forEach((f) => { if (f.lado !== l) return; const y = f.pie + u * 0.32, borde = f.x + l * f.t * 0.5, dentro = f.x - l * f.t * 0.56; ramita("figures", y - u * 1.6, [[borde, y - u * 0.1], [f.x, y + u * 0.25], [dentro, y - u * 0.05]], 0.66); });
     if (partes.includes("ceremony")) { const g = (a        , k        )    => [N.cx + l * Math.sin(a) * (N.r + k), N.cy - Math.cos(a) * (N.r + k)]; ramita("ceremony", N.cy - N.r * 0.45, [g(0.8, 20), g(0.45, 18), g(0.16, 17)], 0.8); const q = g(0.55, 18); flor(cual, q[0], q[1] + sitio("ceremony"), 1.1, cerca(sitio("ceremony") + N.cy - N.r * 0.45).s + N.r * 0.6, true); }
-    if (ancha) { ramita("date", F.cy + F.r * 1.32, [[X(0.5 + l * 0.52), F.cy + F.r * 1.18], [X(0.5 + l * 0.66), F.cy + F.r * 1.3]], 0.9); ramita("cover", H * 0.5, [[X(0.5 + l * 0.56), H * 0.6], [X(0.5 + l * 0.62), H * 0.76]], 0.95); if (partes.includes("ceremony")) ramita("ceremony", N.cy + 60, [[N.cx + l * (N.r + 150), N.cy + 110], [N.cx + l * (N.r + 260), N.cy + 70]], 0.95); }
+    { const g = (a        , k        )    => [W / 2 + l * Math.sin((a * Math.PI) / 180) * F.r * k, F.cy + (l > 0 ? 8 : 0) - Math.cos((a * Math.PI) / 180) * F.r * k]; ramita("date", g(124, 1)[1], [g(140, 1), g(154, 1), g(167, 1.02)], 0.82); }
+    if (ancha) { ramita("date", F.cy - F.r * 0.9, [[X(0.5 + l * 0.52), F.cy - F.r * 0.55], [X(0.5 + l * 0.68), F.cy - F.r * 0.7]], 0.9); ramita("cover", H * 0.5, [[X(0.5 + l * 0.56), H * 0.6], [X(0.5 + l * 0.62), H * 0.76]], 0.95); if (partes.includes("ceremony")) ramita("ceremony", N.cy + 60, [[N.cx + l * (N.r + 150), N.cy + 110], [N.cx + l * (N.r + 260), N.cy + 70]], 0.95); }
     ramita("rsvp", Q.y - H * 0.07, [[X(0.5 + l * 0.27), Q.y + H * 0.055], [X(0.5 + l * 0.2), Q.y + H * 0.13]], 0.85);
     // Las flores del final: nacen donde las dos se cruzan.
     const y = sitio("rsvp") + Q.y, fin = pasos[cual].at(-1) ;
-    for (const [dx, dy, k] of cual ? [[1.55, -0.2, 1.75], [-3.6, -2.6, 1.15], [4.6, 0.8, 1.2], [0.5, 2.3, 1.05]] : [[-1.35, 0.25, 1.85], [3.5, -2.9, 1.1], [-4.7, 0.5, 1.25], [0.15, -2.3, 1.0]]) flor(cual, Q.x + dx * u, y + dy * u, k, fin + 1e4, false, 6 + k * 3);
+    for (const [dx, dy, k] of cual ? [[1.6, -0.3, 1.7], [-4.0, -2.7, 1.1], [5.0, 0.9, 1.1]] : [[-1.35, 0.35, 1.85], [3.9, -3.1, 1.05], [-5.0, 0.6, 1.15]]) flor(cual, Q.x + dx * u, y + dy * u, k, fin + 1e4, false, 6 + k * 3);
   }
   ultimo = { clave, plan: { L, varas, brotes, pasos, cruce: { x: Q.x, y: sitio("rsvp") + Q.y }, u } }; return ultimo.plan;
 }
@@ -96,7 +97,7 @@ export function crecen(p      , orden        , alto        , baja        , junta
   for (const v of p.varas) { if (v.s0 === 0) vara++; const lim = frente[lado(p, v)]; let t          = []; for (const q of v.puntos) { if (q.s < lim && dentro(q.y)) t.push({ x: q.x, y: q.y - y0, nx: q.nx, ny: q.ny, r: q.r * Math.min(1, 0.25 + (lim - q.s) / (p.u * 4)) }); else if (t.length) { tallos.push(t); t = []; } } if (t.length > 1) tallos.push(t); }
   for (const b of p.brotes) {
     if (!dentro(b.y)) continue; const c = b.n[1] === "b" ? 1 : 0, final = b.s > 9e3 && b.flor && b.s >= 1e4, d = Math.hypot(b.x - p.cruce.x, b.y - p.cruce.y), abre = part(florece * 1.9 - Math.min(0.9, d / (p.u * 26)), 0, 1);
-    const nace = final ? part(abre, 0, 0.35) : part((frente[c] - b.s) / b.largo, 0, 1); if (nace <= 0.02) continue; const q = { ...b, y: b.y - y0, crece: nace };
+    const antes = b.s < cruzaEn(p, c) ? p.u * 5 * part(baja, tope + 0.5, tope + 0.9) : 0, nace = final ? part(abre, 0, 0.35) : part((frente[c] + antes - b.s) / b.largo, 0, 1); if (nace <= 0.02) continue; const q = { ...b, y: b.y - y0, crece: nace };
     if (b.flor && !final && !b.abierta) { if (abre > 0.05) { const k = CUADROS[Math.min(5, Math.floor(abre * 5.99))]; Object.assign(q, { n: `f${b.flor}${k}`, crece: 0.55 + 0.45 * abre, base: 4, x: b.x + Math.cos(b.giro) * p.u * 0.5, y: q.y + Math.sin(b.giro) * p.u * 0.5 }); } }
     else if (b.flor) q.n = `f${b.flor}${b.abierta ? Math.min(5, Math.floor(nace * 5.99)) : Math.min(5, Math.floor(abre * 5.99))}`;
     piezas.push(q);
@@ -107,4 +108,4 @@ const lados = new WeakMap              ();
 function lado(p      , v      ) { if (!lados.has(v)) { let c = -1; for (const q of p.varas) { if (q.s0 === 0) c++; lados.set(q, c); } } return lados.get(v) ; }
 const cruces = new WeakMap                ();
 /** Hasta dónde llega cada rama sin tocar a la otra. */
-function cruzaEn(p      , c        ) { let r = cruces.get(p); if (!r) { r = [0, 1].map((k) => { const q = p.varas.filter((v) => v.s0 === 0)[k].puntos; return (q.find((a) => a.y > p.cruce.y - p.u * 6 && (k ? a.x < p.cruce.x + p.u * 2.1 : a.x > p.cruce.x - p.u * 2.1)) ?? q.at(-1) ).s; }); cruces.set(p, r); } return r[c]; }
+function cruzaEn(p      , c        ) { let r = cruces.get(p); if (!r) { r = [0, 1].map((k) => { const q = p.varas.filter((v) => v.s0 === 0)[k].puntos; return (q.find((a) => a.y > p.cruce.y - p.u * 6 && (k ? a.x < p.cruce.x + p.u * 1.5 : a.x > p.cruce.x - p.u * 1.5)) ?? q.at(-1) ).s; }); cruces.set(p, r); } return r[c]; }

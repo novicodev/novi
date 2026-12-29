@@ -6,6 +6,7 @@ html, body { margin: 0; color-scheme: only light; }
 .azahar { --ink: #46382d; background: #d9d0c1; color: var(--ink); font: 500 1.1rem/1.5 "Alegreya Sans", system-ui, sans-serif; }
 .invitation * { margin: 0; }
 .scene, .stage { position: relative; }
+[data-t^="figure"] { text-wrap: balance; }
 .stage { display: grid; justify-items: center; align-content: safe center; gap: .9em; padding: 12vh 8vw; text-align: center; }
 .stage p { max-width: 34rem; white-space: pre-line; overflow-wrap: break-word; }
 .stage h1 { white-space: pre-line; font: 400 clamp(3rem, 15vw, 6rem)/1 "Marcellus", Georgia, serif; } .stage h2 { font: 400 2.2rem/1.15 "Marcellus", Georgia, serif; }

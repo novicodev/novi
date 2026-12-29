@@ -21,8 +21,8 @@ const HORAS                             = [
   { t: 2, az: 48 * g, el: 26 * g, sol: [1.28, 1.1, 0.86], cielo: [0.465, 0.45, 0.45] },
   { t: 3, az: 20 * g, el: 17 * g, sol: [1.4, 0.93, 0.55], cielo: [0.42, 0.41, 0.44] },
   { t: 3.14, az: 17 * g, el: 14 * g, sol: [0.85, 0.5, 0.3], cielo: [0.4, 0.42, 0.52] },
-  { t: 3.35, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.15, 0.185, 0.28] },
-  { t: 4, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.14, 0.175, 0.27] },
+  { t: 3.35, az: 150 * g, el: 28 * g, sol: [0.10, 0.14, 0.225], cielo: [0.145, 0.18, 0.27] },
+  { t: 4, az: 150 * g, el: 28 * g, sol: [0.10, 0.14, 0.225], cielo: [0.135, 0.17, 0.26] },
 ];
 function hora(t        )      {
   let i = 0; while (i < HORAS.length - 2 && HORAS[i + 1].t < t) i++;
@@ -31,7 +31,7 @@ function hora(t        )      {
   const salta = b.az - a.az > 1.5; return { az: salta ? (k < 0.75 ? a.az : b.az) : lerp(a.az, b.az, k), el: salta ? (k < 0.75 ? a.el : b.el) : lerp(a.el, b.el, k), sol: salta ? (k < 0.75 ? m(a.sol, [0, 0, 0]).map((v, j) => lerp(a.sol[j], 0, k / 0.75))                             : b.sol.map((v) => v * (k - 0.75) * 4)                            ) : m(a.sol, b.sol), cielo: m(a.cielo, b.cielo) };
 }
 
-const EMPIEZA                         = { cover: 0, figures: 0.75, date: 1.2, ceremony: 2, rsvp: 3 };
+const EMPIEZA                         = { cover: 0, figures: 0.3, date: 1.0, ceremony: 2, rsvp: 3 };
 /* Todas las partes comparten la hora y lo que han bajado las ramas, así la pared no se corta entre una y otra. */
 
 const hojas = new Map              ();
@@ -39,12 +39,12 @@ let t = 0, abre = 0, baja = 0, junta = 0, florece = 0, dijo = "", cuadro = 0, an
 export let calidad = 1;
 /** La hora y hasta dónde deben haber bajado las ramas, según lo recorrido. */
 function meta() {
-  let h = 0, b = 1.04; const alto = innerHeight, ultima = Math.max(...hojas.keys());
+  let h = 0, b = 1.04; const alto = innerHeight;
   for (const { seccion, orden, hora: de, sigue } of hojas.values()) {
     const { top, height } = seccion.getBoundingClientRect(), viaje = Math.max(1, height - alto), p = orden === 0 ? clamp(-top / (viaje + alto * 0.25)) : quieta ? clamp((alto * 0.55 - top) / (alto * 0.55)) : clamp((alto * 0.75 - top) / (alto * 0.75 + viaje));
     if (p > 0 || orden === 0) h = Math.max(h, lerp(de, sigue, p)); if (orden && top < alto) b = Math.max(b, top > 0 ? orden + 0.04 + 0.62 * (1 - top / alto) : orden + 0.66 + (sigue === 4 ? 0.26 * clamp((-top / viaje) * 1.7) : 0.38 * clamp(-top / viaje)));
   }
-  return { h, b, ultima };
+  return { h, b };
 }
 function paso(ahora        ) {
   const dt = Math.min(250, ahora - antes); antes = ahora; if (dt > 45) lenta++; else if (lenta) lenta -= 0.25; if (lenta > 14 && calidad > 0.55) { calidad *= 0.8; lenta = 0; }
@@ -56,10 +56,12 @@ function paso(ahora        ) {
 }
 /** Los textos que aparecen al paso de las ramas. */
 const vigila = new Map                     ();
+/** El orden de la última parte, la confirmación. */
+const orden0 = () => Math.max(0, ...hojas.keys());
 function pintaTodo() {
   for (const [e, f] of vigila) if (e.isConnected) f(); else vigila.delete(e);
   const luz = hora(t), k = part(abre, 0.08, 1); if (k < 1) { luz.el = lerp(84 * g, luz.el, k); luz.az = lerp(luz.az - 60 * g, luz.az, k); const s = lerp(0.62, 1, k); luz.sol = luz.sol.map((v) => v * s)              ; }
-  for (const h of hojas.values()) { const { top, bottom } = h.seccion.getBoundingClientRect(); if (top < innerHeight * 1.05 && bottom > -20) h.dibuja(luz, part(florece, 0.05, 0.9)); }
+  for (const h of hojas.values()) { const { top, bottom } = h.seccion.getBoundingClientRect(); if (top < innerHeight * 1.05 && bottom > -20) h.dibuja(luz, 0.13 * (orden0() ? part(baja, orden0() + 0.6, orden0() + 0.9) : 0) + 0.87 * part(florece, 0.05, 0.9)); }
 }
 export function despierta() { if (!cuadro) { antes = performance.now(); cuadro = requestAnimationFrame(paso); } }
 if (typeof addEventListener === "function") addEventListener("scroll", despierta, { passive: true });
@@ -93,7 +95,7 @@ const boton = (x   , el                    , caja                               
 
 /* Dónde van los nombres. */
 function portada(x   ) {
-  const { W, H } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cx = W / 2, cabe = ancha ? Math.min(W * 0.56, 760) : W * 0.8;
+  const { W, H } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cx = W / 2, cabe = ancha ? Math.min(W * 0.5, 700) : W * 0.71;
   const parte = (n        ) => { const p = versal(n).split(" "); if (p.length < 2 || ancho(versal(n)) * 40 < cabe) return [versal(n)]; let mejor = [versal(n)], v = 1e9; for (let i = 1; i < p.length; i++) { const l = [p.slice(0, i).join(" "), p.slice(i).join(" ")], a = Math.max(...l.map((q) => ancho(q))); if (a < v) { v = a; mejor = l; } } return mejor; };
   const A = parte(uno), B = dos ? parte(dos) : [], mayor = Math.max(...[...A, ...B].map((l) => ancho(l))), n = A.length + B.length, cuerpo = Math.min(cabe / mayor, H * (n > 2 ? 0.085 : 0.115), ancha ? 118 : 92), paso = cuerpo * 1.16, y = cuerpo * 0.34, alto = n * paso + (dos ? cuerpo * 0.78 : 0), arriba = H * (ancha ? 0.42 : 0.43) - alto / 2;
   return { ancha, dos, cx, A, B, cuerpo, paso, y, alto, arriba, fin: arriba + alto + cuerpo * 0.12 + 34 };

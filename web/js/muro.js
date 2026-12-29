@@ -77,21 +77,21 @@ void main(){
   float tg = L.z/max(.05,length(L.xy)); float d = max(0., dot(n, L)); float s = dot(sol,sol)>.0004 ? sombra(p, z+.9, normalize(L.xy), tg, 110., r) : 0.;
   float cae = 1.+.13*dot((p-pantalla.xy)/pantalla.z, vec2(L.x,-L.y)*1.4);
   vec3 col = sol*(d*s/max(.3,L.z+.12))*cae + cielo*ao*(.86+.14*n.z) + sol*.10*ao*max(0., dot(n, normalize(vec3(-L.xy,.6))));
-  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/ancho,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); col += fuego*vela.z*t.a*smoothstep(.05,.6,-z)*(.10+.75*pow(max(0.,dot(n,normalize(vec3(f.xy,.45)))),2.)); }
-  vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.05,.6,-z)*t.a); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
+  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 92.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/ancho,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(60., D*.6), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.30,1.,sv); col += fuego*vela.z*t.a*smoothstep(.05,.6,-z)*(.10+.75*pow(max(0.,dot(n,normalize(vec3(f.xy,.45)))),2.)); }
+  vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.05,.6,-z)*t.a); alb *= mix(vec3(1.), vec3(1.06,.80,.46), step(.5,z)*t.a*.85); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
 }`;
 
 const RV = `#version 300 es
-in vec4 a; in vec4 b; in vec2 c; uniform vec2 tam; out vec2 v; out vec4 d; flat out int k;
-void main(){ v = a.zw; d = b; k = int(c.x); gl_Position = vec4(a.x/tam.x*2.-1., a.y/tam.y*2.-1., 0., 1.); }`;
+in vec4 a; in vec4 b; in vec4 c; uniform vec2 tam; out vec2 v; out vec4 d; out vec3 e; flat out int k;
+void main(){ v = a.zw; d = b; e = c.yzw; k = int(c.x); gl_Position = vec4(a.x/tam.x*2.-1., a.y/tam.y*2.-1., 0., 1.); }`;
 const RELIEVE = `#version 300 es
-precision highp float; in vec2 v; in vec4 d; flat in int k; out vec4 o; uniform sampler2D base, hojas;
+precision highp float; in vec2 v; in vec4 d; in vec3 e; flat in int k; out vec4 o; uniform sampler2D base, hojas;
 vec3 lee(vec2 p){ float t = p.y/3.; return vec3(texture(hojas, vec2(p.x, t)).r, texture(hojas, vec2(p.x, t+1./3.)).r, texture(hojas, vec2(p.x, t+2./3.)).r); }
 void main(){
   float z; vec2 n; float l = 0.;
   if(k==0){ vec4 t = texture(base, v); o = t; gl_FragDepth = 1.-t.b; return; }
   if(k==1){ if(abs(v.y)>=1.) discard; float q = sqrt(1.-v.y*v.y); n = d.xy*v.y*.92; z = d.z*q*1.5+.4; }
-  else { vec3 t = lee(v); if(t.z<.014) discard; float q = k==2 ? 1. : d.w; n = t.xy*2.-1.004; if(k==2) n = vec2(d.x*n.x-d.y*n.y*sign(d.w), d.y*n.x+d.x*n.y*sign(d.w)); n *= q*smoothstep(.0,.05,t.z); z = k==2 ? t.z*d.z+abs(d.w)-1. : t.z*d.z*q; }
+  else { vec3 t = lee(v); if(t.z<.014) discard; float q = k==2 ? 1. : d.w; n = t.xy*2.-1.004; if(k==2) n = vec2(d.x*n.x-d.y*n.y*sign(d.w), d.y*n.x+d.x*n.y*sign(d.w)); n *= q*smoothstep(.0,.05,t.z); z = k==2 ? t.z*d.z+abs(d.w)-1. : t.z*d.z*q; if(e.z>0.) l = smoothstep(e.z, e.z*.72, length(e.xy))*smoothstep(.15,.4,t.z); }
   float h = (z+${BASE}.)/${ALTO}.; o = vec4(n*.5+.4995, h, l); gl_FragDepth = 1.-h;
 }`;
 
@@ -106,7 +106,7 @@ export function pinta(cal                         )                {
   const arma = (v        , f        ) => { const p = gl.createProgram() ; for (const [tipo, texto] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]         ) { const s = gl.createShader(tipo) ; gl.shaderSource(s, texto); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
   const relieve = arma(RV, RELIEVE), p = arma(VERTICE, LUZ); if (!p || !relieve) return (pintor = null);
   const suelto = gl.createVertexArray() , datos = gl.createBuffer() ; gl.bindVertexArray(suelto); gl.bindBuffer(gl.ARRAY_BUFFER, datos);
-  for (const [n, t, en] of [["a", 4, 0], ["b", 4, 16], ["c", 2, 32]]         ) { const q = gl.getAttribLocation(relieve, n); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, t, gl.FLOAT, false, 40, en); }
+  for (const [n, t, en] of [["a", 4, 0], ["b", 4, 16], ["c", 4, 32]]         ) { const q = gl.getAttribLocation(relieve, n); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, t, gl.FLOAT, false, 48, en); }
   gl.useProgram(relieve); const ru = Object.fromEntries(["tam", "base", "hojas"].map((n) => [n, gl.getUniformLocation(relieve, n)])); gl.uniform1i(ru.base, 2); gl.uniform1i(ru.hojas, 3);
   const lleno = gl.createVertexArray() ; gl.bindVertexArray(lleno); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const u = Object.fromEntries(["g", "cal", "tam", "franja", "pantalla", "mundo", "L", "sol", "cielo", "vela", "fuego", "tinte", "ancho"].map((n) => [n, gl.getUniformLocation(p, n)]));
@@ -128,14 +128,14 @@ export function suelta(p                           , m      ) { if (p) { p.gl.de
 /** Pone sobre lo tallado las ramas y las figuras, cada una del tamaño que lleva. */
 export function planta(p        , m      , atlas                  , tallos           , piezas         , figuras          ) {
   const { gl } = p, v           = [], A = Muro.MAS, H = m.H + A * 2; p.hojas ??= sube1(gl, atlas);
-  const cuatro = (q            , b          , k        ) => { for (const i of [0, 1, 2, 2, 1, 3]) v.push(...q[i], ...b, k, 0); };
+  const cuatro = (q            , b          , k        , oro = 0) => { for (const i of [0, 1, 2, 2, 1, 3]) v.push(q[i][0], q[i][1], q[i][2], q[i][3], ...b, k, q[i][4] ?? 0, q[i][5] ?? 0, oro); };
   cuatro([[0, 0, 0, 0], [m.W, 0, 1, 0], [0, H, 0, 1], [m.W, H, 1, 1]], [0, 0, 0, 0], 0);
-  for (const t of tallos) for (let i = 1; i < t.length; i++) { const lado = (c       , s        ) => { const r = c.r + 0.6; return [c.x + c.nx * r * s, c.y + A + c.ny * r * s, 0, s * 1.04]; }, a = t[i - 1], b = t[i]; for (const [c, s] of [[a, -1], [a, 1], [b, -1], [b, -1], [a, 1], [b, 1]]         ) v.push(...lado(c, s), c.nx, -c.ny, c.r, 0, 1, 0); }
+  for (const t of tallos) for (let i = 1; i < t.length; i++) { const lado = (c       , s        ) => { const r = c.r + 0.6; return [c.x + c.nx * r * s, c.y + A + c.ny * r * s, 0, s * 1.04]; }, a = t[i - 1], b = t[i]; for (const [c, s] of [[a, -1], [a, 1], [b, -1], [b, -1], [a, 1], [b, 1]]         ) v.push(...lado(c, s), c.nx, -c.ny, c.r, 0, 1, 0, 0, 0); }
   for (const { n, x, y, u, giro, espejo, base, crece } of piezas) {
     if (crece <= 0.02) continue; const [ax, ay, aw, ah, ox, oy] = PIEZAS[n], k = (u * crece) / 84, c = Math.cos(giro), s = Math.sin(giro), f = espejo ? -1 : 1;
-    cuatro([[0, 0], [aw, 0], [0, ah], [aw, ah]].map(([i, j]) => { const X = (i - ox) * k, Y = (j - oy) * k * f; return [x + X * c - Y * s, y + A + X * s + Y * c, (ax + i) / ATLAS[0], (ay + j) / ATLAS[1]]; }), [c, -s, 0.9 * 0.42 * u * crece, f * (1 + base)], 2);
+    cuatro([[0, 0], [aw, 0], [0, ah], [aw, ah]].map(([i, j]) => { const X = (i - ox) * k, Y = (j - oy) * k * f; return [x + X * c - Y * s, y + A + X * s + Y * c, (ax + i) / ATLAS[0], (ay + j) / ATLAS[1], (i - ox) / 84, (j - oy) / 84]; }), [c, -s, 0.9 * 0.42 * u * crece, f * (1 + base)], 2, n[0] === "f" ? (n[1] === "a" ? 0.7 : 0.26) : 0);
   }
-  const sueltas = v.length / 10;
+  const sueltas = v.length / 12;
   for (const { imagen, x, y, w, crece } of figuras) { const h = (w * imagen.naturalHeight) / 3 / imagen.naturalWidth; cuatro([[x - w / 2, y - h + A, 0, 0], [x + w / 2, y - h + A, 1, 0], [x - w / 2, y + A, 0, 1], [x + w / 2, y + A, 1, 1]], [1, 0, 0.082 * Math.max(w, h), crece], 3); }
   gl.bindFramebuffer(gl.FRAMEBUFFER, p.marco); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.tex, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, p.fondo); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, m.w, m.h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, p.fondo);
   gl.viewport(0, 0, m.w, m.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(p.relieve); gl.uniform2f(p.ru.tam, m.W, H); gl.bindVertexArray(p.suelto); gl.bindBuffer(gl.ARRAY_BUFFER, p.datos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
