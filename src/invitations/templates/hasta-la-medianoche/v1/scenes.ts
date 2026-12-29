@@ -10,6 +10,10 @@ const CREAM = "#fff4de", GOLD = "#ffd489", MIST = "#d3cbf2", FOCUS = 0.3;
 type Stretch = { draw(c: Ink, u: number, time: number): void; texts(u: number, time: number): void; reply?(reply: Reply): void };
 /** One clock for all the sections, so that nothing jumps when one takes the place of another. */
 let born = 0;
+/** A phone that cannot follow (under 14 pictures a second for 30 in a row) draws with fewer points, and less often while nobody scrolls. */
+let slow = false;
+const pace: number[] = [];
+const measure = (gap: number) => { if (slow || gap > 1000) return; pace.push(gap); if (pace.length === 30) { slow = pace.sort((a, b) => a - b)[15] > 70; pace.length = 0; } };
 
 /**
  * A stretch of the single shot. Each section lies one screen under the one
@@ -24,15 +28,18 @@ function stretch(screens: number | ((facts: Facts) => number), rest: number | ((
       const { stage, W, H, full, still, canvas, facts } = context, section = stage.parentElement!, first = !section.previousElementSibling, c = canvas(), long = typeof screens === "function" ? screens(facts) : screens, calm = typeof rest === "function" ? rest(facts) : rest;
       born ||= performance.now();
       const { draw, texts, reply } = build(context, { W, H, full });
-      let u = 0, last = 0, dirty = true;
+      let u = 0, last = 0, dirty = true, before = 0, light = false;
       section.dataset.rest = String(calm);
       const pinned = () => still || first || section.getBoundingClientRect().top <= 1;
-      const paint = (now: number) => { const time = still ? 60 : (now - born) / 1000; stage.style.clipPath = pinned() ? "" : "inset(100%)"; draw(c, u, time); texts(u, time); dirty = false; last = now; };
+      const lighten = () => { light = true; const { canvas: node } = c, points = Math.min(1.25, devicePixelRatio || 1); node.width = Math.round(W * points); node.height = Math.round(full * points); c.setTransform(points, 0, 0, points, 0, 0); };
+      const paint = (now: number) => { if (slow && !light) lighten(); const time = still ? 60 : (now - born) / 1000; stage.style.clipPath = pinned() ? "" : "inset(100%)"; draw(c, u, time); texts(u, time); dirty = false; last = now; };
       const forget = open(() => { dirty = true; if (still && c.canvas.isConnected) paint(0); }, { W, H, full });
       const loop = (now: number) => {
         if (!c.canvas.isConnected) { forget(); return; }
         const { top, bottom } = section.getBoundingClientRect();
-        if (top <= 1 && bottom > 0 && !document.hidden && (dirty || now - last > 30)) paint(now); else if (top > 1 && !first) stage.style.clipPath = "inset(100%)";
+        if (last && last === before) measure(now - before);
+        before = now;
+        if (top <= 1 && bottom > 0 && !document.hidden && (dirty || now - last > (slow ? 90 : 30))) paint(now); else if (top > 1 && !first) stage.style.clipPath = "inset(100%)";
         requestAnimationFrame(loop);
       };
       if (!still) requestAnimationFrame(loop);
