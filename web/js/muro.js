@@ -8,7 +8,7 @@
 const ALTO = 180, BASE = 50;
 
 /** Distancia al borde de una mancha, positiva por dentro. En píxeles. */
-function borde(alfa                   , w        , h        ) {
+export function borde(alfa                   , w        , h        ) {
   const pasa = (dentro         ) => {
     const g = new Float32Array(w * h), f = new Float32Array(Math.max(w, h)), v = new Int32Array(f.length), z = new Float32Array(f.length + 1);
     for (let i = 0; i < g.length; i++) g[i] = alfa[i * 4 + 3] > 127 === dentro ? 1e9 : 0;
