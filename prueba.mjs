@@ -1,0 +1,39 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(process.cwd() + "/package.json")("@playwright/test");
+const tarea = process.argv[2], base = "http://localhost:3000", b = await chromium.launch({ channel: "chrome" }), say = (ok, t) => console.log(`# ${ok ? "BIEN" : "MAL"} ${t}`);
+const send = (name, buf) => { const s = buf.toString("base64"); for (let i = 0; i < s.length; i += 8000) console.log(`IMG ${name} ${s.slice(i, i + 8000)}`); };
+const P = { 360: [360, 640, 56], 390: [390, 844, 100], tableta: [820, 1180, 0], pc: [1440, 900, 0], ancha: [1920, 1080, 0] };
+async function open(url, screen, { still, scale = 1, plain } = {}) {
+  const [width, height, bar] = P[screen], c = await b.newContext({ viewport: { width, height }, isMobile: width < 800, hasTouch: width < 900, deviceScaleFactor: scale, reducedMotion: still ? "reduce" : "no-preference", javaScriptEnabled: !plain }), p = await c.newPage(); p.kb = {}; p.errs = [];
+  p.on("pageerror", (e) => p.errs.push(e.message)); p.on("console", (m) => { if (m.type() === "error" && !/favicon/.test(m.location().url)) p.errs.push(m.text().slice(0, 200) + " " + m.location().url.slice(-80)); });
+  p.on("response", async (r) => { const u = r.url().split("/").pop().split("?")[0]; if (/^(image|font)/.test(r.headers()["content-type"] ?? "")) p.kb[u] = (await r.body().catch(() => "")).length; });
+  await c.route(/wa\.me|google|goo\.gl/, (r) => r.fulfill({ body: "afuera", contentType: "text/html" }));
+  await c.route(/rest\/v1\/rpc/, (r) => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify([{ guest_name: "Familia Gómez Restrepo", treatment: null, cupos: 4, status: "pending" }]) }));
+  await p.goto(base + url); if (plain) return p;
+  await p.waitForSelector("[data-live]", { timeout: 8000 }).catch(() => say(false, url + " no se activó"));
+  if (bar) { await (await c.newCDPSession(p)).send("Emulation.setSmallViewportHeightDifferenceOverride", { difference: bar }).catch(() => {}); for (const w of [width - 1, width]) { await p.setViewportSize({ width: w, height }); await p.waitForTimeout(400); } }
+  await p.waitForTimeout(5000); return p;
+}
+const to = async (p, id, more = 0, wait = 1500) => { await p.evaluate(([scene, m]) => { const e = document.querySelector(`[data-scene="${scene}"]`), { top } = e.getBoundingClientRect(); scrollTo({ top: scrollY + top + (Number(e.dataset.rest ?? 0) + m) * innerHeight, behavior: "instant" }); }, [id, more]); await p.waitForTimeout(wait); };
+const shot = async (p, name) => send(name, await p.screenshot({ type: "jpeg", quality: 72 }));
+const end = async (p, name) => { say(!p.errs.length, `${name} errores ${[...new Set(p.errs)].join(" | ").slice(0, 900)}`); await p.context().close(); };
+const D = "/dev/hasta-la-medianoche", N = "/dev/novi-prueba", T = "&invitacion=prueba-prueba-prueba-prueba";
+if (tarea === "usar") {
+  const p = await open(D + "?caso=completo", "390", { scale: 2 }), pops = []; p.context().on("page", (q) => pops.push(q));
+  console.log("# peso", Object.values(p.kb).reduce((a, v) => a + v, 0), JSON.stringify(p.kb)); await shot(p, "a-portada");
+  for (const id of ["transport", "ceremony", "reception"]) { await to(p, id); const l = p.locator(`[data-scene="${id}"] a[data-t=link]`), x = await l.boundingBox(); say(x.height >= 44, `${id} ${JSON.stringify(x)}`); await l.tap(); await p.waitForTimeout(600); say(pops.length, `${id} abre ${pops.at(-1)?.url()}`); await p.bringToFront(); await shot(p, "b-" + id); }
+  await to(p, "gallery"); await p.locator("[data-gallery] button").first().tap({ force: true }); await p.waitForTimeout(800); say(await p.locator("dialog").evaluate((d) => d.open).catch(() => false), "visor"); await shot(p, "c-visor"); await p.keyboard.press("Escape");
+  await to(p, "cover", -4); const m = p.locator("button[aria-label*='canción']").first(); await shot(p, "d-musica"); await m.tap(); await p.waitForTimeout(1500); await shot(p, "e-suena");
+  await to(p, "rsvp"); await p.locator("[data-t=field]").fill(""); await p.locator("[data-t=yes]").tap(); await p.waitForTimeout(500); await shot(p, "f-sin-nombre"); await p.locator("[data-t=field]").fill("Tía Mónica"); const n = pops.length; await p.locator("[data-t=yes]").tap(); await p.waitForTimeout(900); say(pops.length > n, `WhatsApp ${pops.at(-1)?.url()}`); await p.bringToFront(); await p.waitForTimeout(600); await shot(p, "g-si"); await p.waitForTimeout(3500); await p.locator("[data-t=no]").tap(); await p.waitForTimeout(800); await p.bringToFront(); await p.waitForTimeout(1800); await shot(p, "h-no"); await end(p, "usar");
+}
+if (tarea === "novi") for (const s of ["360", "390", "tableta", "pc"]) { const p = await open(`${N}?canal=novi${T}`, s); await to(p, "rsvp"); await shot(p, "novi-" + s); const o = await p.evaluate(() => { const e = document.querySelector("[data-t=novi]"); return [e.scrollHeight, e.clientHeight]; }); say(o[0] <= o[1] + 1, `novi ${s} alto ${o}`); await end(p, "novi " + s); }
+if (tarea === "casos") {
+  let p = await open(N + "?caso=normal", "390"); await to(p, "message", -0.6); await shot(p, "sin-foto-1"); await to(p, "cover"); await shot(p, "sin-foto-0"); await to(p, "message"); await shot(p, "sin-foto-2"); await end(p, "sin foto");
+  p = await open(N + "?caso=normal&foto=/invitation-releases/xv-muestras/v1/lago.webp", "390"); await to(p, "cover"); await shot(p, "foto-horizontal"); await end(p, "foto horizontal");
+  p = await open(N + "?caso=normal&dia=1", "390"); for (const id of ["cover", "date", "ceremony", "reception"]) { await to(p, id); await shot(p, "dia-" + id); } await end(p, "de día");
+  p = await open(D + "?caso=normal", "390", { still: true }); send("quieto", await p.screenshot({ type: "jpeg", quality: 55, fullPage: true })); await end(p, "quieto");
+  p = await open(D + "?caso=normal", "390", { plain: true }); send("sin-guion", await p.screenshot({ type: "jpeg", quality: 55, fullPage: true })); await p.context().close();
+}
+if (tarea.startsWith("pantalla")) { const [, s, caso = "completo"] = tarea.split(":"), p = await open(`${D}?caso=${caso}`, s); const ids = await p.$$eval("[data-scene]", (n) => n.map((e) => e.dataset.scene)); console.log("# peso", Object.values(p.kb).reduce((a, v) => a + v, 0)); for (const [i, id] of ids.entries()) { await to(p, id); await shot(p, `${String(i).padStart(2, "0")}-${id}`); if (i) { await to(p, id, 0.6, 500); await shot(p, `${String(i).padStart(2, "0")}-${id}-paso`); } } await end(p, tarea); }
+if (tarea === "girar") { const p = await open(D + "?caso=completo", "390"); await to(p, "reception"); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(2500); await shot(p, "acostado"); await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(2000); await shot(p, "de-pie"); await end(p, "girar"); }
+await b.close();
