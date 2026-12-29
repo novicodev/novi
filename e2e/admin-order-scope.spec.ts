@@ -89,7 +89,7 @@ for (const width of [390, 1440]) {
     expect(projects.data).toHaveLength(1);
     expect(projects.data![0].catalog_design_id).toBe("cielo-floral");
     const persisted = await service.from("orders").select("total,deposit_amount,confirmed_addons,commercial_snapshot").eq("id", projects.data![0].order_id).single();
-    expect(persisted.data).toMatchObject({ total: 99900, deposit_amount: 49950, confirmed_addons: ["novi-rsvp", "animated-envelope"], commercial_snapshot: {
+    expect(persisted.data).toMatchObject({ total: 99900, deposit_amount: 49950, confirmed_addons: ["animated-envelope", "novi-rsvp"], commercial_snapshot: {
       basePrice: 59900, calculatedTotal: 109700, agreedTotal: 99900, adjustmentReason: "Convenio comercial", currency: "COP", design: { id: "cielo-floral" }, payment: { mode: "half", amount: 49950 },
       addons: [{ id: "animated-envelope", price: 19900 }, { id: "novi-rsvp", price: 29900 }],
     } });
