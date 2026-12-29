@@ -28,7 +28,7 @@ function stretch(screens: number | ((facts: Facts) => number), rest: number | ((
       const { stage, W, H, full, still, canvas, facts } = context, section = stage.parentElement!, first = !section.previousElementSibling, c = canvas(), long = typeof screens === "function" ? screens(facts) : screens, calm = typeof rest === "function" ? rest(facts) : rest;
       born ||= performance.now();
       const { draw, texts, reply } = build(context, { W, H, full });
-      let u = 0, last = 0, dirty = true, before = 0, light = false;
+      let u = 0, last = 0, dirty = true, frame = 0, light = false;
       section.dataset.rest = String(calm);
       const pinned = () => still || first || section.getBoundingClientRect().top <= 1;
       const lighten = () => { light = true; const { canvas: node } = c, points = Math.min(1.25, devicePixelRatio || 1); node.width = Math.round(W * points); node.height = Math.round(full * points); c.setTransform(points, 0, 0, points, 0, 0); };
@@ -37,8 +37,8 @@ function stretch(screens: number | ((facts: Facts) => number), rest: number | ((
       const loop = (now: number) => {
         if (!c.canvas.isConnected) { forget(); return; }
         const { top, bottom } = section.getBoundingClientRect();
-        if (last && last === before) measure(now - before);
-        before = now;
+        if (last && last === frame) measure(now - frame);
+        frame = now;
         if (top <= 1 && bottom > 0 && !document.hidden && (dirty || now - last > (slow ? 90 : 30))) paint(now); else if (top > 1 && !first) stage.style.clipPath = "inset(100%)";
         requestAnimationFrame(loop);
       };
@@ -147,12 +147,12 @@ const before = (id: SceneId, facts: Facts) => { const ids = sceneOrder(facts, or
 /** `tone`: gold names the section, cream is what one must know, and mist is what completes it. `button`: the map, in its place among the texts. */
 type Row = { key: string; size: number; min?: number; title?: boolean; tone?: "gold" | "mist"; gap?: number; leading?: number; button?: boolean };
 /** Texts one under the other in a box. All go down together until they fit. Returns where they end. */
-function column({ text, style }: SceneContext, box: { x: number; y: number; w: number; h: number }, rows: Row[], { align = "center" as Look["align"], from = "top" as "top" | "middle" | "bottom" } = {}) {
+function column({ text, style, H }: SceneContext, box: { x: number; y: number; w: number; h: number }, rows: Row[], { align = "center" as Look["align"], from = "top" as "top" | "middle" | "bottom" } = {}) {
   const all = rows.map((row) => ({ ...row, node: text(row.key) })).filter(({ node }) => node?.textContent), measure = (k: number) => all.map(({ node, size, min = 16, title, button, leading = title ? 1.18 : 1.4 }) => { if (button) return { letter: size, h: 48, leading, wide: false }; const letter = Math.max(min, size * k), { lines, widest } = wrap(node!.textContent!, `400 ${letter}px ${title ? TITLE : BODY}`, box.w); return { letter, h: lines * letter * leading, leading, wide: widest > box.w }; });
   let k = 1, sizes = measure(k); const air = (i: number) => (i ? (all[i].gap ?? 6) * Math.max(k, 0.7) : 0), total = () => sizes.reduce((sum, { h }, i) => sum + h + air(i), 0);
   while (k > 0.5 && (total() > box.h || sizes.some(({ wide }) => wide))) { k -= 0.03; sizes = measure(k); }
-  // What does not fit between its limits goes up, never under the bar of the browser.
-  let y = box.y + (from === "top" ? 0 : from === "middle" ? (total() > box.h ? box.h - total() : (box.h - total()) / 2) : Math.max(0, box.h - total()));
+  // What does not fit between its limits goes up over the drawing, as far as the edge of the screen.
+  let y = box.y + (from === "top" ? 0 : from === "middle" ? (total() > box.h ? Math.max(H * 0.04 - box.y, box.h - total()) : (box.h - total()) / 2) : Math.max(0, box.h - total()));
   all.forEach(({ node, title, tone, button: map }, i) => { y += air(i); if (map) button(style, node, align === "left" ? box.x : box.x + box.w / 2 - 105, y, 210); else put(style, node, { x: box.x, y, w: box.w, h: 9999 }, { size: sizes[i].letter, min: 14, family: title ? TITLE : BODY, leading: sizes[i].leading, color: tone === "gold" ? GOLD : tone === "mist" ? MIST : CREAM, align }); y += sizes[i].h; });
   return { nodes: all.map(({ node }) => node), end: y };
 }
