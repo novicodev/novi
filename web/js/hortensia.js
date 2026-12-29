@@ -71,7 +71,7 @@ const cover = { screens: 1.4, opening: 5200, mount(x   )            {
 const date = { screens: 1.9, mount(x   )            {
   const { W } = x, ancha = isWide(x), { w, cy, cuentaY } = fecha(x), cx = W / 2, dia = String(x.facts.day), cuerpo = Math.min(w * 0.44, (w * 0.5) / ancho(dia));
   const pinta = pliego(x, 1, (c, p, e) => {
-    moja(c, pieza(picture("hortensia-mancha")), cx - w / 2, cy - w / 2, w, part(p, 0.12, 0.78), { escala: e, encima: (o) => { o.font = CURSIVA.replace("%", String(cuerpo)); o.textAlign = "center"; o.lineJoin = "round"; o.lineWidth = 2.4; o.strokeStyle = "rgba(52,50,112,.42)"; o.strokeText(dia, cx, cy + cuerpo * 0.27); o.fillStyle = "#fff"; o.fillText(dia, cx, cy + cuerpo * 0.27); } });
+    moja(c, pieza(picture("hortensia-mancha")), cx - w / 2, cy - w / 2, w, part(p, 0, 0.6), { escala: e, encima: (o) => { o.font = CURSIVA.replace("%", String(cuerpo)); o.textAlign = "center"; o.lineJoin = "round"; o.lineWidth = 2.4; o.strokeStyle = "rgba(52,50,112,.42)"; o.strokeText(dia, cx, cy + cuerpo * 0.27); o.fillStyle = "#fff"; o.fillText(dia, cx, cy + cuerpo * 0.27); } });
   });
   poner(x, "weekday", { x: W * 0.2, y: cy - w * 0.5 - 2, w: W * 0.6, h: 40 }, ancha ? 32 : 28, { cursiva: true }); poner(x, "month", { x: W * 0.08, y: cy + w * 0.44, w: W * 0.84, h: 44 }, ancha ? 34 : 30, { cursiva: true });
   const caja = Math.min(W * 0.88, 480), cuenta = document.createElement("div"), numeros                = [];
@@ -85,8 +85,8 @@ const ceremony = { screens: 1.9, mount(x   )            {
   const ancha = isWide(x), { w, r, cx, top, pie } = arcada(x), cy = top + r;
   const arco = (c        , e        , s        ) => { const t = (a        ) => Math.sin(a * 5.1 + s) * 1.3 + Math.sin(a * 11.7 + s * 2) * 0.6; c.beginPath(); c.moveTo(cx - r - e + t(0), pie + 6 + s * 3); for (let i = 1; i <= 12; i++) c.lineTo(cx - r - e + t(i / 6), pie + (cy - pie) * (i / 12)); for (let i = 1; i <= 40; i++) { const a = Math.PI * (1 + i / 40); c.lineTo(cx + Math.cos(a) * (r + e + t(i / 7)), cy + Math.sin(a) * (r + e + t(i / 7 + 2))); } for (let i = 1; i <= 12; i++) c.lineTo(cx + r + e + t(i / 6 + 9), cy + (pie + 6 - cy) * (i / 12)); };
   const pinta = pliego(x, 2, (c, p, e) => {
-    c.save(); arco(c, 0, 1); c.closePath(); c.clip(); moja(c, pieza(picture("hortensia-mancha")), cx - w * 1.3, top - w * 0.5, w * 2.6, part(p, 0.12, 0.75), { escala: e, fuerza: 0.3 }); c.restore();
-    c.save(); c.globalAlpha = part(p, 0.02, 0.3) * 0.62; c.strokeStyle = "#4b5270"; c.lineWidth = 1.1; arco(c, 0, 1); c.stroke(); arco(c, 10, 4); c.stroke(); c.lineWidth = 0.7; arco(c, 1.5, 7); c.stroke(); c.restore();
+    c.save(); arco(c, 0, 1); c.closePath(); c.clip(); moja(c, pieza(picture("hortensia-mancha")), cx - w * 1.3, top - w * 0.5, w * 2.6, part(p, 0.02, 0.6), { escala: e, fuerza: 0.3 }); c.restore();
+    c.save(); c.globalAlpha = part(p, 0, 0.16) * 0.62; c.strokeStyle = "#4b5270"; c.lineWidth = 1.1; arco(c, 0, 1); c.stroke(); arco(c, 10, 4); c.stroke(); c.lineWidth = 0.7; arco(c, 1.5, 7); c.stroke(); c.restore();
   });
   let y = top + Math.min(w * 0.42, (pie - top) * 0.2); y += poner(x, "title", { x: cx - r * 0.8, y, w: w * 0.8, h: 40 }, ancha ? 27 : 25, { color: SUAVE }) + 2; y += poner(x, "hour", { x: cx - r * 0.86, y, w: w * 0.86, h: 80 }, w * 0.17, { cursiva: true, leading: 1.2 }) + 10; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 68 }, 27, { cursiva: true, leading: 1.15 }) + 4; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
   return { advance: pinta };
@@ -97,7 +97,7 @@ const rsvp = { screens: 1.9, mount(x   )            {
   const fh = Math.min(H * 0.5, 460), fw = (fh * 640) / 700, fy = Math.min(full - fh * 0.9, H - fh * 0.88), cuelga = Math.max(H * 0.05, arcada(x).q * 0.25 + 12), nombreY = Math.max(H * 0.3, cuelga + 56 + Math.min(84, W * 0.2));
   const pinta = pliego(x, 3, (c, q, e) => {
     if (nombre && !T) { const s = Math.min(ancha ? 110 : 84, (W * 0.82) / ancho(nombre)); T = letra(nombre, CURSIVA, s, LILA, e, 5); }
-    moja(c, pieza(picture("hortensia-una")), cx - fw / 2, fy, fw, color, { lapiz: part(q, 0.15, 0.6) * 0.95, escala: e }); if (T) moja(c, T, cx - T.ancho / 2, nombreY - T.pie, T.ancho, part(color, 0, 0.55), { escala: e });
+    moja(c, pieza(picture("hortensia-una")), cx - fw / 2, fy, fw, color, { lapiz: part(q, 0.04, 0.45) * 0.95, escala: e }); if (T) moja(c, T, cx - T.ancho / 2, nombreY - T.pie, T.ancho, part(color, 0, 0.55), { escala: e });
   });
   let y = cuelga; y += poner(x, "title", { x: W * 0.06, y, w: W * 0.88, h: 50 }, ancha ? 42 : 37, { cursiva: true, leading: 1.15 }) + 4; y += poner(x, "deadline", { x: W * 0.1, y, w: W * 0.8, h: 28 }, 18) + H * 0.014; y += poner(x, "status", { x: W * 0.1, y, w: W * 0.8, h: 26 }, 17, { color: SUAVE }) + 4;
   const alto = Math.min(48, H * 0.066); x.style(x.text("field"), { position: "absolute", left: `${cx - an / 2}px`, top: `${y}px`, width: `${an}px`, height: `${alto}px`, font: `400 18px ${LETRA}`, color: TINTA, background: "rgba(255,255,255,.75)", border: "1px solid #7481a8", borderRadius: "999px", textAlign: "center", zIndex: "3", pointerEvents: "auto" }); y += alto + 8; boton(x, x.text("yes"), { x: cx - an / 2, y, w: an, h: alto }, true); y += alto + 8; boton(x, x.text("no"), { x: cx - an / 2, y, w: an, h: alto });
