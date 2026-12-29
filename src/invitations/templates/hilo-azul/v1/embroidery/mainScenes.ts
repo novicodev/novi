@@ -32,7 +32,7 @@ export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale, full }) =
   const T: TextMap = {}, small = (v ? 18 : 22) * u;
   stackText(T, W * 0.06, v ? Math.max(y1 + tail, Math.min(y1 + rest * 0.4, h - height)) : y1 + size * 0.3, column, [
     { k: "kicker", t: copy.kicker, s: (v ? 23 : 34) * u, f: SERIF, c: C.deepBlue, leading: 1.36 }, { k: "date", t: copy.date, s: small, f: SANS, c: C.blue, leading: 1.25 },
-    { k: "guest", t: copy.guest, s: greets, f: SERIF, c: C.wine, leading: 1.2, before: 7 * u, height: greets * 2.45, min: 0.6 },
+    { k: "guest", t: copy.guest, s: greets, f: SERIF, c: C.wine, leading: 1.2, before: 7 * u, height: greets * 1.9, min: 0.6 },
   ]);
   return { ground: C.cloth, G, T, exit, before: (c) => (photo ? printPhoto(c, photo, fx, fy, fw, fv, scale, facts.focus) : printFerns(c, fx, fy, fw, fv, scale)) };
 };

@@ -2,6 +2,7 @@
 .guest { font-family: var(--novi-rsvp-display); font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.3; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
 /* The pages with scenes take every margin away. */
+.response[data-staged] p { font-size: .94em; text-wrap: balance; }
 .response[data-staged] .guest { font: 1.5rem/1.3 var(--novi-rsvp-display); text-wrap: balance; }
 .response[data-staged] .guest[data-long] { font-size: 1.2rem; line-height: 1.22; }
 .response[data-staged] .actions { margin-top: .9rem; gap: .6rem; }
