@@ -28,11 +28,11 @@ function borde(alfa                   , w        , h        ) {
 }
 
 export class Muro {
-  w        ; h        ; nx              ; ny              ; z              ; tex                      = null; W        ; H        ; s        ;
+  w        ; h        ; nx              ; ny              ; z              ; /** Dónde hay letra tallada, que lleva una aguada de color. */ letra            ; tex                      = null; W        ; H        ; s        ;
   constructor(W        , H        , s        ) {
     this.W = W; this.H = H; this.s = s;
     this.w = Math.round(W * s); this.h = Math.round(H * s);
-    this.nx = new Float32Array(this.w * this.h); this.ny = new Float32Array(this.w * this.h); this.z = new Float32Array(this.w * this.h);
+    this.nx = new Float32Array(this.w * this.h); this.ny = new Float32Array(this.w * this.h); this.z = new Float32Array(this.w * this.h); this.letra = new Uint8Array(this.w * this.h);
   }
   /** Un relieve ya modelado. `w` es su ancho en la pantalla. */
   pon(imagen                         , x        , y        , w        , espejo = false) {
@@ -51,7 +51,7 @@ export class Muro {
     }
   }
   /** Talla lo que se dibuje. `perfil` dice la altura según la distancia al borde, en píxeles de la página. */
-  talla(caja                                                , dibuja                                       , perfil                       ) {
+  talla(caja                                                , dibuja                                       , perfil                       , letra = false) {
     const { s } = this, w = Math.ceil(caja.w * s), h = Math.ceil(caja.h * s), x0 = Math.round(caja.x * s), y0 = Math.round(caja.y * s), lienzo = document.createElement("canvas");
     lienzo.width = w; lienzo.height = h; const c = lienzo.getContext("2d", { willReadFrequently: true }) ; c.scale(s, s); c.translate(-caja.x, -caja.y); c.fillStyle = "#000"; dibuja(c);
     const d = borde(c.getImageData(0, 0, w, h).data, w, h), p = new Float32Array(w * h); for (let i = 0; i < p.length; i++) p[i] = perfil(d[i] / s) * s;
@@ -60,8 +60,17 @@ export class Muro {
     for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
       const X = x0 + i, Y = y0 + j; if (X < 0 || Y < 0 || X >= this.w || Y >= this.h) continue;
       const k = j * w + i, gx = (q[k + 1] - q[k - 1]) / 2, gy = (q[k + w] - q[k - w]) / 2, t = Y * this.w + X, l = Math.hypot(gx, gy, 1);
-      this.nx[t] += -gx / l; this.ny[t] += gy / l; this.z[t] += q[k] / s;
+      this.nx[t] += -gx / l; this.ny[t] += gy / l; this.z[t] += q[k] / s; if (letra && q[k] < 0) this.letra[t] = 255;
     }
+  }
+}
+
+/** Un cirio: medio cilindro con el borde de arriba un poco derretido. */
+export function cirio(m      , x        , y        , r        , pie        , fondo        ) {
+  const { s } = m; for (let j = Math.floor((y - 3) * s); j < pie * s; j++) for (let i = Math.floor((x - r) * s); i <= (x + r) * s; i++) {
+    if (i < 0 || j < 0 || i >= m.w || j >= m.h) continue; const u = (i / s - x) / r, v = j / s, boca = y + 3 * u * u - 1.5 * Math.cos(u * 5); if (Math.abs(u) >= 1 || v < boca) continue;
+    const t = j * m.w + i, alto = Math.sqrt(1 - u * u), gota = 0.12 * Math.sin(u * 9 + 1) * Math.max(0, 1 - (v - boca) / (r * (1.6 + Math.sin(u * 13) * 1.1))), labio = Math.max(0, 1 - (v - boca) / 4);
+    m.nx[t] = u * 0.93 + gota; m.ny[t] = labio * 0.6; m.z[t] = fondo + alto * r * 1.5; m.letra[t] = 0;
   }
 }
 
@@ -69,7 +78,7 @@ const VERTICE = `#version 300 es
 in vec2 a; out vec2 v; void main(){ v = a*.5+.5; v.y = 1.-v.y; gl_Position = vec4(a,0.,1.); }`;
 const LUZ = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D g, cal; uniform vec2 tam; uniform float mundo, escala; uniform vec3 L, sol, cielo, vela; uniform vec3 fuego;
+uniform sampler2D g, cal; uniform vec2 tam; uniform float mundo, escala; uniform vec3 L, sol, cielo, vela; uniform vec3 fuego, tinte;
 float Z(vec2 p){ return texture(g, p/tam).b*${ALTO}.-${BASE}.; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
 float sombra(vec2 p, float z, vec2 dir, float tg, float largo, float r){
@@ -83,8 +92,8 @@ void main(){
   float tg = L.z/max(.05,length(L.xy)); float d = max(0., dot(n, L)); float s = dot(sol,sol)>.0004 ? sombra(p, z+.9, normalize(L.xy), tg, 110., r) : 0.;
   float cae = 1.+.13*dot((p-tam*.5)/tam.y, vec2(L.x,-L.y)*1.4);
   vec3 col = sol*(d*s/max(.3,L.z+.12))*cae + cielo*ao*(.86+.14*n.z) + sol*.10*ao*max(0., dot(n, normalize(vec3(-L.xy,.6))));
-  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/170.,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); }
-  vec3 alb = vec3(.925,.905,.872)*(1.+mancha*.10); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
+  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/235.,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); }
+  vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.5,2.2,-z)*t.a); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
 }`;
 
 
@@ -98,7 +107,7 @@ export function pinta(cal                         )                {
   const p = gl.createProgram() ; for (const [tipo, texto] of [[gl.VERTEX_SHADER, VERTICE], [gl.FRAGMENT_SHADER, LUZ]]         ) { const s = gl.createShader(tipo) ; gl.shaderSource(s, texto); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
   gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return (pintor = null);
   gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["g", "cal", "tam", "mundo", "L", "sol", "cielo", "vela", "fuego"].map((n) => [n, gl.getUniformLocation(p, n)]));
+  const u = Object.fromEntries(["g", "cal", "tam", "mundo", "L", "sol", "cielo", "vela", "fuego", "tinte"].map((n) => [n, gl.getUniformLocation(p, n)]));
   const t = gl.createTexture() ; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cal); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.uniform1i(u.g, 0); gl.uniform1i(u.cal, 1); gl.uniform3f(u.fuego, 1.5, 0.86, 0.42);
   lienzo.addEventListener("webglcontextlost", () => { pintor = null; });
@@ -106,13 +115,13 @@ export function pinta(cal                         )                {
 }
 export function sube(p        , m      ) {
   const { gl } = p, n = m.w * m.h, d = new Uint8Array(n * 4), z = 255 / ALTO;
-  for (let i = 0; i < n; i++) { let x = m.nx[i], y = m.ny[i]; const l = Math.hypot(x, y); if (l > 0.98) { x *= 0.98 / l; y *= 0.98 / l; } d[i * 4] = 127.5 + x * 127; d[i * 4 + 1] = 127.5 + y * 127; d[i * 4 + 2] = Math.max(0, Math.min(255, (m.z[i] + BASE) * z + 0.5)); d[i * 4 + 3] = 255; }
+  for (let i = 0; i < n; i++) { let x = m.nx[i], y = m.ny[i]; const l = Math.hypot(x, y); if (l > 0.98) { x *= 0.98 / l; y *= 0.98 / l; } d[i * 4] = 127.5 + x * 127; d[i * 4 + 1] = 127.5 + y * 127; d[i * 4 + 2] = Math.max(0, Math.min(255, (m.z[i] + BASE) * z + 0.5)); d[i * 4 + 3] = m.letra[i]; }
   gl.activeTexture(gl.TEXTURE0); m.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 }
-export function alumbra(p        , m      , mundo        , luz     , vela      , k        ) {
+export function alumbra(p        , m      , mundo        , luz     , vela      , k        , tinte                          ) {
   const { gl, lienzo, u } = p, w = Math.round(m.W * k), h = Math.round(m.H * k); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
   gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex);
-  const c = Math.cos(luz.el); gl.uniform2f(u.tam, m.W, m.H); gl.uniform1f(u.mundo, mundo); gl.uniform3f(u.L, c * Math.cos(luz.az), c * Math.sin(luz.az), Math.sin(luz.el)); gl.uniform3f(u.sol, ...luz.sol); gl.uniform3f(u.cielo, ...luz.cielo); gl.uniform3f(u.vela, vela.x, vela.y, vela.k); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const c = Math.cos(luz.el); gl.uniform2f(u.tam, m.W, m.H); gl.uniform1f(u.mundo, mundo); gl.uniform3f(u.L, c * Math.cos(luz.az), c * Math.sin(luz.az), Math.sin(luz.el)); gl.uniform3f(u.sol, ...luz.sol); gl.uniform3f(u.cielo, ...luz.cielo); gl.uniform3f(u.tinte, ...tinte); gl.uniform3f(u.vela, vela.x, vela.y, vela.k); gl.drawArrays(gl.TRIANGLES, 0, 3);
   return lienzo;
 }

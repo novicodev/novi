@@ -2,7 +2,7 @@
 
 import { clamp, couple, isWide, lerp, part, picture, put, seen, waiting, wrap } from "./comun.js";
 
-import { alumbra, Muro, pinta, sube,          } from "./muro.js";
+import { alumbra, cirio, Muro, pinta, sube,          } from "./muro.js";
 
 const TITULO = '"Marcellus", Georgia, serif', TEXTO = '"Alegreya Sans", system-ui, sans-serif', TINTA = "#46382d", SUAVE = "#65523f", CREMA = "#f3e6d2";
 const PIEZAS = ["azahar-grande", "azahar-esquina", "azahar-corona-a", "azahar-corona-b", "azahar-clave", "cal"];
@@ -11,11 +11,11 @@ const g = Math.PI / 180;
 
 /* La hora de la pared: 0 al abrir, y una más por cada pantalla recorrida. */
 const HORAS                             = [
-  { t: 0, az: 158 * g, el: 21 * g, sol: [0.98, 0.9, 0.78], cielo: [0.55, 0.6, 0.67] },
-  { t: 0.9, az: 142 * g, el: 25 * g, sol: [1.02, 0.96, 0.86], cielo: [0.58, 0.62, 0.68] },
-  { t: 1.45, az: 95 * g, el: 34 * g, sol: [1.04, 1, 0.94], cielo: [0.6, 0.64, 0.69] },
-  { t: 2, az: 48 * g, el: 26 * g, sol: [1.05, 0.95, 0.8], cielo: [0.56, 0.59, 0.64] },
-  { t: 3, az: 20 * g, el: 17 * g, sol: [1.12, 0.78, 0.48], cielo: [0.46, 0.47, 0.53] },
+  { t: 0, az: 158 * g, el: 21 * g, sol: [1.24, 1.08, 0.86], cielo: [0.44, 0.455, 0.475] },
+  { t: 0.9, az: 142 * g, el: 25 * g, sol: [1.26, 1.13, 0.94], cielo: [0.46, 0.475, 0.49] },
+  { t: 1.45, az: 95 * g, el: 34 * g, sol: [1.24, 1.16, 1.02], cielo: [0.48, 0.495, 0.505] },
+  { t: 2, az: 48 * g, el: 26 * g, sol: [1.28, 1.1, 0.86], cielo: [0.45, 0.46, 0.475] },
+  { t: 3, az: 20 * g, el: 17 * g, sol: [1.4, 0.93, 0.55], cielo: [0.42, 0.41, 0.44] },
   { t: 3.3, az: 17 * g, el: 14 * g, sol: [0.85, 0.5, 0.3], cielo: [0.4, 0.42, 0.52] },
   { t: 3.62, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.15, 0.185, 0.28] },
   { t: 4, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.14, 0.175, 0.27] },
@@ -53,17 +53,17 @@ const versal = (s        ) => s.toLocaleUpperCase("es");
 /** Talla un renglón centrado en `x`, con el pie en `y`. */
 function graba(m      , { texto, x, y, cuerpo, aire = 0.04 }       , hondo = 1) {
   const c = document.createElement("canvas").getContext("2d") ; c.font = `400 ${cuerpo}px ${TITULO}`; c.letterSpacing = `${cuerpo * aire}px`; const w = c.measureText(texto).width - cuerpo * aire;
-  m.talla({ x: x - w / 2 - 8, y: y - cuerpo * 1.15, w: w + 18, h: cuerpo * 1.5 }, (o) => { o.font = c.font; o.letterSpacing = c.letterSpacing; o.fillText(texto, x - w / 2, y); }, (d) => -Math.max(0, Math.min(d, cuerpo * 0.07 + 1)) * 1.15 * hondo);
+  m.talla({ x: x - w / 2 - 8, y: y - cuerpo * 1.15, w: w + 18, h: cuerpo * 1.5 }, (o) => { o.font = c.font; o.letterSpacing = c.letterSpacing; o.fillText(texto, x - w / 2, y); }, (d) => -Math.max(0, Math.min(d, cuerpo * 0.07 + 1)) * 1.15 * hondo, true);
 }
 const ancho = (texto        , aire = 0.04) => { const c = document.createElement("canvas").getContext("2d") ; c.font = `400 100px ${TITULO}`; c.letterSpacing = `${100 * aire}px`; return c.measureText(texto).width / 100; };
 
 /** Lo común: arma la pared, espera las piezas y la vuelve a alumbrar cuando cambia la hora. */
-function hoja(x   , orden        , arma                                                                , encima                                                                   , foco                                 ) {
+function hoja(x   , orden        , arma                                                                , encima                                                                   , foco                                 , tinte                           = [0.72, 0.55, 0.4]) {
   quieta = x.still; const o = x.canvas(), seccion = x.stage.parentElement               , escala = Math.min(2, devicePixelRatio || 1, Math.max(1, 1300 / x.W)); let m              = null;
   o.fillStyle = "#d9d0c1"; o.fillRect(0, 0, x.W, x.full);
   const h       = { seccion, orden, dibuja(luz, v, seg) {
     const p = m && pinta(picture("cal")); if (!p || !m) return; const f = foco?.() ?? { x: 0, y: 0 }, temblor = 1 + 0.05 * Math.sin(seg * 9.1) * Math.sin(seg * 3.7) + 0.03 * Math.sin(seg * 17.3);
-    o.drawImage(alumbra(p, m, orden * x.full, luz, { ...f, k: foco ? v * (quieta ? 1 : temblor) : 0 }, escala * calidad), 0, 0, x.W, x.full); encima?.(o, v, seg);
+    o.drawImage(alumbra(p, m, orden * x.full, luz, { ...f, k: foco ? v * (quieta ? 1 : temblor) : 0 }, escala * calidad, tinte), 0, 0, x.W, x.full); encima?.(o, v, seg);
   } };
   const lista = () => { if (PIEZAS.some((n) => !picture(n))) return; waiting.delete(lista); const p = pinta(picture("cal")); if (!p) { x.stage.closest(".invitation")?.setAttribute("data-sin-luz", ""); return; } m = new Muro(x.W, x.full, escala); arma(m, picture); sube(p, m); hojas.set(orden, h); despierta(); };
   waiting.add(lista); lista();
@@ -75,24 +75,24 @@ const boton = (x   , el                    , caja                               
 const cover = { screens: 1.9, mount(x   )            {
   const { W, H, full } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cx = W / 2, cabe = ancha ? Math.min(W * 0.56, 760) : W * 0.8;
   const parte = (n        ) => { const p = versal(n).split(" "); if (p.length < 2 || ancho(versal(n)) * 40 < cabe) return [versal(n)]; let mejor = [versal(n)], v = 1e9; for (let i = 1; i < p.length; i++) { const l = [p.slice(0, i).join(" "), p.slice(i).join(" ")], a = Math.max(...l.map((q) => ancho(q))); if (a < v) { v = a; mejor = l; } } return mejor; };
-  const A = parte(uno), B = dos ? parte(dos) : [], mayor = Math.max(...[...A, ...B].map((l) => ancho(l))), n = A.length + B.length, cuerpo = Math.min(cabe / mayor, H * (n > 2 ? 0.085 : 0.115), ancha ? 118 : 92), paso = cuerpo * 1.16, y = cuerpo * 0.34, alto = n * paso + (dos ? cuerpo * 0.78 : 0), arriba = H * (ancha ? 0.42 : 0.4) - alto / 2;
+  const A = parte(uno), B = dos ? parte(dos) : [], mayor = Math.max(...[...A, ...B].map((l) => ancho(l))), n = A.length + B.length, cuerpo = Math.min(cabe / mayor, H * (n > 2 ? 0.085 : 0.115), ancha ? 118 : 92), paso = cuerpo * 1.16, y = cuerpo * 0.34, alto = n * paso + (dos ? cuerpo * 0.78 : 0), arriba = H * (ancha ? 0.42 : 0.43) - alto / 2;
   const h1 = x.stage.querySelector("h1"); x.style(h1, { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" });
   hoja(x, 0, (m, lee) => {
-    const e = ancha ? Math.min(560, W * 0.4) : W * 0.84; m.pon(lee("azahar-esquina"), W - e * 0.93, -e * 0.13, e);
+    const e = ancha ? Math.min(560, W * 0.4) : W * 0.74; m.pon(lee("azahar-esquina"), W - e * 0.86, -e * 0.24, e);
     const p = ancha ? Math.min(760, W * 0.52) : W * 1.12; m.pon(lee("azahar-grande"), ancha ? -p * 0.05 : -W * 0.06, full - p * (ancha ? 0.7 : 0.66), p);
     if (ancha) { const q = p * 0.72; m.pon(lee("azahar-esquina"), W - q * 0.8, full - q * 0.62, q); }
     let b = arriba + cuerpo * 0.86; for (const l of A) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; }
-    if (dos) { const yy = b - paso + cuerpo * 0.62; graba(m, { texto: "Y", x: cx, y: yy + y * 0.36, cuerpo: y * 1.25 }); for (const s of [-1, 1]) m.talla({ x: cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42) - 4, y: yy - 6, w: cuerpo * 0.83 + 8, h: 12 }, (o) => o.fillRect(cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42), yy - 1, cuerpo * 0.83, 2.2), (d) => -Math.max(0, d) * 1.2); b += cuerpo * 0.78; for (const l of B) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; } }
+    if (dos) { const yy = b - paso + cuerpo * 0.62; graba(m, { texto: "Y", x: cx, y: yy + y * 0.36, cuerpo: y * 1.25 }); for (const s of [-1, 1]) m.talla({ x: cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42) - 4, y: yy - 6, w: cuerpo * 0.83 + 8, h: 12 }, (o) => o.fillRect(cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42), yy - 1, cuerpo * 0.83, 2.2), (d) => -Math.max(0, d) * 1.2, true); b += cuerpo * 0.78; for (const l of B) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; } }
   });
   poner(x, "kicker", { x: W * 0.1, y: arriba - 44, w: W * 0.8, h: 30 }, ancha ? 24 : 20, { color: SUAVE }); poner(x, "when", { x: W * 0.1, y: arriba + alto + cuerpo * 0.12, w: W * 0.8, h: 30 }, ancha ? 22 : 18.5);
   return { advance(p) { seen(x.style, x.text("kicker"), part(p, 0.1, 0.5)); seen(x.style, x.text("when"), part(p, 0.3, 0.7)); } };
 }, opening: 3000 };
 
 const date = { screens: 2.3, mount(x   )            {
-  const { W, H } = x, ancha = isWide(x), w = Math.min(ancha ? 300 : W * 0.452, H * 0.32), u = w / 5.2, cx = W / 2, cy = H * (ancha ? 0.42 : 0.4), dia = String(x.facts.day), cuerpo = Math.min(w * 1.02, (w * 1.15) / ancho(dia, 0));
-  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 0.5 - w, cy - w, w); m.pon(lee("azahar-corona-b"), cx + u * 0.5, cy - w, w, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.36, cuerpo, aire: 0 }, 1.25); });
-  const r = w * 1.2; poner(x, "weekday", { x: cx - r / 2, y: cy - cuerpo * 0.36 - 46, w: r, h: 34 }, ancha ? 28 : 23, { titulo: true, color: SUAVE }); poner(x, "month", { x: cx - r / 2, y: cy + cuerpo * 0.36 + 16, w: r, h: 34 }, ancha ? 25 : 20, { titulo: true, color: SUAVE, min: 14 });
-  const caja = Math.min(W * 0.86, 480), y = Math.min(H - 96, cy + w + H * 0.055), cuenta = document.createElement("div"), numeros                = [];
+  const { W, H } = x, ancha = isWide(x), w = Math.min(ancha ? 300 : W * 0.452, H * 0.32), u = w / 5.2, cx = W / 2, cy = Math.max(w + 14, H * 0.39), dia = String(x.facts.day), cuerpo = Math.min(w * 1.02, (w * 1.15) / ancho(dia, 0));
+  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 0.5 - w, cy - w, w); m.pon(lee("azahar-corona-b"), cx + u * 0.5, cy - w, w, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.6; m.pon(lee("azahar-esquina"), W - e * 0.72, x.full - e * 0.32, e); m.pon(lee("azahar-esquina"), -e * 0.28, x.full - e * 0.32, e, true); });
+  const r = w * 1.2; poner(x, "weekday", { x: cx - r / 2, y: cy - cuerpo * 0.3 - 44, w: r, h: 34 }, ancha ? 28 : 23, { titulo: true, color: SUAVE }); poner(x, "month", { x: W * 0.08, y: cy + w + H * 0.02, w: W * 0.84, h: 40 }, ancha ? 32 : 27, { titulo: true, color: SUAVE, min: 14 });
+  const caja = Math.min(W * 0.86, 480), y = Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045), cuenta = document.createElement("div"), numeros                = [];
   cuenta.style.cssText = `position:absolute;left:${(W - caja) / 2}px;top:${y}px;width:${caja}px;display:grid;grid-template-columns:repeat(4,1fr);color:${TINTA};text-align:center;z-index:2`;
   for (const nombre of ["días", "horas", "minutos", "segundos"]) { const d = document.createElement("div"), a = document.createElement("div"), b = document.createElement("div"); a.style.cssText = `font:400 ${ancha ? 38 : 31}px/1.1 ${TITULO}`; b.style.cssText = `font:500 16px/1.4 ${TEXTO}`; a.textContent = "–"; b.textContent = nombre; d.append(a, b); cuenta.append(d); numeros.push(a); }
   x.add(cuenta, true);
@@ -106,22 +106,21 @@ const ceremony = { screens: 2.1, mount(x   )            {
     // Un nicho: moldura hacia afuera y el fondo hundido.
     m.talla({ x: cx - r - 40, y: top - 40, w: w + 80, h: pie - top + 80 }, (o) => { arco(o, 0); o.fill(); }, (d) => d > 0 ? -Math.min(15, 15 * part(d, 0, 9)) : d > -20 ? 6.5 * Math.sqrt(Math.max(0, 1 - ((d + 10) / 9) ** 2)) : 0);
     const k = w * 1.02; m.pon(lee("azahar-clave"), cx - k / 2, top - k * 0.235, k); const q = w * 0.66; m.pon(lee("azahar-esquina"), cx - r - q * 0.3, Math.min(full - q * 0.5, pie - q * 0.42), q, true);
-    graba(m, { texto: num, x: cx, y: cy + cuerpo * 0.62, cuerpo, aire: 0.02 }, 1.1);
+    graba(m, { texto: num, x: cx, y: cy + cuerpo * 0.95, cuerpo, aire: 0.02 }, 1.1);
   });
-  poner(x, "title", { x: cx - r * 0.8, y: cy - cuerpo * 0.62, w: w * 0.8, h: 40 }, ancha ? 28 : 25, { titulo: true, color: SUAVE });
+  poner(x, "title", { x: cx - r * 0.8, y: cy - cuerpo * 0.4, w: w * 0.8, h: 40 }, ancha ? 28 : 25, { titulo: true, color: SUAVE });
   const hour = x.text("hour"); if (hour) { const s = hour.textContent ?? ""; hour.setAttribute("aria-label", s); hour.textContent = s.replace(/^[\d:]+\s*/, ""); }
-  let y = cy + cuerpo * 0.62 + 10; y += poner(x, "hour", { x: cx - r * 0.8, y, w: w * 0.8, h: 26 }, 18, { color: SUAVE }) + 14; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 64 }, 26, { titulo: true, leading: 1.15 }) + 6; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
+  let y = cy + cuerpo * 0.95 + 10; y += poner(x, "hour", { x: cx - r * 0.8, y, w: w * 0.8, h: 26 }, 18, { color: SUAVE }) + 14; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 64 }, 26, { titulo: true, leading: 1.15 }) + 6; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
   return {};
 } };
 
 const rsvp = { screens: 2.3, mount(x   )            {
-  const { W, H, full } = x, ancha = isWide(x), cx = W / 2, an = Math.min(W * 0.8, 380), vw = Math.min(W * 0.36, H * 0.2, 170), vr = vw / 2, pie = Math.min(H * 0.965, H - 14), top = pie - vw * 1.62, vy = top + vw * 0.62, altoVela = pie - vy - 8, vg = vw * 0.125; let nombre = "";
+  const { W, H, full } = x, ancha = isWide(x), cx = W / 2, an = Math.min(W * 0.8, 380), vw = Math.min(W * 0.36, H * 0.2, 170), vr = vw / 2, pie = Math.min(H * 0.965, H - 14), top = pie - vw * 1.62, vy = top + vw * 0.62, vg = vw * 0.125; let nombre = "";
   const arco = (o                          ) => { o.beginPath(); o.moveTo(cx - vr, pie); o.lineTo(cx - vr, top + vr); o.arc(cx, top + vr, vr, Math.PI, 0); o.lineTo(cx + vr, pie); o.closePath(); o.fill(); };
-  const cera = (o                          ) => { const a = cx - vg, b = cx + vg, y = vy; o.fillStyle = "#e9d8b8"; o.beginPath(); o.moveTo(a, y + 3); o.quadraticCurveTo(cx, y + 9, b, y + 3); o.lineTo(b, pie - 8); o.lineTo(a, pie - 8); o.fill(); };
   const lugarNombre = H * (ancha ? 0.36 : 0.34);
   const pared = hoja(x, 3, (m, lee) => {
     m.talla({ x: cx - vr - 24, y: top - 24, w: vw + 48, h: pie - top + 48 }, arco, (d) => d > 0 ? -Math.min(22, 22 * part(d, 0, 8)) : d > -13 ? 5 * Math.sqrt(Math.max(0, 1 - ((d + 6.5) / 6) ** 2)) : 0);
-    m.talla({ x: cx - vg - 6, y: vy - 6, w: vg * 2 + 12, h: altoVela + 12 }, cera, (d) => d > 0 ? Math.min(vg, Math.sqrt(Math.max(0, d * (2 * vg - Math.min(d, vg))))) * 1.25 : 0);
+    cirio(m, cx, vy, vg, pie - 7, -18);
     const k = ancha ? 380 : W * 0.6; m.pon(lee("azahar-esquina"), cx + vr - k * 0.08, pie - k * 0.62, k); m.pon(lee("azahar-esquina"), cx - vr - k * 0.92, pie - k * 0.62, k, true);
     if (nombre) { const l = versal(nombre), c = Math.min(ancha ? 84 : 66, (Math.min(W * 0.84, 620)) / ancho(l)); graba(m, { texto: l, x: cx, y: lugarNombre + c * 0.36, cuerpo: c }, 1.15); }
   }, (o, v, seg) => {
@@ -130,7 +129,7 @@ const rsvp = { screens: 2.3, mount(x   )            {
     o.strokeStyle = "#3a2a1c"; o.lineWidth = 1.6; o.beginPath(); o.moveTo(cx, vy + 6); o.lineTo(cx + 0.5, vy - 5); o.stroke();
     const lengua = (e        , color                         ) => { const a = h * e, w = vw * 0.085 * Math.sqrt(e) * flama; o.fillStyle = color; o.beginPath(); o.moveTo(cx, by); o.bezierCurveTo(cx - w * 1.5, by - a * 0.18, cx - w * 0.9, by - a * 0.62, bx, by - a); o.bezierCurveTo(cx + w * 0.9, by - a * 0.62, cx + w * 1.5, by - a * 0.18, cx, by); o.fill(); };
     const f = o.createLinearGradient(0, by, 0, by - h); f.addColorStop(0, "rgba(120,140,220,.55)"); f.addColorStop(0.2, "rgba(255,176,72,.95)"); f.addColorStop(0.7, "#ffe2a0"); f.addColorStop(1, "rgba(255,214,130,.85)"); o.save(); o.shadowColor = "#ffb14d"; o.shadowBlur = 14; lengua(1, f); o.restore(); lengua(0.62, "rgba(255,250,228,.95)");
-  }, () => ({ x: cx, y: vy - vw * 0.16 }));
+  }, () => ({ x: cx, y: vy - vw * 0.16 }), [1.75, 1.18, 0.52]);
   const c = { color: CREMA }; let y = H * (ancha ? 0.08 : 0.075); y += poner(x, "title", { x: W * 0.06, y, w: W * 0.88, h: 46 }, ancha ? 40 : 33, { titulo: true, ...c, leading: 1.15 }) + 8; y += poner(x, "deadline", { x: W * 0.1, y, w: W * 0.8, h: 28 }, 18, c) + H * 0.028;
   const campo = x.text("field"), alto = Math.min(50, H * 0.068), estado = poner(x, "status", { x: W * 0.1, y, w: W * 0.8, h: 26 }, 17, c); y += estado + 6;
   x.style(campo, { position: "absolute", left: `${cx - an / 2}px`, top: `${y}px`, width: `${an}px`, height: `${alto}px`, font: `500 18px ${TEXTO}`, color: CREMA, background: "rgba(16,20,34,.35)", border: `1px solid ${CREMA}`, borderRadius: "999px", textAlign: "center", zIndex: "3", pointerEvents: "auto" }); y += alto + 10; boton(x, x.text("yes"), { x: cx - an / 2, y, w: an, h: alto }, true, CREMA); y += alto + 10; boton(x, x.text("no"), { x: cx - an / 2, y, w: an, h: alto }, false, CREMA);
