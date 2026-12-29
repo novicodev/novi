@@ -4,6 +4,7 @@
  */
 
 
+export const FIGURA = { perro: "Perro", gato: "Gato", cafe: "Café", playa: "Playa", montanas: "Montañas", guitarra: "Guitarra", bicicleta: "Bicicleta", maleta: "Maleta" }         ;
 
 
 
@@ -15,11 +16,15 @@
 
 
 
-export const ORDEN = ["cover", "message", "story", "date", "ceremony", "reception", "gallery", "dress", "gifts", "note", "rsvp"]         ;
-/** Una muestra corta: la portada, la fecha, la ceremonia y la confirmación. */
-export const MUESTRA       = ["cover", "date", "ceremony", "rsvp"];
 
-export const secciones = (b      )       => ORDEN.filter((id) => ({ cover: true, message: b.message || b.hosts || b.photo, story: b.story, date: true, ceremony: b.ceremony, reception: true, gallery: b.gallery.length, dress: b.dress || b.colors, gifts: b.gifts, note: b.note || b.children, rsvp: true })[id]);
+
+
+export const ORDEN = ["cover", "message", "story", "figures", "date", "ceremony", "reception", "gallery", "dress", "gifts", "note", "rsvp"]         ;
+
+
+export const secciones = (b      )       => ORDEN.filter((id) => ({ cover: true, message: b.message || b.hosts || b.photo, story: b.story, figures: b.figures.length, date: true, ceremony: b.ceremony, reception: true, gallery: b.gallery.length, dress: b.dress || b.colors, gifts: b.gifts, note: b.note || b.children, rsvp: true })[id]);
+/** Una muestra corta: la portada, su historia en figuras, la fecha, la ceremonia y la confirmación. */
+export const muestra = (b      ) => secciones(b).filter((id) => ["cover", "figures", "date", "ceremony", "rsvp"].includes(id));
 
 /** Un nombre en cada renglón. */
 export const titulo = (name        ) => name.replace(/\s+(y|e|&|\+)\s+/i, "\n$1 ");
@@ -35,6 +40,7 @@ export function textos(b      )                                     {
     cover: { kicker: "Nos casamos", when: `${b.weekday} ${b.day} de ${b.month} de ${b.year}` },
     message: { message: b.message, hosts: b.hosts && `Invitan\n${b.hosts.replaceAll(" y ", "\u00a0y\u00a0")}` },
     story: { title: "Nuestra historia", story: b.story },
+    figures: { title: "Nuestra historia", ...Object.fromEntries(b.figures.map(({ text }, i) => [`figure${i}`, text])) },
     date: { weekday: b.weekday, day: String(b.day), month: `${b.month} de ${b.year}` },
     ceremony: { title: b.ceremony?.type === "civil" ? "Ceremonia civil" : "Ceremonia", ...lugar(b.ceremony) },
     reception: { title: "Recepción", ...lugar(b.reception) },

@@ -2,19 +2,20 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Azahar y Hortensia, muestras de boda</title>
-<meta name="claude:search" content="Dos muestras cortas de invitación digital de boda, sobrias: Azahar, una pared de cal con flores talladas y luz que cambia de la mañana a la noche; y Hortensia, flores en acuarela que se pintan solas. Los datos son ficticios.">
+<title>Azahar, dos ramas: muestra de boda</title>
+<meta name="claude:search" content="Muestra corta de invitación digital de boda: una pared de cal donde bajan dos ramas talladas, una por cada uno, con tres figuras de la historia de la pareja, y florecen juntas cuando el invitado confirma. Los datos son ficticios.">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="sobrias.css">
+<link rel="stylesheet" href="azahar.css">
 </head>
 <body>
 <div id="pagina"></div>
 <!-- Barra de prueba: no hace parte de la invitación. -->
-<div id="barra"><div class="cual" role="group" aria-label="Muestra"><button type="button" data-cual="azahar">Azahar</button><button type="button" data-cual="hortensia">Hortensia</button></div>
+<div id="barra"><span>Azahar, dos ramas</span>
 <details><summary>Probar</summary><form>
 <label for="nombres">Nombres de los dos<input id="nombres" autocomplete="off"></label>
-<label for="caso">O prueba con<select id="caso"><option value="normal">Elena y Tomás</option><option value="foto">Sara y Daniel, ceremonia civil</option><option value="largo">Nombres largos</option><option value="corto">Lo mínimo, sin ceremonia</option><option value="junto">Un solo nombre para los dos</option></select></label>
+<fieldset id="figuras"><legend>Su historia, hasta tres figuras</legend></fieldset>
+<label for="caso">O prueba con<select id="caso"><option value="normal">Elena y Tomás</option><option value="foto">Sara y Daniel, ceremonia civil</option><option value="largo">Nombres y frases largas</option><option value="corto">Lo mínimo, sin figuras ni ceremonia</option><option value="junto">Un solo nombre y dos figuras</option></select></label>
 </form></details></div>
 <script type="module" src="js/muestra.js"></script>
 </body>

@@ -1,9 +1,11 @@
 /**
- * Una pared de cal con cosas talladas y puestas en relieve, y la luz que le pasa
- * de lado. La forma se arma una vez por pantalla (normales y alturas); después
- * solo cambia la luz.
+ * Una pared de cal con letras y nichos tallados (`Muro`), ramas y figuras en relieve
+ * que crecen (`Pieza`), y la luz que le pasa de lado. Las piezas las pone la tarjeta
+ * gráfica, así una hoja puede salir de la rama sin volver a armar la pared.
  */
+import { ATLAS, PIEZAS } from "./piezas.js";
 
+/** Una luz cálida cerca de la pared. `ancho` es hasta dónde llega. */
 
 const ALTO = 180, BASE = 50;
 
@@ -28,29 +30,13 @@ export function borde(alfa                   , w        , h        ) {
 }
 
 export class Muro {
-  w        ; h        ; nx              ; ny              ; z              ; /** Dónde hay letra tallada, que lleva una aguada de color. */ letra            ; tex                      = null; W        ; H        ; s        ;
+  w        ; h        ; nx              ; ny              ; z              ; /** Dónde hay letra tallada, que lleva una aguada de color. */ letra            ; tex                      = null; base                      = null; W        ; H        ; s        ;
   /** La pared sigue un poco más arriba y más abajo de lo que se ve, para que las sombras crucen de una parte a otra. */
   static MAS = 130;
   constructor(W        , H        , s        ) {
     this.W = W; this.H = H; this.s = s;
     this.w = Math.round(W * s); this.h = Math.round((H + Muro.MAS * 2) * s);
     this.nx = new Float32Array(this.w * this.h); this.ny = new Float32Array(this.w * this.h); this.z = new Float32Array(this.w * this.h); this.letra = new Uint8Array(this.w * this.h);
-  }
-  /** Un relieve ya modelado. `w` es su ancho en la pantalla. */
-  pon(imagen                         , x        , y        , w        , espejo = false) {
-    if (!imagen) return;
-    const { s } = this, pw = Math.round(w * s), ph = Math.round((imagen.naturalHeight / 3) * (pw / imagen.naturalWidth)), x0 = Math.round(x * s), y0 = Math.round((y + Muro.MAS) * s);
-    const lienzo = document.createElement("canvas"); lienzo.width = pw; lienzo.height = ph * 3;
-    const c = lienzo.getContext("2d", { willReadFrequently: true }) ; c.imageSmoothingQuality = "high";
-    // Cada tercio por separado, para que las normales de uno no se mezclen con las del otro.
-    const th = imagen.naturalHeight / 3; for (let i = 0; i < 3; i++) c.drawImage(imagen, 0, i * th, imagen.naturalWidth, th, 0, i * ph, pw, ph);
-    const a = c.getImageData(0, 0, pw, ph * 3).data, alto = 0.2 * 0.42 * w;
-    for (let j = Math.max(0, -y0); j < ph && y0 + j < this.h; j++) for (let i = Math.max(0, -x0); i < pw && x0 + i < this.w; i++) {
-      const k = (j * pw + (espejo ? pw - 1 - i : i)) * 4, e = a[k + ph * pw * 8] / 255, q = (y0 + j) * this.w + x0 + i, z = e * alto;
-      if (e < 0.012 || z < this.z[q] - 2) continue;
-      const m = Math.min(1, (e - 0.012) / 0.03), nx = (a[k] / 255) * 2 - 1.004, ny = (a[k + ph * pw * 4] / 255) * 2 - 1.004;
-      this.nx[q] += ((espejo ? -nx : nx) - this.nx[q]) * m; this.ny[q] += (ny - this.ny[q]) * m; this.z[q] = Math.max(this.z[q], z);
-    }
   }
   /** Talla lo que se dibuje. `perfil` dice la altura según la distancia al borde, en píxeles de la página. */
   talla(caja                                                , dibuja                                       , perfil                       , letra = false) {
@@ -67,20 +53,17 @@ export class Muro {
   }
 }
 
-/** Un cirio: medio cilindro con el borde de arriba un poco derretido. */
-export function cirio(m      , x        , y        , r        , pie        , fondo        ) {
-  const { s } = m; y += Muro.MAS; pie += Muro.MAS; for (let j = Math.floor((y - 3) * s); j < pie * s; j++) for (let i = Math.floor((x - r) * s); i <= (x + r) * s; i++) {
-    if (i < 0 || j < 0 || i >= m.w || j >= m.h) continue; const u = (i / s - x) / r, v = j / s, boca = y + 3 * u * u - 1.5 * Math.cos(u * 5); if (Math.abs(u) >= 1 || v < boca) continue;
-    const t = j * m.w + i, alto = Math.sqrt(1 - u * u), gota = 0.12 * Math.sin(u * 9 + 1) * Math.max(0, 1 - (v - boca) / (r * (1.6 + Math.sin(u * 13) * 1.1))), labio = Math.max(0, 1 - (v - boca) / 4);
-    m.nx[t] = u * 0.93 + gota; m.ny[t] = labio * 0.6; m.z[t] = fondo + alto * r * 1.5; m.letra[t] = 0;
-  }
-}
+/** Algo en relieve sobre la pared, en píxeles de la página. `crece` va de 0 a 1. */
+
+/** Un pedazo de tallo: puntos con su lado y su grueso. */
+
+
 
 const VERTICE = `#version 300 es
 in vec2 a; out vec2 v; void main(){ v = a*.5+.5; v.y = 1.-v.y; gl_Position = vec4(a,0.,1.); }`;
 const LUZ = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D g, cal; uniform vec2 tam, franja; uniform vec3 pantalla; uniform float mundo, escala; uniform vec3 L, sol, cielo, vela; uniform vec3 fuego, tinte;
+uniform sampler2D g, cal; uniform vec2 tam, franja; uniform vec3 pantalla; uniform float mundo, escala; uniform vec3 L, sol, cielo, vela; uniform vec3 fuego, tinte; uniform float ancho;
 float Z(vec2 p){ return texture(g, p/tam).b*${ALTO}.-${BASE}.; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
 float sombra(vec2 p, float z, vec2 dir, float tg, float largo, float r){
@@ -94,8 +77,22 @@ void main(){
   float tg = L.z/max(.05,length(L.xy)); float d = max(0., dot(n, L)); float s = dot(sol,sol)>.0004 ? sombra(p, z+.9, normalize(L.xy), tg, 110., r) : 0.;
   float cae = 1.+.13*dot((p-pantalla.xy)/pantalla.z, vec2(L.x,-L.y)*1.4);
   vec3 col = sol*(d*s/max(.3,L.z+.12))*cae + cielo*ao*(.86+.14*n.z) + sol*.10*ao*max(0., dot(n, normalize(vec3(-L.xy,.6))));
-  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/235.,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); col += fuego*vela.z*t.a*smoothstep(.05,.6,-z)*(.10+.75*pow(max(0.,dot(n,normalize(vec3(f.xy,.45)))),2.)); }
+  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/ancho,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); col += fuego*vela.z*t.a*smoothstep(.05,.6,-z)*(.10+.75*pow(max(0.,dot(n,normalize(vec3(f.xy,.45)))),2.)); }
   vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.05,.6,-z)*t.a); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
+}`;
+
+const RV = `#version 300 es
+in vec4 a; in vec4 b; in vec2 c; uniform vec2 tam; out vec2 v; out vec4 d; flat out int k;
+void main(){ v = a.zw; d = b; k = int(c.x); gl_Position = vec4(a.x/tam.x*2.-1., a.y/tam.y*2.-1., 0., 1.); }`;
+const RELIEVE = `#version 300 es
+precision highp float; in vec2 v; in vec4 d; flat in int k; out vec4 o; uniform sampler2D base, hojas;
+vec3 lee(vec2 p){ float t = p.y/3.; return vec3(texture(hojas, vec2(p.x, t)).r, texture(hojas, vec2(p.x, t+1./3.)).r, texture(hojas, vec2(p.x, t+2./3.)).r); }
+void main(){
+  float z; vec2 n; float l = 0.;
+  if(k==0){ vec4 t = texture(base, v); o = t; gl_FragDepth = 1.-t.b; return; }
+  if(k==1){ if(abs(v.y)>=1.) discard; float q = sqrt(1.-v.y*v.y); n = d.xy*v.y*.92; z = d.z*q*1.5+.4; }
+  else { vec3 t = lee(v); if(t.z<.014) discard; float q = k==2 ? 1. : d.w; n = t.xy*2.-1.004; if(k==2) n = vec2(d.x*n.x-d.y*n.y*sign(d.w), d.y*n.x+d.x*n.y*sign(d.w)); n *= q*smoothstep(.0,.05,t.z); z = k==2 ? t.z*d.z+abs(d.w)-1. : t.z*d.z*q; }
+  float h = (z+${BASE}.)/${ALTO}.; o = vec4(n*.5+.4995, h, l); gl_FragDepth = 1.-h;
 }`;
 
 
@@ -104,26 +101,51 @@ let pintor                           ;
 export function pinta(cal                         )                {
   if (pintor !== undefined) return pintor;
   if (!cal) return null;
-  const lienzo = document.createElement("canvas"), gl = lienzo.getContext("webgl2", { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: "low-power" });
+  const lienzo = document.createElement("canvas"), gl = lienzo.getContext("webgl2", { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, powerPreference: "low-power" });
   if (!gl) return (pintor = null);
-  const p = gl.createProgram() ; for (const [tipo, texto] of [[gl.VERTEX_SHADER, VERTICE], [gl.FRAGMENT_SHADER, LUZ]]         ) { const s = gl.createShader(tipo) ; gl.shaderSource(s, texto); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return (pintor = null);
-  gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["g", "cal", "tam", "franja", "pantalla", "mundo", "L", "sol", "cielo", "vela", "fuego", "tinte"].map((n) => [n, gl.getUniformLocation(p, n)]));
+  const arma = (v        , f        ) => { const p = gl.createProgram() ; for (const [tipo, texto] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]         ) { const s = gl.createShader(tipo) ; gl.shaderSource(s, texto); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); } gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
+  const relieve = arma(RV, RELIEVE), p = arma(VERTICE, LUZ); if (!p || !relieve) return (pintor = null);
+  const suelto = gl.createVertexArray() , datos = gl.createBuffer() ; gl.bindVertexArray(suelto); gl.bindBuffer(gl.ARRAY_BUFFER, datos);
+  for (const [n, t, en] of [["a", 4, 0], ["b", 4, 16], ["c", 2, 32]]         ) { const q = gl.getAttribLocation(relieve, n); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, t, gl.FLOAT, false, 40, en); }
+  gl.useProgram(relieve); const ru = Object.fromEntries(["tam", "base", "hojas"].map((n) => [n, gl.getUniformLocation(relieve, n)])); gl.uniform1i(ru.base, 2); gl.uniform1i(ru.hojas, 3);
+  const lleno = gl.createVertexArray() ; gl.bindVertexArray(lleno); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const u = Object.fromEntries(["g", "cal", "tam", "franja", "pantalla", "mundo", "L", "sol", "cielo", "vela", "fuego", "tinte", "ancho"].map((n) => [n, gl.getUniformLocation(p, n)]));
   const t = gl.createTexture() ; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cal); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.uniform1i(u.g, 0); gl.uniform1i(u.cal, 1); gl.uniform3f(u.fuego, 1.5, 0.86, 0.42);
   lienzo.addEventListener("webglcontextlost", () => { pintor = null; });
-  return (pintor = { gl, lienzo, u, cal: t });
+  return (pintor = { gl, lienzo, u, luz: p, relieve, ru, lleno, suelto, datos, marco: gl.createFramebuffer() , fondo: gl.createRenderbuffer() , hojas: null, figuras: new Map() });
 }
 export function sube(p        , m      ) {
   const { gl } = p, n = m.w * m.h, d = new Uint8Array(n * 4), z = 255 / ALTO;
   for (let i = 0; i < n; i++) { let x = m.nx[i], y = m.ny[i]; const l = Math.hypot(x, y); if (l > 0.98) { x *= 0.98 / l; y *= 0.98 / l; } d[i * 4] = 127.5 + x * 127; d[i * 4 + 1] = 127.5 + y * 127; d[i * 4 + 2] = Math.max(0, Math.min(255, (m.z[i] + BASE) * z + 0.5)); d[i * 4 + 3] = m.letra[i]; }
-  gl.activeTexture(gl.TEXTURE0); m.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.activeTexture(gl.TEXTURE2); m.base ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.base); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); quieto(gl, gl.NEAREST);
+  gl.activeTexture(gl.TEXTURE0); m.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); quieto(gl, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+}
+function quieto(gl                        , f        ) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
+function sube1(gl                        , imagen                  ) { const t = gl.createTexture() ; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imagen); quieto(gl, gl.LINEAR); return t; }
+export function suelta(p                           , m      ) { if (p) { p.gl.deleteTexture(m.tex); p.gl.deleteTexture(m.base); } m.tex = m.base = null; }
+
+/** Pone sobre lo tallado las ramas y las figuras, cada una del tamaño que lleva. */
+export function planta(p        , m      , atlas                  , tallos           , piezas         , figuras          ) {
+  const { gl } = p, v           = [], A = Muro.MAS, H = m.H + A * 2; p.hojas ??= sube1(gl, atlas);
+  const cuatro = (q            , b          , k        ) => { for (const i of [0, 1, 2, 2, 1, 3]) v.push(...q[i], ...b, k, 0); };
+  cuatro([[0, 0, 0, 0], [m.W, 0, 1, 0], [0, H, 0, 1], [m.W, H, 1, 1]], [0, 0, 0, 0], 0);
+  for (const t of tallos) for (let i = 1; i < t.length; i++) { const lado = (c       , s        ) => { const r = c.r + 0.6; return [c.x + c.nx * r * s, c.y + A + c.ny * r * s, 0, s * 1.04]; }, a = t[i - 1], b = t[i]; for (const [c, s] of [[a, -1], [a, 1], [b, -1], [b, -1], [a, 1], [b, 1]]         ) v.push(...lado(c, s), c.nx, -c.ny, c.r, 0, 1, 0); }
+  for (const { n, x, y, u, giro, espejo, base, crece } of piezas) {
+    if (crece <= 0.02) continue; const [ax, ay, aw, ah, ox, oy] = PIEZAS[n], k = (u * crece) / 84, c = Math.cos(giro), s = Math.sin(giro), f = espejo ? -1 : 1;
+    cuatro([[0, 0], [aw, 0], [0, ah], [aw, ah]].map(([i, j]) => { const X = (i - ox) * k, Y = (j - oy) * k * f; return [x + X * c - Y * s, y + A + X * s + Y * c, (ax + i) / ATLAS[0], (ay + j) / ATLAS[1]]; }), [c, -s, 0.9 * 0.42 * u * crece, f * (1 + base)], 2);
+  }
+  const sueltas = v.length / 10;
+  for (const { imagen, x, y, w, crece } of figuras) { const h = (w * imagen.naturalHeight) / 3 / imagen.naturalWidth; cuatro([[x - w / 2, y - h + A, 0, 0], [x + w / 2, y - h + A, 1, 0], [x - w / 2, y + A, 0, 1], [x + w / 2, y + A, 1, 1]], [1, 0, 0.082 * Math.max(w, h), crece], 3); }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, p.marco); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, m.tex, 0); gl.bindRenderbuffer(gl.RENDERBUFFER, p.fondo); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, m.w, m.h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, p.fondo);
+  gl.viewport(0, 0, m.w, m.h); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(p.relieve); gl.uniform2f(p.ru.tam, m.W, H); gl.bindVertexArray(p.suelto); gl.bindBuffer(gl.ARRAY_BUFFER, p.datos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, m.base); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, p.hojas); gl.drawArrays(gl.TRIANGLES, 0, sueltas);
+  figuras.forEach(({ imagen, crece }, i) => { if (crece <= 0.01) return; let t = p.figuras.get(imagen); if (!t) { t = sube1(gl, imagen); p.figuras.set(imagen, t); } gl.bindTexture(gl.TEXTURE_2D, t); gl.drawArrays(gl.TRIANGLES, sueltas + i * 6, 6); });
+  gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.generateMipmap(gl.TEXTURE_2D);
 }
 export function alumbra(p        , m      , mundo        , sube        , luz     , vela      , k        , tinte                          ) {
   const { gl, lienzo, u } = p, w = Math.round(m.W * k), h = Math.round(m.H * k); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
-  gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex);
-  const c = Math.cos(luz.el); gl.uniform2f(u.tam, m.W, m.H + Muro.MAS * 2); gl.uniform2f(u.franja, Muro.MAS, m.H); gl.uniform3f(u.pantalla, m.W / 2, Muro.MAS - sube + innerHeight / 2, innerHeight); gl.uniform1f(u.mundo, mundo - Muro.MAS); gl.uniform3f(u.L, c * Math.cos(luz.az), c * Math.sin(luz.az), Math.sin(luz.el)); gl.uniform3f(u.sol, ...luz.sol); gl.uniform3f(u.cielo, ...luz.cielo); gl.uniform3f(u.tinte, ...tinte); gl.uniform3f(u.vela, vela.x, vela.y + Muro.MAS, vela.k); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.useProgram(p.luz); gl.bindVertexArray(p.lleno); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex);
+  const c = Math.cos(luz.el); gl.uniform2f(u.tam, m.W, m.H + Muro.MAS * 2); gl.uniform2f(u.franja, Muro.MAS, m.H); gl.uniform3f(u.pantalla, m.W / 2, Muro.MAS - sube + innerHeight / 2, innerHeight); gl.uniform1f(u.mundo, mundo - Muro.MAS); gl.uniform3f(u.L, c * Math.cos(luz.az), c * Math.sin(luz.az), Math.sin(luz.el)); gl.uniform3f(u.sol, ...luz.sol); gl.uniform3f(u.cielo, ...luz.cielo); gl.uniform3f(u.tinte, ...tinte); gl.uniform1f(u.ancho, vela.ancho); gl.uniform3f(u.vela, vela.x, vela.y + Muro.MAS, vela.k); gl.drawArrays(gl.TRIANGLES, 0, 3);
   return lienzo;
 }
