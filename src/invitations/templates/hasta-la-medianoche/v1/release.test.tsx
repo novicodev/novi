@@ -43,6 +43,14 @@ describe("Hasta la medianoche readable page", () => {
     expect(sceneOrder(readFacts(samples.minimo), order).sort()).toEqual(["countdown", "cover", "date", "reception", "rsvp"]);
     expect(html({ ...samples.minimo, capabilities: {} })).not.toMatch(/wa\.me|<input|Cómo llegar|undefined|null/);
   });
+  it("says when the bus leaves, also at one", () => {
+    const leaves = (time: string) => text({ ...samples.completo, content: { ...samples.completo.content, transport: { ...samples.completo.content.transport!, departureTime: time } } });
+    expect(leaves("15:30")).toMatch(/Sale a las 3:30/);
+    expect(leaves("13:00")).toMatch(/Sale a la 1:00/);
+  });
+  it("keeps its own phrases away from a double meaning", () => {
+    expect(text(samples.completo)).not.toMatch(/\b(toc[aoóe]\w*|se abre|abrirse|te vienes|¿vienes)/i);
+  });
   it("shows the photos and names the song only when the order has them", () => {
     expect(html(samples.completo).match(/aria-label="Ampliar: /g)).toHaveLength(4);
     expect(html(samples.completo)).toContain("Escuchar la canción: Vals de papel, de Novi");
