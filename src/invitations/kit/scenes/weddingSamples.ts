@@ -11,7 +11,8 @@ const reception = { kind: "reception" as const, date: "2027-11-13", time: "18:30
 
 /** Still lifes made for Novi: public/invitation-releases/olivo/v1/ASSETS.md. */
 const MEDIA = "/invitation-releases/olivo/v1/muestra/";
-const photos = ([["anillos", "Dos argollas junto a una rama de olivo"], ["puesto", "Un puesto de la mesa con una rama de olivo"], ["sobre", "Un sobre verde cerrado con lacre"]] as const).map(([name, alt]) => ({ role: "gallery" as const, src: `${MEDIA}${name}.webp`, alt }));
+const still = (name: string, alt: string) => ({ role: "gallery" as const, src: `${MEDIA}${name}.webp`, alt });
+const photos = ([["anillos", "Dos argollas junto a una rama de olivo"], ["puesto", "Un puesto de la mesa con una rama de olivo"], ["sobre", "Un sobre verde cerrado con lacre"]] as const).map(([name, alt]) => still(name, alt));
 const hero = { role: "hero" as const, src: `${MEDIA}anillos.webp`, alt: "Dos argollas junto a una rama de olivo" };
 const audio = { role: "audio" as const, src: "/invitation-releases/xv-muestras/v1/vals-de-papel.mp3", alt: "" };
 const music = { payload: { title: "Vals de papel", artist: "Novi" }, fallback: "omit" as const };
@@ -41,6 +42,12 @@ const completo: WeddingData = {
   capabilities: { ...normal.capabilities, music },
   assets: [hero, ...photos, ...photos.map((photo) => ({ ...photo, src: `${photo.src}?otra` })), ...photos.slice(0, 2).map((photo) => ({ ...photo, src: `${photo.src}?mas` })), audio],
   guest: { name: "Tía Mónica" },
+};
+/** The public demo: every section of a complete order, with a short name for the cover. */
+export const weddingDemo: WeddingData = {
+  ...normal,
+  capabilities: { ...normal.capabilities, music },
+  assets: [hero, photos[1], still("velas", "Tres velas encendidas en candeleros dorados"), photos[2], audio],
 };
 /** Only what every order must have: no photograph, map, ceremony or optional answers. */
 const minimo: WeddingData = {

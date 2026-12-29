@@ -16,8 +16,8 @@ describe("catalog celebration classification", () => {
 
   it("preserves the public set and curated order within the primary category", () => {
     expect(filterCatalogFamilies(visible)).toEqual(visible);
-    expect(filterCatalogFamilies(visible, "xv")).toEqual(availablePortfolioDemos);
-    expect(filterCatalogFamilies(visible, "boda")).toEqual([]);
+    expect(filterCatalogFamilies(visible, "xv")).toEqual(availablePortfolioDemos.filter(({ slug }) => slug !== "olivo"));
+    expect(filterCatalogFamilies(visible, "boda").map(({ slug }) => slug)).toEqual(["olivo"]);
     expect(filterCatalogFamilies(visible, "cumpleanos")).toEqual([]);
     for (const family of portfolioFamilies) {
       for (const { id } of catalogEventCategories) {
@@ -36,7 +36,7 @@ describe("catalog celebration classification", () => {
   });
 
   it("shows only categories represented by visible demos, including noncommercial previews", () => {
-    expect(visibleCatalogCategories(visible).map(({ id }) => id)).toEqual(["xv", "first-communion"]);
+    expect(visibleCatalogCategories(visible).map(({ id }) => id)).toEqual(["xv", "boda", "first-communion"]);
     expect(visibleCatalogCategories([])).toEqual([]);
     const [luz] = filterCatalogFamilies(visible, "first-communion");
     expect(luz.slug).toBe("luz-de-gracia");

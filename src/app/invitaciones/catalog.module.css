@@ -28,6 +28,7 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .wideCopy h3 { font-size: 48px; }
 .wideCopy p { max-width: 430px; font-size: 19px; line-height: 1.6; color: var(--ink-soft); }
 .grid + .wide { margin-top: 60px; }
+.afterCollection { margin-top: 84px; }
 /* The collection is not another row of arches: its own ground, the whole cover of each design, and movement. */
 .collection { background: var(--wine-deep); color: var(--ivory); }
 .collectionInner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); gap: 72px; padding-block: 84px 72px; }
@@ -46,6 +47,13 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .motionDesign h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 18px; font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 29px; line-height: 1.15; }
 .motionDesign h4 span { flex-shrink: 0; font-size: 19px; color: #f0c9b8; }
 .motionDesign > p { flex: 1; margin-top: 8px; font-size: 16px; line-height: 1.5; color: #e9dcd3; }
+/* A collection with one design tells it beside its cover, so that the row does not look half empty. */
+.collectionDesigns[data-single] { grid-template-columns: minmax(0, 1fr); }
+.collectionDesigns[data-single] .motionDesign { display: grid; grid-template: 1fr auto auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 40px; }
+.collectionDesigns[data-single] .screen { grid-area: 1 / 1 / 6 / 2; }
+.collectionDesigns[data-single] h4 { grid-area: 2 / 2; margin-top: 0; font-size: 38px; }
+.collectionDesigns[data-single] p { grid-area: 3 / 2; font-size: 19px; }
+.collectionDesigns[data-single] .actions { grid-area: 4 / 2; margin-top: 10px; }
 .collection .actions a { color: var(--ivory); }
 .collection .actions a:hover { color: #f0c9b8; }
 .collection .motionDesign a:focus-visible { outline-color: var(--ivory); }
@@ -71,8 +79,14 @@ a.arch:focus-visible { outline-offset: -4px !important; }
   /* One design at a time, with the next one showing at the edge. */
   .collectionDesigns { display: flex; gap: 16px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
   .motionDesign { flex: 0 0 min(76vw, 340px); scroll-snap-align: start; }
+  .collectionDesigns[data-single] { overflow: visible; }
+  .collectionDesigns[data-single] .motionDesign { flex: 1; display: flex; }
+  .collectionDesigns[data-single] h4 { margin-top: 14px; font-size: 25px; }
+  .collectionDesigns[data-single] p { font-size: 16px; }
+  .collectionDesigns[data-single] .actions { margin-top: 0; }
   .motionDesign h4 { margin-top: 14px; font-size: 25px; }
   .classicsIntro { margin-block: 52px 24px; }
+  .afterCollection { margin-top: 52px; }
   .classicsIntro p { font-size: 17px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 14px; }
   .design .arch { height: 226px; }
