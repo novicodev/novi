@@ -230,9 +230,9 @@ function pile(c: Ink, camera: HallCamera, at: number, t: number, time: number) {
 }
 
 /* ---------- the slipper ---------- */
-/** `answer`: seconds since the guest answered, and what. */
-export function steps(c: Ink, view: View, near: number, time: number, answer: { at: number; coming: boolean } | null = null) {
-  const { W, full } = view, wide = isWide(view), tall = lerp(wide ? 6.9 : 8.3, wide ? 6.3 : 7.7, near), m = Math.max(full / tall, W / 10.6), camera: Camera = { x: 0, z: (wide ? 4.45 : 4.75 - 0.75 * clamp((660 - view.H) / 110)) - full / m / 2, m }, top = place(view, camera, 0, 3.32)[1], size = (wide ? 0.62 : 0.72) * m;
+/** `lift`: pixels that everything goes up. `answer`: seconds since the guest answered, and what. */
+export function steps(c: Ink, view: View, near: number, time: number, lift = 0, answer: { at: number; coming: boolean } | null = null) {
+  const { W, full } = view, wide = isWide(view), tall = lerp(wide ? 6.9 : 8.3, wide ? 6.3 : 7.7, near), m = Math.max(full / tall, W / 10.6), camera: Camera = { x: 0, z: (wide ? 4.45 : 4.75 - 0.75 * clamp((660 - view.H) / 110)) - (full / 2 + lift) / m, m }, top = place(view, camera, 0, 3.32)[1], size = (wide ? 0.62 : 0.72) * m;
   sky(c, view, camera, time, 1, { m: size, x: (x) => W * (wide ? 0.5 : 0.5) + (x + 1.62) * size, y: (z) => top - (z - 2.02) * size });
   const [x, y] = place(view, camera, -5.3375, 4.67), bottom = y + 6.1 * m; if (bottom < full) { c.fillStyle = "#090a26"; c.fillRect(0, bottom - 2, W, full - bottom + 2); }
   c.fillStyle = "#26245c"; c.fillRect(0, top + 0.5 * m, W, Math.max(0, bottom - top - 0.5 * m)); image(c, "escalera", x, y, 10.675 * m, 6.1 * m); fade(c, 0, bottom - 1.5 * m, W, 1.5 * m + 1, [[0, 0], [1, 1]], "9,10,38");

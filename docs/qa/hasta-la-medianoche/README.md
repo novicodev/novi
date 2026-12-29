@@ -7,7 +7,8 @@ Plantilla de XV años inspirada en el cuento de Cenicienta. Emilio pidió pasarl
 - **Recorrido:** calabaza junto al lago → carroza → vestido → la foto de la quinceañera → mensaje → el día escrito con luz → la torre del reloj, que llega a las doce → la carroza va al bus y a la capilla → la puerta del castillo → adentro, las fotos en sus marcos, las parejas que bailan, las sedas de los colores reservados, los regalos y las indicaciones → la zapatilla en la escalinata, donde se confirma.
 - **Datos:** los del formulario de XV, transporte incluido. Lo que no se respondió no aparece y la cámara pasa a lo siguiente.
   - Foto: opcional. Sin ella, el nombre queda sobre el jardín, con la joven junto al lago.
-  - Confirmación: WhatsApp o RSVP Novi, en el mismo lugar.
+  - Invitado: con gestión de invitados, la portada saluda a quien abre su enlace («Querida familia Pérez»). El enlace general no nombra a nadie.
+  - Confirmación: WhatsApp o RSVP Novi, en el mismo lugar. Un sí suelta luz sobre la zapatilla. Con WhatsApp se ve primero esa animación y después se abre el chat; con Novi, cuando la respuesta queda guardada. Al volver se ve cómo terminó, sin repetirla.
   - Regalos: sobres que caen para «Lluvia de sobres»; paquetes para las demás opciones.
 - **Galería (extra):** de 1 a 8 fotos, cada una en su marco; tocar una la muestra completa. **Canción (extra):** un reloj pequeño cuyas horas giran mientras suena.
 - **Frases:** sin «tocar», «se abre» ni «¿Vienes?», que se pueden malinterpretar. Una prueba lo cuida.
@@ -36,3 +37,7 @@ El prototipo pesaba 2,3 MB. La meta de la skill es 600 KB, así que sigue en cer
 Recorrido del caso completo en Chrome, a 390 px:
 
 ![Recorrido en 390 px](recorrido-390.webp)
+
+El enlace personal de una familia, de la portada a la respuesta guardada en Novi:
+
+![Saludo y respuesta en 390 px](saludo-390.webp)
