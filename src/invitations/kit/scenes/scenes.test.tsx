@@ -36,7 +36,7 @@ describe("facts of an XV invitation", () => {
   });
   it("names the guest of a personal link, and nobody in the general one", () => {
     const capabilities = { noviRsvp: { payload: { version: 1, source: "invitation-token", greeting: true } } };
-    expect(readFacts({ ...samples.normal, capabilities, guest: { name: "Laura y Andrés", treatment: "grupo" } })).toMatchObject({ guest: "Laura y Andrés", greeting: "Queridos Laura y Andrés", noviScene: true });
+    expect(readFacts({ ...samples.normal, capabilities, guest: { name: "Laura y Andrés", treatment: "grupo" } })).toMatchObject({ guest: "Laura y Andrés", greeting: "Para Laura y Andrés", noviScene: true });
     expect(readFacts({ ...samples.normal, capabilities })).toMatchObject({ guest: "", greeting: "", noviScene: true });
     expect(readFacts(samples.completo)).toMatchObject({ greeting: "Para Tía Mónica", noviScene: false });
   });
