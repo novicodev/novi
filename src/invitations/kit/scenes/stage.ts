@@ -4,8 +4,10 @@ import type { Facts, SceneId } from "./facts";
 export const REPLY_EVENT = "invitation:reply";
 export type Reply = { name: string; coming: boolean };
 
-export type SceneContext = {
-  facts: Facts;
+/** What the engine itself needs from the answers of any event. */
+export type Timed = { start: string };
+export type SceneContext<F extends Timed = Facts> = {
+  facts: F;
   /** Holds the page's real texts. The scene places them and draws around them. */
   stage: HTMLElement;
   /** `H` is the height with the browser bar visible, where every text must fit; `full` is without it, where the art must reach. */
@@ -32,14 +34,15 @@ export type SceneView = {
   tick?(left: TimeLeft): void;
   reply?(reply: Reply): void;
 };
-export type Scene = {
+export type Scene<F extends Timed = Facts> = {
   /** Screens of scroll it holds. 1 does not hold. A gallery can hold more the more photos it has. */
-  screens?: number | ((facts: Facts) => number);
+  screens?: number | ((facts: F) => number);
   /** Milliseconds it plays by itself when the page opens, for the cover. */
   opening?: number;
-  mount(context: SceneContext): SceneView | void;
+  mount(context: SceneContext<F>): SceneView | void;
 };
-export type Scenes = Partial<Record<SceneId, Scene>>;
+/** The scene of each section. A wedding has other sections than an XV. */
+export type Scenes<F extends Timed = Facts, Id extends string = SceneId> = Partial<Record<Id, Scene<F>>>;
 
 const clamp = (value: number, low = 0, high = 1) => Math.min(high, Math.max(low, value));
 
@@ -58,10 +61,10 @@ function fit(element: HTMLElement, { width, height, max, min = 15 }: { width: nu
  * it. Only the scenes near the screen exist, so a long invitation does not fill
  * the memory of a simple phone. Returns how to undo it.
  */
-export function mountScenes(root: HTMLElement, scenes: Scenes, facts: Facts): () => void {
+export function mountScenes<F extends Timed = Facts, Id extends string = SceneId>(root: HTMLElement, scenes: Scenes<F, Id>, facts: F): () => void {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, stop = new AbortController(), listen = { signal: stop.signal, passive: true };
   const parts = [...root.querySelectorAll<HTMLElement>("[data-scene]")].map((section) => ({
-    section, stage: section.firstElementChild as HTMLElement, scene: scenes[section.dataset.scene as SceneId],
+    section, stage: section.firstElementChild as HTMLElement, scene: scenes[section.dataset.scene as Id],
     view: null as SceneView | null, undo: [] as Array<() => void>, styled: new Set<HTMLElement>(), target: 0, shown: -1,
   }));
   type Part = (typeof parts)[number];

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Facts } from "./facts";
-import { mountScenes, type Scenes } from "./stage";
+import type { Facts, SceneId } from "./facts";
+import { mountScenes, type Scenes, type Timed } from "./stage";
 
 /** Mounts a design's scenes on the page it is in. Each template imports its own scenes from a client file and hands them over. */
-export function LiveScenes({ facts, scenes }: { facts: Facts; scenes: Scenes }) {
+export function LiveScenes<F extends Timed = Facts, Id extends string = SceneId>({ facts, scenes }: { facts: F; scenes: Scenes<F, Id> }) {
   const marker = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const root = marker.current?.parentElement;

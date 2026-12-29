@@ -37,7 +37,8 @@ function inspect({ id }) {
   const section = document.querySelector(`[data-scene="${id}"]`), stage = section.firstElementChild, live = document.querySelector("[data-live]");
   const short = (node) => `"${(node.textContent || node.placeholder || node.tagName).trim().slice(0, 32)}"`;
   const hidden = (node) => { for (let part = node; part && part !== section; part = part.parentElement) { const style = getComputedStyle(part); if (style.visibility === "hidden" || Number(style.opacity) < 0.5) return true; } return false; };
-  const texts = [...stage.querySelectorAll("h1, h2, p, a, input, button, [data-unit]")].filter((node) => !node.closest("[data-spoken], [aria-hidden=true], noscript") && (node.textContent.trim() || node.matches("input")) && node.getClientRects().length);
+  // `data-ending` is what only shows after answering.
+  const texts = [...stage.querySelectorAll("h1, h2, p, a, input, button, [data-unit]")].filter((node) => !node.closest("[data-spoken], [data-ending], [aria-hidden=true], noscript") && (node.textContent.trim() || node.matches("input")) && node.getClientRects().length);
   const boxes = texts.map((node) => {
     if (node.matches("a, input, button")) return { node, rects: [node.getBoundingClientRect()] };
     const range = document.createRange(); range.selectNodeContents(node);
@@ -49,7 +50,8 @@ function inspect({ id }) {
     if (hidden(node)) { problems.push(`${short(node)} no se ve al terminar la sección`); continue; }
     if (parseFloat(getComputedStyle(node).fontSize) < 14) problems.push(`${short(node)} tiene letra de menos de 14 px`);
     if (rects.some(({ left, right }) => left < -1 || right > W + 1)) problems.push(`${short(node)} se sale por un lado`);
-    if (live && rects.some(({ top, bottom }) => top < -1 || bottom > H + 1)) problems.push(`${short(node)} queda cortado o debajo de la barra del navegador`);
+    // A section marked `data-long` goes on rising while its long answer is read: only its end must be on screen.
+    if (live && rects.some(({ top, bottom }) => (top < -1 && !("long" in section.dataset)) || bottom > H + 1)) problems.push(`${short(node)} queda cortado o debajo de la barra del navegador`);
     if (node.matches("a, input, button") && rects[0].height < 44) problems.push(`${short(node)} es difícil de tocar: mide ${Math.round(rects[0].height)} px de alto`);
   }
   for (const button of stage.querySelectorAll("[data-gallery] button")) {
