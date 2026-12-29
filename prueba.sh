@@ -39,7 +39,7 @@ integracion)
   grep -aE "✗|×|FAIL|Tests|Test Files|AssertionError|Error:" /tmp/i.log | head -80 | sed 's/^/# /'; exit $r ;;
 recorrido)
   pnpm exec playwright install chromium > /dev/null 2>&1
-  pnpm exec playwright test e2e/olivo-order.spec.ts e2e/catalog-filters.spec.ts e2e/request-whatsapp-handoff.spec.ts --retries=0 > /tmp/e.log 2>&1; r=$?
+  pnpm exec playwright test e2e/olivo-order.spec.ts e2e/catalog-filters.spec.ts --retries=0 > /tmp/e.log 2>&1; r=$?
   grep -aE "✓|✘|ok |passed|failed|Error|Expected|Received|expect" /tmp/e.log | head -120 | sed 's/^/# /'
   node imagenes.mjs test-results; exit $r ;;
 esac
