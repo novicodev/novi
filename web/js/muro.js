@@ -92,8 +92,8 @@ void main(){
   float tg = L.z/max(.05,length(L.xy)); float d = max(0., dot(n, L)); float s = dot(sol,sol)>.0004 ? sombra(p, z+.9, normalize(L.xy), tg, 110., r) : 0.;
   float cae = 1.+.13*dot((p-tam*.5)/tam.y, vec2(L.x,-L.y)*1.4);
   vec3 col = sol*(d*s/max(.3,L.z+.12))*cae + cielo*ao*(.86+.14*n.z) + sol*.10*ao*max(0., dot(n, normalize(vec3(-L.xy,.6))));
-  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/235.,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); }
-  vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.5,2.2,-z)*t.a); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
+  if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 46.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/235.,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(90., D*.85), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.12,1.,sv); col += fuego*vela.z*t.a*smoothstep(.05,.6,-z)*(.10+.75*pow(max(0.,dot(n,normalize(vec3(f.xy,.45)))),2.)); }
+  vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.05,.6,-z)*t.a); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
 }`;
 
 

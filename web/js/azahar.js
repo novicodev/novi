@@ -11,10 +11,10 @@ const g = Math.PI / 180;
 
 /* La hora de la pared: 0 al abrir, y una más por cada pantalla recorrida. */
 const HORAS                             = [
-  { t: 0, az: 158 * g, el: 21 * g, sol: [1.24, 1.08, 0.86], cielo: [0.44, 0.455, 0.475] },
-  { t: 0.9, az: 142 * g, el: 25 * g, sol: [1.26, 1.13, 0.94], cielo: [0.46, 0.475, 0.49] },
-  { t: 1.45, az: 95 * g, el: 34 * g, sol: [1.24, 1.16, 1.02], cielo: [0.48, 0.495, 0.505] },
-  { t: 2, az: 48 * g, el: 26 * g, sol: [1.28, 1.1, 0.86], cielo: [0.45, 0.46, 0.475] },
+  { t: 0, az: 158 * g, el: 21 * g, sol: [1.24, 1.08, 0.86], cielo: [0.46, 0.445, 0.45] },
+  { t: 0.9, az: 142 * g, el: 25 * g, sol: [1.26, 1.13, 0.94], cielo: [0.48, 0.465, 0.465] },
+  { t: 1.45, az: 95 * g, el: 34 * g, sol: [1.24, 1.16, 1.02], cielo: [0.5, 0.487, 0.48] },
+  { t: 2, az: 48 * g, el: 26 * g, sol: [1.28, 1.1, 0.86], cielo: [0.465, 0.45, 0.45] },
   { t: 3, az: 20 * g, el: 17 * g, sol: [1.4, 0.93, 0.55], cielo: [0.42, 0.41, 0.44] },
   { t: 3.3, az: 17 * g, el: 14 * g, sol: [0.85, 0.5, 0.3], cielo: [0.4, 0.42, 0.52] },
   { t: 3.62, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.15, 0.185, 0.28] },
@@ -36,7 +36,7 @@ function meta() {
   let suma = 0; for (const { seccion, orden } of hojas.values()) { const { top, height } = seccion.getBoundingClientRect(), alto = innerHeight, viaje = Math.max(1, height - alto); const p = orden === 0 ? clamp(-top / (viaje + alto * 0.25)) : clamp((alto * 0.75 - top) / (alto * 0.75 + viaje)); suma = Math.max(suma, p > 0 || orden === 0 ? orden + p : 0); } return suma;
 }
 function paso(ahora        ) {
-  const dt = Math.min(64, ahora - antes); antes = ahora; if (dt > 45) lenta++; else if (lenta) lenta -= 0.25; if (lenta > 14 && calidad > 0.55) { calidad *= 0.8; lenta = 0; }
+  const dt = Math.min(250, ahora - antes); antes = ahora; if (dt > 45) lenta++; else if (lenta) lenta -= 0.25; if (lenta > 14 && calidad > 0.55) { calidad *= 0.8; lenta = 0; }
   const fin = meta(), k = 1 - Math.exp(-dt / 150); t = quieta ? fin : Math.abs(fin - t) < 0.0008 ? fin : t + (fin - t) * k; abre = quieta ? 1 : Math.min(1, abre + dt / 3400); vela = Math.abs(quiere - vela) < 0.004 ? quiere : vela + (quiere - vela) * (1 - Math.exp(-dt / 520));
   pintaTodo(ahora / 1000); cuadro = !quieta && (t !== fin || abre < 1 || vela !== quiere || (vela > 0 && t > 3)) ? requestAnimationFrame(paso) : 0;
 }
@@ -78,9 +78,9 @@ const cover = { screens: 1.9, mount(x   )            {
   const A = parte(uno), B = dos ? parte(dos) : [], mayor = Math.max(...[...A, ...B].map((l) => ancho(l))), n = A.length + B.length, cuerpo = Math.min(cabe / mayor, H * (n > 2 ? 0.085 : 0.115), ancha ? 118 : 92), paso = cuerpo * 1.16, y = cuerpo * 0.34, alto = n * paso + (dos ? cuerpo * 0.78 : 0), arriba = H * (ancha ? 0.42 : 0.43) - alto / 2;
   const h1 = x.stage.querySelector("h1"); x.style(h1, { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" });
   hoja(x, 0, (m, lee) => {
-    const e = ancha ? Math.min(560, W * 0.4) : W * 0.74; m.pon(lee("azahar-esquina"), W - e * 0.86, -e * 0.24, e);
-    const p = ancha ? Math.min(760, W * 0.52) : W * 1.12; m.pon(lee("azahar-grande"), ancha ? -p * 0.05 : -W * 0.06, full - p * (ancha ? 0.7 : 0.66), p);
-    if (ancha) { const q = p * 0.72; m.pon(lee("azahar-esquina"), W - q * 0.8, full - q * 0.62, q); }
+    const e = ancha ? Math.min(560, W * 0.4) : W * 0.74; m.pon(lee("azahar-esquina"), W - e * 0.86, Math.min(-e * 0.24, arriba - 50 - e * 0.8), e);
+    const p = ancha ? Math.min(600, W * 0.37) : W * 1.12; m.pon(lee("azahar-grande"), ancha ? -p * 0.09 : -W * 0.06, full - p * (ancha ? 0.7 : 0.66), p);
+    if (ancha) { const q = p * 0.8; m.pon(lee("azahar-esquina"), W - q * 0.8, full - q * 0.62, q); }
     let b = arriba + cuerpo * 0.86; for (const l of A) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; }
     if (dos) { const yy = b - paso + cuerpo * 0.62; graba(m, { texto: "Y", x: cx, y: yy + y * 0.36, cuerpo: y * 1.25 }); for (const s of [-1, 1]) m.talla({ x: cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42) - 4, y: yy - 6, w: cuerpo * 0.83 + 8, h: 12 }, (o) => o.fillRect(cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42), yy - 1, cuerpo * 0.83, 2.2), (d) => -Math.max(0, d) * 1.2, true); b += cuerpo * 0.78; for (const l of B) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; } }
   });
@@ -90,7 +90,7 @@ const cover = { screens: 1.9, mount(x   )            {
 
 const date = { screens: 2.3, mount(x   )            {
   const { W, H } = x, ancha = isWide(x), w = Math.min(ancha ? 300 : W * 0.452, H * 0.32), u = w / 5.2, cx = W / 2, cy = Math.max(w + 14, H * 0.39), dia = String(x.facts.day), cuerpo = Math.min(w * 1.02, (w * 1.15) / ancho(dia, 0));
-  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 0.5 - w, cy - w, w); m.pon(lee("azahar-corona-b"), cx + u * 0.5, cy - w, w, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.6; m.pon(lee("azahar-esquina"), W - e * 0.72, x.full - e * 0.32, e); m.pon(lee("azahar-esquina"), -e * 0.28, x.full - e * 0.32, e, true); });
+  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 0.5 - w, cy - w, w); m.pon(lee("azahar-corona-b"), cx + u * 0.5, cy - w, w, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.62, sy = Math.max(Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045) + 74, x.full - e * 0.66); m.pon(lee("azahar-esquina"), W - e * 0.72, sy, e); m.pon(lee("azahar-esquina"), -e * 0.28, sy, e, true); });
   const r = w * 1.2; poner(x, "weekday", { x: cx - r / 2, y: cy - cuerpo * 0.3 - 44, w: r, h: 34 }, ancha ? 28 : 23, { titulo: true, color: SUAVE }); poner(x, "month", { x: W * 0.08, y: cy + w + H * 0.02, w: W * 0.84, h: 40 }, ancha ? 32 : 27, { titulo: true, color: SUAVE, min: 14 });
   const caja = Math.min(W * 0.86, 480), y = Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045), cuenta = document.createElement("div"), numeros                = [];
   cuenta.style.cssText = `position:absolute;left:${(W - caja) / 2}px;top:${y}px;width:${caja}px;display:grid;grid-template-columns:repeat(4,1fr);color:${TINTA};text-align:center;z-index:2`;
@@ -110,7 +110,7 @@ const ceremony = { screens: 2.1, mount(x   )            {
   });
   poner(x, "title", { x: cx - r * 0.8, y: cy - cuerpo * 0.4, w: w * 0.8, h: 40 }, ancha ? 28 : 25, { titulo: true, color: SUAVE });
   const hour = x.text("hour"); if (hour) { const s = hour.textContent ?? ""; hour.setAttribute("aria-label", s); hour.textContent = s.replace(/^[\d:]+\s*/, ""); }
-  let y = cy + cuerpo * 0.95 + 10; y += poner(x, "hour", { x: cx - r * 0.8, y, w: w * 0.8, h: 26 }, 18, { color: SUAVE }) + 14; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 64 }, 26, { titulo: true, leading: 1.15 }) + 6; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
+  let y = cy + cuerpo * 1.1 + 10; y += poner(x, "hour", { x: cx - r * 0.8, y, w: w * 0.8, h: 26 }, 18, { color: SUAVE }) + 14; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 64 }, 26, { titulo: true, leading: 1.15 }) + 6; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
   return {};
 } };
 
