@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { activateProjectOnboarding, getProjectActivationEvidence } from "@/lib/actions/project-onboarding-admin";
 import { formatAddonPrice } from "@/lib/commercial/addons";
+import { completePhone } from "@/lib/forms/phone";
 import { orderTabHref } from "@/lib/orders/orderTabs";
 import { whatsappUrl } from "@/lib/organizer/guests";
 
@@ -37,7 +38,7 @@ export function OrderConfirmed({ order, client, phone }: { order: ConfirmedOrder
       else setMessage(`El formulario quedó habilitado con el enlace que ${client} ya tenía. Si no lo encuentra, genera uno nuevo desde el pedido.`);
     } catch { setMessage("No pudimos habilitar el formulario. Abre el pedido y revisa su estado."); }
   });
-  const whatsapp = url && phone ? whatsappUrl(phone, `Hola, completa tu información aquí: ${url}`) : null;
+  const whatsapp = url && phone ? whatsappUrl(completePhone(phone) ?? phone, `Hola, completa tu información aquí: ${url}`) : null;
 
   return <section aria-label="Pedido" className="space-y-5 rounded-xl border bg-card p-5">
     <div role="status">

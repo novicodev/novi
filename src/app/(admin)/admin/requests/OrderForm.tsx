@@ -80,7 +80,7 @@ export function OrderForm({ requestId, client, quote, requestedAddons, catalogDe
   const problems = orderProblems(draft);
   const problem = (field: OrderProblem["field"]) => (reviewed ? problems.find((item) => item.field === field)?.message : undefined);
   const overpaid = payment === "custom" && otherPayment !== "" && total !== null && Number(otherPayment) > total;
-  const paymentError = overpaid ? orderProblems(draft).find((item) => item.field === "payment")?.message : problem("payment");
+  const paymentError = overpaid ? problems.find((item) => item.field === "payment")?.message : problem("payment");
   const designPending = !design || (!variant && destination === "novi");
   const showDesignFields = changingDesign || designPending;
   const money = (value: number | null) => (value === null ? "Por definir" : formatAddonPrice(value));
@@ -141,7 +141,7 @@ export function OrderForm({ requestId, client, quote, requestedAddons, catalogDe
 
   return <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
     <div className="min-w-0 space-y-5">
-      <form id={FORM_ID} aria-label="Pedido" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
+      <form id={FORM_ID} aria-label="Pedido" noValidate className="max-lg:[&_:is(input,select,button)]:scroll-mb-44" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <fieldset disabled={pending} className="min-w-0 divide-y rounded-xl border bg-card">
           <section className={sectionClass}>
             <h2 className={headingClass}>Evento</h2>
@@ -232,8 +232,8 @@ export function OrderForm({ requestId, client, quote, requestedAddons, catalogDe
             <fieldset className="min-w-0 space-y-3">
               <legend className={headingClass}>Pago para empezar</legend>
               <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-                {paymentOptions.map((option) => <label key={option.value} className="flex min-h-16 cursor-pointer flex-col justify-center rounded-lg border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-muted has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
-                  <input type="radio" name="paymentMode" value={option.value} className="sr-only" checked={payment === option.value} onChange={() => setPayment(option.value)} />
+                {paymentOptions.map((option) => <label key={option.value} className="relative flex min-h-16 cursor-pointer flex-col justify-center rounded-lg border px-3 py-2 has-[:checked]:border-primary has-[:checked]:bg-muted has-[:checked]:ring-1 has-[:checked]:ring-primary has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
+                  <input type="radio" name="paymentMode" value={option.value} className="absolute inset-0 cursor-pointer opacity-0" checked={payment === option.value} onChange={() => setPayment(option.value)} />
                   <span className="font-medium">{option.label}</span><span className="text-sm text-muted-foreground tabular-nums">{option.detail}</span>
                 </label>)}
               </div>

@@ -9,6 +9,7 @@ import { RequestActions } from "../RequestActions";
 import { RequestQuoteSchema } from "@/lib/commercial/quote";
 import { buttonVariants } from "@/components/ui/button";
 import { formatEventHeadline } from "@/lib/orders/orderHeader";
+import { completePhone } from "@/lib/forms/phone";
 import { whatsappUrl } from "@/lib/organizer/guests";
 import { formatAddonPrice } from "@/lib/commercial/addons";
 import { formatRelative } from "@/lib/human-time";
@@ -50,7 +51,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const intake = await getRequestIntakeSummary(id);
   const labels = new Map(productionDefinition(request.event_type, REQUEST_INTAKE_INPUTS).sections.flatMap((section) => section.fields.map((field) => [field.id, field.label] as const)));
   const client = request.contact_name.trim().split(/\s+/)[0];
-  const contactUrl = request.contact_channel === "whatsapp" ? whatsappUrl(request.contact_value) : `mailto:${request.contact_value}`;
+  const contactUrl = request.contact_channel === "whatsapp" ? whatsappUrl(completePhone(request.contact_value) ?? request.contact_value) : `mailto:${request.contact_value}`;
   // The public form puts the design ahead of the client's own words; the order below already shows it.
   const message = quote ? request.message?.replace(/^Diseño elegido: [^\n]*(\n+|$)/, "") : request.message;
   return (
@@ -65,6 +66,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
           {message && <p className="mt-3 max-w-[60ch] whitespace-pre-wrap break-words">{request.source === "admin" ? message.trim() : `«${message.trim()}»`}</p>}
         </div>
         {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "min-h-11 px-4" })}>Escribir a {client} por {request.contact_channel === "whatsapp" ? "WhatsApp" : "correo"}</a>}
+        {!contactUrl && <p className="text-sm">WhatsApp: {request.contact_value}</p>}
       </div>
       <RequestActions
         id={id}
