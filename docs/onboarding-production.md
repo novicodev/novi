@@ -98,6 +98,10 @@ Los uploads conservan consentimiento, descripción, tipos/tamaños, contención 
 proyecto, máximo existente de cinco archivos y singleton de foto principal.
 Cada foto se guarda al elegirla. El permiso se pide una vez y Novi escribe la
 descripción a partir del nombre de la persona (`src/lib/onboarding/photos.ts`).
+Los originales quedan en `project-assets`. Al publicar, la foto principal y las de
+la galería salen en una copia WebP más liviana y sin los datos de la cámara
+(`src/invitations/runtime/lightPhoto.ts`); lo ya publicado no cambia hasta que se
+publica otra vez.
 "Cambiar foto" guarda primero la nueva y luego intercambia ambas en una sola
 sentencia (`promoteHeroAsset`): si algo falla, la anterior sigue siendo la principal.
 Las fotos pueden entregarse después: el catálogo actual no declara requisitos
