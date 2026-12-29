@@ -14,7 +14,10 @@ import { olivoV1 } from "./olivo/v1/definition";
 
 /**
  * The only place that enumerates template versions. Each import is a literal
- * so Next/Turbopack keeps independent implementation chunks. Never replace with
+ * so Next/Turbopack keeps independent implementation chunks on the server. It
+ * does not split what the browser downloads: every client file of every template
+ * is in the one route of sold invitations, so heavy code there is brought with
+ * `import()` from a client file (see `kit/scenes/LiveScenes.tsx`). Never replace with
  * a template string, filesystem discovery or an implicit latest-version
  * fallback. Compilers are registered, type-checked against this list, in the
  * server-only `builders.ts`.

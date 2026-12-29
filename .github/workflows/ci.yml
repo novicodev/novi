@@ -47,3 +47,6 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Client code shared by every invitation
+        run: pnpm test:runtime-bundle
