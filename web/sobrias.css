@@ -17,6 +17,8 @@ html, body { margin: 0; color-scheme: only light; }
 .stage input { width: min(330px, 100%); min-height: 48px; padding: 0 14px; border: 1px solid; border-radius: 999px; background: transparent; color: inherit; font: inherit; text-align: center; appearance: none; } .stage input::placeholder { color: inherit; opacity: .8; }
 .invitation:not([data-live]) .stage a { border: 1px solid; border-radius: 999px; padding: 12px 24px; } .invitation:not([data-live]) :is([data-t="thanks"], [data-t="see"]) { display: none; }
 .invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); }
+/* Un píxel de más para que no se vea una raya en la unión. */
+.invitation[data-live] .scene + .scene { margin-top: -1px; }
 .invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 0; display: block; }
 .invitation[data-live] .stage p { max-width: none; }
 .invitation[data-live] .stage input { min-height: 0; }
