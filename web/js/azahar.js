@@ -80,7 +80,7 @@ const cover = { screens: 1.9, mount(x   )            {
   const h1 = x.stage.querySelector("h1"); x.style(h1, { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" });
   hoja(x, 0, (m, lee) => {
     const e = ancha ? Math.min(560, W * 0.4) : W * 0.84; m.pon(lee("azahar-esquina"), W - e * 0.88, Math.min(-e * 0.2, arriba - 52 - e * 0.78), e);
-    const p = ancha ? Math.min(600, W * 0.37) : W * 1.12; m.pon(lee("azahar-grande"), ancha ? -p * 0.09 : -W * 0.06, Math.max(full - p * (ancha ? 0.82 : 0.78), fin - p * 0.06), p);
+    const p = ancha ? Math.min(640, W * 0.4) : W * 1.23; m.pon(lee("azahar-grande"), ancha ? -p * 0.09 : -W * 0.06, Math.max(full - p * (ancha ? 0.75 : 0.71), fin - p * 0.06), p);
     if (ancha) { const q = p * 0.8; m.pon(lee("azahar-esquina"), W - q * 0.86, full - q * 0.66, q); }
     let b = arriba + cuerpo * 0.86; for (const l of A) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; }
     if (dos) { const yy = b - paso + cuerpo * 0.62; graba(m, { texto: "Y", x: cx, y: yy + y * 0.36, cuerpo: y * 1.25 }); for (const s of [-1, 1]) m.talla({ x: cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42) - 4, y: yy - 6, w: cuerpo * 0.83 + 8, h: 12 }, (o) => o.fillRect(cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42), yy - 1, cuerpo * 0.83, 2.2), (d) => -Math.max(0, d) * 1.2, true); b += cuerpo * 0.78; for (const l of B) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; } }
@@ -91,7 +91,7 @@ const cover = { screens: 1.9, mount(x   )            {
 
 const date = { screens: 2.3, mount(x   )            {
   const { W, H } = x, ancha = isWide(x), w = Math.min(ancha ? 300 : W * 0.452, H * 0.32), u = w / 5.2, pw = u * 6.4, cx = W / 2, cy = Math.max(w + 14, H * 0.39), dia = String(x.facts.day), cuerpo = Math.min(w * 1.02, (w * 1.15) / ancho(dia, 0));
-  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 5.7, cy - w, pw); m.pon(lee("azahar-corona-b"), cx + u * 5.7 - pw, cy - w, pw, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.62, sy = Math.max(Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045) + 74, x.full - e * 0.66); m.pon(lee("azahar-esquina"), W - e * 0.76, sy, e); m.pon(lee("azahar-esquina"), -e * 0.24, sy, e, true); });
+  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 5.7, cy - u * 5.7, pw); m.pon(lee("azahar-corona-b"), cx + u * 5.7 - pw, cy - u * 5.7, pw, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.62, sy = Math.max(Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045) + 74, x.full - e * 0.66); m.pon(lee("azahar-esquina"), W - e * 0.76, sy, e); m.pon(lee("azahar-esquina"), -e * 0.24, sy, e, true); });
   const r = w * 1.2; poner(x, "weekday", { x: cx - r / 2, y: cy - cuerpo * 0.3 - 44, w: r, h: 34 }, ancha ? 28 : 23, { titulo: true, color: SUAVE }); poner(x, "month", { x: W * 0.08, y: cy + w + H * 0.02, w: W * 0.84, h: 40 }, ancha ? 32 : 27, { titulo: true, color: SUAVE, min: 14 });
   const caja = Math.min(W * 0.86, 480), y = Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045), cuenta = document.createElement("div"), numeros                = [];
   cuenta.style.cssText = `position:absolute;left:${(W - caja) / 2}px;top:${y}px;width:${caja}px;display:grid;grid-template-columns:repeat(4,1fr);color:${TINTA};text-align:center;z-index:2`;
