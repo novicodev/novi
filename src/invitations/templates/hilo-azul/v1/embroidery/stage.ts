@@ -5,11 +5,9 @@ import { ceremony, colors, dress, gifts, note, transport } from "./detailScenes"
 import { forgetMeasures } from "./fitText";
 import { gallery } from "./galleryScene";
 import { countdown, cover, date, map, message, rsvp } from "./mainScenes";
+import { REPLY_EVENT, type Reply } from "./reply";
 import type { Scene, SceneBuilder } from "./scene";
 import { clamp, contextOf, createCanvas, drawCloth, drawFolds, drawStitch, isLight, type Context, type Stitch } from "./thread";
-
-export const REPLY_EVENT = "hilo-azul:reply";
-export type Reply = { name: string; coming: boolean };
 
 const BUILDERS: Record<SceneId, SceneBuilder> = { cover, message, countdown, date, ceremony, map, transport, gallery, dress, colors, gifts, note, rsvp };
 /** Screens of scroll each section holds while it is sewn. */

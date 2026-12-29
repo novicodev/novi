@@ -20,6 +20,8 @@ Comprueba que cada ruta siga ahí antes de usarla. Si cambió, sigue el código 
 | Canción | `kit/music/InvitationMusic.tsx` | `facts.music`, si el pedido la contrató. Suena al tocar el botón. Dibuja `.musicArt` en el material del diseño y ajusta `--music-*` |
 | Pedido de prueba | `xvRomanticoFixtureInput` y `kit/scenes/samples.ts` | Ya puestos en `fixtures.ts` y en las pruebas |
 
+Las escenas se traen con `import()` en `LiveScenes.tsx`, como deja puesto el script. No importes `scenes.ts` ni lo que dibuja desde otro archivo `"use client"`: todas las invitaciones vendidas comparten ruta y lo descargarían los invitados de las demás. `pnpm build` y `pnpm test:runtime-bundle` lo comprueban.
+
 Hilo azul (PR 422) se hizo antes y tiene su propio motor y su propia lectura de datos.
 
 ## Límites de hoy

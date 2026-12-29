@@ -23,6 +23,8 @@ jobs:
         if: always()
       - run: pnpm build
         if: always()
+      - run: pnpm test:runtime-bundle
+        if: always()
   chrome:
     runs-on: ubuntu-latest
     timeout-minutes: 15
