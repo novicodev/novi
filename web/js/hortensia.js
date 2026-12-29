@@ -71,7 +71,7 @@ const cover = { screens: 1.4, opening: 5200, mount(x   )            {
 const date = { screens: 1.9, mount(x   )            {
   const { W } = x, ancha = isWide(x), { w, cy, cuentaY } = fecha(x), cx = W / 2, dia = String(x.facts.day), cuerpo = Math.min(w * 0.44, (w * 0.5) / ancho(dia));
   const pinta = pliego(x, 1, (c, p, e) => {
-    moja(c, pieza(picture("hortensia-mancha")), cx - w / 2, cy - w / 2, w, part(p, 0, 0.6), { escala: e, encima: (o) => { o.font = CURSIVA.replace("%", String(cuerpo)); o.textAlign = "center"; o.lineJoin = "round"; o.lineWidth = 2.4; o.strokeStyle = "rgba(52,50,112,.42)"; o.strokeText(dia, cx, cy + cuerpo * 0.27); o.fillStyle = "#fff"; o.fillText(dia, cx, cy + cuerpo * 0.27); } });
+    moja(c, pieza(picture("hortensia-mancha")), cx - w / 2, cy - w / 2, w, part(p, 0, 0.6), { escala: e, encima: (o) => { o.font = CURSIVA.replace("%", String(cuerpo)); o.textAlign = "center"; o.lineJoin = "round"; o.lineWidth = 2.4; o.strokeStyle = `rgba(52,50,112,${0.42 * part(p, 0.1, 0.4)})`; o.strokeText(dia, cx, cy + cuerpo * 0.27); o.fillStyle = "#fff"; o.fillText(dia, cx, cy + cuerpo * 0.27); } });
   });
   poner(x, "weekday", { x: W * 0.2, y: cy - w * 0.5 - 2, w: W * 0.6, h: 40 }, ancha ? 32 : 28, { cursiva: true }); poner(x, "month", { x: W * 0.08, y: cy + w * 0.44, w: W * 0.84, h: 44 }, ancha ? 34 : 30, { cursiva: true });
   const caja = Math.min(W * 0.88, 480), cuenta = document.createElement("div"), numeros                = [];
@@ -82,10 +82,10 @@ const date = { screens: 1.9, mount(x   )            {
 } };
 
 const ceremony = { screens: 1.9, mount(x   )            {
-  const ancha = isWide(x), { w, r, cx, top, pie } = arcada(x), cy = top + r;
+  const ancha = isWide(x), { w, r, cx, top, pie } = arcada(x), cy = top + r, ancho2 = Math.min(w * 2.6, (pie - top - 20 + w * 0.5) / 0.93);
   const arco = (c        , e        , s        ) => { const t = (a        ) => Math.sin(a * 5.1 + s) * 1.3 + Math.sin(a * 11.7 + s * 2) * 0.6; c.beginPath(); c.moveTo(cx - r - e + t(0), pie + 6 + s * 3); for (let i = 1; i <= 12; i++) c.lineTo(cx - r - e + t(i / 6), pie + (cy - pie) * (i / 12)); for (let i = 1; i <= 40; i++) { const a = Math.PI * (1 + i / 40); c.lineTo(cx + Math.cos(a) * (r + e + t(i / 7)), cy + Math.sin(a) * (r + e + t(i / 7 + 2))); } for (let i = 1; i <= 12; i++) c.lineTo(cx + r + e + t(i / 6 + 9), cy + (pie + 6 - cy) * (i / 12)); };
   const pinta = pliego(x, 2, (c, p, e) => {
-    c.save(); arco(c, 0, 1); c.closePath(); c.clip(); moja(c, pieza(picture("hortensia-mancha")), cx - w * 1.3, top - w * 0.5, w * 2.6, part(p, 0.02, 0.6), { escala: e, fuerza: 0.3 }); c.restore();
+    c.save(); arco(c, 0, 1); c.closePath(); c.clip(); moja(c, pieza(picture("hortensia-mancha")), cx - ancho2 / 2, top - w * 0.5, ancho2, part(p, 0.02, 0.6), { escala: e, fuerza: 0.3 }); c.restore();
     c.save(); c.globalAlpha = part(p, 0, 0.16) * 0.62; c.strokeStyle = "#4b5270"; c.lineWidth = 1.1; arco(c, 0, 1); c.stroke(); arco(c, 10, 4); c.stroke(); c.lineWidth = 0.7; arco(c, 1.5, 7); c.stroke(); c.restore();
   });
   let y = top + Math.min(w * 0.42, (pie - top) * 0.2); y += poner(x, "title", { x: cx - r * 0.8, y, w: w * 0.8, h: 40 }, ancha ? 27 : 25, { color: SUAVE }) + 2; y += poner(x, "hour", { x: cx - r * 0.86, y, w: w * 0.86, h: 80 }, w * 0.17, { cursiva: true, leading: 1.2 }) + 10; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 68 }, 27, { cursiva: true, leading: 1.15 }) + 4; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
@@ -102,7 +102,7 @@ const rsvp = { screens: 1.9, mount(x   )            {
   let y = cuelga; y += poner(x, "title", { x: W * 0.06, y, w: W * 0.88, h: 50 }, ancha ? 42 : 37, { cursiva: true, leading: 1.15 }) + 4; y += poner(x, "deadline", { x: W * 0.1, y, w: W * 0.8, h: 28 }, 18) + H * 0.014; y += poner(x, "status", { x: W * 0.1, y, w: W * 0.8, h: 26 }, 17, { color: SUAVE }) + 4;
   const alto = Math.min(48, H * 0.066); x.style(x.text("field"), { position: "absolute", left: `${cx - an / 2}px`, top: `${y}px`, width: `${an}px`, height: `${alto}px`, font: `400 18px ${LETRA}`, color: TINTA, background: "rgba(255,255,255,.75)", border: "1px solid #7481a8", borderRadius: "999px", textAlign: "center", zIndex: "3", pointerEvents: "auto" }); y += alto + 8; boton(x, x.text("yes"), { x: cx - an / 2, y, w: an, h: alto }, true); y += alto + 8; boton(x, x.text("no"), { x: cx - an / 2, y, w: an, h: alto });
   poner(x, "thanks", { x: W * 0.08, y: cuelga + 4, w: W * 0.84, h: 44 }, ancha ? 32 : 28); poner(x, "see", { x: W * 0.08, y: nombreY + (ancha ? 40 : 30), w: W * 0.84, h: 36 }, ancha ? 26 : 23);
-  const previo = ["title", "deadline", "status", "field", "yes", "no"]; const ve = () => { const v = part(p, 0.2, 0.55); for (const k of previo) seen(x.style, x.text(k), dijo ? 0 : v); seen(x.style, x.text("thanks"), dijo ? 1 : 0); seen(x.style, x.text("see"), dijo === "si" ? part(color, 0.3, 0.6) : 0); };
+  const previo = ["title", "deadline", "status", "field", "yes", "no"]; const ve = () => { const v = part(p, 0.08, 0.32); for (const k of previo) seen(x.style, x.text(k), dijo ? 0 : v); seen(x.style, x.text("thanks"), dijo ? 1 : 0); seen(x.style, x.text("see"), dijo === "si" ? part(color, 0.3, 0.6) : 0); };
   const corre = (t        ) => { const fin = dijo === "si" ? 1 : 0.24; color = Math.min(fin, color + Math.min(120, t - antes) / 4200); antes = t; pinta(p); ve(); cuadro = color < fin ? requestAnimationFrame(corre) : 0; };
   ve(); return { advance(q) { p = q; if (!cuadro) pinta(q); ve(); }, reply({ name, coming }) { dijo = coming ? "si" : "no"; nombre = coming ? name : ""; T = null; if (x.still) { color = coming ? 1 : 0.24; pinta(p); ve(); } else { cancelAnimationFrame(cuadro); antes = performance.now(); cuadro = requestAnimationFrame(corre); } } };
 } };
