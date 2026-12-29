@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default function Demo() {
-  return <DemoFrame name={name} eventType="Boda" requestHref="/request?design=olivo" fullCover>
+  return <DemoFrame name={name} eventType="Bodas" requestHref="/request?design=olivo" fullCover>
     <Invitation data={weddingDemo} />
   </DemoFrame>;
 }
