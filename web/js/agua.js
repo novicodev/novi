@@ -49,6 +49,6 @@ export function moja(c                          , q              , x        , y 
   const g = agua(); if (!g || !q || (p <= 0 && lapiz <= 0)) return; const { gl, lienzo, u } = g, h = (w * q.h) / q.w, W = Math.min(q.w, Math.round(w * escala)), H = Math.round((W * q.h) / q.w);
   if (lienzo.width < W || lienzo.height < H) { lienzo.width = Math.max(W, lienzo.width); lienzo.height = Math.max(H, lienzo.height); }
   gl.viewport(0, 0, W, H); gl.bindTexture(gl.TEXTURE_2D, q.tex); gl.uniform1f(u.p, p); gl.uniform1f(u.lapiz, lapiz); gl.uniform1f(u.alto, q.h); gl.drawArrays(gl.TRIANGLES, 0, 3);
-  let de                    = lienzo, sy = lienzo.height - H; if (encima) { de = document.createElement("canvas"); de.width = W; de.height = H; const o = de.getContext("2d") ; o.drawImage(lienzo, 0, sy, W, H, 0, 0, W, H); o.scale(W / w, W / w); o.translate(-x, -y); encima(o); sy = 0; }
-  c.save(); c.globalCompositeOperation = "multiply"; c.globalAlpha = fuerza; if (espejo) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y); c.drawImage(de, 0, sy, W, H, 0, 0, w, h); c.restore();
+  let de                    = lienzo, sy = lienzo.height - H; if (encima) { de = document.createElement("canvas"); de.width = W; de.height = H; const o = de.getContext("2d") ; o.fillStyle = "#fff"; o.fillRect(0, 0, W, H); o.drawImage(lienzo, 2, sy + 2, W - 4, H - 4, 2, 2, W - 4, H - 4); o.scale(W / w, W / w); o.translate(-x, -y); encima(o); sy = 0; }
+  c.save(); c.globalCompositeOperation = "multiply"; c.globalAlpha = fuerza; if (espejo) { c.translate(x + w, y); c.scale(-1, 1); } else c.translate(x, y); const b = (2 * w) / W; c.drawImage(de, 2, sy + 2, W - 4, H - 4, b, b, w - b * 2, h - b * 2); c.restore();
 }

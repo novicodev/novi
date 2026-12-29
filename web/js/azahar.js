@@ -76,11 +76,12 @@ const cover = { screens: 1.9, mount(x   )            {
   const { W, H, full } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cx = W / 2, cabe = ancha ? Math.min(W * 0.56, 760) : W * 0.8;
   const parte = (n        ) => { const p = versal(n).split(" "); if (p.length < 2 || ancho(versal(n)) * 40 < cabe) return [versal(n)]; let mejor = [versal(n)], v = 1e9; for (let i = 1; i < p.length; i++) { const l = [p.slice(0, i).join(" "), p.slice(i).join(" ")], a = Math.max(...l.map((q) => ancho(q))); if (a < v) { v = a; mejor = l; } } return mejor; };
   const A = parte(uno), B = dos ? parte(dos) : [], mayor = Math.max(...[...A, ...B].map((l) => ancho(l))), n = A.length + B.length, cuerpo = Math.min(cabe / mayor, H * (n > 2 ? 0.085 : 0.115), ancha ? 118 : 92), paso = cuerpo * 1.16, y = cuerpo * 0.34, alto = n * paso + (dos ? cuerpo * 0.78 : 0), arriba = H * (ancha ? 0.42 : 0.43) - alto / 2;
+  const fin = arriba + alto + cuerpo * 0.12 + 34;
   const h1 = x.stage.querySelector("h1"); x.style(h1, { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" });
   hoja(x, 0, (m, lee) => {
-    const e = ancha ? Math.min(560, W * 0.4) : W * 0.74; m.pon(lee("azahar-esquina"), W - e * 0.86, Math.min(-e * 0.24, arriba - 50 - e * 0.8), e);
-    const p = ancha ? Math.min(600, W * 0.37) : W * 1.12; m.pon(lee("azahar-grande"), ancha ? -p * 0.09 : -W * 0.06, full - p * (ancha ? 0.7 : 0.66), p);
-    if (ancha) { const q = p * 0.8; m.pon(lee("azahar-esquina"), W - q * 0.8, full - q * 0.62, q); }
+    const e = ancha ? Math.min(560, W * 0.4) : W * 0.84; m.pon(lee("azahar-esquina"), W - e * 0.88, Math.min(-e * 0.2, arriba - 52 - e * 0.78), e);
+    const p = ancha ? Math.min(600, W * 0.37) : W * 1.12; m.pon(lee("azahar-grande"), ancha ? -p * 0.09 : -W * 0.06, Math.max(full - p * (ancha ? 0.82 : 0.78), fin - p * 0.06), p);
+    if (ancha) { const q = p * 0.8; m.pon(lee("azahar-esquina"), W - q * 0.86, full - q * 0.66, q); }
     let b = arriba + cuerpo * 0.86; for (const l of A) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; }
     if (dos) { const yy = b - paso + cuerpo * 0.62; graba(m, { texto: "Y", x: cx, y: yy + y * 0.36, cuerpo: y * 1.25 }); for (const s of [-1, 1]) m.talla({ x: cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42) - 4, y: yy - 6, w: cuerpo * 0.83 + 8, h: 12 }, (o) => o.fillRect(cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42), yy - 1, cuerpo * 0.83, 2.2), (d) => -Math.max(0, d) * 1.2, true); b += cuerpo * 0.78; for (const l of B) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; } }
   });
@@ -89,8 +90,8 @@ const cover = { screens: 1.9, mount(x   )            {
 }, opening: 3000 };
 
 const date = { screens: 2.3, mount(x   )            {
-  const { W, H } = x, ancha = isWide(x), w = Math.min(ancha ? 300 : W * 0.452, H * 0.32), u = w / 5.2, cx = W / 2, cy = Math.max(w + 14, H * 0.39), dia = String(x.facts.day), cuerpo = Math.min(w * 1.02, (w * 1.15) / ancho(dia, 0));
-  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 0.5 - w, cy - w, w); m.pon(lee("azahar-corona-b"), cx + u * 0.5, cy - w, w, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.62, sy = Math.max(Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045) + 74, x.full - e * 0.66); m.pon(lee("azahar-esquina"), W - e * 0.72, sy, e); m.pon(lee("azahar-esquina"), -e * 0.28, sy, e, true); });
+  const { W, H } = x, ancha = isWide(x), w = Math.min(ancha ? 300 : W * 0.452, H * 0.32), u = w / 5.2, pw = u * 6.4, cx = W / 2, cy = Math.max(w + 14, H * 0.39), dia = String(x.facts.day), cuerpo = Math.min(w * 1.02, (w * 1.15) / ancho(dia, 0));
+  hoja(x, 1, (m, lee) => { m.pon(lee("azahar-corona-a"), cx - u * 5.7, cy - w, pw); m.pon(lee("azahar-corona-b"), cx + u * 5.7 - pw, cy - w, pw, true); graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.42, cuerpo, aire: 0 }, 1.25); const e = ancha ? 420 : W * 0.62, sy = Math.max(Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045) + 74, x.full - e * 0.66); m.pon(lee("azahar-esquina"), W - e * 0.76, sy, e); m.pon(lee("azahar-esquina"), -e * 0.24, sy, e, true); });
   const r = w * 1.2; poner(x, "weekday", { x: cx - r / 2, y: cy - cuerpo * 0.3 - 44, w: r, h: 34 }, ancha ? 28 : 23, { titulo: true, color: SUAVE }); poner(x, "month", { x: W * 0.08, y: cy + w + H * 0.02, w: W * 0.84, h: 40 }, ancha ? 32 : 27, { titulo: true, color: SUAVE, min: 14 });
   const caja = Math.min(W * 0.86, 480), y = Math.min(H - 92, cy + w + H * 0.02 + 40 + H * 0.045), cuenta = document.createElement("div"), numeros                = [];
   cuenta.style.cssText = `position:absolute;left:${(W - caja) / 2}px;top:${y}px;width:${caja}px;display:grid;grid-template-columns:repeat(4,1fr);color:${TINTA};text-align:center;z-index:2`;
@@ -105,7 +106,7 @@ const ceremony = { screens: 2.1, mount(x   )            {
   hoja(x, 2, (m, lee) => {
     // Un nicho: moldura hacia afuera y el fondo hundido.
     m.talla({ x: cx - r - 40, y: top - 40, w: w + 80, h: pie - top + 80 }, (o) => { arco(o, 0); o.fill(); }, (d) => d > 0 ? -Math.min(15, 15 * part(d, 0, 9)) : d > -20 ? 6.5 * Math.sqrt(Math.max(0, 1 - ((d + 10) / 9) ** 2)) : 0);
-    const k = w * 1.02; m.pon(lee("azahar-clave"), cx - k / 2, top - k * 0.235, k); const q = w * 0.66; m.pon(lee("azahar-esquina"), cx - r - q * 0.3, Math.min(full - q * 0.5, pie - q * 0.42), q, true);
+    const k = w * 1.2; m.pon(lee("azahar-clave"), cx - k / 2, top - k * 0.235, k); const q = w * 0.76; m.pon(lee("azahar-esquina"), cx - r - q * 0.3, Math.min(full - q * 0.5, pie - q * 0.42), q, true);
     graba(m, { texto: num, x: cx, y: cy + cuerpo * 0.95, cuerpo, aire: 0.02 }, 1.1);
   });
   poner(x, "title", { x: cx - r * 0.8, y: cy - cuerpo * 0.4, w: w * 0.8, h: 40 }, ancha ? 28 : 25, { titulo: true, color: SUAVE });
@@ -121,7 +122,7 @@ const rsvp = { screens: 2.3, mount(x   )            {
   const pared = hoja(x, 3, (m, lee) => {
     m.talla({ x: cx - vr - 24, y: top - 24, w: vw + 48, h: pie - top + 48 }, arco, (d) => d > 0 ? -Math.min(22, 22 * part(d, 0, 8)) : d > -13 ? 5 * Math.sqrt(Math.max(0, 1 - ((d + 6.5) / 6) ** 2)) : 0);
     cirio(m, cx, vy, vg, pie - 7, -18);
-    const k = ancha ? 380 : W * 0.6; m.pon(lee("azahar-esquina"), cx + vr - k * 0.08, pie - k * 0.62, k); m.pon(lee("azahar-esquina"), cx - vr - k * 0.92, pie - k * 0.62, k, true);
+    const k = ancha ? 430 : W * 0.68; m.pon(lee("azahar-esquina"), cx + vr - k * 0.08, pie - k * 0.62, k); m.pon(lee("azahar-esquina"), cx - vr - k * 0.92, pie - k * 0.62, k, true);
     if (nombre) { const l = versal(nombre), c = Math.min(ancha ? 84 : 66, (Math.min(W * 0.84, 620)) / ancho(l)); graba(m, { texto: l, x: cx, y: lugarNombre + c * 0.36, cuerpo: c }, 1.15); }
   }, (o, v, seg) => {
     const flama = clamp(v * 1.2); if (flama < 0.02) return; const s = x.still ? 0 : Math.sin(seg * 7.3) * 0.5 + Math.sin(seg * 12.7) * 0.3, h = vw * 0.36 * flama * (1 + s * 0.05), bx = cx + s * 0.8, by = vy + 2;

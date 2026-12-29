@@ -5,7 +5,7 @@ import { couple, isWide, part, picture, put, seen, waiting } from "./comun.js";
 
 
 const LETRA = '"Sorts Mill Goudy", Georgia, serif', CURSIVA = `italic 400 %px ${LETRA}`, TINTA = "#2f3a58", SUAVE = "#55618a";
-const AZUL                           = [66, 98, 172], ROSA                           = [178, 74, 116], LILA                           = [122, 92, 160];
+const AZUL                           = [72, 98, 160], ROSA                           = [168, 80, 116], LILA                           = [122, 92, 160];
 
 const nombres = ["papel", "hortensia-portada", "hortensia-mancha", "hortensia-rincon", "hortensia-una"];
 export const borra = () => {};
@@ -24,19 +24,19 @@ const boton = (x   , el                    , caja                               
 const cover = { screens: 1.4, opening: 5200, mount(x   )            {
   const { W, H, full } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cabe = ancha ? Math.min(W * 0.5, 720) : W * 0.84, cx = W / 2;
   const parte = (n        ) => { const p = n.split(" "); if (p.length < 2 || ancho(n) * 46 < cabe) return [n]; let mejor = [n], v = 1e9; for (let i = 1; i < p.length; i++) { const l = [p.slice(0, i).join(" "), p.slice(i).join(" ")], a = Math.max(...l.map(ancho)); if (a < v) { v = a; mejor = l; } } return mejor; };
-  const A = parte(uno), B = dos ? parte(dos) : [], n = A.length + B.length, cuerpo = Math.min(cabe / (Math.max(...[...A, ...B].map(ancho)) + (dos && n < 3 ? 0.35 : 0)), H * (n > 2 ? 0.1 : 0.15), ancha ? 150 : 112), paso = cuerpo * (n > 2 ? 0.98 : 1.04), alto = n * paso + (dos ? cuerpo * (n > 2 ? 0.5 : 0.12) : 0), arriba = H * (ancha ? 0.1 : 0.115) + 34;
+  const A = parte(uno), B = dos ? parte(dos) : [], n = A.length + B.length, cuerpo = Math.min(cabe / (Math.max(...[...A, ...B].map(ancho)) + (dos && n < 3 ? 0.35 : 0)), H * (n > 2 ? 0.1 : 0.15), ancha ? 150 : 112), paso = cuerpo * (n > 2 ? 0.98 : 1.04), alto = n * paso + (dos ? cuerpo * (n > 2 ? 0.72 : 0.12) : 0), arriba = H * (ancha ? 0.1 : 0.115) + 34;
   x.style(x.stage.querySelector("h1"), { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" });
                                                                               let R             = null;
   const escribe = (e        ) => {
     const o      = []; let y = arriba + cuerpo * 0.8, i = 0; const lado = dos && n < 3 ? cuerpo * 0.22 : 0;
     const pon = (s        , c                          , cc        , px        , py        ) => { const t = letra(s, CURSIVA, cc, c, e, ++i * 3 + s.length); if (t) o.push({ t, x: px - t.ancho / 2, y: py - t.pie, de: 0.1 + o.length * 0.12 }); };
     for (const s of A) { pon(s, dos ? AZUL : LILA, cuerpo, cx - lado, y); y += paso; }
-    if (dos) { if (n > 2) { pon("y", LILA, cuerpo * 0.62, cx, y - cuerpo * 0.36); y += cuerpo * 0.42; } else { y += cuerpo * 0.12; pon("y", LILA, cuerpo * 0.7, cx + lado - (ancho(dos) * cuerpo) / 2 - cuerpo * 0.24, y); } for (const s of B) { pon(s, ROSA, cuerpo, cx + lado + (n < 3 ? cuerpo * 0.1 : 0), y); y += paso; } }
+    if (dos) { if (n > 2) { pon("y", LILA, cuerpo * 0.62, cx, y - cuerpo * 0.3); y += cuerpo * 0.7; } else { y += cuerpo * 0.12; pon("y", LILA, cuerpo * 0.7, cx + lado - (ancho(dos) * cuerpo) / 2 - cuerpo * 0.24, y); } for (const s of B) { pon(s, ROSA, cuerpo, cx + lado + (n < 3 ? cuerpo * 0.1 : 0), y); y += paso; } }
     return o;
   };
   const pinta = pliego(x, (c, p, e) => {
-    R ??= escribe(e); const w = ancha ? Math.min(W * 0.66, 1000) : W * 1.34, h = w * 0.691, y = full - h * (ancha ? 0.86 : 0.93);
-    moja(c, pieza(picture("hortensia-portada")), cx - w * 0.52, y, w, part(p, 0.2, 1), { lapiz: part(p, 0, 0.2) * 0.75, escala: e });
+    R ??= escribe(e); const w = ancha ? Math.min(W * 0.74, 1120) : W * 1.52, h = w * 0.603, y = full - h * (ancha ? 0.86 : 0.93);
+    moja(c, pieza(picture("hortensia-portada")), cx - w * 0.52, Math.max(y, arriba + alto + cuerpo * 0.4 + 6 - h * 0.12), w, part(p, 0.2, 1), { lapiz: part(p, 0, 0.2) * 0.75, escala: e });
     for (const { t, x: rx, y: ry, de } of R) if (t) moja(c, t, rx, ry, t.ancho, part(p, de, de + 0.45), { escala: e });
   });
   poner(x, "kicker", { x: W * 0.1, y: arriba - 40, w: W * 0.8, h: 30 }, ancha ? 24 : 21, { color: SUAVE }); poner(x, "when", { x: W * 0.06, y: arriba + alto + cuerpo * (n > 2 ? 0.3 : 0.34), w: W * 0.88, h: 30 }, ancha ? 23 : 20);
@@ -47,7 +47,7 @@ const date = { screens: 1.9, mount(x   )            {
   const { W, H, full } = x, ancha = isWide(x), w = Math.min(W * (ancha ? 0.5 : 1.04), H * 0.62, 620), cx = W / 2, cy = Math.max(w * 0.48, H * 0.35), dia = String(x.facts.day), cuerpo = Math.min(w * 0.44, (w * 0.5) / ancho(dia));
   const cuentaY = Math.min(H - 84, cy + w * 0.46 + 74);
   const pinta = pliego(x, (c, p, e) => {
-    const rw = ancha ? 460 : W * 0.86, ry = Math.max(cuentaY + 66, full - rw * 0.42); moja(c, pieza(picture("hortensia-rincon")), W - rw * 0.62, ry, rw, part(p, 0.35, 1), { lapiz: part(p, 0.1, 0.4) * 0.7, escala: e });
+    const rw = ancha ? 560 : W * 0.94, ry = Math.max(cuentaY + 50, full - rw * 0.58); moja(c, pieza(picture("hortensia-rincon")), W - rw * 0.7, ry, rw, part(p, 0.35, 1), { lapiz: part(p, 0.1, 0.4) * 0.7, escala: e });
     moja(c, pieza(picture("hortensia-mancha")), cx - w / 2, cy - w / 2, w, part(p, 0.12, 0.78), { escala: e, encima: (o) => { o.font = CURSIVA.replace("%", String(cuerpo)); o.textAlign = "center"; o.lineJoin = "round"; o.lineWidth = 2.4; o.strokeStyle = "rgba(52,50,112,.42)"; o.strokeText(dia, cx, cy + cuerpo * 0.27); o.fillStyle = "#fff"; o.fillText(dia, cx, cy + cuerpo * 0.27); } });
   });
   poner(x, "weekday", { x: W * 0.2, y: Math.max(14, cy - w * 0.5 - 6), w: W * 0.6, h: 40 }, ancha ? 32 : 28, { cursiva: true }); poner(x, "month", { x: W * 0.08, y: cy + w * 0.44, w: W * 0.84, h: 44 }, ancha ? 34 : 30, { cursiva: true });
@@ -59,14 +59,14 @@ const date = { screens: 1.9, mount(x   )            {
 } };
 
 const ceremony = { screens: 1.9, mount(x   )            {
-  const { W, H, full } = x, ancha = isWide(x), w = Math.min(ancha ? 430 : W * 0.8, 440), cx = W / 2, r = w / 2, top = H * 0.07, pie = Math.min(H * 0.9, top + w * 1.85), cy = top + r;
+  const { W, H, full } = x, ancha = isWide(x), w = Math.min(ancha ? 430 : W * 0.8, 440), cx = W / 2, r = w / 2, top = H * 0.07, pie = Math.min(H * 0.92, top + w * 2.05), cy = top + r;
   const arco = (c        , e        , s        ) => { const t = (a        ) => Math.sin(a * 5.1 + s) * 1.3 + Math.sin(a * 11.7 + s * 2) * 0.6; c.beginPath(); c.moveTo(cx - r - e + t(0), pie + 6 + s * 3); for (let i = 1; i <= 12; i++) c.lineTo(cx - r - e + t(i / 6), pie + (cy - pie) * (i / 12)); for (let i = 1; i <= 40; i++) { const a = Math.PI * (1 + i / 40); c.lineTo(cx + Math.cos(a) * (r + e + t(i / 7)), cy + Math.sin(a) * (r + e + t(i / 7 + 2))); } for (let i = 1; i <= 12; i++) c.lineTo(cx + r + e + t(i / 6 + 9), cy + (pie + 6 - cy) * (i / 12)); };
   const pinta = pliego(x, (c, p, e) => {
-    c.save(); arco(c, 0, 1); c.closePath(); c.clip(); moja(c, pieza(picture("hortensia-mancha")), cx - w * 0.98, top - w * 0.42, w * 1.96, part(p, 0.12, 0.75), { escala: e, fuerza: 0.3 }); c.restore();
+    c.save(); arco(c, 0, 1); c.closePath(); c.clip(); moja(c, pieza(picture("hortensia-mancha")), cx - w * 1.3, top - w * 0.5, w * 2.6, part(p, 0.12, 0.75), { escala: e, fuerza: 0.3 }); c.restore();
     c.save(); c.globalAlpha = part(p, 0.02, 0.3) * 0.62; c.strokeStyle = "#4b5270"; c.lineWidth = 1.1; arco(c, 0, 1); c.stroke(); arco(c, 10, 4); c.stroke(); c.lineWidth = 0.7; arco(c, 1.5, 7); c.stroke(); c.restore();
-    const q = ancha ? 380 : W * 0.7, y = Math.min(full - q * 0.6, pie - q * 0.5), v = { lapiz: part(p, 0.05, 0.35) * 0.7, escala: e }; moja(c, pieza(picture("hortensia-rincon")), cx - r - q * 0.34, y, q, part(p, 0.3, 0.95), v); moja(c, pieza(picture("hortensia-rincon")), cx + r - q * 0.52, y + q * 0.12, q * 0.86, part(p, 0.4, 1), { ...v, espejo: true });
+    const q = ancha ? 430 : W * 0.78, y = Math.min(full - q * 0.6, pie - q * 0.5), v = { lapiz: part(p, 0.05, 0.35) * 0.7, escala: e }; moja(c, pieza(picture("hortensia-rincon")), cx - r - q * 0.4, y, q, part(p, 0.3, 0.95), v); moja(c, pieza(picture("hortensia-rincon")), cx + r - q * 0.46, y + q * 0.12, q * 0.86, part(p, 0.4, 1), { ...v, espejo: true });
   });
-  let y = top + w * 0.3; y += poner(x, "title", { x: cx - r * 0.8, y, w: w * 0.8, h: 40 }, ancha ? 27 : 25, { color: SUAVE }) + 2; y += poner(x, "hour", { x: cx - r * 0.86, y, w: w * 0.86, h: 80 }, w * 0.17, { cursiva: true, leading: 1.2 }) + 10; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 68 }, 27, { cursiva: true, leading: 1.15 }) + 4; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
+  let y = top + Math.min(w * 0.42, (pie - top) * 0.2); y += poner(x, "title", { x: cx - r * 0.8, y, w: w * 0.8, h: 40 }, ancha ? 27 : 25, { color: SUAVE }) + 2; y += poner(x, "hour", { x: cx - r * 0.86, y, w: w * 0.86, h: 80 }, w * 0.17, { cursiva: true, leading: 1.2 }) + 10; y += poner(x, "place", { x: cx - r * 0.84, y, w: w * 0.84, h: 68 }, 27, { cursiva: true, leading: 1.15 }) + 4; y += poner(x, "address", { x: cx - r * 0.84, y, w: w * 0.84, h: 70 }, 17.5, { leading: 1.3 }) + 18; boton(x, x.text("map"), { x: cx - 78, y, w: 156, h: 48 });
   return { advance: pinta };
 } };
 
