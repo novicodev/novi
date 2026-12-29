@@ -79,7 +79,7 @@ const cover = { screens: 1.9, mount(x   )            {
   const fin = arriba + alto + cuerpo * 0.12 + 34;
   const h1 = x.stage.querySelector("h1"); x.style(h1, { position: "absolute", width: "1px", height: "1px", overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" });
   hoja(x, 0, (m, lee) => {
-    const e = ancha ? Math.min(560, W * 0.4) : W * 0.84; m.pon(lee("azahar-esquina"), W - e * 0.88, Math.min(-e * 0.2, arriba - 52 - e * 0.78), e);
+    const e = ancha ? Math.min(560, W * 0.4) : Math.min(W * 0.84, 520); m.pon(lee("azahar-esquina"), W - e * 0.88, Math.min(-e * 0.2, arriba - 58 - e * 0.79), e);
     const p = ancha ? Math.min(640, W * 0.4) : W * 1.23; m.pon(lee("azahar-grande"), ancha ? -p * 0.09 : -W * 0.06, Math.max(full - p * (ancha ? 0.75 : 0.71), fin - p * 0.06), p);
     if (ancha) { const q = p * 0.8; m.pon(lee("azahar-esquina"), W - q * 0.86, full - q * 0.66, q); }
     let b = arriba + cuerpo * 0.86; for (const l of A) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; }
