@@ -19,11 +19,11 @@ for (const [size, sheet, mobile] of [[[390, 844], "portada-390", true], [[360, 6
 { const p = await page([390, 844]); await open(p, { nombre: "Laura", trato: "a", vieja: "1" }, 500); ok("una ya publicada no nombra al invitado", !(await p.locator("main").innerText()).includes("Laura") && !(await p.content()).includes("Querida Laura")); await p.context().close(); }
 // Confirmar en Novi
 if (live) for (const [size, sheet, mobile] of [[[390, 744], "novi-390", true], [[360, 640], "novi-360", true], [[1440, 900], "novi-1440", false]]) {
-  const p = await page(size, mobile); let saved = 0; await state(p, "pending", "Laura y Andrés", "grupo", 2);
+  const p = await page(size, mobile); let saved = 0; const who = sheet === "novi-360" ? LONG : "Laura y Andrés"; await state(p, "pending", who, "grupo", 2);
   await p.route("**/rest/v1/rpc/submit_guest_rsvp", async (r) => { saved++; await new Promise((x) => setTimeout(x, 300)); await r.fulfill({ json: [{ status: r.request().postDataJSON().p_status, updated_at: new Date().toISOString() }] }); });
-  await open(p, { nombre: "Laura y Andrés", trato: "grupo", invitacion: token }, 1500); await toReply(p); const w = mobile ? 300 : 620; await take(p, sheet, w);
+  await open(p, { nombre: who, trato: "grupo", invitacion: token }, 1500); await toReply(p); const w = mobile ? 300 : 620; await take(p, sheet, w);
   await p.getByRole("button", { name: "Confirmar asistencia" }).click(); await p.waitForTimeout(1300); await take(p, sheet, w); await p.waitForTimeout(3600); await take(p, sheet, w); ok(`${sheet} se guardó una vez`, saved === 1);
-  await p.unroute("**/rest/v1/rpc/get_guest_rsvp_state"); await state(p, "confirmed", "Laura y Andrés", "grupo", 2); await open(p, { nombre: "Laura y Andrés", trato: "grupo", invitacion: token }, 800); await toReply(p); await take(p, sheet, w);
+  await p.unroute("**/rest/v1/rpc/get_guest_rsvp_state"); await state(p, "confirmed", who, "grupo", 2); await open(p, { nombre: who, trato: "grupo", invitacion: token }, 800); await toReply(p); await take(p, sheet, w);
   if (D === "olivo") { await p.locator('[data-t="again"]').click(); await p.waitForTimeout(3200); }
   await p.getByRole("button", { name: "No podré asistir" }).click(); await p.waitForTimeout(3600); await take(p, sheet, w); await send(sheet); await p.context().close();
 }

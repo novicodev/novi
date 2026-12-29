@@ -29,7 +29,7 @@
 .title h1 { max-width: 11ch; margin: .1rem 0 .7rem; font: 400 clamp(4.4rem, 21vw, 8rem)/.98 var(--script); text-wrap: balance; }
 .title h1[data-long] { max-width: 14ch; font-size: clamp(3rem, 13vw, 5.5rem); }
 .coverDate { font-size: 1.3rem; }
-.guest { margin-top: .35rem; color: var(--gold); font-style: italic; }
+.guest { margin-top: .6rem; font-size: 1.55rem; line-height: 1.2; text-wrap: balance; color: var(--gold); font-style: italic; }
 .enter { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; margin-top: .5rem; color: var(--gold); font-size: 1.15rem; text-decoration: none; }
 .threshold { display: none; }
 .butterfly { position: absolute; display: grid; grid-template-columns: 1fr 1fr; aspect-ratio: 100 / 82; perspective: 200px; filter: drop-shadow(0 3px 4px #0a183855); animation: drift 9s var(--delay) ease-in-out infinite alternate; }

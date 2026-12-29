@@ -23,7 +23,7 @@ function RsvpResponse({ slug, token, className, scene }: { slug: string; token: 
     if (scene && name && status && status !== "pending") sendReply(box.current, { name, coming: status === "confirmed", settled: !pressed.current });
   }, [scene, name, status]);
   const answer = (status: "confirmed" | "declined") => { pressed.current = true; void respond(status); };
-  return <div ref={box} data-answered={status && status !== "pending" ? "" : undefined} className={`${styles.response} ${className}`} data-novi-rsvp aria-busy={phase === "loading" || phase === "saving"}>
+  return <div ref={box} data-scene={scene ? "" : undefined} data-answered={status && status !== "pending" ? "" : undefined} className={`${styles.response} ${className}`} data-novi-rsvp aria-busy={phase === "loading" || phase === "saving"}>
     {guest && <>
       <p className={styles.guest}>{guest.name}</p>
       <p>Hemos reservado {guest.cupos} {guest.cupos === 1 ? "cupo para ti" : "cupos para ustedes"}.</p>

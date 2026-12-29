@@ -49,7 +49,7 @@ const cover = sheet("marfil", "cover", (desk) => {
   const step = big * 0.84, top = H * (wide ? 0.44 : 0.40) - (lines.length * step) / 2, set = lines.map((line, i) => { const extra = two && i === half ? linkW() : 0, w = measure(line, font(big)) + extra; return { line, x: (W - w) / 2 + extra + (two ? (i < half ? -1 : 1) * Math.min((inner - w) / 2, W * 0.035) : 0), y: top + step * (i + 0.80), link: Boolean(extra) }; });
   desk.place("kicker", margin, top - Math.max(H * 0.095, 56), inner, 40, 0, serif(clamp(W * 0.066, 25, 34), GOLD)); rule("kicker", (time) => part(time, 0.5, 1.5));
   desk.place("when", margin, top + lines.length * step + H * 0.045, inner, 50, 0, plain(desk, INK)); rule("when", (time) => part(time, 1.6, 2.8));
-  if (facts.greeting) { desk.place("guest", margin, top + lines.length * step + H * 0.045 + 36, inner, 50, 0, plain(desk, GOLD)); rule("guest", (time) => part(time, 1.9, 3.1)); }
+  if (facts.greeting) { desk.place("guest", margin, top + lines.length * step + H * 0.045 + 38, inner, 66, 0, serif(clamp(W * 0.066, 23, 32), GOLD)); rule("guest", (time) => part(time, 1.9, 3.1)); }
   for (const name of ["rama-a", "rama-b"]) picture(name);
   const pad = Math.min(W * 0.042, 26);
   return { settled: 1, draw(c, u, time, sun) {

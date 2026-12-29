@@ -113,7 +113,7 @@ export const note: Build = ({ W, H, tall, u, left, theme, texts }) => {
   return { draw() {} };
 };
 
-/** The guest's name takes the place of the question, and the flower answers with them. */
+/** The name that the guest writes takes the place of the question, and the flower answers with them. */
 export const rsvp: Build = ({ W, H, tall, u, left, theme, still, style, text, texts, play, bloom, signature }) => {
   const width = tall ? W * 0.84 : 400 * u, x = tall ? (W - width) / 2 : left, high = Math.max(46, (tall ? 52 : 58) * u), align = tall ? "center" as const : "left" as const, anchor = tall ? W / 2 : left, half = (width - 10 * u) / 2, letters = { size: Math.max(15, 18 * u), family: BODY };
   const size = (tall ? 48 : 84) * u, head = texts.stack(tall ? W * 0.88 : W * 0.42, [{ key: "title", size, color: theme.title, leading: 1.08, height: size * 1.4 }, bodyRow("deadline", (tall ? 17 : 21) * u, theme.strong, { before: 4 * u }), bodyRow("status", (tall ? 17 : 21) * u, theme.text, { before: 2 * u, height: 56 * u })], align);
@@ -127,8 +127,9 @@ export const rsvp: Build = ({ W, H, tall, u, left, theme, still, style, text, te
   return {
     alive: true,
     reply({ name, coming, settled }) {
-      if (name !== guest) named = 0;
-      guest = name; goal = coming ? 1 : 0; style(title, { color: "transparent" });
+      goal = coming ? 1 : 0;
+      // Novi already names the guest under the question.
+      if (!novi) { if (name !== guest) named = 0; guest = name; style(title, { color: "transparent" }); }
       if (still || settled) { bloom.now = goal; named = 1; return; }
       if (running) return;
       running = true;
