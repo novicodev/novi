@@ -144,7 +144,8 @@ function column({ text, style }: SceneContext, box: { x: number; y: number; w: n
   const all = rows.map((row) => ({ ...row, node: text(row.key) })).filter(({ node }) => node?.textContent), measure = (k: number) => all.map(({ node, size, min = 16, title, button, leading = title ? 1.18 : 1.4 }) => { if (button) return { letter: size, h: 48, leading, wide: false }; const letter = Math.max(min, size * k), { lines, widest } = wrap(node!.textContent!, `400 ${letter}px ${title ? TITLE : BODY}`, box.w); return { letter, h: lines * letter * leading, leading, wide: widest > box.w }; });
   let k = 1, sizes = measure(k); const air = (i: number) => (i ? (all[i].gap ?? 6) * Math.max(k, 0.7) : 0), total = () => sizes.reduce((sum, { h }, i) => sum + h + air(i), 0);
   while (k > 0.5 && (total() > box.h || sizes.some(({ wide }) => wide))) { k -= 0.03; sizes = measure(k); }
-  let y = box.y + (from === "top" ? 0 : from === "middle" ? Math.max(0, (box.h - total()) / 2) : Math.max(0, box.h - total()));
+  // What does not fit between its limits goes up, never under the bar of the browser.
+  let y = box.y + (from === "top" ? 0 : from === "middle" ? (total() > box.h ? box.h - total() : (box.h - total()) / 2) : Math.max(0, box.h - total()));
   all.forEach(({ node, title, tone, button: map }, i) => { y += air(i); if (map) button(style, node, align === "left" ? box.x : box.x + box.w / 2 - 105, y, 210); else put(style, node, { x: box.x, y, w: box.w, h: 9999 }, { size: sizes[i].letter, min: 14, family: title ? TITLE : BODY, leading: sizes[i].leading, color: tone === "gold" ? GOLD : tone === "mist" ? MIST : CREAM, align }); y += sizes[i].h; });
   return { nodes: all.map(({ node }) => node), end: y };
 }

@@ -48,4 +48,16 @@ if (tarea.startsWith("ritmo")) {
     console.log(`# x${rate} ${out.join(" · ")}`); }
   await c.close();
 }
+if (tarea.startsWith("perfil")) {
+  const how = tarea.split(":")[1], c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), p = await c.newPage();
+  await p.addInitScript((how) => {
+    const P = CanvasRenderingContext2D.prototype, T = (window.__T = {}), maps = new WeakMap(), decode = HTMLImageElement.prototype.decode;
+    if (how === "bitmap") HTMLImageElement.prototype.decode = async function () { await decode.call(this); if (/hasta-la/.test(this.src) && !/foto/.test(this.src)) maps.set(this, await createImageBitmap(this)); };
+    const add = (k, t) => { const e = (T[k] ??= [0, 0]); e[0] += t; e[1]++; };
+    for (const m of ["drawImage", "fillRect", "fill", "createRadialGradient", "createLinearGradient", "putImageData", "getImageData", "createImageData", "clearRect"]) { const old = P[m]; P[m] = function (...a) { const t = performance.now(); if (m === "drawImage" && maps.has(a[0])) { const g = maps.get(a[0]); a[0] = g; } const o = old.apply(this, a); let k = m; if (m === "drawImage") k = a[0] instanceof HTMLImageElement ? a[0].src.split("/").pop() : a[0].constructor.name + (a[0].width > 100 ? a[0].width : "small"); add(k, performance.now() - t); return o; }; }
+  }, how);
+  await p.goto(`${base}/dev/hasta-la-medianoche?caso=completo`, { waitUntil: "load" }); await p.waitForSelector("[data-live]"); await p.waitForTimeout(4000);
+  for (const id of ["cover", "transport", "ceremony", "reception", "gallery", "rsvp"]) { const o = await p.evaluate(async (scene) => { for (const k in window.__T) delete window.__T[k]; const { top, height } = document.querySelector(`[data-scene="${scene}"]`).getBoundingClientRect(), from = scrollY + top, times = []; for (let i = 1, last = performance.now(); i <= 40; i++) { scrollTo({ top: from + (height * i) / 40, behavior: "instant" }); await new Promise(requestAnimationFrame); const now = performance.now(); times.push(now - last); last = now; } times.sort((x, y) => x - y); return `${Math.round(times[20])}/${Math.round(times[36])}ms ` + Object.entries(window.__T).sort((x, y) => y[1][0] - x[1][0]).slice(0, 9).map(([k, [t, n]]) => `${k} ${(t / 40).toFixed(1)}(${Math.round(n / 40)})`).join(" · "); }, id); console.log(`# ${id} ${o}`); }
+  await c.close();
+}
 await b.close();

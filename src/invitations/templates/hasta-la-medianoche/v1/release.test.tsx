@@ -44,7 +44,7 @@ describe("Hasta la medianoche readable page", () => {
     expect(html({ ...samples.minimo, capabilities: {} })).not.toMatch(/wa\.me|<input|Cómo llegar|undefined|null/);
   });
   it("says when the bus leaves, also at one", () => {
-    const leaves = (time: string) => text({ ...samples.completo, content: { ...samples.completo.content, transport: { ...samples.completo.content.transport!, departureTime: time } } });
+    const leaves = (time: string) => text({ ...samples.completo, content: { ...samples.completo.content, transport: { ...samples.completo.content.transport!, departureAt: `2027-11-20T${time}:00-05:00` } } });
     expect(leaves("15:30")).toMatch(/Sale a las 3:30/);
     expect(leaves("13:00")).toMatch(/Sale a la 1:00/);
   });
