@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { buildRequestQuote } from "@/lib/commercial/quote";
 import { readConfiguration, configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
+import { catalogHref } from "@/lib/portfolio/catalogFilters";
 import { CoverLayout, DesignCover, FormShell } from "@/components/onboarding/FormShell";
 import { OnboardingTitle } from "@/components/onboarding/onboarding-primitives";
 import { RequestForm } from "./RequestForm";
@@ -16,7 +17,7 @@ export default async function RequestPage({ searchParams }: { searchParams?: Pro
   if (!selection) redirect("/invitaciones");
   const configureHref = `/invitaciones/${selection.family.slug}/configurar?${configurationParams(selection.variant.slug, selection.addons, selection.eventType)}`;
   if (query.configured !== "1" || !selection.validAddons) redirect(configureHref);
-  return <FormShell aside={<Link href="/invitaciones" className="onboarding-link">Ver diseños</Link>}>
+  return <FormShell aside={<Link href={catalogHref(selection.family.catalogEventType)} className="onboarding-link">Ver diseños</Link>}>
     <CoverLayout cover={<DesignCover aria-label="Tu selección" design={{ name: selection.family.name, thumbnail: selection.variant.thumbnail, alt: selection.variant.alt }} />}>
       <div className="flex flex-col gap-8">
         <OnboardingTitle lead="Solicita tu" accent="invitación" description="Cuéntanos lo esencial para revisar tu solicitud." />
