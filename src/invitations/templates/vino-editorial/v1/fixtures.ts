@@ -1,4 +1,5 @@
 /** Fictitious sources for visual review; never a production selection source. */
+import { noviSignature } from "@/invitations/kit/signature/signature";
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { VinoEditorialData } from "./Invitation";
 import type { CompileVinoEditorialInput } from "./compile";
@@ -38,6 +39,7 @@ export const demo: VinoEditorialData = {
   },
   capabilities: { countdown: { fallback: "omit", payload: { target: "event-start" } },
     whatsappRsvp: { fallback: "omit", payload: { phone: "573000000000", message: "Confirmo mi asistencia a los XV de Alma." } },
+    noviSignature,
   },
 };
 

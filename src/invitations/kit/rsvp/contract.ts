@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NoviSignatureSchema } from "@/invitations/kit/signature/contract";
 import { CapabilityConfigSchema } from "@/invitations/runtime/invitationConfigV1";
 import type { ResolvedCommercialAccess } from "@/lib/commercial/entitlements";
 
@@ -8,6 +9,7 @@ export const ReactRsvpCapabilitiesSchema = CapabilityConfigSchema.extend({
     payload: z.object({ version: z.literal(1), source: z.literal("invitation-token") }).strict(),
     fallback: z.literal("generic"),
   }).strict().optional(),
+  noviSignature: NoviSignatureSchema.optional(),
 }).refine(value => !(value.noviRsvp && value.whatsappRsvp), {
   message: "Only one RSVP channel is allowed.",
 });

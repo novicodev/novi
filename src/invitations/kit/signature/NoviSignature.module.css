@@ -1,0 +1,8 @@
+/* Its own letter in every design; the color comes from the text around it. 44 px to touch, though it looks smaller. */
+.signature { display: grid; align-content: end; justify-items: center; box-sizing: border-box; width: fit-content; min-height: 44px; margin: 0 auto; padding: 0 14px 13px; color: inherit; font: 500 .875rem/18px var(--font-sans), system-ui, sans-serif; letter-spacing: normal; text-align: center; text-decoration: none; text-indent: 0; text-shadow: none; text-transform: none; white-space: nowrap; }
+.signature:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.signature:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+/* As tall as the small letters beside it, on the same line. */
+.mark { display: inline-block; width: 28px; height: 12px; margin-left: 2px; overflow: visible; vertical-align: baseline; fill: currentColor; }
+/* Out of the flow, at the end of the last section. */
+.foot { position: absolute; z-index: 2; bottom: 0; left: 50%; margin: 0; transform: translateX(-50%); pointer-events: auto; }

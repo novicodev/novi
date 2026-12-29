@@ -4,6 +4,7 @@ import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { PhotoGallery } from "@/invitations/kit/gallery/PhotoGallery";
 import { InvitationMusic } from "@/invitations/kit/music/InvitationMusic";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { Embroidery } from "./Embroidery";
 import { readFacts, sceneCopy, sceneOrder, type HiloAzulData, type SceneId } from "./facts";
 import { MusicArt } from "./MusicArt";
@@ -47,6 +48,7 @@ export default function Invitation({ data }: { data: HiloAzulData }) {
   return <main className={styles.invitation} data-release="hilo-azul@1">
     {sceneOrder(facts).map((id) => <section key={id} className={styles.scene} data-scene={id} aria-labelledby={copy[id].title || id === "rsvp" ? `hilo-${id}` : undefined}>
       <div className={styles.stage}>{content[id] ?? texts(id)}</div>
+      {id === "rsvp" && <NoviSignature data={data} design="hilo-azul" foot />}
     </section>)}
     {facts.music && <InvitationMusic song={facts.music}><MusicArt /></InvitationMusic>}
     <Embroidery facts={facts} />

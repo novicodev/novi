@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { isSigned, withSignature } from "@/invitations/kit/signature/signature";
 import { defaultRosaSettings, defaultXvRomanticoSettings } from "@/invitations/runtime/productionSettings";
 import { rosaFixtureInput } from "@/invitations/templates/rosa-ceremonial/v1/fixtures";
 import type { AuthoredRuntimeDraft } from "@/invitations/runtime/authoredConfig";
@@ -167,6 +168,28 @@ describe("simplified production actions", () => {
     expect(updates[0].payload).not.toHaveProperty("published_runtime");
     expect(updates[0].payload).not.toHaveProperty("status");
     expect(updates[0].filters).toContainEqual(["runtime_revision", 4]);
+  });
+
+  it("signs the first draft, keeps what the next ones had and obeys the operator", async () => {
+    const { saveInvitationDraft } = await import("./actions");
+    const save = async (storedDraft: AuthoredRuntimeDraft | null, signature?: boolean) => {
+      const { client, updates } = harness({ storedDraft });
+      getAuthorizedClient.mockResolvedValue(client);
+      expect(await saveInvitationDraft(projectId, signature)).toMatchObject({ success: true });
+      return updates[0].payload.runtime_draft as AuthoredRuntimeDraft;
+    };
+    const first = await save(null), removed = await save(first, false);
+    expect([first, await save(first), removed, await save(removed), await save(removed, true)].map(isSigned)).toEqual([true, true, false, false, true]);
+    expect(await saveInvitationDraft(projectId, "sí" as never)).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
+  });
+
+  it("publishes a draft from before the signature as it is", async () => {
+    const draft = withSignature(await savedDraft(), false);
+    const { client, updates } = harness({ storedDraft: draft });
+    getAuthorizedClient.mockResolvedValue(client);
+    const { publishInvitationDraft } = await import("./actions");
+    expect(await publishInvitationDraft(projectId, 4)).toMatchObject({ success: true });
+    expect(isSigned(updates[0].payload.published_runtime)).toBe(false);
   });
 
   it("moves a ready project to in_progress through the audited RPC after the draft is saved (#374)", async () => {

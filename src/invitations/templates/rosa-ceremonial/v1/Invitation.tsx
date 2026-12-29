@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { Hero } from "@/invitations/kit/hero/Hero";
 import type { CSSProperties } from "react";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -90,6 +91,6 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
       {noviRsvp && <><noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript><Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={publicFacts.event.slug} className={styles.internalRsvp} /></Suspense></>}
       <p className={styles.closingName}>{content.hero.protagonist}</p>
     </section>
-    <footer className={styles.footer}>{content.hero.protagonist} · Mis XV{content.footer?.message && <p>{content.footer.message}</p>}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}</footer>
+    <footer className={styles.footer}>{content.hero.protagonist} · Mis XV{content.footer?.message && <p>{content.footer.message}</p>}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}<NoviSignature data={data} design="rosa-ceremonial" /></footer>
   </main>;
 }

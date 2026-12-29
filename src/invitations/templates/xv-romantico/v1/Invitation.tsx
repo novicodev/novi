@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 /* eslint-disable @next/next/no-img-element -- signed preview and opaque public media */
 import { Hero } from "@/invitations/kit/hero/Hero";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -77,6 +78,6 @@ export default function Invitation({ data }: { data: XvRomanticoInvitationData }
       {rsvp?.deadline && <p>Confirma antes del {datePart(`${rsvp.deadline}T12:00:00-05:00`, { day: "numeric", month: "long" })}</p>}
     </section>}
     <section className={styles.closing} data-beat="closing" aria-label="Despedida"><span aria-hidden="true">❦</span><p className={styles.closingName}>{content.hero.protagonist}</p>{content.footer?.message && <p>{content.footer.message}</p>}</section>
-    <footer className={styles.footer}>{content.hero.protagonist} · Mis XV · {datePart(start, { day: "numeric", month: "numeric", year: "numeric" })}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}</footer>
+    <footer className={styles.footer}>{content.hero.protagonist} · Mis XV · {datePart(start, { day: "numeric", month: "numeric", year: "numeric" })}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}<NoviSignature data={data} design="xv-romantico" /></footer>
   </main>;
 }

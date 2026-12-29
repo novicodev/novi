@@ -1,5 +1,6 @@
 import { capitalize } from "@/invitations/kit/scenes/facts";
 import type { Reply } from "@/invitations/kit/scenes/stage";
+import { SIGNATURE_ROOM } from "@/invitations/kit/signature/signature";
 import { LETTER } from "../copy";
 import { GARMENT, garment, OUTFITS } from "./clothes";
 import { pieces, type Drawing, type StopContext } from "./journey";
@@ -155,8 +156,8 @@ export const note: Build = ({ H, W, tall, u, cx, cy, theme, texts }) => {
 };
 
 /** The answer plants a flower with the guest's name. */
-export const rsvp: Build = ({ facts, W, H, full, tall, u, cx, cy, still, stage, style, text, texts }) => {
-  const { flowers, leaves } = pieces(), greens = leaves({ sheets: ["", "", ""], light: "", leaves: ["#2b8f74", "#8fcf95", "#5bb28d"], flowers: ["pink", "pink", "pink"], title: "", soft: "", strong: "" }), middle = tall ? cx : cx - 220 * u, ink = "#0f4f49", ground = full - (tall ? 24 : 6) * u;
+export const rsvp: Build = ({ facts, W, H, full, tall, u, cx, cy, still, stage, style, text, texts, signature }) => {
+  const { flowers, leaves } = pieces(), greens = leaves({ sheets: ["", "", ""], light: "", leaves: ["#2b8f74", "#8fcf95", "#5bb28d"], flowers: ["pink", "pink", "pink"], title: "", soft: "", strong: "" }), middle = tall ? cx : cx - 220 * u, ink = "#0f4f49", ground = full - (tall || signature ? 24 : 6) * u - (signature ? SIGNATURE_ROOM : 0);
   const field = { w: (tall ? 312 : 340) * u, h: Math.max(48, 52 * u) }, half = { w: (field.w - 12 * u) / 2, h: field.h };
   const head = texts.stack((tall ? 350 : 460) * u, [{ key: "title", size: (tall ? 50 : 66) * u, color: ink, leading: 1.08, height: 90 * u }, bodyRow("deadline", (tall ? 17.5 : 20) * u, "#285e55", { before: 6 * u }), bodyRow("status", (tall ? 17.5 : 20) * u, "#285e55", { before: 3 * u, height: 56 * u })]);
   const input = texts.stack(field.w, [{ key: "field", size: 18 * u, family: BODY, color: ink, button: { ...field, background: "#ffffff" } }]), yes = texts.stack(half.w, [{ key: "yes", size: Math.max(15, 17.5 * u), family: BODY, color: "#ffffff", button: { ...half, background: "#c21f5c" } }]), no = texts.stack(half.w, [{ key: "no", size: Math.max(15, 17.5 * u), family: BODY, color: ink, button: { ...half, background: "rgba(255,255,255,.75)" } }]), footer = texts.stack((tall ? 340 : 460) * u, [bodyRow("footer", 17 * u, "#a3124a", { height: 70 * u })]);

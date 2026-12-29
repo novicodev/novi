@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ActionResult } from "@/lib/actions/events";
+import { signsNextDraft, withSignature } from "@/invitations/kit/signature/signature";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import { validateProductionAnswers } from "@/lib/onboarding/production";
@@ -46,6 +47,8 @@ export type RuntimeBuildContext = {
 export async function resolveProjectRuntimeBuild(
   supabase: SupabaseClient,
   projectId: string,
+  /** What the operator just chose; without it, `signsNextDraft` decides. */
+  options: { signature?: boolean } = {},
 ): Promise<ActionResult<RuntimeBuildContext>> {
   const { data: event, error: eventError } = await supabase
     .from("events")
@@ -235,7 +238,7 @@ export async function resolveProjectRuntimeBuild(
     data: {
       eventId: event.id,
       publicSlug: project.slug,
-      candidate: candidate.data,
+      candidate: recipe.status === "ready" ? withSignature(candidate.data, signsNextDraft(event.runtime_draft, options.signature)) : candidate.data,
       sourceAssets: assetRows.map((asset) => ({
         id: asset.id,
         storage_path: asset.storage_path,

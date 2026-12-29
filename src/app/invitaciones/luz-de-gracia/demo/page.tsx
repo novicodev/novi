@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { withSignature } from "@/invitations/kit/signature/signature";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 import { compileLuz } from "@/invitations/templates/luz-de-gracia/v1/compile";
@@ -25,7 +26,7 @@ export default async function LuzDeGraciaDemoPage() {
   if (!compiled.ok) {
     throw new Error(compiled.errors.map((error) => error.message).join(" "));
   }
-  const data = renderRuntimeConfig({ config: compiled.data, assets: [] });
+  const data = renderRuntimeConfig({ config: withSignature(compiled.data, true), assets: [] });
 
   return (
     <DemoFrame name="Luz de Gracia" eventType="Primera Comunión">

@@ -1,4 +1,5 @@
 import { capitalize } from "@/invitations/kit/scenes/facts";
+import { SIGNATURE_ROOM } from "@/invitations/kit/signature/signature";
 import { GARMENT, garment, OUTFITS } from "./clothes";
 import type { Drawing, StopContext } from "./journey";
 import { bodyRow, buttonRow, type Row } from "./layout";
@@ -113,11 +114,11 @@ export const note: Build = ({ W, H, tall, u, left, theme, texts }) => {
 };
 
 /** The guest's name takes the place of the question, and the flower answers with them. */
-export const rsvp: Build = ({ W, H, tall, u, left, theme, still, style, text, texts, play, bloom }) => {
+export const rsvp: Build = ({ W, H, tall, u, left, theme, still, style, text, texts, play, bloom, signature }) => {
   const width = tall ? W * 0.84 : 400 * u, x = tall ? (W - width) / 2 : left, high = Math.max(46, (tall ? 52 : 58) * u), align = tall ? "center" as const : "left" as const, anchor = tall ? W / 2 : left, half = (width - 10 * u) / 2, letters = { size: Math.max(15, 18 * u), family: BODY };
   const size = (tall ? 48 : 84) * u, head = texts.stack(tall ? W * 0.88 : W * 0.42, [{ key: "title", size, color: theme.title, leading: 1.08, height: size * 1.4 }, bodyRow("deadline", (tall ? 17 : 21) * u, theme.strong, { before: 4 * u }), bodyRow("status", (tall ? 17 : 21) * u, theme.text, { before: 2 * u, height: 56 * u })], align);
   const field = texts.stack(width, [{ key: "field", ...letters, color: "#fff4ee", button: { w: width, h: high, background: "rgba(255,255,255,.12)" } }]), yes = texts.stack(half, [{ key: "yes", ...letters, color: "#ffffff", button: { w: half, h: high, background: theme.button } }]), no = texts.stack(half, [{ key: "no", ...letters, color: "#fff4ee", button: { w: half, h: high, background: "transparent" } }]), footer = texts.stack(tall ? W * 0.84 : W * 0.42, [bodyRow("footer", (tall ? 16.5 : 19) * u, theme.strong, { height: 64 * u })], align);
-  const novi = text("novi"), form = novi ? H * 0.34 : field.height ? high * 2 + 26 * u : 0, total = head.height + form + (footer.height ? footer.height + 14 * u : 0) + 14 * u, top = tall ? Math.min(H * 0.475, H * 0.965 - total) : (H - total) / 2, low = head.place(anchor, top) + 12 * u;
+  const novi = text("novi"), form = novi ? H * 0.34 : field.height ? high * 2 + 26 * u : 0, total = head.height + form + (footer.height ? footer.height + 14 * u : 0) + 14 * u, top = tall ? Math.min(H * 0.475, H * 0.965 - total - (signature ? SIGNATURE_ROOM : 0)) : (H - total) / 2, low = head.place(anchor, top) + 12 * u;
   field.place(x, low); yes.place(x, low + high + 10 * u); no.place(x + half + 10 * u, low + high + 10 * u);
   if (novi) style(novi, { position: "absolute", left: `${x}px`, width: `${width}px`, top: `${low}px`, maxHeight: `${H * 0.4}px`, overflowY: "auto" });
   footer.place(anchor, low + form + 2 * u);
