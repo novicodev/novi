@@ -97,7 +97,7 @@ export function crecen(p      , orden        , alto        , baja        , junta
   for (const v of p.varas) { if (v.s0 === 0) vara++; const lim = frente[lado(p, v)]; let t          = []; for (const q of v.puntos) { if (q.s < lim && dentro(q.y)) t.push({ x: q.x, y: q.y - y0, nx: q.nx, ny: q.ny, r: q.r * Math.min(1, 0.25 + (lim - q.s) / (p.u * 4)) }); else if (t.length) { tallos.push(t); t = []; } } if (t.length > 1) tallos.push(t); }
   for (const b of p.brotes) {
     if (!dentro(b.y)) continue; const c = b.n[1] === "b" ? 1 : 0, final = b.s > 9e3 && b.flor && b.s >= 1e4, d = Math.hypot(b.x - p.cruce.x, b.y - p.cruce.y), abre = part(florece * 1.9 - Math.min(0.9, d / (p.u * 26)), 0, 1);
-    const antes = b.s < cruzaEn(p, c) ? p.u * 5 * part(baja, tope + 0.5, tope + 0.9) : 0, nace = final ? part(abre, 0, 0.35) : part((frente[c] + antes - b.s) / b.largo, 0, 1); if (nace <= 0.02) continue; const q = { ...b, y: b.y - y0, crece: nace };
+    const antes = b.s < cruzaEn(p, c) ? p.u * 5 * part(baja, tope + 0.5, tope + 0.9) : 0, nace = final ? part(abre, 0, 0.35) : part((frente[c] + antes - b.s) / b.largo, 0, 1); if (nace <= 0.02 || (!final && b.s > frente[c])) continue; const q = { ...b, y: b.y - y0, crece: nace };
     if (b.flor && !final && !b.abierta) { if (abre > 0.05) { const k = CUADROS[Math.min(5, Math.floor(abre * 5.99))]; Object.assign(q, { n: `f${b.flor}${k}`, crece: 0.55 + 0.45 * abre, base: 4, x: b.x + Math.cos(b.giro) * p.u * 0.5, y: q.y + Math.sin(b.giro) * p.u * 0.5 }); } }
     else if (b.flor) q.n = `f${b.flor}${b.abierta ? Math.min(5, Math.floor(nace * 5.99)) : Math.min(5, Math.floor(abre * 5.99))}`;
     piezas.push(q);

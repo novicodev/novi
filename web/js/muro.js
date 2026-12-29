@@ -91,7 +91,7 @@ void main(){
   float z; vec2 n; float l = 0.;
   if(k==0){ vec4 t = texture(base, v); o = t; gl_FragDepth = 1.-t.b; return; }
   if(k==1){ if(abs(v.y)>=1.) discard; float q = sqrt(1.-v.y*v.y); n = d.xy*v.y*.92; z = d.z*q*1.5+.4; }
-  else { vec3 t = lee(v); if(t.z<.014) discard; float q = k==2 ? 1. : d.w; n = t.xy*2.-1.004; if(k==2) n = vec2(d.x*n.x-d.y*n.y*sign(d.w), d.y*n.x+d.x*n.y*sign(d.w)); n *= q*smoothstep(.0,.05,t.z); z = k==2 ? t.z*d.z+abs(d.w)-1. : t.z*d.z*q; if(e.z>0.) l = smoothstep(e.z, e.z*.72, length(e.xy))*smoothstep(.15,.4,t.z); }
+  else { vec3 t = lee(v); if(t.z<.02) discard; float q = k==2 ? 1. : d.w; n = t.xy*2.-1.004; if(k==2) n = vec2(d.x*n.x-d.y*n.y*sign(d.w), d.y*n.x+d.x*n.y*sign(d.w)); n *= q*smoothstep(.0,.05,t.z); z = k==2 ? t.z*d.z+abs(d.w)-1. : t.z*d.z*q; if(e.z>0.) l = smoothstep(e.z, e.z*.72, length(e.xy))*smoothstep(.15,.4,t.z); }
   float h = (z+${BASE}.)/${ALTO}.; o = vec4(n*.5+.4995, h, l); gl_FragDepth = 1.-h;
 }`;
 
@@ -133,7 +133,7 @@ export function planta(p        , m      , atlas                  , tallos      
   for (const t of tallos) for (let i = 1; i < t.length; i++) { const lado = (c       , s        ) => { const r = c.r + 0.6; return [c.x + c.nx * r * s, c.y + A + c.ny * r * s, 0, s * 1.04]; }, a = t[i - 1], b = t[i]; for (const [c, s] of [[a, -1], [a, 1], [b, -1], [b, -1], [a, 1], [b, 1]]         ) v.push(...lado(c, s), c.nx, -c.ny, c.r, 0, 1, 0, 0, 0); }
   for (const { n, x, y, u, giro, espejo, base, crece } of piezas) {
     if (crece <= 0.02) continue; const [ax, ay, aw, ah, ox, oy] = PIEZAS[n], k = (u * crece) / 84, c = Math.cos(giro), s = Math.sin(giro), f = espejo ? -1 : 1;
-    cuatro([[0, 0], [aw, 0], [0, ah], [aw, ah]].map(([i, j]) => { const X = (i - ox) * k, Y = (j - oy) * k * f; return [x + X * c - Y * s, y + A + X * s + Y * c, (ax + i) / ATLAS[0], (ay + j) / ATLAS[1], (i - ox) / 84, (j - oy) / 84]; }), [c, -s, 0.9 * 0.42 * u * crece, f * (1 + base)], 2, n[0] === "f" ? (n[1] === "a" ? 0.7 : 0.26) : 0);
+    cuatro([[3, 3], [aw - 3, 3], [3, ah - 3], [aw - 3, ah - 3]].map(([i, j]) => { const X = (i - ox) * k, Y = (j - oy) * k * f; return [x + X * c - Y * s, y + A + X * s + Y * c, (ax + i) / ATLAS[0], (ay + j) / ATLAS[1], (i - ox) / 84, (j - oy) / 84]; }), [c, -s, 0.9 * 0.42 * u * crece, f * (1 + base)], 2, n[0] === "f" ? (n[1] === "a" ? 0.6 : 0.24) : 0);
   }
   const sueltas = v.length / 12;
   for (const { imagen, x, y, w, crece } of figuras) { const h = (w * imagen.naturalHeight) / 3 / imagen.naturalWidth; cuatro([[x - w / 2, y - h + A, 0, 0], [x + w / 2, y - h + A, 1, 0], [x - w / 2, y + A, 0, 1], [x + w / 2, y + A, 1, 1]], [1, 0, 0.082 * Math.max(w, h), crece], 3); }
