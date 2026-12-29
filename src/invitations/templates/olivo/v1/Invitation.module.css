@@ -1,0 +1,44 @@
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500; src: url("/invitation-releases/olivo/v1/fonts/cormorant-garamond-latin-500-italic.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("/invitation-releases/olivo/v1/fonts/manrope-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+
+.invitation { --paper: #f7f2e7; --ink: #3f4a37; --accent: #6b4d12; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #2f3829; --viewer-ink: #f8f1de; --viewer-key: #d3ae62; --music-back: #f7f2e7; --music-ink: #3f4a37; --music-sign: #3f4a37; font: 500 1.0625rem/1.6 Manrope, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.invitation * { box-sizing: border-box; margin: 0; }
+
+/* The readable page: what is seen without JavaScript, and the starting place of every text. */
+.scene { position: relative; }
+.stage { position: relative; display: grid; justify-items: center; align-content: safe center; gap: .7em; padding: 11vh 8vw; text-align: center; }
+.stage p { max-width: 34rem; white-space: pre-line; overflow-wrap: anywhere; }
+.stage h1 { font: italic 500 clamp(3.2rem, 16vw, 6.5rem)/.98 "Cormorant Garamond", Georgia, serif; overflow-wrap: anywhere; }
+.stage h2 { font: italic 500 2.3em/1.15 "Cormorant Garamond", Georgia, serif; }
+.stage img[data-photo] { width: min(100%, 20rem); aspect-ratio: 4 / 5; object-fit: cover; border: 10px solid #fffdf8; }
+.stage a { display: grid; place-items: center; }
+.stage :is(a, input) { min-height: 48px; padding: .6em 1.6em; border: 1px solid #a58546; border-radius: 0; background: transparent; color: var(--ink); font: inherit; text-align: center; text-decoration: none; }
+.stage input { display: block; width: min(100%, 20rem); font-size: 1.0625rem; appearance: none; }
+.stage input::placeholder { color: #6a6f5c; opacity: 1; width: 100%; text-align: center; }
+.stage a[data-t="yes"] { border-color: var(--ink); background: var(--ink); color: #f8f1de; }
+.stage button { font: inherit; }
+.stage :is(a, input, button):focus-visible { outline: 3px solid #a37c33; outline-offset: 3px; }
+.stage [data-t="left"] { display: flex; gap: 1.25rem; }
+.stage [data-t="left"] span { display: grid; }
+.stage [data-unit] { font-size: 1.8em; font-variant-numeric: tabular-nums; }
+.noviRsvp { --novi-rsvp-display: "Cormorant Garamond", Georgia, serif; --novi-rsvp-radius: 0; --novi-rsvp-ink: var(--ink); --novi-rsvp-paper: #f8f1de; }
+.invitation:not([data-live]) [data-ending] { display: none; }
+/* Drawn by the scene: read aloud, not seen. */
+.invitation[data-live] [data-spoken] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Staged: each sheet comes up over the one before, which waits still under it. */
+.invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); pointer-events: none; }
+.invitation[data-live] .scene + .scene { margin-top: -100vh; margin-top: -100lvh; }
+.invitation[data-live] .stage { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; overflow: hidden; padding: 0; }
+.invitation[data-live] .stage p { max-width: none; }
+.invitation[data-live] .stage :is(a, input) { display: block; min-height: 0; padding: 0; border: 0; background: transparent; }
+.invitation[data-live] .stage [data-t="again"] { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.invitation[data-live] .stage [data-gallery] button { pointer-events: auto; }
+/* Without motion they are sheets one after another; only the torn edge goes over the one before. */
+@media (prefers-reduced-motion: reduce) { .invitation[data-live] .scene + .scene { margin-top: -44px; } }
+
+.musicArt { width: 100%; height: 100%; }
+.musicArt > g { transform-origin: 28px 28px; animation: turn 18s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt > g { animation-play-state: running; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .musicArt > g { animation: none; } }

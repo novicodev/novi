@@ -17,17 +17,21 @@ import { XV_GALLERY_MAX } from "./schema";
 
 type XvSettings = { revision: number; release: { implementationKey: string; version: 1 } };
 
+type Facts = ReturnType<typeof resolveRuntimeFacts>;
+
 export type XvTemplate<Settings extends XvSettings, Draft> = {
   /** Public name, used in operator-facing errors. */
   name: string;
   artwork: string;
   supportedCapabilities: Parameters<typeof resolveCapabilityConfigV1>[0]["supportedCapabilities"];
   schemas: { settings: z.ZodType<Settings>; draft: z.ZodType<Draft> };
+  /** Confirmed answers that only another kind of event has, added to its content. */
+  extraContent?: (facts: Facts) => Record<string, unknown>;
 };
 
 const missing = (message: string): CompilerResult<never> => ({ ok: false, errors: [{ source: "assets", code: "INVALID_ASSET", message, path: ["assets"] }] });
 
-/** Every XV template compiles the same confirmed facts; only its exact schemas and look change. */
+/** Every XV template compiles the same confirmed facts; only its exact schemas and look change. Weddings use it through `weddingRecipe`. */
 export function compileXvTemplate<Settings extends XvSettings, Draft>(
   template: XvTemplate<Settings, Draft>,
   input: CanonicalRuntimeInput & { settings: Settings },
@@ -64,7 +68,7 @@ export function compileXvTemplate<Settings extends XvSettings, Draft>(
     schemaVersion: 1,
     release,
     publicFacts: content.data.publicFacts,
-    content: { ...content.data.content, ...(transport.data ? { transport: transport.data } : {}) },
+    content: { ...content.data.content, ...(transport.data ? { transport: transport.data } : {}), ...template.extraContent?.(facts) },
     design: { ...design, artwork: template.artwork, sequence: content.data.content.moments.length === 2 ? "ceremonial" : "compact" },
     capabilities: {
       ...capabilities.data, ...resolveNoviRsvpCapability(input.commercialAccess),

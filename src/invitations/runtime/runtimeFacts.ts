@@ -43,7 +43,7 @@ export type RuntimeFacts = {
   }>;
   rsvpCandidate?: RuntimeFact<{ channel: "whatsapp"; contact: string; deadline?: string }>;
   music?: RuntimeFact<{ requested: boolean; eligible: boolean }>;
-  /** Only weddings. No template reads it yet: the first wedding design decides how each one shows. */
+  /** Only weddings: `templates/weddingRecipe` takes it to the document. */
   wedding?: RuntimeFact<{
     ceremony?: "religious" | "civil";
     story?: string;

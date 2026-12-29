@@ -36,7 +36,10 @@ const XvCapabilitiesSchema = ReactRsvpCapabilitiesSchema.safeExtend({
   }).strict().optional(),
 });
 
-function validateDocument(value: { content: { moments: Array<{ kind: string }> }; design: { sequence: "compact" | "ceremonial" }; capabilities: { music?: unknown }; assets: ReadonlyArray<{ role: string }> }, ctx: z.RefinementCtx) {
+type EventDocument = { content: { moments: Array<{ kind: string }> }; design: { sequence: "compact" | "ceremonial" }; capabilities: { music?: unknown }; assets: ReadonlyArray<{ role: string }> };
+/** Runs once the shape is valid. TypeScript can't follow it through a generic content, so the shape is stated here. */
+function validateDocument(document: unknown, ctx: z.RefinementCtx) {
+  const value = document as EventDocument;
   if (Boolean(value.capabilities.music) !== value.assets.some((asset) => asset.role === "audio")) ctx.addIssue({ code: "custom", path: ["capabilities", "music"], message: "La canción y su archivo van juntos." });
   const kinds = value.content.moments.map((moment) => moment.kind);
   const valid = value.design.sequence === "compact"
@@ -45,9 +48,18 @@ function validateDocument(value: { content: { moments: Array<{ kind: string }> }
   if (!valid) ctx.addIssue({ code: "custom", path: ["content", "moments"], message: "La release requiere recepción, con ceremonia previa opcional." });
 }
 
+const xvContent = ContentConfigSchema.extend({ moments: ContentConfigSchema.shape.moments.max(2), transport: OrganizedTransportSchema.optional() });
+
 /** Exact v1 schemas of an XV template: literal release and design, shared content. */
 export function defineXvSchemas<const Key extends string, const Variant extends string, const Palette extends string, const Typography extends string, const Artwork extends string>(
   recipe: XvRecipe<Key, Variant, Palette, Typography, Artwork>,
+) {
+  return defineEventSchemas(recipe, "xv", xvContent);
+}
+
+/** The same document for any kind of event: only its type and its content change. */
+export function defineEventSchemas<const Key extends string, const Variant extends string, const Palette extends string, const Typography extends string, const Artwork extends string, const Type extends "xv" | "wedding", Content extends typeof ContentConfigSchema>(
+  recipe: XvRecipe<Key, Variant, Palette, Typography, Artwork>, type: Type, content: Content,
 ) {
   const release = z.object({ implementationKey: z.literal(recipe.key), version: z.literal(1) }).strict();
   const look = {
@@ -72,9 +84,9 @@ export function defineXvSchemas<const Key extends string, const Variant extends 
       }).strict(),
     }).strict(),
     publicFacts: PublicFactsConfigSchema.extend({
-      event: PublicFactsConfigSchema.shape.event.extend({ type: z.literal("xv"), timeZone: z.literal("America/Bogota") }),
+      event: PublicFactsConfigSchema.shape.event.extend({ type: z.literal(type), timeZone: z.literal("America/Bogota") }),
     }),
-    content: ContentConfigSchema.extend({ moments: ContentConfigSchema.shape.moments.max(2), transport: OrganizedTransportSchema.optional() }),
+    content,
     design: z.object({ ...look, artwork: z.literal(recipe.artwork), sequence: z.enum(["compact", "ceremonial"]) }).strict(),
     capabilities: XvCapabilitiesSchema,
   }).strict();
