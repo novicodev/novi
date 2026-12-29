@@ -139,6 +139,21 @@ Los lectores leen `release`, buscan la definición y validan con su
 `templates/registry.test.tsx` recorre el registro y exige fixtures abundante y
 reducido por versión, que compilen, validen como draft y publicado, y rendericen.
 
+### Qué descarga un invitado
+
+Todas las invitaciones vendidas salen de la misma ruta, `/[slug]`. El `import()` de
+`load` separa el código en el servidor, pero no en el navegador: Next.js reúne en esa
+ruta los componentes de cliente de todas las plantillas y cada invitado los descarga,
+aunque su invitación use una sola
+([guía de Next.js](https://nextjs.org/docs/app/guides/lazy-loading#importing-client-components)).
+
+Por eso lo pesado de un diseño, como sus escenas o su bordado, se trae con `import()`
+desde un archivo de cliente, dentro del efecto que lo monta: `LiveScenes.tsx` en los
+diseños por escenas y `Embroidery.tsx` en Hilo azul. Un `import` normal de ese código en
+cualquier archivo `"use client"` de la plantilla, aunque sea por una constante, vuelve a
+repartirlo a todos. `pnpm test:runtime-bundle`, después de `pnpm build`, mide lo que
+comparten todas las invitaciones y falla si pasa del límite; también corre en cada PR.
+
 ### Archivos que se tocan para añadir una plantilla
 
 1. La carpeta `templates/<id>/vN/`: `Invitation.tsx` + CSS, `manifest.ts`,

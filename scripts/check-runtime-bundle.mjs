@@ -1,18 +1,20 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import vm from "node:vm";
+import { gzipSync } from "node:zlib";
 
 const buildRoot = join(process.cwd(), ".next");
 
-function clientModules(route) {
+function clientManifest(route) {
   const path = join(buildRoot, "server/app", route, "page_client-reference-manifest.js");
   if (!existsSync(path)) throw new Error(`Missing client-reference manifest: ${route}`);
   const context = { globalThis: {} };
   vm.runInNewContext(readFileSync(path, "utf8"), context);
   const manifest = context.globalThis.__RSC_MANIFEST?.[`/${route}/page`];
   if (!manifest) throw new Error(`Could not parse manifest: ${route}`);
-  return Object.keys(manifest.clientModules);
+  return manifest;
 }
+const clientModules = (route) => Object.keys(clientManifest(route).clientModules);
 
 // /i/[slug] is a redirect, not the invitation renderer. The public canonical
 // route intentionally serves both persisted pipelines; it may reference legacy.
@@ -49,11 +51,26 @@ const implementationFiles = filesUnder(join(buildRoot, "server")).filter((path) 
 );
 if (!implementationFiles.length) throw new Error("Shared implementation was not emitted in a server chunk");
 
+// Every sold invitation is served by `/[slug]`, and its guests download the client
+// code of all the templates. Each design brings its scenes with `import()`, so this
+// stays almost the same however many designs there are.
+const SHARED_LIMIT_KB = 30;
+const { entryJSFiles } = clientManifest("[slug]");
+const site = new Set(entryJSFiles["[project]/src/app/layout"]);
+const sharedFiles = entryJSFiles["[project]/src/app/[slug]/page"].filter((path) => !site.has(path));
+if (!sharedFiles.length) throw new Error("Could not find the client code of /[slug]");
+const sharedKb = sharedFiles.reduce((sum, path) => sum + gzipSync(readFileSync(join(buildRoot, path))).length, 0) / 1024;
+if (sharedKb > SHARED_LIMIT_KB) {
+  throw new Error(`Every sold invitation downloads ${sharedKb.toFixed(1)} KB of client code of all the templates, over the limit of ${SHARED_LIMIT_KB} KB. A "use client" file is probably importing the scenes of a design at the top: bring them with import(), as in src/invitations/kit/scenes/LiveScenes.tsx.`);
+}
+
 console.log(JSON.stringify({
   route: "/[slug]",
   runtimeIslands: requiredIslands,
   previewLegacyModules: 0,
   publicLegacyModules: publicModules.filter((path) => path.includes("/invitations/legacy/")).length,
   implementationChunks: implementationFiles.map((path) => relative(buildRoot, path)),
-  // A manifest check does not measure per-request network loading or byte cost.
+  // Compressed JavaScript of `/[slug]` on top of what the whole site loads.
+  sharedByEveryInvitationKb: Number(sharedKb.toFixed(1)),
+  sharedLimitKb: SHARED_LIMIT_KB,
 }, null, 2));
