@@ -7,8 +7,8 @@ export function GuestSummary({ summary: { seats, total, people, ...count } }: { 
   const share = (value: number) => ({ width: `${seats ? (value / seats) * 100 : 0}%` });
   return (
     <section aria-label="Resumen de invitados" className="rounded-2xl border bg-card p-5 sm:p-6">
-      <dl className="grid grid-cols-3 gap-x-4 gap-y-5 sm:grid-cols-[1.4fr_1fr_1fr]">
-        <div className="col-span-3 sm:col-span-1">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-[1.4fr_1fr_1fr]">
+        <div className="col-span-2 sm:col-span-1">
           <dt className="text-sm text-muted-foreground">Personas confirmadas</dt>
           <dd className="mt-1 font-[family-name:var(--font-fraunces)] text-5xl leading-none tabular-nums text-primary">
             {people.confirmed}
@@ -20,7 +20,7 @@ export function GuestSummary({ summary: { seats, total, people, ...count } }: { 
             ["No asistirán", people.declined, count.declined],
           ] as const
         ).map(([label, value, records]) => (
-          <div key={label} className="col-span-1">
+          <div key={label}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-1 text-2xl font-semibold tabular-nums" title={invitations(records)}>
               {value}

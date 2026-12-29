@@ -128,6 +128,10 @@ for (const width of [320, 390, 768, 1440]) {
       await page.getByRole("button", { name: "Limpiar filtros", exact: true }).click();
       await expect(page.getByRole("article")).toHaveCount(3);
       await page.screenshot({ path: testInfo.outputPath(`list-${width}.png`), fullPage: true });
+      // The card clips what does not fit, so the last action says whether the row does.
+      const edge = (await page.getByRole("article").first().boundingBox())!;
+      const last = (await page.getByRole("article").first().getByRole("button", { name: "Editar", exact: true }).boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(edge.x + edge.width);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
