@@ -155,6 +155,11 @@ export const note: Build = ({ H, W, tall, u, cx, cy, theme, texts }) => {
   } };
 };
 
+/** The two lines most alike, so that no word hangs alone. */
+const halves = (name: string) => {
+  const words = name.split(" "), cuts = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]);
+  return cuts.sort((a, b) => Math.max(...a.map((row) => row.length)) - Math.max(...b.map((row) => row.length)))[0] ?? [name];
+};
 /** The answer plants a flower with the guest's name. */
 export const rsvp: Build = ({ facts, W, H, full, tall, u, cx, cy, still, stage, style, text, texts, signature }) => {
   const { flowers, leaves } = pieces(), greens = leaves({ sheets: ["", "", ""], light: "", leaves: ["#2b8f74", "#8fcf95", "#5bb28d"], flowers: ["pink", "pink", "pink"], title: "", soft: "", strong: "" }), middle = tall ? cx : cx - 220 * u, ink = "#0f4f49", ground = full - (tall || signature ? 24 : 6) * u - (signature ? SIGNATURE_ROOM : 0);
@@ -180,13 +185,13 @@ export const rsvp: Build = ({ facts, W, H, full, tall, u, cx, cy, still, stage, 
     const k = part(t, 0, 0.5);
     beds.forEach(({ x, height, piece, size }, i) => { const h = height * k, odd = i % 2; c.strokeStyle = odd ? "#2b8f74" : "#3f9d7c"; c.lineWidth = 5 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x, ground); c.quadraticCurveTo(x + (odd ? 14 : -14) * u, ground - h * 0.5, x, ground - h); c.stroke(); place(c, greens[2], x + (odd ? 6 : -6) * u, ground - h * 0.42, u * 0.55 * k, odd ? -0.5 : -2.6, 0.05); place(c, piece, x, ground - h, size * u * k, (1 - k) * -2 + i); });
     if (grown && guest) {
-      const stem = part(grown, 0, 0.45), bloom = part(grown, 0.35, 1), under = novi ? low + novi.offsetHeight + 84 * u : low + field.h * 2 + 100 * u, h = (tall ? Math.max(150 * u, Math.min(214 * u, ground - under)) : 300 * u) * stem, x = tall ? cx : W * 0.72;
+      const stem = part(grown, 0, 0.45), bloom = part(grown, 0.35, 1), under = novi ? low + novi.offsetHeight + 84 * u : low + field.h * 2 + 100 * u, h = (tall ? Math.max(136 * u, Math.min(214 * u, ground - under)) : 300 * u) * stem, x = tall ? cx : W * 0.72;
       c.strokeStyle = "#1a6f60"; c.lineWidth = 6.5 * u; c.lineCap = "round"; c.beginPath(); c.moveTo(x, ground); c.quadraticCurveTo(x - 18 * u, ground - h * 0.5, x, ground - h); c.stroke(); for (const [at, angle] of [[0.3, -0.5], [0.44, -2.6]]) place(c, greens[2], x - 8 * u, ground - h * at, u * 0.7 * stem, angle, 0.05);
       place(c, flowers.pink, x, ground - h, u * 1.2 * bloom, (1 - bloom) * -2.4);
     }
     blades.forEach((angle, i) => place(c, greens[i % 2], cx + (i / (blades.length - 1) - 0.5) * W * 1.15, ground + 14 * u, u * 0.55, -TAU / 4 + angle, 0.05));
     if (grown && guest) {
-      const tag = ease((part(grown, 0.35, 1) - 0.5) / 0.5); if (tag) { const size = Math.min(25 * u, (W * (tall ? 0.7 : 0.3)) / widthOf(guest, 1)), w = Math.max(90 * u, widthOf(guest, size) + 40 * u); c.save(); c.translate(tall ? cx : W * 0.72, ground - (tall ? 92 : 130) * u); c.rotate(-0.05); c.scale(tag, tag); card(c, -w / 2, -21 * u, w, 42 * u, 10 * u, CREAM, 0.35); write(c, guest, 0, 8.5 * u, size, "#b01650"); c.restore(); }
+      const tag = ease((part(grown, 0.35, 1) - 0.5) / 0.5); if (tag) { const room = W * (tall ? 0.7 : 0.3), rows = widthOf(guest, 14 * u) > room ? halves(guest) : [guest], widest = Math.max(...rows.map((row) => widthOf(row, 1))), size = Math.min((rows.length > 1 ? 19 : 25) * u, room / widest), w = Math.max(90 * u, widest * size + 40 * u), high = rows.length > 1 ? 58 * u : 42 * u; c.save(); c.translate(tall ? cx : W * 0.72, ground - (tall ? 92 : 130) * u); c.rotate(-0.05); c.scale(tag, tag); card(c, -w / 2, -high / 2, w, high, 10 * u, CREAM, 0.35); rows.forEach((row, i) => write(c, row, 0, 8.5 * u + (i - (rows.length - 1) / 2) * size * 1.15 - (rows.length - 1) * 2.5 * u, size, "#b01650")); c.restore(); }
     }
   } };
 };

@@ -9,7 +9,9 @@ type Build = (context: StopContext) => Drawing;
 export const cover: Build = ({ W, H, tall, u, left, theme, texts, still, photo, facts }) => {
   const framed = still && photo?.naturalWidth, width = tall ? W * 0.85 : W * 0.44;
   const name: Row = { key: "name", size: tall ? W * 0.245 : H * 0.27, color: theme.title, leading: 1.02, height: H * (tall ? 0.21 : 0.42), min: 24 };
-  const low: Row[] = [{ key: "kicker", size: (tall ? 42 : 58) * u, color: theme.title, leading: 1.1 }, bodyRow("date", (tall ? 18 : 23) * u, theme.text, { before: 4 * u }), { key: "guest", size: (tall ? 28 : 36) * u, color: theme.strong, leading: 1.16, before: 8 * u, height: (tall ? 68 : 88) * u }, bodyRow("hint", (tall ? 15 : 17) * u, theme.text, { before: (tall ? 10 : 16) * u })];
+  // On a short screen the greeting takes the place of the hint, so that nothing covers the flower.
+  const near = Boolean(facts.greeting) && tall && H < W * 1.9;
+  const low: Row[] = [{ key: "kicker", size: (near ? 35 : tall ? 42 : 58) * u, color: theme.title, leading: 1.1 }, bodyRow("date", (tall ? 18 : 23) * u, theme.text, { before: 4 * u }), { key: "guest", size: (near ? 25 : tall ? 28 : 36) * u, color: theme.strong, leading: 1.16, before: (near ? 4 : 8) * u, height: (tall ? 56 : 88) * u }, ...(near ? [] : [bodyRow("hint", (tall ? 15 : 17) * u, theme.text, { before: (tall ? 10 : 16) * u })])];
   if (tall) { texts.stack(width, [name], "center").place(W / 2, H * 0.06); const foot = texts.stack(width, low); foot.place(left, H * 0.965 - foot.height); }
   else { const all = texts.stack(width, [name, { ...low[0], before: 14 * u }, ...low.slice(1)]); all.place(left, (H - all.height) / 2); }
   const frame = framed ? photoPetal({ photo, focus: facts.focus, x: tall ? W * 0.74 : W * 0.55, y: H * (tall ? 0.78 : 0.94), h: H * (tall ? 0.26 : 0.4) }) : null;
