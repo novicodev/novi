@@ -8,6 +8,7 @@ for (const scenario of [
   { destination: "novi", family: "rosa-ceremonial", variant: "tul-floral", addons: "novi-rsvp", design: "Rosa floral", label: "Rosa floral · Tul floral", extra: "Gestión de invitados", total: 89800, deposit: 44900, formatted: "$89.800 COP", depositInput: "44.900", remainder: "34.900", grants: ["guestManagement", "noviRsvp"] },
   { destination: "astro", family: "vino-editorial", variant: "vino-tipografico", addons: "music,photo-gallery,animated-envelope", design: "Moño rosa", label: "Moño rosa · Moño de satén", extra: "Música", total: 104600, deposit: 52300, formatted: "$104.600 COP", depositInput: "52.300", remainder: "42.300", grants: ["envelopeMotion", "gallery", "music"] },
   { destination: "novi", family: "vitral", variant: "vidriera", addons: "music,photo-gallery,novi-rsvp", design: "Vitral", label: "Vitral · Vidriera", extra: "Música", total: 134600, deposit: 67300, formatted: "$134.600 COP", depositInput: "67.300", remainder: "57.300", grants: ["gallery", "guestManagement", "music", "noviRsvp"] },
+  { destination: "novi", family: "olivo", variant: "papeleria", eventType: "boda", firstField: "#coupleNames", addons: "music,photo-gallery,novi-rsvp", design: "Olivo", label: "Olivo · Papelería", extra: "Música", total: 134600, deposit: 67300, formatted: "$134.600 COP", depositInput: "67.300", remainder: "57.300", grants: ["gallery", "guestManagement", "music", "noviRsvp"] },
 ]) for (const width of [390, 1440]) {
   test(`${scenario.destination} ${scenario.family} saved quote → WhatsApp → admin order → manual payment → private onboarding at ${width}px`, async ({ page }, testInfo) => {
     test.setTimeout(90000);
@@ -17,7 +18,7 @@ for (const scenario of [
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/request?family=${scenario.family}&variant=${scenario.variant}&addons=${scenario.addons}&eventType=xv&configured=1`);
+    await page.goto(`/request?family=${scenario.family}&variant=${scenario.variant}&addons=${scenario.addons}&eventType=${scenario.eventType ?? "xv"}&configured=1`);
     await page.getByRole("button", { name: "Rechazar", exact: true }).click();
     await page.getByLabel("Tu nombre", { exact: true }).fill("XV Handoff fixture");
     await page.getByRole("button", { name: "Email", exact: true }).click();
@@ -114,7 +115,7 @@ for (const scenario of [
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id", projectId)).data?.map((row) => row.entitlement).sort()).toEqual(scenario.grants);
     await page.goto(privatePath);
     await expect(page.getByTestId("selected-catalog-design")).toContainText(scenario.design);
-    await expect(page.locator("#xvDisplayName")).toBeVisible();
+    await expect(page.locator(scenario.firstField ?? "#xvDisplayName")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`onboarding-${width}.png`), fullPage: true });
     expect((await service.from("service_requests").select("commercial_snapshot").eq("id", request.data!.id).single()).data!.commercial_snapshot).toEqual(request.data!.commercial_snapshot);

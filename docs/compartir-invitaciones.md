@@ -6,7 +6,7 @@
 - **Diseño y demo (`/invitaciones/<slug>` y `/demo`):** la imagen presenta el diseño con datos ficticios.
 - **Plantilla sin imagen propia:** usa `public/brand/compartir/invitaciones/novi.jpg`.
 
-Las imágenes están en `public/brand/compartir`, son JPEG de 1200 × 630 px y pesan menos de 300 KB, para que WhatsApp las muestre en grande. Una prueba revisa que cada diseño del catálogo tenga la suya. Para una plantilla nueva: captura su portada en horizontal a ese tamaño, una vez con los datos de la demo (`disenos/<slug>.jpg`) y otra con «Mis XV» en lugar del nombre, sin foto ni fecha (`invitaciones/<slug>.jpg`), y agrégala a `invitationPictures`.
+Las imágenes están en `public/brand/compartir`, son JPEG de 1200 × 630 px y pesan menos de 300 KB, para que WhatsApp las muestre en grande. Una prueba revisa que cada diseño del catálogo tenga la suya. Para una plantilla nueva: captura su portada en horizontal a ese tamaño, una vez con los datos de la demo (`disenos/<slug>.jpg`) y otra con «Mis XV» («Nos casamos» en bodas) en lugar del nombre, sin foto ni fecha (`invitaciones/<slug>.jpg`), y agrégala a `invitationPictures`.
 
 WhatsApp guarda la vista de un enlace que ya se compartió: un cambio se nota en los envíos nuevos y puede tardar en verse.
 
