@@ -6,6 +6,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import type { RequestQuote } from "@/lib/commercial/quote";
 import { addInternalNote, updateServiceRequestStatus } from "@/lib/actions/service-request-admin";
+import { cn } from "@/lib/utils";
 import { OrderConfirmed, type ConfirmedOrder } from "./OrderConfirmed";
 import { OrderForm } from "./OrderForm";
 
@@ -72,7 +73,7 @@ export function RequestActions({ id, status, projectId, contactName = "", contac
       : <section aria-label="Pedido" className="space-y-3 rounded-xl border bg-card p-5">
         {projectId ? <>
           <p>Esta solicitud ya tiene un pedido.</p>
-          <Link href={`/admin/projects/${projectId}`} className={buttonVariants({ className: "min-h-11 px-4" })}>Abrir pedido</Link>
+          <Link href={`/admin/projects/${projectId}`} className={cn(buttonVariants(), "min-h-11 px-4")}>Abrir pedido</Link>
         </> : <p>La solicitud está descartada. Cambia su estado si quieres confirmar un pedido.</p>}
       </section>}
     {request}

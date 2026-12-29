@@ -12,6 +12,7 @@ import { formatEventHeadline } from "@/lib/orders/orderHeader";
 import { completePhone } from "@/lib/forms/phone";
 import { whatsappUrl } from "@/lib/organizer/guests";
 import { formatAddonPrice } from "@/lib/commercial/addons";
+import { cn } from "@/lib/utils";
 import { formatRelative } from "@/lib/human-time";
 
 export const dynamic = "force-dynamic";
@@ -56,7 +57,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
   const message = quote ? request.message?.replace(/^Diseño elegido: [^\n]*(\n+|$)/, "") : request.message;
   return (
     <div className="max-w-5xl space-y-6">
-      <Link href="/admin/requests" className="text-sm underline">
+      <Link href="/admin/requests" className="block w-fit text-sm underline">
         ← Solicitudes
       </Link>
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -65,7 +66,7 @@ export default async function AdminRequestDetailPage({ params }: { params: Promi
           <p className="mt-1 text-sm text-muted-foreground">{formatEventHeadline(request.event_type, request.event_date ?? null)} · Solicitud recibida {formatRelative(request.created_at)} · {STATUS_LABELS[request.status] ?? request.status}</p>
           {message && <p className="mt-3 max-w-[60ch] whitespace-pre-wrap break-words">{request.source === "admin" ? message.trim() : `«${message.trim()}»`}</p>}
         </div>
-        {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer" className={buttonVariants({ variant: "outline", className: "min-h-11 px-4" })}>Escribir a {client} por {request.contact_channel === "whatsapp" ? "WhatsApp" : "correo"}</a>}
+        {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer" className={cn(buttonVariants({ variant: "outline" }), "min-h-11 px-4")}>Escribir a {client} por {request.contact_channel === "whatsapp" ? "WhatsApp" : "correo"}</a>}
         {!contactUrl && <p className="text-sm">WhatsApp: {request.contact_value}</p>}
       </div>
       <RequestActions

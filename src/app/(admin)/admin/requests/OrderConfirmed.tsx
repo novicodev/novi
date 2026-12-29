@@ -9,6 +9,7 @@ import { formatAddonPrice } from "@/lib/commercial/addons";
 import { completePhone } from "@/lib/forms/phone";
 import { orderTabHref } from "@/lib/orders/orderTabs";
 import { whatsappUrl } from "@/lib/organizer/guests";
+import { cn } from "@/lib/utils";
 
 export type ConfirmedOrder = {
   projectId: string; eventName: string;
@@ -54,14 +55,14 @@ export function OrderConfirmed({ order, client, phone }: { order: ConfirmedOrder
       {order.start > 0 ? <>
         <p className="font-semibold">Sigue: registrar el pago de {formatAddonPrice(order.start)}</p>
         <p className="text-sm text-muted-foreground">Después podrás enviarle el formulario a {client}.</p>
-        <Link href={orderTabHref(order.projectId, "pagos")} className={buttonVariants({ className: actionClass })}>Registrar pago</Link>
+        <Link href={orderTabHref(order.projectId, "pagos")} className={cn(buttonVariants(), actionClass)}>Registrar pago</Link>
       </> : url ? <>
         <p className="font-semibold">Envíale el formulario a {client}</p>
         <p className="text-sm text-muted-foreground">Guarda el enlace, porque Novi no lo vuelve a mostrar completo.</p>
         <p className="break-all rounded-lg border bg-card px-3 py-2 font-mono text-sm">{url}</p>
         <div className="flex flex-wrap gap-2">
-          {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" className={buttonVariants({ className: actionClass })}>Enviar a {client} por WhatsApp</a>}
-          <CopyButton value={url} label="Copiar enlace" className={buttonVariants({ variant: "outline", className: actionClass })} />
+          {whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" className={cn(buttonVariants(), actionClass)}>Enviar a {client} por WhatsApp</a>}
+          <CopyButton value={url} label="Copiar enlace" className={cn(buttonVariants({ variant: "outline" }), actionClass)} />
         </div>
       </> : <>
         <p className="font-semibold">Sigue: habilitar el formulario de {client}</p>
@@ -70,6 +71,6 @@ export function OrderConfirmed({ order, client, phone }: { order: ConfirmedOrder
       </>}
       {message && <p role="alert" className="text-sm">{message}</p>}
     </div>
-    <Link href={order.start > 0 || url ? `/admin/projects/${order.projectId}` : formHref} className={buttonVariants({ variant: "outline", className: actionClass })}>Abrir pedido</Link>
+    <Link href={order.start > 0 || url ? `/admin/projects/${order.projectId}` : formHref} className={cn(buttonVariants({ variant: "outline" }), actionClass)}>Abrir pedido</Link>
   </section>;
 }
