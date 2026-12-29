@@ -15,10 +15,17 @@ Primera plantilla de bodas de Novi. Emilio pidió pasarla el 28 de diciembre de 
 - **Para otra boda:** `templates/weddingRecipe` (compilar y validar), `kit/scenes/wedding.ts` (datos, orden y enlaces) y `kit/scenes/weddingSamples.ts` (casos) sirven para el próximo diseño.
 - **Casos de revisión:** `/dev/olivo`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
 
+## A la venta
+
+- **Catálogo:** N°16, en «Invitaciones en movimiento» de Bodas. Emilio pidió añadirla el 28 de diciembre de 2026.
+- **Demo:** `/invitaciones/olivo/demo`, con `weddingDemo` (Elena y Tomás, ficticios) y fotos de muestra hechas en Blender.
+- **Pedidos:** está en `SIMPLE_PRODUCTION_DESIGN_IDS`: al terminar el formulario se arma el borrador, y se publica desde el pedido.
+
+![Olivo en el catálogo, en computador y celular](catalogo.webp)
+
 ## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo, y en Safari.
-- Para venderla: precio y número en el catálogo, demo pública, imagen al compartir y activar su producción (`SIMPLE_PRODUCTION_DESIGN_IDS`). Lo decide Emilio.
 - Música y galería: antes de confirmar un pedido con esos extras, la base de datos necesita la migración `20261227210000_novi_music_and_gallery.sql`.
 - Sobre animado y transporte: este diseño no los muestra.
 

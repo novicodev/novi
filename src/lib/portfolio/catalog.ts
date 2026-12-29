@@ -15,6 +15,7 @@ export const portfolioFamilySlugs = [
   "vitral",
   "jardin-de-papel",
   "dalia-coral",
+  "olivo",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -37,6 +38,7 @@ export const portfolioVariantSlugs = [
   "vidriera",
   "recorte",
   "flor-gigante",
+  "papeleria",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -450,6 +452,33 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/dalia-coral",
     demoRoute: "/invitaciones/dalia-coral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "olivo",
+    number: "16",
+    name: "Olivo",
+    eventType: "Boda",
+    catalogEventType: "boda",
+    requestEventTypes: ["boda"],
+    description: "La papelería de tu boda, con ramas de olivo y la luz de una ventana sobre el papel.",
+    tags: ["Sobria", "Animada", "Verde"],
+    thumbnail: "/portfolio/olivo.webp",
+    alt: "Portada de Olivo: los nombres ficticios Elena y Tomás en tinta verde sobre papel marfil, con ramas de olivo y la luz de una ventana.",
+    primaryVariant: "papeleria",
+    variants: [
+      {
+        slug: "papeleria",
+        name: "Papelería",
+        thumbnail: "/portfolio/olivo.webp",
+        alt: "Papel marfil con los nombres Elena y Tomás, ramas de olivo al pie y la sombra de una ventana.",
+      },
+    ],
+    familyRoute: "/invitaciones/olivo",
+    demoRoute: "/invitaciones/olivo/demo",
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],

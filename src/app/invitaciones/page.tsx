@@ -71,7 +71,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
     madeToOrder: madeToOrderDesigns.filter((design) => design.catalogEventType === category.id),
   })).map(({ designs, ...group }) => ({
     ...group,
-    collections: catalogCollections.map((collection) => ({ ...collection, designs: designs.filter((family) => family.collection === collection.id) })).filter((collection) => collection.designs.length > 0),
+    collections: catalogCollections.map(({ description, ...collection }) => ({ ...collection, description: (description as Partial<Record<CatalogEventType, string>>)[group.id], designs: designs.filter((family) => family.collection === collection.id) })).filter((collection) => collection.designs.length > 0),
     classics: designs.filter((family) => !family.collection),
     total: designs.length + group.madeToOrder.length,
   }));
@@ -97,21 +97,21 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
           <section key={id} aria-labelledby={`evento-${id}`}>
             <h2 id={`evento-${id}`} className={selected ? "sr-only" : site.container}>{label}</h2>
             {collections.map((collection) => (
-              <section key={collection.id} className={styles.collection} aria-labelledby={collection.id}>
+              <section key={collection.id} className={styles.collection} aria-labelledby={`${collection.id}-${id}`}>
                 <div className={`${site.container} ${styles.collectionInner}`}>
                   <div className={styles.collectionIntro}>
-                    <h3 id={collection.id}>{collection.lead} <em>{collection.accent}</em></h3>
-                    <p>{collection.description}</p>
+                    <h3 id={`${collection.id}-${id}`}>{collection.lead} <em>{collection.accent}</em></h3>
+                    {collection.description && <p>{collection.description}</p>}
                     <p>Desde <strong>{formatAddonPrice(COLLECTION_BASE_PRICES[collection.id])}</strong> COP.</p>
                   </div>
-                  <div className={styles.collectionDesigns}>
+                  <div className={styles.collectionDesigns} data-single={collection.designs.length === 1 || undefined}>
                     {collection.designs.map((family) => <MotionDesign key={family.slug} family={family} eventType={id} />)}
                   </div>
                 </div>
               </section>
             ))}
             {(classics.length > 0 || madeToOrder.length > 0) && <div className={site.container}>
-              {collections.length > 0 && <div className={styles.classicsIntro}>
+              {collections.length > 0 && classics.length > 0 && <div className={styles.classicsIntro}>
                 <h3>Diseños <em>clásicos</em></h3>
                 <p>Desde <strong>{basePrice}</strong> COP.</p>
               </div>}
@@ -119,7 +119,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams?: P
                 {classics.map((family, index) => <Design key={family.slug} family={family} eventType={id} first={index === 0 && collections.length === 0} Title={collections.length ? "h4" : "h3"} />)}
               </div>}
               {madeToOrder.map((design) => (
-                <article key={design.number} className={styles.wide}>
+                <article key={design.number} className={`${styles.wide} ${collections.length > 0 && classics.length === 0 ? styles.afterCollection : ""}`.trim()}>
                   <div className={styles.wideArch}><div className={styles.arch}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 60vw, 342px" style={artCrop(design.thumbnail)} /></div></div>
                   <div className={styles.wideCopy}>
                     <h3>{designCode(design)}</h3>

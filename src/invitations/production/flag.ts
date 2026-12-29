@@ -11,7 +11,7 @@ export function isSimpleProductionEnabled(env: Record<string, string | undefined
 }
 
 /** Designs that save, preview and publish without the approval flow. */
-export const SIMPLE_PRODUCTION_DESIGN_IDS: readonly string[] = ["rosa-ceremonial", "cuento-de-hadas", "vino-editorial", "hilo-azul", "vitral", "jardin-de-papel", "dalia-coral"];
+export const SIMPLE_PRODUCTION_DESIGN_IDS: readonly string[] = ["rosa-ceremonial", "cuento-de-hadas", "vino-editorial", "hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "olivo"];
 
 export function usesSimpleProduction(catalogDesignId: string | null | undefined, env?: Record<string, string | undefined>) {
   return catalogDesignId != null && SIMPLE_PRODUCTION_DESIGN_IDS.includes(catalogDesignId) && isSimpleProductionEnabled(env);

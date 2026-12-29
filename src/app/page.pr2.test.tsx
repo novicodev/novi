@@ -11,7 +11,7 @@ describe("commercial landing catalog and pricing", () => {
     const slides = [...html.matchAll(/<a[^>]*data-pos[^>]*>/g)].map(([tag]) => tag.match(/href="([^"]+)"/)?.[1]);
     expect(slides).toHaveLength(5);
     expect(slides[0]).toBe(availablePortfolioDemos[0].demoRoute);
-    expect(slides[1]).toBe("/invitaciones?evento=boda");
+    expect(slides[1]).toBe("/invitaciones/olivo/demo");
     expect(new Set(slides).size).toBe(5);
     expect(html).toContain(availablePortfolioDemos[0].thumbnail.replaceAll("/", "%2F"));
     expect(html).toContain("Ver demo");

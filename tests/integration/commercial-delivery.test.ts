@@ -82,10 +82,10 @@ describe("commercial delivery persistence", () => {
     expect((await confirm(["music", "photo-gallery", "novi-rsvp"])).error).toBeNull();
     expect((await confirm(["music", "animated-envelope"])).error?.message).toContain("Undeliverable commercial scope");
   });
-  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"]] as const)("takes %s from the public request to a confirmed order with its three extras", async (design, variant) => {
+  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["olivo", "papeleria"]] as const)("takes %s from the public request to a confirmed order with its three extras", async (design, variant) => {
     const extras: CommercialAddonId[] = ["music", "photo-gallery", "novi-rsvp"];
     const key = crypto.randomUUID(), contactValue = `${key}@novi.test`, quote = buildRequestQuote(design, variant, extras);
-    const request = { contactName: "Catalog synthetic", contactChannel: "email", contactValue, eventType: "xv", consent: true, idempotencyKey: key, familySlug: design, variantSlug: variant };
+    const request = { contactName: "Catalog synthetic", contactChannel: "email", contactValue, eventType: design === "olivo" ? "boda" : "xv", consent: true, idempotencyKey: key, familySlug: design, variantSlug: variant };
     expect(await submitServiceRequest({ ...request, requestedAddons: ["animated-envelope"], reviewedQuote: quote })).toMatchObject({ success: false, code: "UNDELIVERABLE_ADDONS" });
     expect(await submitServiceRequest({ ...request, requestedAddons: extras, reviewedQuote: quote })).toMatchObject({ success: true, data: { quote: { total: 134600 } } });
     const saved = await service.from("service_requests").update({ status: "qualified" }).eq("contact_value", contactValue).select("id,updated_at,catalog_design_id,requested_addons").single();

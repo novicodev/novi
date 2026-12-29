@@ -11,7 +11,8 @@ import { formatAddonPrice } from "@/lib/commercial/addons";
 async function render(evento?: string | string[]) {
   return renderToStaticMarkup(await PortfolioPage({ searchParams: Promise.resolve({ evento }) }));
 }
-const collection = availablePortfolioDemos.filter((family) => family.collection), classics = availablePortfolioDemos.filter((family) => !family.collection);
+const xv = availablePortfolioDemos.filter((family) => family.catalogEventType === "xv"), olivo = availablePortfolioDemos.find(({ slug }) => slug === "olivo")!;
+const collection = xv.filter((family) => family.collection), classics = xv.filter((family) => !family.collection);
 const cardsOf = (html: string) => html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
 
 beforeEach(() => vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573000000000"));
@@ -22,11 +23,11 @@ describe("PortfolioPage", () => {
     const html = await render();
     const cards = cardsOf(html);
     expect(cards.map((card) => card.match(/N°\d\d/)?.[0])).toEqual([
-      "N°12", "N°13", "N°14", "N°15", "N°10", "N°01", "N°02", "N°03", "N°05", "N°08", "N°11",
+      "N°12", "N°13", "N°14", "N°15", "N°10", "N°01", "N°02", "N°03", "N°05", "N°08", "N°16", "N°11",
     ]);
-    [...collection, ...classics].forEach((family, index) => {
+    [...collection, ...classics, olivo].forEach((family, index) => {
       expect(cards[index]).toContain(`href="${family.demoRoute}"`);
-      expect(cards[index]).toContain(`href="/invitaciones/${family.slug}/configurar?variant=${family.primaryVariant}&amp;eventType=xv"`);
+      expect(cards[index]).toContain(`href="/invitaciones/${family.slug}/configurar?variant=${family.primaryVariant}&amp;eventType=${family.catalogEventType}"`);
       expect(cards[index]).toContain(family.alt);
       expect(cards[index].includes(family.description)).toBe(Boolean(family.collection));
     });
@@ -52,11 +53,29 @@ describe("PortfolioPage", () => {
     expect(inside).not.toMatch(/autoplay/i);
     expect(inside.match(/preload="none"/g)).toHaveLength(4);
     expect(after).not.toContain("<video");
-    expect(await render("boda")).not.toContain("en movimiento");
+  });
+
+  it("shows the first wedding design with what moves in it, before the one made to order", async () => {
+    const html = await render("boda"), [design, madeToOrder] = cardsOf(html);
+    expect(html).toContain("Bodas: 2 diseños");
+    expect(html).toContain("Invitaciones <em>en movimiento</em>");
+    expect(html).toContain("la tarjeta se guarda en su sobre");
+    // Nothing here is a classic, and thread and glass belong to the XV designs.
+    expect(html).not.toMatch(/clásicos|El hilo se cose/);
+    expect(html.match(/Desde <strong>\$79\.900/g)).toHaveLength(1);
+    expect(design).toContain('href="/invitaciones/olivo/demo"');
+    expect(design).toContain('href="/invitaciones/olivo/configurar?variant=papeleria&amp;eventType=boda"');
+    for (const file of Object.values(motionPreview(olivo))) expect(existsSync(join(process.cwd(), "public", file)), file).toBe(true);
+    expect(madeToOrder).toContain("N°11");
+  });
+
+  it("gives each section of the page its own name", async () => {
+    const ids = [...(await render()).matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it("offers weddings made to order through WhatsApp only", async () => {
-    const [wedding] = cardsOf(await render("boda"));
+    const [, wedding] = cardsOf(await render("boda"));
     expect(wedding).toContain(`Desde <strong>${formatAddonPrice(BASE_INVITATION.price)}</strong> COP`);
     expect(wedding).toContain("https://wa.me/573000000000?text=");
     expect(wedding).not.toContain("/configurar");
