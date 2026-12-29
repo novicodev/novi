@@ -27,7 +27,7 @@ siguientes conservan lo que tenía el guardado y el panel Diseño la pone o la q
 Un documento sin la marca, como los publicados antes de que existiera, no la muestra.
 
 Con gestión de invitados, el enlace personal (`?invitacion=`) nombra en la portada a
-quien lo recibe: «Querida Laura», «Queridos Laura y Andrés», «Querida familia Pérez» o,
+quien lo recibe: «Querida Laura», «Para Laura y Andrés», «Querida familia Pérez» o,
 sin tratamiento, «Para Tía Mónica» (`lib/guest-rsvp/addressee.ts`). Lo activa
 `capabilities.noviRsvp.payload.greeting`, que el compilador pone siempre; las
 publicadas antes no lo tienen y no cambian hasta que se generan y publican otra vez.
