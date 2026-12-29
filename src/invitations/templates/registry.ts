@@ -11,6 +11,7 @@ import { vitralV1 } from "./vitral/v1/definition";
 import { jardinDePapelV1 } from "./jardin-de-papel/v1/definition";
 import { daliaCoralV1 } from "./dalia-coral/v1/definition";
 import { olivoV1 } from "./olivo/v1/definition";
+import { hastaLaMedianocheV1 } from "./hasta-la-medianoche/v1/definition";
 
 /**
  * The only place that enumerates template versions. Each import is a literal
@@ -34,6 +35,7 @@ export const templateDefinitions = [
   jardinDePapelV1,
   daliaCoralV1,
   olivoV1,
+  hastaLaMedianocheV1,
 ] as const;
 
 export type RegisteredTemplate = (typeof templateDefinitions)[number];
