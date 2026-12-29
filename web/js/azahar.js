@@ -42,9 +42,9 @@ function meta() {
   let h = 0, b = 1.04; const alto = innerHeight;
   for (const { seccion, orden, hora: de, sigue } of hojas.values()) {
     const { top, height } = seccion.getBoundingClientRect(), viaje = Math.max(1, height - alto), p = orden === 0 ? clamp(-top / (viaje + alto * 0.25)) : quieta ? clamp((alto * 0.55 - top) / (alto * 0.55)) : clamp((alto * 0.75 - top) / (alto * 0.75 + viaje));
-    if (p > 0 || orden === 0) h = Math.max(h, lerp(de, sigue, p)); if (orden && top < alto) b = Math.max(b, top > 0 ? orden + 0.04 + 0.62 * (1 - top / alto) : orden + 0.66 + (sigue === 4 ? 0.26 * clamp((-top / viaje) * 1.7) : 0.38 * clamp(-top / viaje)));
+    if (p > 0 || orden === 0) h = Math.max(h, lerp(de, sigue, p)); if (orden && top < alto) b = Math.max(b, quieta ? orden + (sigue === 4 ? 0.92 : 1.04) : top > 0 ? orden + 0.04 + 0.62 * (1 - top / alto) : orden + 0.66 + (sigue === 4 ? 0.26 * clamp((-top / viaje) * 1.7) : 0.38 * clamp(-top / viaje)));
   }
-  return { h, b };
+  return { h, b: dijo === "si" ? Math.max(b, orden0() + 0.92) : b };
 }
 function paso(ahora        ) {
   const dt = Math.min(250, ahora - antes); antes = ahora; if (dt > 45) lenta++; else if (lenta) lenta -= 0.25; if (lenta > 14 && calidad > 0.55) { calidad *= 0.8; lenta = 0; }
@@ -95,7 +95,7 @@ const boton = (x   , el                    , caja                               
 
 /* Dónde van los nombres. */
 function portada(x   ) {
-  const { W, H } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cx = W / 2, cabe = ancha ? Math.min(W * 0.5, 700) : W * 0.71;
+  const { W, H } = x, ancha = isWide(x), [uno, dos] = couple(x.facts.name), cx = W / 2, cabe = ancha ? Math.min(W * 0.5, 700) : W * 0.69;
   const parte = (n        ) => { const p = versal(n).split(" "); if (p.length < 2 || ancho(versal(n)) * 40 < cabe) return [versal(n)]; let mejor = [versal(n)], v = 1e9; for (let i = 1; i < p.length; i++) { const l = [p.slice(0, i).join(" "), p.slice(i).join(" ")], a = Math.max(...l.map((q) => ancho(q))); if (a < v) { v = a; mejor = l; } } return mejor; };
   const A = parte(uno), B = dos ? parte(dos) : [], mayor = Math.max(...[...A, ...B].map((l) => ancho(l))), n = A.length + B.length, cuerpo = Math.min(cabe / mayor, H * (n > 2 ? 0.085 : 0.115), ancha ? 118 : 92), paso = cuerpo * 1.16, y = cuerpo * 0.34, alto = n * paso + (dos ? cuerpo * 0.78 : 0), arriba = H * (ancha ? 0.42 : 0.43) - alto / 2;
   return { ancha, dos, cx, A, B, cuerpo, paso, y, alto, arriba, fin: arriba + alto + cuerpo * 0.12 + 34 };
@@ -124,7 +124,7 @@ const date = { screens: 2.1, mount(x   )            {
   const { W } = x, { ancha, r, cy, mes, cuenta: y } = fecha(x), cx = W / 2, dia = String(x.facts.day), cuerpo = Math.min(r * 1.12, (r * 1.2) / ancho(dia, 0));
   hoja(x, "date", (m) => graba(m, { texto: dia, x: cx, y: cy + cuerpo * 0.44, cuerpo, aire: 0 }, 1.25));
   poner(x, "weekday", { x: cx - r * 0.7, y: cy - cuerpo * 0.3 - (ancha ? 52 : 46), w: r * 1.4, h: 36 }, ancha ? 30 : 25, { titulo: true, color: SUAVE }); poner(x, "month", { x: W * 0.14, y: mes, w: W * 0.72, h: 40 }, ancha ? 34 : 27, { titulo: true, color: SUAVE, min: 14 });
-  const caja = Math.min(W * 0.72, 460), cuenta = document.createElement("div"), numeros                = [];
+  const caja = Math.min(W * 0.69, 460), cuenta = document.createElement("div"), numeros                = [];
   cuenta.style.cssText = `position:absolute;left:${(W - caja) / 2}px;top:${y}px;width:${caja}px;display:grid;grid-template-columns:repeat(4,1fr);color:${TINTA};text-align:center;z-index:2`;
   for (const nombre of ["días", "horas", "minutos", "segundos"]) { const d = document.createElement("div"), a = document.createElement("div"), b = document.createElement("div"); a.style.cssText = `font:400 ${ancha ? 38 : 30}px/1.1 ${TITULO}`; b.style.cssText = `font:500 ${ancha ? 16 : 15}px/1.4 ${TEXTO}`; a.textContent = "–"; b.textContent = nombre; d.append(a, b); cuenta.append(d); numeros.push(a); }
   x.add(cuenta, true);
