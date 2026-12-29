@@ -32,7 +32,13 @@ describe("facts of an XV invitation", () => {
   it("offers a map only with a confirmed link, and one way to answer", () => {
     expect(mapLinks(readFacts(samples.minimo)).reception).toBe("");
     expect(readFacts({ ...samples.normal, capabilities: {} })).toMatchObject({ rsvp: null, countdown: false, deadline: "" });
-    expect(readFacts({ ...samples.completo, capabilities: { noviRsvp: {} } })).toMatchObject({ rsvp: "novi", whatsapp: null, guest: "" });
+    expect(readFacts({ ...samples.completo, capabilities: { noviRsvp: {} } })).toMatchObject({ rsvp: "novi", whatsapp: null, guest: "", greeting: "", noviScene: false });
+  });
+  it("names the guest of a personal link, and nobody in the general one", () => {
+    const capabilities = { noviRsvp: { payload: { version: 1, source: "invitation-token", greeting: true } } };
+    expect(readFacts({ ...samples.normal, capabilities, guest: { name: "Laura y Andrés", treatment: "grupo" } })).toMatchObject({ guest: "Laura y Andrés", greeting: "Queridos Laura y Andrés", noviScene: true });
+    expect(readFacts({ ...samples.normal, capabilities })).toMatchObject({ guest: "", greeting: "", noviScene: true });
+    expect(readFacts(samples.completo)).toMatchObject({ greeting: "Para Tía Mónica", noviScene: false });
   });
 });
 
@@ -61,4 +67,5 @@ it("answers by WhatsApp before any script runs", () => {
   const links = [...markup.matchAll(/href="([^"]+)"/g)].map(([, href]) => decodeURIComponent(href));
   expect(links[0]).toContain("https://wa.me/573000000000?text=Hola, soy Tía Mónica. Confirmo.");
   expect(links[1]).toContain("No podré asistir a Los XV de Renata.");
+  expect(markup).toContain("Ya tenemos tu nombre");
 });

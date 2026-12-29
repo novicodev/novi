@@ -126,10 +126,10 @@ export const rsvp: Build = ({ W, H, tall, u, left, theme, still, style, text, te
   let guest = "", goal = 0, named = 0, running = false;
   return {
     alive: true,
-    reply({ name, coming }) {
+    reply({ name, coming, settled }) {
       if (name !== guest) named = 0;
       guest = name; goal = coming ? 1 : 0; style(title, { color: "transparent" });
-      if (still) { bloom.now = goal; named = 1; return; }
+      if (still || settled) { bloom.now = goal; named = 1; return; }
       if (running) return;
       running = true;
       play((elapsed) => { bloom.now = goal > bloom.now ? Math.min(goal, bloom.now + elapsed / 2600) : Math.max(goal, bloom.now - elapsed / 1200); named = Math.min(1, named + elapsed / 900); return (running = bloom.now !== goal || named < 1); });

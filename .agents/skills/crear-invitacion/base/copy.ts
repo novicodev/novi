@@ -22,7 +22,7 @@ export function sceneCopy(facts: Facts): Record<SceneId, Record<string, string>>
   const { ceremony, reception, transport, dress, colors, gifts } = facts;
   const when = (moment: { date: string; hour: string }) => `${moment.date === facts.date ? "" : `${capitalize(dayMonth(moment.date))}, `}${moment.hour}`;
   return {
-    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.guest && `Para ${facts.guest}` },
+    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.greeting },
     message: { text: facts.message, hosts: facts.hosts && (/invita/i.test(facts.hosts) ? facts.hosts : `Invitan: ${facts.hosts}`) },
     countdown: { title: "Falta poco" },
     date: { title: `${facts.weekday} ${facts.day} de ${facts.month}`, moments: facts.moments.map(({ label, hour }) => `${label}: ${hour}`).join("\n") },

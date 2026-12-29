@@ -1,3 +1,4 @@
+import { guestGreeting, namesGuest } from "@/invitations/kit/guest/greeting";
 import { readMedia } from "@/invitations/kit/scenes/facts";
 import { projectNarrative } from "@/invitations/runtime/narrative";
 import type { HiloAzulInvitationData } from "./project";
@@ -90,7 +91,9 @@ export function readFacts(data: HiloAzulData) {
     rsvp: capabilities.noviRsvp ? "novi" as const : whatsapp ? "whatsapp" as const : null,
     whatsapp: whatsapp ? { phone: whatsapp.phone, message: whatsapp.message } : null,
     deadline: whatsapp?.deadline ?? "",
-    guest: capabilities.noviRsvp ? "" : data.guest?.name.trim() ?? "",
+    guest: namesGuest(capabilities) ? data.guest?.name.trim() ?? "" : "",
+    greeting: guestGreeting(data),
+    noviScene: Boolean(capabilities.noviRsvp) && namesGuest(capabilities),
     footer: [content.footer?.message, content.footer?.hashtag].filter(Boolean).join("\n"),
     focus: data.design.heroFocalPoint,
   };
@@ -118,7 +121,7 @@ export function sceneCopy(facts: Facts) {
   const onAnotherDay = (date: string) => (date === facts.date ? "" : `${format(at(date, "12:00"), { weekday: "long" })} ${dayMonth(date)}`);
   const ceremonyDay = ceremony ? onAnotherDay(ceremony.date) : "", busDay = transport ? onAnotherDay(transport.date) : "";
   const copy: Record<SceneId, Record<string, string>> = {
-    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.guest && `Para ${facts.guest}` },
+    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.greeting },
     message: { text: facts.message, hosts: facts.hosts && (/invita/i.test(facts.hosts) ? facts.hosts : `Invitan: ${facts.hosts}`) },
     countdown: { title: "Una puntada\npor cada segundo" },
     date: { title: facts.weekday, ...Object.fromEntries(facts.moments.flatMap(({ label, hour }, i) => [[`hour${i}`, hour], [`moment${i}`, label]])) },

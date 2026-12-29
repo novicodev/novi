@@ -30,7 +30,7 @@ export function sceneCopy(facts: WeddingFacts): Record<WeddingSceneId, Record<st
   const when = (moment: { date: string; hour: string }) => (moment.date === facts.date ? moment.hour : `${capitalize(dayMonth(moment.date))}, ${moment.hour}`);
   const venue = (moment: NonNullable<typeof ceremony>) => ({ hour: when(moment), place: moment.name, address: moment.address, link: moment.map && "Cómo llegar" });
   return {
-    cover: { kicker: "Nos casamos", when: `${facts.weekday} ${day} de ${facts.year}`, guest: facts.guest && `Para ${facts.guest}` },
+    cover: { kicker: "Nos casamos", when: `${facts.weekday} ${day} de ${facts.year}`, guest: facts.greeting },
     message: { message: facts.message, hosts: facts.hosts && (/invita/i.test(facts.hosts) ? facts.hosts : `${facts.message ? "Invitan" : "Te invitan"}\n${facts.hosts.replaceAll(" y ", "\u00a0y\u00a0")}`) },
     story: { title: "Nuestra historia", story: facts.story },
     date: { weekday: facts.weekday, day: String(facts.day), month: `${facts.month} de ${facts.year}` },
@@ -48,4 +48,5 @@ export function sceneCopy(facts: WeddingFacts): Record<WeddingSceneId, Record<st
   };
 }
 /** What the envelope says once it is closed, after answering by WhatsApp. */
-export const endingCopy = (facts: WeddingFacts) => ({ thanks: "Te esperamos", until: `el ${facts.day} de ${facts.month}`, sorry: "Gracias por avisarnos", send: "Recuerda enviar el mensaje en WhatsApp" });
+export const endingCopy = (facts: WeddingFacts) => ({ thanks: "Te esperamos", until: `el ${facts.day} de ${facts.month}`, sorry: "Gracias por avisarnos" });
+export const ENDING = { send: "Enviar en WhatsApp", again: "Cambiar mi respuesta" };

@@ -23,7 +23,7 @@ src/invitations/
   kit/
     primitives/           # vistas funcionales existentes; layout del template
     countdown/           # un solo hook y cálculo temporal
-    guest/               # contexto, formato y sanitización
+    guest/               # contexto, saludo y sanitización
     rsvp/ + music/       # comportamiento común
     motion/              # mejora progresiva con reduced motion
     scenes/              # motor de scroll, datos de XV y respuesta por WhatsApp de los diseños por escenas

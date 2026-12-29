@@ -9,10 +9,10 @@ Comprueba que cada ruta siga ahí antes de usarla. Si cambió, sigue el código 
 | Cuenta regresiva | `computeTimeLeft` en `kit/countdown/useCountdown.ts` | El motor la llama cada segundo |
 | Botón del mapa | `runtime/compiler/canonical.ts` valida el enlace | `mapLinks(facts)`; sin enlace no hay botón |
 | Regalos, vestuario y colores | `content.details` del documento | `facts.gifts`, `facts.dress`, `facts.colors`. No uses `runtime/contentDetails.ts`: escribe «Sin regalos» y «Por confirmar» |
-| Confirmar por WhatsApp | `kit/scenes/WhatsAppReply.tsx` | Ya puesto. Sus textos están en `copy.ts`, en `reply` |
-| Confirmar en Novi | `kit/rsvp/NoviRsvp.tsx` | Ya puesto; ajusta sus variables `--novi-rsvp-*` en el CSS |
+| Confirmar por WhatsApp | `kit/scenes/WhatsAppReply.tsx` | Ya puesto. Sus textos están en `copy.ts`, en `reply`. Primero se ve la respuesta de la escena y después se abre WhatsApp: pasa en `show` cuántos milisegundos dura (2200 si no dices nada). Si la escena tapa el formulario al terminar, pasa `ending` con sus dos botones, como Olivo |
+| Confirmar en Novi | `kit/rsvp/NoviRsvp.tsx` | Ya puesto; ajusta sus variables `--novi-rsvp-*` en el CSS. Con `scene={facts.noviScene}` la escena recibe `reply` cuando la respuesta queda guardada |
 | Firma «Hecha con novi» | `kit/signature/NoviSignature.tsx` | Ya puesta al final de la última sección, si el pedido la lleva. Ocupa `SIGNATURE_ROOM` abajo: deja ese espacio cuando `signature` no sea nulo y muévela con `style(signature, …)` si tapa el dibujo |
-| Nombre del invitado | `kit/guest/` y `project.ts` | `facts.guest` |
+| Nombre del invitado | `kit/guest/` y `project.ts` | `facts.greeting` es el saludo de la portada («Querida familia Pérez») y `facts.guest`, el nombre solo. Los dos están vacíos en el enlace general. `reply({ settled: true })` pide mostrar cómo termina, sin repetir la animación |
 | Texto largo | `fit` del motor y letra que baja por sección | Ver `crear-invitacion/references/prototipo.md` |
 | Mover las secciones, movimiento reducido, barra del navegador, memoria | `kit/scenes/stage.ts` y `LiveScenes.tsx` | Un arreglo ahí llega a todas las plantillas que lo usan: revísalas todas con `revisar.mjs` |
 | Foto de la clienta | `assets` con `role: "hero"` | Una sola, y puede faltar |

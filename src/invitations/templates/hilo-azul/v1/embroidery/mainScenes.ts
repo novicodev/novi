@@ -230,8 +230,10 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   G.push({ a: 0, b: 0.3, p: redThread([[W * enter, 0], [cx + 14, h * 0.03], [cx - width * 0.55, h * 0.06], [cx - width * 0.6, y1 + 10], [cx - width * 0.3, y1 + size * 0.34], [cx + width * 0.2, y1 + size * 0.28], [cx + width * 0.52, y1 + size * 0.36]]) });
   const k = v ? u : u * 1.2, field = v ? W * 0.84 : W * 0.3, under = y1 + size * (v ? 0.45 : 0.39);
   // the name keeps clear of the lines above it and of the answers below, also on a short phone
-  const ny = v ? Math.max(h * 0.455, under + 140 * u) : h * 0.54, fy = v ? Math.max(h * 0.555, ny + 64 * u) : h * 0.665, squash = h < 720 ? 0.8 : 1;
-  const bowX = v ? cx : W * 0.17, below = copy.footer ? base - 44 * u : facts.signed ? base : full, bowY = v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
+  // Kept by Novi, the answer is over the cloth, and the name is sewn under it when there is room.
+  const answered = under + 300 * u, room = base - (copy.footer ? 44 * u : 0) - answered, sewn = novi && v && facts.noviScene;
+  const ny = sewn ? answered + room / 2 + 10 * u : v ? Math.max(h * 0.455, under + 140 * u) : h * 0.54, fy = v ? Math.max(h * 0.555, ny + 64 * u) : h * 0.665, squash = h < 720 ? 0.8 : 1;
+  const bowX = v ? cx : W * 0.17, below = copy.footer ? base - 44 * u : facts.signed ? base : full, bowY = sewn ? answered + room / 2 : v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
   const ribbon = (...points: Point[]) => along(curve(points.map(([a, b]) => [bowX + a * k, bowY + b * k * squash]), 16), { length: 8, gap: 0, w: 4.2 * k });
   const bow = [
     ...ribbon([0, 0], [-34, -34], [-78, -36], [-84, -4], [-46, 12], [0, 0]), ...ribbon([0, 0], [34, -34], [78, -36], [84, -4], [46, 12], [0, 0]),
@@ -253,8 +255,10 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   if (novi) {
     const top = v ? under : h * 0.4;
     T.novi = { ...line, y: top, c: C.white, box: [v ? W * 0.84 : W * 0.46, base - top - (copy.footer ? 44 : 12) * u], lines: [] };
-    if (!v) G.push({ a: 0.6, b: 1, p: bow });
-    return { ground: C.deepBlue, G, T, exit: 0.5 };
+    if (!v && !facts.noviScene) G.push({ a: 0.6, b: 1, p: bow });
+    if (!facts.noviScene) return { ground: C.deepBlue, G, T, exit: 0.5 };
+    const named = v && room > 160 * u, party = !v ? bow : named ? wreath : room > 130 * u * squash ? bow : [];
+    return { ground: C.deepBlue, G, T, exit: 0.5, reply: { name: (text) => (named ? name(text) : []), party } };
   }
   if (!facts.rsvp) {
     G.push({ a: 0.4, b: 0.8, p: wreath }, { a: 0.5, b: 0.95, needle: true, p: name(facts.name) }, { a: 0.8, b: 1, p: bow });

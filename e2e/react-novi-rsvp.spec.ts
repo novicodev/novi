@@ -45,6 +45,8 @@ test("React releases integrate existing RSVP with paid lifecycle, privacy and re
       const html = await (await guestPage.request.get(`/${fixture.slug}`)).text();
       expect(html).not.toContain(fixture.token);
       expect(html).not.toContain(fixture.guestName);
+      expect(html).not.toContain("Querida familia");
+      expect(html).not.toContain("noindex");
       for (const token of ["invalid", "x".repeat(24)]) {
         await guestPage.goto(`/${fixture.slug}?invitacion=${token}`);
         await expect(guestPage.locator("[data-novi-rsvp]")).toContainText("No pudimos validar");
@@ -53,6 +55,10 @@ test("React releases integrate existing RSVP with paid lifecycle, privacy and re
       await guestPage.goto(`/${fixture.slug}?invitacion=${fixture.token}&invitacion=${fixture.token}`);
       await expect(guestPage.locator("[data-novi-rsvp]")).toContainText("Abre tu enlace personalizado");
       await guestPage.goto(`/${fixture.slug}?invitacion=${fixture.token}`);
+      // The cover greets the guest of the link, and the preview that people share does not.
+      await expect(guestPage.getByText(`Querida familia sintética ${design}`, { exact: true })).toBeVisible();
+      await expect(guestPage.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      for (const name of ["og:title", "og:description"]) expect(await guestPage.locator(`meta[property="${name}"]`).getAttribute("content")).not.toContain("sintética");
       const form = guestPage.locator("[data-novi-rsvp]");
       await expect(form).toContainText(fixture.guestName);
       await expect(form).toContainText(design === "rosa-ceremonial" ? "1 cupo para ti" : "3 cupos para ustedes");

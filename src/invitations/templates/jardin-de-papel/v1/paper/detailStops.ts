@@ -169,9 +169,9 @@ export const rsvp: Build = ({ facts, W, H, full, tall, u, cx, cy, still, stage, 
 
   const next = random(3), order = [flowers.orange, flowers.white, flowers.lilac, flowers.cream, flowers.pink], beds = (tall ? [[-172, 150], [-128, 96], [-84, 64], [84, 72], [130, 118], [174, 162]] : [[-560, 250], [-500, 170], [-430, 110], [-100, 90], [440, 130], [510, 190], [580, 260]]).map(([x, height], i) => ({ x: cx + x * u, height: height * u, piece: order[i % 5], size: 0.62 + next() * 0.2 })), blades = Array.from({ length: tall ? 16 : 30 }, () => (next() - 0.5) * 0.9);
   let guest = facts.guest, grown = 0, goal = 0, before = 0;
-  const reply = ({ name, coming }: Reply, redraw: () => void) => {
+  const reply = ({ name, coming, settled }: Reply, redraw: () => void) => {
     const again = name !== guest; guest = name; goal = coming ? 1 : 0; if (again || !coming) grown = 0;
-    if (still) { grown = goal; redraw(); return; }
+    if (still || settled) { grown = goal; redraw(); return; }
     before = 0;
     const grow = (now: number) => { if (!stage.querySelector("canvas")) return; grown = Math.min(goal, grown + (before ? now - before : 0) / 2200); before = now; redraw(); if (grown < goal) requestAnimationFrame(grow); };
     requestAnimationFrame(grow);

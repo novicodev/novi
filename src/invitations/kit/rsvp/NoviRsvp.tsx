@@ -1,27 +1,36 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
+import { sendReply } from "../scenes/reply";
 import { useNoviRsvp } from "./useNoviRsvp";
 import styles from "./NoviRsvp.module.css";
 
-/** Template-owned CSS supplies identity; the Kit shares this bounded composition. */
-export function NoviRsvp({ slug, className }: { slug: string; className: string }) {
+/** Template-owned CSS supplies identity; the Kit shares this bounded composition. `scene` says that a scene of the page answers with the guest. */
+export function NoviRsvp({ slug, className, scene = false }: { slug: string; className: string; scene?: boolean }) {
   const params = useSearchParams();
   const values = params.getAll("invitacion");
   const token = values.length === 1 ? values[0] : "";
-  return <RsvpResponse key={`${slug}:${token}`} slug={slug} token={token} className={className} />;
+  return <RsvpResponse key={`${slug}:${token}`} slug={slug} token={token} className={className} scene={scene} />;
 }
 
-function RsvpResponse({ slug, token, className }: { slug: string; token: string; className: string }) {
+function RsvpResponse({ slug, token, className, scene }: { slug: string; token: string; className: string; scene: boolean }) {
   const { guest, phase, message, reload, respond } = useNoviRsvp(slug, token);
-  return <div className={`${styles.response} ${className}`} data-novi-rsvp aria-busy={phase === "loading" || phase === "saving"}>
+  const box = useRef<HTMLDivElement>(null), pressed = useRef(false);
+  const name = guest?.name, status = guest?.status;
+  // The scene plays when the answer is saved, not before. An answer from another day is already played.
+  useEffect(() => {
+    if (scene && name && status && status !== "pending") sendReply(box.current, { name, coming: status === "confirmed", settled: !pressed.current });
+  }, [scene, name, status]);
+  const answer = (status: "confirmed" | "declined") => { pressed.current = true; void respond(status); };
+  return <div ref={box} data-answered={status && status !== "pending" ? "" : undefined} className={`${styles.response} ${className}`} data-novi-rsvp aria-busy={phase === "loading" || phase === "saving"}>
     {guest && <>
       <p className={styles.guest}>{guest.name}</p>
       <p>Hemos reservado {guest.cupos} {guest.cupos === 1 ? "cupo para ti" : "cupos para ustedes"}.</p>
       <p role="status">{guest.status === "confirmed" ? "Asistencia confirmada" : guest.status === "declined" ? "No asistirás" : "Tu respuesta está pendiente"}</p>
       <div className={styles.actions}>
-        <button type="button" disabled={phase !== "ready" || guest.status === "confirmed"} onClick={() => void respond("confirmed")}>Confirmar asistencia</button>
-        <button type="button" data-secondary disabled={phase !== "ready" || guest.status === "declined"} onClick={() => void respond("declined")}>No podré asistir</button>
+        <button type="button" disabled={phase !== "ready" || guest.status === "confirmed"} onClick={() => answer("confirmed")}>Confirmar asistencia</button>
+        <button type="button" data-secondary disabled={phase !== "ready" || guest.status === "declined"} onClick={() => answer("declined")}>No podré asistir</button>
       </div>
     </>}
     <p role="status" aria-live="polite" className={styles.message}>
