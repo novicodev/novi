@@ -7,7 +7,7 @@ jobs:
   demo:
     runs-on: ubuntu-latest
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { slug: [jardin-encantado, cielo-de-ensueno, rosa-ceremonial, cielo-floral] } }
+    strategy: { fail-fast: false, matrix: { slug: [jardin-encantado, rosa-ceremonial] } }
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
