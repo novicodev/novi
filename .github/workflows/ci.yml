@@ -15,8 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: |
-          pnpm typecheck 2>&1 | grep -E "error|rror:" | head -60 | sed 's/^/TS /' || true
+      - shell: bash {0}
+        run: |
+          pnpm typecheck > /tmp/ts 2>&1; echo "TS salida $?"; tail -40 /tmp/ts | sed 's/^/TS /'
           pnpm lint 2>&1 | tail -60 | sed 's/^/LINT /' || true
           pnpm test 2>&1 | grep -vE "^ ✓" | tail -140 | sed 's/^/TEST /' || true
   chrome:
