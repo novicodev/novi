@@ -10,7 +10,8 @@ export type PastedGuest = { line: number; text: string } & (
 export const PASTE_LIMIT = 300;
 
 const MARKER = /^\s*(?:[-*•–]|\d{1,3}[.)])\s+/;
-const FAMILY = /^(?:(?:la\s+)?(?:familia|flia\.?)|los)\s+/i;
+/** Only what says so is a family: "Los primos" and "Los Ríos" stay as they were written. */
+const FAMILY = /^(?:la\s+)?(?:familia|flia\.?)\s+/i;
 const HEADER = /^(?:nombres?|invitad[oa]s?|familia)$/i;
 const isSeats = (value: string) => /^\d{1,3}$/.test(value);
 const isPhone = (value: string) => /^[+\d][\d\s().-]{5,}$/.test(value) && value.replace(/\D/g, "").length >= 7;
