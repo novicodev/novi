@@ -695,7 +695,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                       onValueChange={(values) => {
                         if (values.length) setStatusFilter(values[0] as ListFilter);
                       }}
-                      className="-mx-4 w-[calc(100%+2rem)] justify-start overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:w-full sm:flex-wrap sm:px-0"
+                      className="-mx-4 w-[calc(100%+2rem)]! max-w-none justify-start overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:w-full sm:flex-wrap sm:px-0"
                     >
                       <ToggleGroupItem value="all" className="min-h-11 shrink-0">
                         Todos ({summary.total})

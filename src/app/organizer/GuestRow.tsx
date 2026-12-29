@@ -40,7 +40,7 @@ export function GuestRow({ guest, link, eventName, shared, busy, onShared, onUns
   const message = link && invitationMessage(guest.name, eventName, link, plural);
   const send = message && whatsappUrl(guest.phone, message);
   const remind = link && whatsappUrl(guest.phone, reminderMessage(guest.name, eventName, link, plural));
-  const external = { target: "_blank", rel: "noopener noreferrer" } as const, wide = "min-h-11 flex-1 sm:flex-none";
+  const external = { target: "_blank", rel: "noopener noreferrer" } as const, wide = "min-h-11 min-w-0 flex-1 max-[359px]:px-1 max-[359px]:[&_svg]:hidden sm:flex-none";
   const next =
     !pending && chat ? (
       <Button variant="outline" className={wide} render={<a href={chat} {...external} />}>
