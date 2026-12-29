@@ -86,8 +86,8 @@ function hoja(x   , id    , arma                   , figuras                    
     o.drawImage(alumbra(q, m, orden * p.L, seccion.firstElementChild .getBoundingClientRect().top, luz, { x: Q.x, y: Q.y, k: v * 0.95, ancho: llega }, escala * calidad, tinte), 0, 0, x.W, x.full);
   } };
   const rehace = (q                            ) => { if (m) suelta(q, m); m = new Muro(x.W, x.full, escala); arma(m); sube(q, m); visto = ""; };
-  const lista = () => { if (FIJAS.some((n) => !picture(n)) || x.facts.figures.some((f) => !picture(`figura-${f.id}`))) return; waiting.delete(lista); const q = pinta(picture("cal")); if (!q) { x.stage.closest(".invitation")?.setAttribute("data-sin-luz", ""); return; } rehace(q); hojas.set(orden, h); despierta(); };
-  waiting.add(lista); lista();
+  const lista = () => { if (!o.canvas.isConnected) { waiting.delete(lista); return; } if (FIJAS.some((n) => !picture(n)) || x.facts.figures.some((f) => !picture(`figura-${f.id}`))) return; waiting.delete(lista); const q = pinta(picture("cal")); if (!q) { x.stage.closest(".invitation")?.setAttribute("data-sin-luz", ""); return; } rehace(q); hojas.set(orden, h); despierta(); };
+  waiting.add(lista); queueMicrotask(lista);
   return { rehace: () => { const q = pinta(picture("cal")); if (!q || !m) return; rehace(q); despierta(); } };
 }
 const poner = (x   , k        , caja                                                , size        , look                                                                                                  = {}) => put(x.style, x.text(k), caja, { size, min: look.min ?? 15, family: look.titulo ? TITULO : TEXTO, weight: look.titulo ? 400 : 500, leading: look.leading ?? 1.35, color: look.color ?? TINTA, align: look.align ?? "center" });
