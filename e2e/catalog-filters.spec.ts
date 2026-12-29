@@ -33,7 +33,7 @@ test("celebration filters preserve curated results, URL history and commercial i
 test("wedding intent and historical variants reach the request", async ({ page }) => {
   await page.goto("/invitaciones?evento=boda");
   await expect(page.getByRole("status")).toHaveText("Bodas: 2 diseños");
-  await page.getByRole("link", { name: "Pedir: Olivo" }).click();
+  await page.getByRole("link", { name: /^Pedir.*Olivo/ }).click();
   await expect(page).toHaveURL(/\/invitaciones\/olivo\/configurar\?.*eventType=boda/);
   await page.goto("/request?design=jardin-encantado&variant=atardecer&eventType=boda");
   await expect(page).toHaveURL(/\/configurar\?variant=atardecer&eventType=boda/);

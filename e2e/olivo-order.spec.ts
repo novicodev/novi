@@ -61,7 +61,7 @@ test("an Olivo order goes from the couple's form to the published wedding invita
     // 3. What a guest opens.
     const shared = await (await page.request.get(`/${slug}`)).text();
     const tag = (property: string) => shared.match(new RegExp(`<meta property="og:${property}" content="([^"]*)"`))?.[1] ?? "";
-    expect(tag("title")).toBe("Boda de Laura y Andrés");
+    expect(tag("title")).toBe(name);
     expect(tag("description")).toMatch(/^Sábado 19 de junio de 2027 · \S/);
     expect(tag("image")).toBe("https://invitanovi.com/brand/compartir/invitaciones/olivo.jpg");
     await page.goto(`/${slug}`);
