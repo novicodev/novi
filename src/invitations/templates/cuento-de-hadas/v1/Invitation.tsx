@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- the opening art is placed and scaled by the scroll scene */
 import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
+import { guestGreeting } from "@/invitations/kit/guest/greeting";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -34,7 +35,7 @@ export default function Invitation({ data }: { data: CuentoDeHadasData }) {
   const reception = content.moments.at(-1)!;
   const ceremony = content.moments.length > 1 ? content.moments[0] : null;
   const { transport } = content;
-  const noviRsvp = Boolean(capabilities.noviRsvp);
+  const noviRsvp = Boolean(capabilities.noviRsvp), guest = guestGreeting(data);
   const rsvp = capabilities.whatsappRsvp?.payload;
   const rsvpUrl = rsvp ? buildWhatsAppRsvpUrl({ ...rsvp, guestName: data.guest?.name }) : null;
   const door = { "--door-x": `${artwork.door.x * 100}%`, "--door-y": `${artwork.door.y * 100}%`, "--art-ratio": artwork.width / artwork.height } as CSSProperties;
@@ -53,7 +54,7 @@ export default function Invitation({ data }: { data: CuentoDeHadasData }) {
           <p className={styles.kicker}>Mis XV años</p>
           <h1 id="cuento-title" data-long={name.length > 16 || undefined}>{name}</h1>
           <p className={styles.coverDate}>{datePart(start, { day: "numeric", month: "long", year: "numeric" })}</p>
-          {!noviRsvp && data.guest && <p className={styles.guest}>Para {data.guest.name}</p>}
+          {guest && <p className={styles.guest}>{guest}</p>}
           <a className={styles.enter} href="#cuento-comienza">Entrar al cuento <span aria-hidden="true">↓</span></a>
         </div>
         <p className={styles.threshold} aria-hidden="true">Hay noches<br />que empiezan<br />como un cuento</p>

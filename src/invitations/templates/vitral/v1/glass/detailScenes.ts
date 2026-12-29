@@ -259,7 +259,7 @@ export const rsvp: Scene = {
     const foot = text("novi") ? H * 0.8 - 60 * u : alone ? H * 0.45 : end + 14 * u;
     stack(context, W * 0.8, [{ key: "footer", ...small, color: "#ffd98f", height: Math.min(74 * u, Math.max(24, signed - foot)) }]).place(W * 0.1, foot);
 
-    let guest = facts.rsvp === "whatsapp" ? facts.guest : "", lit = facts.rsvp === "whatsapp" ? 0 : 1, goal = lit, progress = 0, last = 0;
+    let guest = facts.rsvp === "whatsapp" ? facts.guest : "", lit = facts.rsvp === "whatsapp" || facts.noviScene ? 0 : 1, goal = lit, progress = 0, last = 0;
     const drawName = (c: Ink) => {
       if (!guest) return;
       const letter = Math.min((W * (tall ? 0.82 : 0.4)) / widthOf(guest, 1), (tall ? 66 : 84) * u);
@@ -277,7 +277,8 @@ export const rsvp: Scene = {
     if (field) (field as HTMLInputElement).oninput = () => { guest = (field as HTMLInputElement).value.trim().replace(/\s+/g, " "); view.redraw(); };
     return {
       advance(p) { progress = still ? 1 : p; view.advance(p); },
-      reply({ name, coming }) { guest = name; goal = coming ? 1 : 0; if (still) { lit = goal; view.redraw(); } else requestAnimationFrame(glow); },
+      // Kept by Novi, the name is already written in the answer over the glass.
+      reply({ name, coming, settled }) { guest = facts.rsvp === "novi" ? "" : name; goal = coming ? 1 : 0; if (still || settled) { lit = goal; view.redraw(); } else requestAnimationFrame(glow); },
     };
   },
 };

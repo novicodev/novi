@@ -2,6 +2,7 @@
 import { CoverReveal } from "./CoverReveal";
 import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
+import { guestGreeting } from "@/invitations/kit/guest/greeting";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { isSigned } from "@/invitations/kit/signature/signature";
 import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
@@ -44,7 +45,7 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
   const monthYear = format(start, { month: "long" }) + " · " + format(start, { year: "numeric" });
   const { gifts, ...attire } = details;
   const notes = renderDetails(attire);
-  const novi = capabilities.noviRsvp;
+  const novi = capabilities.noviRsvp, greeting = guestGreeting(data);
   const whatsapp = !novi && capabilities.whatsappRsvp?.payload;
   const url = whatsapp && buildWhatsAppRsvpUrl({ ...whatsapp, guestName: guest?.name });
 
@@ -57,7 +58,7 @@ export default function Invitation({ data, preview = false }: { data: VinoEditor
         <p className={s.kicker}>Mis XV</p>
         <h1 style={nameStyle(name)} data-long={name.length > 10 || undefined}>{name}</h1>
         <p className={s.stamp}>{weekday} · {day} {monthYear}</p>
-        {!novi && guest && <p>Para {guest.name}</p>}
+        {greeting && <p className={s.guest}>{greeting}</p>}
         <a href="#celebracion">Descubre la invitación <span aria-hidden="true">↓</span></a>
       </div>
     </section>

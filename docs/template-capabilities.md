@@ -26,6 +26,16 @@ Todas las releases con recipe de producción cierran con la firma «Hecha con no
 siguientes conservan lo que tenía el guardado y el panel Diseño la pone o la quita.
 Un documento sin la marca, como los publicados antes de que existiera, no la muestra.
 
+Con gestión de invitados, el enlace personal (`?invitacion=`) nombra en la portada a
+quien lo recibe: «Querida Laura», «Para Laura y Andrés», «Querida familia Pérez» o,
+sin tratamiento, «Para Tía Mónica» (`lib/guest-rsvp/addressee.ts`). Lo activa
+`capabilities.noviRsvp.payload.greeting`, que el compilador pone siempre; las
+publicadas antes no lo tienen y no cambian hasta que se generan y publican otra vez.
+El nombre nunca entra en el documento, el título, la descripción ni la imagen al
+compartir, y el enlace personal pide a los buscadores que no lo guarden.
+En las plantillas con escenas, la respuesta guardada en Novi también las mueve
+(`facts.noviScene`), y con WhatsApp se ve primero la escena y después se abre el chat.
+
 Las secciones de fecha, vestuario, regalos e instrucciones son contenido. Un enlace
 de Maps navega a un destino validado: no promete mapa embebido ni transporte como
 servicio de reserva. Un sobre decorativo estático no activa `envelope-motion`.
