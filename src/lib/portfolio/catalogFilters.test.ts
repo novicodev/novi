@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { availablePortfolioDemos, getPortfolioFamily, portfolioFamilies, previewPortfolioDemos } from "./catalog";
-import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "./catalogFilters";
+import { catalogEventCategories, catalogHref, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "./catalogFilters";
 
 const visible = [...availablePortfolioDemos, ...previewPortfolioDemos];
 
@@ -46,6 +46,10 @@ describe("catalog celebration classification", () => {
 
   it.each([undefined, "", "otro", "graduacion", "XV", "__proto__", ["xv", "boda"]])("falls back safely for %j", (value) => {
     expect(parseCatalogEventType(value)).toBeUndefined();
+  });
+  it("writes the address of a celebration and of one of its lines", () => {
+    expect(catalogHref("boda")).toBe("/invitaciones?evento=boda");
+    expect(catalogHref("xv", "clasicas")).toBe("/invitaciones?evento=xv&linea=clasicas");
   });
   it("accepts supported categories even when they currently have no visible designs", () => {
     for (const { id } of catalogEventCategories) expect(parseCatalogEventType(id)).toBe(id);

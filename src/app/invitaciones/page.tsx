@@ -3,18 +3,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteFrame, WhatsAppLink } from "@/components/landing/SiteChrome";
 import site from "@/components/landing/site.module.css";
-import { availablePortfolioDemos, designCode, type PortfolioFamily } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos, designCode, getPortfolioFamily, type PortfolioFamily } from "@/lib/portfolio/catalog";
 import { artCrop } from "@/lib/portfolio/artCrop";
-import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories, type CatalogEventType } from "@/lib/portfolio/catalogFilters";
+import { catalogEventCategories, catalogHref, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories, type CatalogEventType } from "@/lib/portfolio/catalogFilters";
 import { madeToOrderDesigns } from "@/lib/portfolio/madeToOrder";
 import { BASE_INVITATION, COLLECTION_BASE_PRICES } from "@/lib/commercial/pricing";
-import { catalogCollections, motionPreview } from "@/lib/portfolio/collections";
+import { catalogCollections, catalogLine, catalogLines, motionPreview, type CatalogLine } from "@/lib/portfolio/collections";
 import { formatAddonPrice } from "@/lib/commercial/addons";
 import { configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
+import { CatalogFilters } from "./CatalogFilters";
 import { MotionPreview } from "./MotionPreview";
 import styles from "./catalog.module.css";
 
 const basePrice = formatAddonPrice(BASE_INVITATION.price);
+const linePrice = (line: CatalogLine) => formatAddonPrice(line === "clasicas" ? BASE_INVITATION.price : COLLECTION_BASE_PRICES[line]);
+const designsCount = (count: number) => `${count} ${count === 1 ? "diseño" : "diseños"}`;
 const title = "Diseños de invitación — Novi";
 const description = "Explora demos de invitaciones digitales Novi y elige un diseño para tu evento.";
 
@@ -50,10 +53,10 @@ function Design({ family, eventType, first, Title }: DesignProps & { first: bool
 }
 
 /** A design of a collection: its whole cover, moving, with its name first. */
-function MotionDesign({ family, eventType }: DesignProps) {
+function MotionDesign({ family, eventType, first }: DesignProps & { first: boolean }) {
   return (
     <article className={styles.motionDesign}>
-      <a href={family.demoRoute} className={styles.screen}><MotionPreview {...motionPreview(family)} alt={family.alt} /></a>
+      <a href={family.demoRoute} className={styles.screen}><MotionPreview {...motionPreview(family)} alt={family.alt} first={first} /></a>
       <h4>{family.name} <span>{designCode(family)}</span></h4>
       <p>{family.description}</p>
       <Actions family={family} eventType={eventType} />
@@ -61,78 +64,86 @@ function MotionDesign({ family, eventType }: DesignProps) {
   );
 }
 
+function designsOf(eventType: CatalogEventType) {
+  const designs = filterCatalogFamilies(availablePortfolioDemos, eventType), madeToOrder = madeToOrderDesigns.filter((design) => design.catalogEventType === eventType);
+  return { designs, madeToOrder, total: designs.length + madeToOrder.length };
+}
+
+/** The celebration asked for or, coming from the signature of an invitation, the one of that invitation. */
+function requestedEvent({ evento, utm_content: design }: ConfigurationQuery) {
+  return parseCatalogEventType(evento) ?? (typeof design === "string" ? parseCatalogEventType(getPortfolioFamily(design)?.catalogEventType) : undefined);
+}
+
 export default async function PortfolioPage({ searchParams }: { searchParams?: Promise<ConfigurationQuery> } = {}) {
   const query = searchParams ? await searchParams : {};
-  const selected = parseCatalogEventType(query.evento);
   const categories = visibleCatalogCategories([...availablePortfolioDemos, ...madeToOrderDesigns]);
-  const groups = categories.filter(({ id }) => !selected || id === selected).map((category) => ({
-    ...category,
-    designs: filterCatalogFamilies(availablePortfolioDemos, category.id),
-    madeToOrder: madeToOrderDesigns.filter((design) => design.catalogEventType === category.id),
-  })).map(({ designs, ...group }) => ({
-    ...group,
-    collections: catalogCollections.map(({ description, ...collection }) => ({ ...collection, description: (description as Partial<Record<CatalogEventType, string>>)[group.id], designs: designs.filter((family) => family.collection === collection.id) })).filter((collection) => collection.designs.length > 0),
-    classics: designs.filter((family) => !family.collection),
-    total: designs.length + group.madeToOrder.length,
-  }));
-  const count = groups.reduce((sum, { total }) => sum + total, 0);
-  const selectedLabel = catalogEventCategories.find(({ id }) => id === selected)?.label ?? "Todos";
+  const event = catalogEventCategories.find(({ id }) => id === (requestedEvent(query) ?? categories[0].id))!;
+  const { designs, madeToOrder } = designsOf(event.id);
+
+  // The second filter only helps where the celebration has more than one line.
+  const available = catalogLines.filter(({ id }) => designs.some((family) => catalogLine(family) === id));
+  const lines = available.length > 1 ? available : [];
+  const line = lines.find(({ id }) => id === query.linea);
+  const shown = designs.filter((family) => !line || catalogLine(family) === line.id);
+  // What is made to order starts at the price of the classics, so it goes with them.
+  const toOrder = !line || line.id === "clasicas" ? madeToOrder : [];
+  const collections = catalogCollections.map(({ description, ...collection }) => ({ ...collection, description: (description as Partial<Record<CatalogEventType, string>>)[event.id], designs: shown.filter((family) => family.collection === collection.id) })).filter((collection) => collection.designs.length > 0);
+  const classics = shown.filter((family) => !family.collection);
+  const namesClassics = classics.length > 0 && designs.length > classics.length;
 
   return (
     <SiteFrame current="designs" closing={<>¿No encuentras la tuya? <em>Cuéntanos qué imaginas.</em></>}>
       <div className={`${site.container} ${styles.intro}`}>
         <h1>Elige <em>la tuya.</em></h1>
-        <p>Cambiamos los colores, los datos, las fotos y los textos por los de tu celebración. Desde <strong>{basePrice}</strong> COP.</p>
-        <nav aria-label="Filtrar por celebración" className={styles.tabs}>
-          {[{ id: undefined, label: "Todos" }, ...categories].map(({ id, label }) => (
-            <Link key={id ?? "all"} href={id ? `/invitaciones?evento=${id}` : "/invitaciones"} aria-current={selected === id ? "page" : undefined} scroll={false}>{label}</Link>
-          ))}
-        </nav>
-        <p role="status" className="sr-only">{selectedLabel}: {count} {count === 1 ? "diseño" : "diseños"}</p>
+        <p>Le ponemos tus colores, tus fotos y tus textos.</p>
+        <p role="status" className="sr-only">{event.label}{line && `, ${line.label}`}: {designsCount(shown.length + toOrder.length)}</p>
       </div>
+      <CatalogFilters
+        events={categories.map(({ id, label }) => ({ href: catalogHref(id), label, detail: String(designsOf(id).total), current: id === event.id }))}
+        lines={lines.length === 0 ? [] : [
+          { href: catalogHref(event.id), label: "Todas", current: !line },
+          ...lines.map(({ id, label }) => ({ href: catalogHref(event.id, id), label, detail: `desde ${linePrice(id)}`, current: id === line?.id })),
+        ]}
+      />
 
-      <div className={styles.groups}>
-        {groups.length === 0 && <p className={site.container}>Todavía no hay diseños disponibles para esta celebración. Puedes explorar todos los diseños.</p>}
-        {groups.map(({ id, label, collections, classics, madeToOrder }) => (
-          <section key={id} aria-labelledby={`evento-${id}`}>
-            <h2 id={`evento-${id}`} className={selected ? "sr-only" : site.container}>{label}</h2>
-            {collections.map((collection) => (
-              <section key={collection.id} className={styles.collection} aria-labelledby={`${collection.id}-${id}`}>
-                <div className={`${site.container} ${styles.collectionInner}`}>
-                  <div className={styles.collectionIntro}>
-                    <h3 id={`${collection.id}-${id}`}>{collection.lead} <em>{collection.accent}</em></h3>
-                    {collection.description && <p>{collection.description}</p>}
-                    <p>Desde <strong>{formatAddonPrice(COLLECTION_BASE_PRICES[collection.id])}</strong> COP.</p>
-                  </div>
-                  <div className={styles.collectionDesigns} data-single={collection.designs.length === 1 || undefined}>
-                    {collection.designs.map((family) => <MotionDesign key={family.slug} family={family} eventType={id} />)}
-                  </div>
-                </div>
-              </section>
-            ))}
-            {(classics.length > 0 || madeToOrder.length > 0) && <div className={site.container}>
-              {collections.length > 0 && classics.length > 0 && <div className={styles.classicsIntro}>
-                <h3>Diseños <em>clásicos</em></h3>
-                <p>Desde <strong>{basePrice}</strong> COP.</p>
-              </div>}
-              {classics.length > 0 && <div className={styles.grid}>
-                {classics.map((family, index) => <Design key={family.slug} family={family} eventType={id} first={index === 0 && collections.length === 0} Title={collections.length ? "h4" : "h3"} />)}
-              </div>}
-              {madeToOrder.map((design) => (
-                <article key={design.number} className={`${styles.wide} ${collections.length > 0 && classics.length === 0 ? styles.afterCollection : ""}`.trim()}>
-                  <div className={styles.wideArch}><div className={styles.arch}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 60vw, 342px" style={artCrop(design.thumbnail)} /></div></div>
-                  <div className={styles.wideCopy}>
-                    <h3>{designCode(design)}</h3>
-                    <p>{design.description}</p>
-                    <p>Desde <strong>{basePrice}</strong> COP.</p>
-                    <WhatsAppLink className={site.button} message={design.whatsappMessage}>Pedir la mía por WhatsApp</WhatsAppLink>
-                  </div>
-                </article>
-              ))}
-            </div>}
+      <section className={styles.results} aria-labelledby="celebracion">
+        <h2 id="celebracion" className="sr-only">{event.label}</h2>
+        {shown.length + toOrder.length === 0 && <p className={`${site.container} ${styles.empty}`}>Todavía no hay diseños disponibles para esta celebración. Puedes elegir otra arriba.</p>}
+        {collections.map((collection) => (
+          <section key={collection.id} className={styles.collection} data-alone={line ? "" : undefined} aria-labelledby={collection.id}>
+            <div className={`${site.container} ${styles.collectionInner}`}>
+              <div className={styles.collectionIntro}>
+                <h3 id={collection.id}>{collection.lead} <em>{collection.accent}</em></h3>
+                {collection.description && <p className={styles.collectionMoves}>{collection.description}</p>}
+                <p>Desde <strong>{linePrice(collection.id)}</strong> COP.</p>
+              </div>
+              <div className={styles.collectionDesigns} data-single={collection.designs.length === 1 || undefined}>
+                {collection.designs.map((family, index) => <MotionDesign key={family.slug} family={family} eventType={event.id} first={index === 0} />)}
+              </div>
+            </div>
           </section>
         ))}
-      </div>
+        {classics.length + toOrder.length > 0 && <div className={`${site.container} ${styles.classics}`}>
+          {namesClassics && <div className={styles.classicsIntro}>
+            <h3>Diseños <em>clásicos</em></h3>
+            <p>Desde <strong>{basePrice}</strong> COP.</p>
+          </div>}
+          {classics.length > 0 && <div className={styles.grid}>
+            {classics.map((family, index) => <Design key={family.slug} family={family} eventType={event.id} first={index === 0 && collections.length === 0} Title={namesClassics ? "h4" : "h3"} />)}
+          </div>}
+          {toOrder.map((design) => (
+            <article key={design.number} className={styles.wide}>
+              <div className={styles.wideArch}><div className={styles.arch}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 60vw, 342px" style={artCrop(design.thumbnail)} /></div></div>
+              <div className={styles.wideCopy}>
+                <h3>{designCode(design)}</h3>
+                <p>{design.description}</p>
+                <p>Desde <strong>{basePrice}</strong> COP.</p>
+                <WhatsAppLink className={site.button} message={design.whatsappMessage}>Pedir la mía por WhatsApp</WhatsAppLink>
+              </div>
+            </article>
+          ))}
+        </div>}
+      </section>
     </SiteFrame>
   );
 }

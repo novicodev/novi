@@ -9,7 +9,7 @@ import styles from "./catalog.module.css";
  * seconds, and goes back to the still cover. People who asked for less motion or
  * less data only see the cover, and the video is not downloaded.
  */
-export function MotionPreview({ video, poster, alt }: { video: string; poster: string; alt: string }) {
+export function MotionPreview({ video, poster, alt, first = false }: { video: string; poster: string; alt: string; first?: boolean }) {
   const player = useRef<HTMLVideoElement>(null), [playing, setPlaying] = useState(false);
   useEffect(() => {
     const element = player.current;
@@ -26,7 +26,7 @@ export function MotionPreview({ video, poster, alt }: { video: string; poster: s
     return () => observer.disconnect();
   }, []);
   return <>
-    <Image src={poster} alt={alt} fill sizes="(max-width: 760px) 76vw, 350px" />
+    <Image src={poster} alt={alt} fill sizes="(max-width: 760px) 76vw, 350px" preload={first} />
     <video ref={player} src={video} muted playsInline preload="none" aria-hidden="true" tabIndex={-1} data-playing={playing || undefined}
       className={styles.motionVideo} onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
   </>;

@@ -1,4 +1,5 @@
 import type { PortfolioEventType, PortfolioFamily } from "./catalog";
+import type { CatalogLine } from "./collections";
 
 /** Ordered editorial categories; these do not enable requests or releases. */
 export const catalogEventCategories = [
@@ -10,9 +11,14 @@ export const catalogEventCategories = [
 
 export type CatalogEventType = (typeof catalogEventCategories)[number]["id"];
 
-/** Unknown, empty or repeated query values resolve to Todos. */
+/** Unknown, empty or repeated query values resolve to none: the catalog then opens on its first celebration. */
 export function parseCatalogEventType(value: string | string[] | undefined): CatalogEventType | undefined {
   return catalogEventCategories.find(({ id }) => id === value)?.id;
+}
+
+/** Address of the catalog with a celebration, and optionally a line, already chosen. */
+export function catalogHref(eventType: PortfolioEventType, line?: CatalogLine) {
+  return `/invitaciones?evento=${eventType}${line ? `&linea=${line}` : ""}`;
 }
 
 export function filterCatalogFamilies(families: readonly PortfolioFamily[], eventType?: CatalogEventType) {

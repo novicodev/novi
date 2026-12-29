@@ -1,15 +1,32 @@
-.intro { padding-top: 44px; }
-.intro h1 { font-size: 66px; }
+.intro { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 32px; padding-block: 18px 12px; }
+.intro h1 { font-size: 54px; }
 .intro em { color: var(--wine); }
-.intro > p { max-width: 520px; margin-top: 18px; font-size: 19px; line-height: 1.6; color: var(--ink-soft); }
-.intro strong, .wideCopy strong { font-weight: 600; color: var(--ink); }
-.tabs { display: flex; gap: 36px; margin-top: 30px; overflow-x: auto; box-shadow: inset 0 -1px 0 var(--line); scrollbar-width: none; }
-.tabs a { flex-shrink: 0; min-height: 48px; padding-bottom: 10px; border-bottom: 2px solid transparent; font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 26px; line-height: 1.4; color: var(--muted-warm); }
-.tabs a:hover, .tabs a[aria-current] { color: var(--wine); }
-.tabs a[aria-current] { border-color: var(--wine); }
-.tabs a:focus-visible { outline-offset: -2px !important; }
-.groups { display: flex; flex-direction: column; gap: 96px; padding-block: 56px 104px; }
-.groups h2 { margin-bottom: 36px; font-size: 46px; }
+.intro > p { font-size: 18px; color: var(--ink-soft); }
+.wideCopy strong { font-weight: 600; color: var(--ink); }
+/* The filters stay at the top while the results go by. */
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ivory); }
+.barInner { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 14px 16px; }
+.barInner a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; white-space: nowrap; }
+.barInner small { font-size: inherit; font-weight: 400; }
+.events { display: flex; gap: 4px; min-width: 0; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: #fffdf9; overflow-x: auto; scrollbar-width: none; }
+.events a { flex: 1 0 auto; gap: 8px; padding-inline: 22px; font-weight: 600; }
+.events small { color: var(--muted-warm); }
+.events a:hover { color: var(--wine); }
+.lines { display: flex; gap: 8px; }
+.lines a { gap: 6px; padding-inline: 18px; border: 1px solid var(--line); background: #fffdf9; font-weight: 500; }
+.lines small { color: var(--ink-soft); }
+.lines a:hover { border-color: var(--wine); }
+/* The one just tapped takes the place of the chosen one while its results arrive. */
+.events a:is([aria-current], :has([data-pending])) { background: var(--wine); color: var(--ivory); }
+.events a:is([aria-current], :has([data-pending])) small { color: #f0dad3; }
+.events:has([data-pending]) a[aria-current]:not(:has([data-pending])) { background: none; color: inherit; }
+.events:has([data-pending]) a[aria-current]:not(:has([data-pending])) small { color: var(--muted-warm); }
+.lines a:is([aria-current], :has([data-pending])) { border-color: var(--wine); background: #f1e1de; color: var(--wine-deep); font-weight: 600; }
+.lines:has([data-pending]) a[aria-current]:not(:has([data-pending])) { border-color: var(--line); background: #fffdf9; color: inherit; font-weight: 500; }
+.events a:focus-visible { outline-offset: -4px !important; }
+.events a[aria-current]:focus-visible { outline-color: var(--ivory); }
+.results { padding-bottom: 104px; }
+.empty { padding-top: 48px; }
 .design h3, .design h4, .wideCopy h3 { font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 38px; line-height: 1.05; }
 .arch { position: relative; display: block; height: 440px; border-radius: 999px 999px 0 0; overflow: hidden; }
 .arch img { object-fit: cover; }
@@ -28,11 +45,13 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .wideCopy h3 { font-size: 48px; }
 .wideCopy p { max-width: 430px; font-size: 19px; line-height: 1.6; color: var(--ink-soft); }
 .grid + .wide { margin-top: 60px; }
-.afterCollection { margin-top: 84px; }
+/* Below a collection, or first under the filters. */
+.collection + .classics { padding-top: 84px; }
+.classics { padding-top: 48px; }
 /* The collection is not another row of arches: its own ground, the whole cover of each design, and movement. */
 .collection { background: var(--wine-deep); color: var(--ivory); }
-.collectionInner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); gap: 72px; padding-block: 84px 72px; }
-.collectionIntro { align-self: start; position: sticky; top: 72px; }
+.collectionInner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.15fr); gap: 72px; padding-block: 56px 64px; }
+.collectionIntro { align-self: start; position: sticky; top: 108px; }
 .collectionIntro h3, .classicsIntro h3 { font-family: var(--font-fraunces), serif; font-weight: 350; font-size: 46px; line-height: 1.06; letter-spacing: -.018em; }
 .collectionIntro em { display: block; color: #f0c9b8; }
 .collectionIntro p { margin-top: 20px; font-size: 19px; line-height: 1.6; text-wrap: pretty; color: #e9dcd3; }
@@ -57,25 +76,31 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .collection .actions a { color: var(--ivory); }
 .collection .actions a:hover { color: #f0c9b8; }
 .collection .motionDesign a:focus-visible { outline-color: var(--ivory); }
-.classicsIntro { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-block: 84px 36px; }
+.classicsIntro { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 36px; }
 .classicsIntro p { font-size: 19px; color: var(--ink-soft); }
 .classicsIntro strong { font-weight: 600; color: var(--ink); }
 @media (max-width: 1000px) {
   .collectionInner { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .collectionIntro { position: static; max-width: 560px; }
+  .lines small { display: none; }
 }
 @media (max-width: 760px) {
-  .intro { padding-top: 22px; }
-  .intro h1 { font-size: 44px; }
-  .intro > p { margin-top: 14px; font-size: 17px; }
-  .tabs { gap: 26px; margin: 20px -20px 0; padding-inline: 20px; }
-  .tabs a { font-size: 22px; }
-  .groups { gap: 60px; padding-block: 36px 64px; }
-  .groups h2 { margin-bottom: 22px; font-size: 34px; }
+  .intro { gap: 4px; padding-block: 8px 6px; }
+  .intro h1 { font-size: 38px; }
+  .intro > p { font-size: 16px; }
+  .barInner { flex-direction: column; align-items: stretch; padding-block: 10px 12px; }
+  .lines a { flex: 1 1 auto; padding-inline: 12px; font-size: 15px; }
+  .results { padding-bottom: 64px; }
+  .empty { padding-top: 28px; }
   .design h3, .design h4, .wideCopy h3 { font-size: 28px; }
-  .collectionInner { gap: 28px; padding-block: 48px 40px; }
-  .collectionIntro h3, .classicsIntro h3 { font-size: 34px; }
-  .collectionIntro p { margin-top: 12px; font-size: 17px; line-height: 1.5; }
+  .collectionInner { gap: 20px; padding-block: 28px 36px; }
+  /* Each design tells what moves in it, so the first cover is seen sooner without the summary. */
+  .collectionIntro { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+  .collectionIntro h3 { font-size: 27px; }
+  .collectionIntro em { display: inline; }
+  .collectionIntro p { margin-top: 0; font-size: 16px; }
+  .collectionIntro .collectionMoves { display: none; }
+  .classicsIntro h3 { font-size: 34px; }
   /* One design at a time, with the next one showing at the edge. */
   .collectionDesigns { display: flex; gap: 16px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
   .motionDesign { flex: 0 0 min(76vw, 340px); scroll-snap-align: start; }
@@ -85,8 +110,14 @@ a.arch:focus-visible { outline-offset: -4px !important; }
   .collectionDesigns[data-single] p { font-size: 16px; }
   .collectionDesigns[data-single] .actions { margin-top: 0; }
   .motionDesign h4 { margin-top: 14px; font-size: 25px; }
-  .classicsIntro { margin-block: 52px 24px; }
-  .afterCollection { margin-top: 52px; }
+  /* Chosen alone, the collection shows all its designs at once. */
+  .collection[data-alone] .collectionDesigns:not([data-single]) { display: grid; gap: 28px 14px; margin-inline: 0; padding-inline: 0; overflow: visible; }
+  .collection[data-alone] .collectionDesigns:not([data-single]) h4 { display: block; margin-top: 10px; font-size: 21px; }
+  .collection[data-alone] .collectionDesigns:not([data-single]) h4 span { display: block; font-size: 15px; }
+  .collection[data-alone] .collectionDesigns:not([data-single]) .motionDesign > p { font-size: 15px; }
+  .classics { padding-top: 28px; }
+  .collection + .classics { padding-top: 52px; }
+  .classicsIntro { margin-bottom: 24px; }
   .classicsIntro p { font-size: 17px; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 14px; }
   .design .arch { height: 226px; }
@@ -98,4 +129,8 @@ a.arch:focus-visible { outline-offset: -4px !important; }
   .wideArch .arch { width: 226px; height: 360px; margin-inline: auto; }
   .wideCopy { grid-column: auto; align-items: stretch; gap: 14px; padding-left: 0; }
   .wideCopy p { font-size: 17px; }
+}
+@media (max-width: 350px) {
+  .lines { gap: 6px; }
+  .lines a { padding-inline: 8px; font-size: 14px; }
 }
