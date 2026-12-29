@@ -15,6 +15,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: cd demos/${{ matrix.slug }} && pnpm install --frozen-lockfile --ignore-workspace && pnpm build && find dist -name index.html
+      - run: cd demos/${{ matrix.slug }} && pnpm install --frozen-lockfile --ignore-workspace --ignore-scripts && ./node_modules/.bin/astro check && ./node_modules/.bin/astro build && find dist -name index.html
       - run: |
-          cd demos/${{ matrix.slug }} && (pnpm exec astro preview --port 4321 > /tmp/p.log 2>&1 &) ; sleep 5; cat /tmp/p.log; cd ../..; node demos-firma.mjs
+          cd demos/${{ matrix.slug }} && (./node_modules/.bin/astro preview --port 4321 > /tmp/p.log 2>&1 &) ; sleep 5; cat /tmp/p.log; cd ../..; node demos-firma.mjs
