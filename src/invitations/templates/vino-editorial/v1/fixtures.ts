@@ -20,7 +20,7 @@ export const minimal: VinoEditorialData = {
     hero: { title, protagonist: "Alma" }, narrative: {}, details: {},
     moments: [{ kind: "reception", date: "2027-10-16", time: "19:00", venue }],
   },
-  assets: [], guest: null, capabilities: { noviSignature }, design: { heroFocalPoint: "center" },
+  assets: [], guest: null, capabilities: {}, design: { heroFocalPoint: "center" },
 };
 
 export const demo: VinoEditorialData = {
@@ -39,6 +39,7 @@ export const demo: VinoEditorialData = {
   },
   capabilities: { countdown: { fallback: "omit", payload: { target: "event-start" } },
     whatsappRsvp: { fallback: "omit", payload: { phone: "573000000000", message: "Confirmo mi asistencia a los XV de Alma." } },
+    noviSignature,
   },
 };
 
