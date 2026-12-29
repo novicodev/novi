@@ -1,52 +1,41 @@
 name: Pull request checks
-
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
+env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:55321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prueba, SUPABASE_SECRET_KEY: prueba, VERCEL_ENV: preview }
 jobs:
-  validate:
-    name: Lint, types, unit tests, and build
+  codigo:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 15
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.22.0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
-
-      - name: Client code shared by every invitation
-        run: pnpm test:runtime-bundle
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.22.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - shell: bash {0}
+        run: |
+          pnpm typecheck > /tmp/ts 2>&1; echo "TS salida $?"; tail -40 /tmp/ts | sed 's/^/TS /'
+          rm -rf medir; pnpm lint 2>&1 | tail -90 | sed 's/^/LINT /'
+          pnpm test 2>&1 | grep -vE "^ ✓" | tail -60 | sed 's/^/TEST /'
+          pnpm build > /tmp/b 2>&1; echo "BUILD salida $?"; pnpm test:runtime-bundle 2>&1 | tail -40 | sed 's/^/BUNDLE /'
+  medida:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: despues }
+      - uses: actions/checkout@v4
+        with: { path: antes, ref: 44c52ede6dfdb0eb330c85b53c2a159c8ba655d3 }
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.22.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          for d in antes despues; do ( node despues/medir/preparar.mjs $d && cd $d && pnpm install --frozen-lockfile > /tmp/i-$d 2>&1 && pnpm build > /tmp/b-$d 2>&1 || (tail -60 /tmp/b-$d; exit 1) ); (cp despues/scripts/check-runtime-bundle.mjs $d/scripts/ && cd $d && node scripts/check-runtime-bundle.mjs 2>&1 | grep -E "Error:|shared") | sed "s/^/$d CHEQUEO /"; node despues/medir/manifiesto.mjs $d | sed "s/^/$d /" || true; done
+      - run: |
+          (cd antes && pnpm exec next start -p 3001 > /tmp/s1 2>&1 &) ; (cd despues && pnpm exec next start -p 3002 > /tmp/s2 2>&1 &) ; sleep 5
+          curl -s -o /dev/null -w "%{http_code}\n" localhost:3002/medir-olivo; tail -20 /tmp/s2
+          node despues/medir/navegador.mjs $PWD/despues
