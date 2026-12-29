@@ -1,8 +1,6 @@
 import Link from "next/link";
-import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
-import { catalogEventCategories } from "@/lib/portfolio/catalogFilters";
-import { madeToOrderDesigns } from "@/lib/portfolio/madeToOrder";
-import { BASE_INVITATION, COLLECTION_BASE_PRICES } from "@/lib/commercial/pricing";
+import { landingArt, landingDesigns } from "@/lib/portfolio/landingDesigns";
+import { BASE_INVITATION, baseInvitation, COLLECTION_BASE_PRICES } from "@/lib/commercial/pricing";
 import { COMMERCIAL_ADDONS, formatAddonPrice } from "@/lib/commercial/addons";
 import { EventCarousel, type EventSlide } from "./EventCarousel";
 import { SiteFrame } from "./SiteChrome";
@@ -30,16 +28,14 @@ const faqs = [
   ["¿Cómo recibo mi invitación?", "Recibes un enlace a tu invitación digital lista para compartir. Puedes enviarlo a tus invitados por WhatsApp o por el canal que prefieras."],
 ];
 
-/** One design per event first, so every event is seen early; then the rest, up to five. */
-function eventSlides(): EventSlide[] {
-  const designs = [...availablePortfolioDemos, ...madeToOrderDesigns];
-  const firsts = catalogEventCategories.flatMap(({ id }) => designs.find((design) => design.catalogEventType === id) ?? []);
-  return [...firsts, ...designs.filter((design) => !firsts.includes(design))].slice(0, 5).map((design) => {
-    const demo = "demoRoute" in design ? design.demoRoute : undefined;
-    const event = catalogEventCategories.find(({ id }) => id === design.catalogEventType)!;
-    return { image: design.thumbnail, alt: design.alt, event: event.short, linkLabel: demo ? "Ver demo" : event.linkLabel, href: demo ?? `/invitaciones?evento=${event.id}` };
-  });
-}
+/** Each slide says its own price, because "Desde" beside it is the price of the classics. */
+const slides: readonly EventSlide[] = landingDesigns.map((design) => ({
+  ...landingArt(design),
+  alt: design.alt,
+  name: design.name,
+  facts: `${design.eventType} · ${formatAddonPrice(baseInvitation(design.slug).price)}`,
+  href: design.demoRoute,
+}));
 
 export function CommercialLanding() {
   return (
@@ -49,7 +45,7 @@ export function CommercialLanding() {
           <h1 id="landing-title">Tu celebración{" "}<br />empieza con{" "}<br /><em>la invitación.</em></h1>
           <p>Invitaciones digitales con tus fotos y tus datos, listas para enviar por WhatsApp.</p>
         </div>
-        <EventCarousel slides={eventSlides()} />
+        <EventCarousel slides={slides} />
         <div className={styles.start}>
           <Link href="/invitaciones" className={site.button}>Ver todos los diseños</Link>
           <p>Desde <strong>{basePrice}</strong> COP</p>
