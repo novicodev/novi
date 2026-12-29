@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
-import { REPLY_EVENT, type Reply } from "./embroidery/stage";
+import { REPLY_EVENT, type Reply } from "./embroidery/reply";
 
 type RsvpFormProps = { phone: string; message: string; eventName: string; guest: string };
 
