@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Suspense, type CSSProperties } from "react";
 import { Hero } from "@/invitations/kit/hero/Hero";
 import { Reveal } from "@/invitations/kit/motion/Reveal";
+import { guestGreeting } from "@/invitations/kit/guest/greeting";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -99,6 +100,7 @@ export default function Invitation({ data }: { data: LuzInvitationData }) {
           eyebrow: "Primera Comunión",
           kicker: content.hero.venueLabel ?? "Acompáñame en este día",
           dateLabel: `${datePart(start, { day: "numeric", month: "long", year: "numeric" })} · ${datePart(start, { hour: "numeric", minute: "2-digit" })}`,
+          guest: guestGreeting(data),
           continuation: { href: "#luz-bienvenida", label: "Entrar a la invitación" },
         }}
         classes={{
@@ -108,6 +110,7 @@ export default function Invitation({ data }: { data: LuzInvitationData }) {
           kicker: styles.kicker,
           longName: styles.longName,
           date: styles.heroDate,
+          guest: styles.guestName,
           continuation: styles.scrollLink,
         }}
       />
@@ -211,12 +214,6 @@ export default function Invitation({ data }: { data: LuzInvitationData }) {
         <p className={styles.eyebrow}>Confirmación</p>
         <h2 id="luz-confirmacion">¿Me <i>acompañas?</i></h2>
         <p className={styles.closingCopy}>Tu presencia hará este día aún más especial.</p>
-        {!noviRsvp && data.guest && (
-          <p className={styles.guestName}>
-            {data.guest.treatment ? `${data.guest.treatment} ` : ""}
-            {data.guest.name}
-          </p>
-        )}
         {rsvpUrl && (
           <>
             <a className={styles.button} href={rsvpUrl} target="_blank" rel="noopener noreferrer">

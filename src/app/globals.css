@@ -153,6 +153,25 @@
   color: var(--ink);
 }
 
+/* The guest list of a client. On the body, because its dialogs open outside the page. */
+body:has(.novi-organizer) {
+  --background: rgb(246 241 233);
+  --card: rgb(255 253 249);
+  --popover: rgb(255 253 249);
+  --primary: rgb(122 46 58);
+  --primary-foreground: rgb(255 253 249);
+  --secondary: rgb(239 231 219);
+  --muted: rgb(239 231 219);
+  --muted-foreground: rgb(107 97 89);
+  --accent: rgb(239 231 219);
+  --border: rgb(213 200 182);
+  --input: rgb(150 132 112);
+  --ring: rgb(122 46 58);
+  --destructive: rgb(168 38 30);
+  --wine: rgb(122 46 58);
+  background: rgb(246 241 233);
+}
+
 /* Onboarding: the brand page (ivory, wine, Fraunces) with quiet, large controls.
    The date and time sheet opens outside the form, so it takes the same tokens. */
 .novi-onboarding, body:has(.novi-onboarding) .wheel-sheet {

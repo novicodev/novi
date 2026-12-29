@@ -61,13 +61,14 @@ const cover = stretch(ARRIVAL + 1, 4.1, ({ stage, text, style, photo, still }, v
   tale.forEach((line) => put(style, line, { x, y: top, w, h: H * 0.2 }, { size: clamp(W * 0.056, 31, 46), min: 20, family: TITLE, leading: 1.22, color: CREAM, align: "center" }));
   let place = "", box = { x: 0, y: 0, w: 0, h: 0 };
   const above = () => {
-    const below = [date, guest].filter(Boolean).length * small.size * 1.35;
+    // The greeting of a personal link, in the letter of the name: a long one takes two lines.
+    const greet = clamp(W * 0.062, 23, 38), hello = guest ? wrap(guest.textContent!, `400 ${greet}px ${TITLE}`, w).lines * greet * 1.2 + 8 : 0, below = (date ? small.size * 1.35 : 0) + hello;
     let y = top + put(style, kicker, { x, y: top, w, h: 40 }, { ...small, color: GOLD }) + 2;
     const nw = wide ? W * 0.84 : w, nx = (W - nw) / 2, h = put(style, name, { x: nx, y, w: nw, h: H * (wide ? 0.24 : 0.285) - below }, { size: Math.min(W * 0.27, 150), min: 28, family: TITLE, leading: 1.06, color: CREAM, align: "center" }), size = parseFloat(name!.style.font.match(/([\d.]+)px/)![1]);
     const { widest } = wrap(name!.textContent!, `400 ${size}px ${TITLE}`, nw);
     box = { x: (W - widest) / 2, y, w: widest, h }; y += h + 6;
     y += put(style, date, { x, y, w, h: 30 }, small);
-    put(style, guest, { x, y, w, h: 30 }, { ...small, color: GOLD });
+    put(style, guest, { x, y: y + 6, w, h: hello }, { size: greet, min: 18, family: TITLE, leading: 1.2, color: GOLD, align: "center" });
   };
   const beside = () => {
     const wideBox = wide ? W * 0.4 : W - 2 * margin, max = wide ? Math.min(W * 0.1, 150) : Math.min(W * 0.27, 130), room = H * (wide ? 0.5 : 0.3), align = wide ? "left" as const : "center" as const;
@@ -257,8 +258,8 @@ const gifts = wall("gifts", 2.8, 1.5, (context, view, spot) => ({ nodes: panel(c
 const note = wall("note", 2.5, 1.1, (context, view, spot) => ({ nodes: panel(context, view, spot, boardRows(view)).nodes, progress: (u) => u }));
 
 const rsvp = stretch(2.4, 1.4, (context, view) => {
-  const { facts, text, style, photo, still, signature } = context, { W } = view, wide = isWide(view), H = view.H - (signature && !wide ? SIGNATURE_ROOM : 0), from = endOf(before("rsvp", facts), facts, view, photo), field = text("field"), yes = text("yes"), no = text("no"), novi = text("novi"), w = wide ? Math.min(W * 0.36, 460) : W * 0.86, x = wide ? W * 0.06 : (W - w) / 2, align = wide ? "left" as const : "center" as const, controls = field ? 48 + 12 + 48 : novi ? (wide ? 190 : 236) : 0;
-  const body = clamp(W * 0.026, 19, 22), footer = text("footer"), foot = footer ? 34 : 0, ask = (() => { let size = body; while (size > 14 && Object.values(said).some((words) => wrap(words, `400 ${size}px ${BODY}`, 9999).widest > w)) size -= 0.5; return size; })(), space = (wide ? H * 0.8 : H * (novi ? 0.46 : 0.42)) - controls - foot - 8, head = column(context, { x, y: wide ? H * 0.12 : H * 0.975 - controls - foot - 8 - space, w, h: space }, [{ key: "title", size: clamp(W * 0.06, 42, 58), title: true, tone: "gold" }, { key: "deadline", size: body, gap: 2 }, { key: "status", size: ask, min: 14, gap: 10 }], { align, from: wide ? "middle" : "bottom" });
+  const { facts, text, style, photo, still, signature } = context, { W } = view, wide = isWide(view), H = view.H - (signature && !wide ? SIGNATURE_ROOM : 0), from = endOf(before("rsvp", facts), facts, view, photo), field = text("field"), yes = text("yes"), no = text("no"), novi = text("novi"), w = wide ? Math.min(W * 0.36, 460) : W * 0.86, x = wide ? W * 0.06 : (W - w) / 2, align = wide ? "left" as const : "center" as const, controls = field ? 48 + 12 + 48 : novi ? (wide ? 190 : 236) + (facts.guest.length > 26 ? 34 : 0) : 0;
+  const body = clamp(W * 0.026, 19, 22), footer = text("footer"), foot = footer ? 34 : 0, ask = (() => { let size = body; while (size > 14 && [...Object.values(said), "Ya tenemos tu nombre, solo falta tu respuesta"].some((words) => wrap(words, `400 ${size}px ${BODY}`, 9999).widest > w)) size -= 0.5; return size; })(), space = (wide ? H * 0.8 : H * (novi ? 0.46 : 0.42)) - controls - foot - 8, head = column(context, { x, y: wide ? H * 0.12 : H * 0.975 - controls - foot - 8 - space, w, h: space }, [{ key: "title", size: clamp(W * 0.06, 42, 58), title: true, tone: "gold" }, { key: "deadline", size: body, gap: 2 }, { key: "status", size: ask, min: 14, gap: 10 }], { align, from: wide ? "middle" : "bottom" });
   let y = head.end + 10;
   if (field) { style(field, { position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, maxWidth: "none", height: "48px", minHeight: "48px", margin: "0", padding: "0 20px", boxSizing: "border-box", border: "0", borderRadius: "24px", font: `400 19px/48px ${BODY}`, color: "#1d1748", background: "#fff7e6", boxShadow: "inset 0 0 0 2px #f0b45e", textAlign: "center", zIndex: "3" }); y += 60; const half = (w - 12) / 2; button(style, yes, x, y, half); button(style, no, x + half + 12, y, half, false); y += 48; }
   if (novi) { style(novi, { position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, maxHeight: `${controls}px`, overflowY: "auto", color: CREAM, font: `400 18px/1.35 ${BODY}`, textAlign: align, zIndex: "3" }); y += controls; }
@@ -271,7 +272,7 @@ const rsvp = stretch(2.4, 1.4, (context, view) => {
       veil(c, view, wide ? -W * 0.08 : -W * 0.15, wide ? H * 0.05 : H * 0.6, wide ? W * 0.56 : W * 1.3, wide ? H * 0.95 : H * 0.55, part(u, 0.75, 1.05), 0.66);
     },
     texts(u) { roll(style, [...head.nodes, field, yes, no, novi, footer], u, 0.78, 9); },
-    reply(sent) { answer = { from: performance.now(), coming: sent.coming }; },
+    reply(sent) { answer = { from: performance.now() - (sent.settled ? 9000 : 0), coming: sent.coming }; },
   };
 });
 

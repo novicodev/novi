@@ -5,7 +5,7 @@ import { ceremony, colors, dress, gifts, note, transport } from "./detailScenes"
 import { forgetMeasures } from "./fitText";
 import { gallery } from "./galleryScene";
 import { countdown, cover, date, map, message, rsvp } from "./mainScenes";
-import { REPLY_EVENT, type Reply } from "./reply";
+import { lastReply, REPLY_EVENT, type Reply } from "@/invitations/kit/scenes/reply";
 import type { Scene, SceneBuilder } from "./scene";
 import { clamp, contextOf, createCanvas, drawCloth, drawFolds, drawStitch, isLight, type Context, type Stitch } from "./thread";
 
@@ -119,11 +119,11 @@ class SceneView {
     this.scene.live(this.pieces!.c, computeTimeLeft(this.start) ?? { days: 0, hours: 0, minutes: 0, seconds: 0 }, this.max);
   }
   /** Sews the guest's name, with flowers and a bow when they are coming. */
-  sewReply({ name, coming }: Reply, instant: boolean) {
+  sewReply({ name, coming, settled }: Reply, instant: boolean) {
     const { reply } = this.scene;
     if (!reply) return;
     this.prepare();
-    const stitches = [...(name ? reply.name(name) : []), ...(coming ? reply.party : [])], { c } = this.pieces!, duration = instant ? 0 : coming ? 3200 : 1000;
+    const stitches = [...(name ? reply.name(name) : []), ...(coming ? reply.party : [])], { c } = this.pieces!, duration = instant || settled ? 0 : coming ? 3000 : 1000;
     this.answer = stitches;
     c.clearRect(0, 0, this.W, this.H);
     let next = 0, began = 0;
@@ -229,6 +229,7 @@ export function mountEmbroidery(root: HTMLElement, facts: Facts): () => void {
   Promise.race([assets, new Promise((resolve) => setTimeout(resolve, 4000))]).then(() => {
     if (stop.signal.aborted) return;
     forgetMeasures();
+    reply = lastReply(root);
     build(true);
     addEventListener("scroll", onScroll, listen);
     addEventListener("resize", () => {

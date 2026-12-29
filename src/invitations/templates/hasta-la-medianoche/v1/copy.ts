@@ -23,7 +23,7 @@ export function sceneCopy(facts: Facts): Record<SceneId, Record<string, string>>
   const when = (moment: { date: string; hour: string }) => `${moment.date === facts.date ? "" : `${capitalize(dayMonth(moment.date))}, `}${moment.hour}`;
   const departure = (moment: { date: string; hour: string }) => moment.date === facts.date ? `Sale a la${/^0?1:/.test(moment.hour) ? "" : "s"} ${moment.hour}` : `Sale el ${dayMonth(moment.date)}, ${moment.hour}`;
   return {
-    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.guest && `Para ${facts.guest}`, first: "Había una vez una calabaza", second: "que se volvió carroza", third: "y un vestido que quería bailar" },
+    cover: { kicker: "Mis XV años", date: `${facts.weekday} ${facts.day} de ${facts.month} de ${facts.year}`, guest: facts.greeting, first: "Había una vez una calabaza", second: "que se volvió carroza", third: "y un vestido que quería bailar" },
     message: { text: facts.message, hosts: facts.hosts && (/invita/i.test(facts.hosts) ? facts.hosts : `Invitan: ${facts.hosts}`) },
     countdown: { title: "Falta poco" },
     date: { title: `${facts.weekday} ${facts.day} de ${facts.month}`, moments: facts.moments.map(({ label, hour }) => `${hour}   ${label}`).join("\n") },

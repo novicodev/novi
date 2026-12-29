@@ -14,7 +14,7 @@ export const cover: Build = ({ facts, W, full, tall, u, cx, cy, still, texts, th
   // The vanishing point falls inside the X, so the way goes through the letter.
   const anchor = { x: (tall ? -62 : -105) * u, y: (tall ? -110 : -50) * u };
   const text = texts.stack(tall ? W * 0.88 : W * 0.6, [
-    { key: "name", size: (tall ? 74 : 92) * u * (framed ? 0.75 : 1), color: "#ffd0dc", leading: 1, height: (tall ? 132 : 104) * u, min: 24 }, bodyRow("date", (tall ? 18 : 22) * u, "#e6f6ec", { before: 9 * u }), bodyRow("guest", (tall ? 18 : 21) * u, "#ffd68c", { before: 3 * u, height: 50 * u }), bodyRow("hint", (tall ? 15 : 16) * u, "#b9e2d3", { before: (tall ? 16 : 14) * u }),
+    { key: "name", size: (tall ? 74 : 92) * u * (framed ? 0.75 : 1), color: "#ffd0dc", leading: 1, height: (tall ? 132 : 104) * u, min: 24 }, bodyRow("date", (tall ? 18 : 22) * u, "#e6f6ec", { before: 9 * u }), { key: "guest", size: (tall ? 24 : 29) * u, color: "#ffd68c", leading: 1.2, before: 8 * u, height: 62 * u }, bodyRow("hint", (tall ? 15 : 16) * u, "#b9e2d3", { before: (tall ? 16 : 14) * u }),
   ]);
   text.place(cx, baseline + (tall ? 30 : 24) * u);
   const stretch = tall ? full / W / 2.164 : 1;

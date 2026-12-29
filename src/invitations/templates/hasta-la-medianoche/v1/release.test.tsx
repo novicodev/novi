@@ -51,6 +51,11 @@ describe("Hasta la medianoche readable page", () => {
   it("keeps its own phrases away from a double meaning", () => {
     expect(text(samples.completo)).not.toMatch(/\b(toc[aoóe]\w*|se abre|abrirse|te vienes|¿vienes)/i);
   });
+  it("greets the guest of a personal link, and nobody in the general one", () => {
+    const capabilities = { noviRsvp: { payload: { version: 1, source: "invitation-token", greeting: true } } };
+    expect(text({ ...samples.normal, capabilities, guest: { name: "Pérez", treatment: "fam" } })).toContain("Querida familia Pérez");
+    expect(html({ ...samples.normal, capabilities })).not.toContain('data-t="guest"');
+  });
   it("shows the photos and names the song only when the order has them", () => {
     expect(html(samples.completo).match(/aria-label="Ampliar: /g)).toHaveLength(4);
     expect(html(samples.completo)).toContain("Escuchar la canción: Vals de papel, de Novi");

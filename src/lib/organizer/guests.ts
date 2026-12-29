@@ -133,7 +133,7 @@ export function parseGuestDraft(draft: GuestDraft, original?: OrganizerGuest) {
   };
 }
 
-function searchText(value: string): string {
+export function searchText(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -163,9 +163,18 @@ export function summarizeGuests(guests: OrganizerGuest[]) {
       summary.total++;
       summary.seats += guest.cupos;
       summary[guest.status]++;
+      summary.people[guest.status] += guest.cupos;
       return summary;
     },
-    { total: 0, seats: 0, pending: 0, confirmed: 0, declined: 0 },
+    {
+      total: 0,
+      seats: 0,
+      pending: 0,
+      confirmed: 0,
+      declined: 0,
+      /** The seats of each answer: how many people come, not how many invitations. */
+      people: { pending: 0, confirmed: 0, declined: 0 },
+    },
   );
 }
 export function whatsappUrl(phone: string | null | undefined, message?: string): string | null {
@@ -173,12 +182,35 @@ export function whatsappUrl(phone: string | null | undefined, message?: string):
   if (!digits) return null;
   return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ""}`;
 }
+/** A couple, a family or a group is spoken to in plural. */
+export const isPlural = (guest: Pick<OrganizerGuest, "cupos" | "treatment">): boolean =>
+  guest.cupos > 1 || guest.treatment === "fam" || guest.treatment === "grupo";
 export function invitationMessage(
   name: string,
   eventName: string | null | undefined,
   link: string,
+  plural = false,
 ): string {
-  return `Hola, ${name}. Te compartimos tu invitación${eventName ? ` para ${eventName}` : ""}:\n${link}\nPuedes confirmar tu asistencia desde ese enlace.`;
+  const event = eventName ? ` para ${eventName}` : "";
+  return plural
+    ? `Hola, ${name}. Les compartimos su invitación${event}:\n${link}\nPueden confirmar su asistencia desde ese enlace.`
+    : `Hola, ${name}. Te compartimos tu invitación${event}:\n${link}\nPuedes confirmar tu asistencia desde ese enlace.`;
+}
+export function reminderMessage(
+  name: string,
+  eventName: string | null | undefined,
+  link: string,
+  plural = false,
+): string {
+  const event = eventName ? ` en ${eventName}` : "";
+  return plural
+    ? `Hola, ${name}. ¿Nos confirman si pueden acompañarnos${event}? Pueden responder desde su invitación:\n${link}\n¡Gracias!`
+    : `Hola, ${name}. ¿Nos confirmas si puedes acompañarnos${event}? Puedes responder desde tu invitación:\n${link}\n¡Gracias!`;
+}
+export function sortGuests(guests: OrganizerGuest[]): OrganizerGuest[] {
+  return [...guests].sort((a, b) =>
+    a.name.localeCompare(b.name, "es", { sensitivity: "base", numeric: true }),
+  );
 }
 export function invitationUrl(
   config: OrganizerRsvpLinkConfig | null,

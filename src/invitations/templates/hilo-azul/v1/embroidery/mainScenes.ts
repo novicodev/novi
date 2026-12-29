@@ -11,7 +11,7 @@ export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale, full }) =
   const { v, u } = frame(W, h), G: StitchGroup[] = [];
   const fh = v ? Math.min(h * 0.8, W * 1.64) : h * 0.95, fw = (fh * 900) / 1640, fx = v ? (W - fw) / 2 : W * 0.6, fy = v ? h * 0.012 : h * 0.025;
   const { lines, size } = fitName(facts.name, v ? W * 0.885 : facts.name.length < 9 ? W * 0.6 : W * 0.52, v ? h * 0.2 : h * 0.42, v ? h * 0.235 : h * 0.66, SCRIPT);
-  const n = lines.length, line = size * 0.94, height = (copy.guest ? 94 : 70) * u, tail = size * (/[gjpqy]/.test(lines[n - 1]) ? 0.32 : 0.1) + 5 * u;
+  const n = lines.length, line = size * 0.94, greets = (v ? 22 : 30) * u, column = v ? W * (copy.guest ? 0.68 : 0.74) : W * 0.42, height = (!copy.guest ? 70 : measure(copy.guest, greets, SERIF) > column ? 130 : 104) * u, tail = size * (/[gjpqy]/.test(lines[n - 1]) ? 0.32 : 0.1) + 5 * u;
   const fv = v ? Math.min(fh, Math.min(h * 0.865, h - height - tail) - (n - 1) * line - size * 0.42 - fy) : fh, y0 = v ? fy + fv + size * 0.42 : h * 0.6 - (n - 1) * line * 0.5, y1 = y0 + (n - 1) * line;
   const lastWidth = measure(lines[n - 1], size, SCRIPT), lastX = v ? (W - lastWidth) / 2 + W * 0.01 : W * 0.055;
   const P = (a: number, b: number): Point => [fx + a * fw, fy + b * fv], k = fw / 366;
@@ -30,9 +30,9 @@ export const cover: SceneBuilder = (W, h, { facts, copy, photo, scale, full }) =
   const exit = v ? 0.86 : 0.5, x1 = lastX + lastWidth - size * 0.02, rest = h - y1;
   G.push({ a: 0.9, b: 1, needle: true, p: redThread([[x1, y1 - size * 0.1], [Math.min(W * 0.97, x1 + 18 * u), y1 + rest * 0.3], [W * exit - 26 * u, y1 + rest * 0.62], [W * exit, full]]) });
   const T: TextMap = {}, small = (v ? 18 : 22) * u;
-  stackText(T, W * 0.06, v ? Math.max(y1 + tail, Math.min(y1 + rest * 0.4, h - height)) : y1 + size * 0.3, v ? W * 0.74 : W * 0.5, [
+  stackText(T, W * 0.06, v ? Math.max(y1 + tail, Math.min(y1 + rest * 0.4, h - height)) : y1 + size * 0.3, column, [
     { k: "kicker", t: copy.kicker, s: (v ? 23 : 34) * u, f: SERIF, c: C.deepBlue, leading: 1.36 }, { k: "date", t: copy.date, s: small, f: SANS, c: C.blue, leading: 1.25 },
-    { k: "guest", t: copy.guest, s: small, f: SANS, c: C.wine, leading: 1.25, before: 2 * u, height: small * 1.3 },
+    { k: "guest", t: copy.guest, s: greets, f: SERIF, c: C.wine, leading: 1.2, before: 7 * u, height: greets * 1.9, min: 0.6 },
   ]);
   return { ground: C.cloth, G, T, exit, before: (c) => (photo ? printPhoto(c, photo, fx, fy, fw, fv, scale, facts.focus) : printFerns(c, fx, fy, fw, fv, scale)) };
 };
@@ -230,8 +230,10 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   G.push({ a: 0, b: 0.3, p: redThread([[W * enter, 0], [cx + 14, h * 0.03], [cx - width * 0.55, h * 0.06], [cx - width * 0.6, y1 + 10], [cx - width * 0.3, y1 + size * 0.34], [cx + width * 0.2, y1 + size * 0.28], [cx + width * 0.52, y1 + size * 0.36]]) });
   const k = v ? u : u * 1.2, field = v ? W * 0.84 : W * 0.3, under = y1 + size * (v ? 0.45 : 0.39);
   // the name keeps clear of the lines above it and of the answers below, also on a short phone
-  const ny = v ? Math.max(h * 0.455, under + 140 * u) : h * 0.54, fy = v ? Math.max(h * 0.555, ny + 64 * u) : h * 0.665, squash = h < 720 ? 0.8 : 1;
-  const bowX = v ? cx : W * 0.17, below = copy.footer ? base - 44 * u : facts.signed ? base : full, bowY = v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
+  // Kept by Novi, the answer is over the cloth, and the name is sewn under it when there is room.
+  const answered = under + 300 * u, room = base - (copy.footer ? 44 * u : 0) - answered, sewn = novi && v && facts.noviScene;
+  const ny = sewn ? answered + room / 2 + 10 * u : v ? Math.max(h * 0.455, under + 140 * u) : h * 0.54, fy = v ? Math.max(h * 0.555, ny + 64 * u) : h * 0.665, squash = h < 720 ? 0.8 : 1;
+  const bowX = v ? cx : W * 0.17, below = copy.footer ? base - 44 * u : facts.signed ? base : full, bowY = sewn ? answered + room / 2 : v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
   const ribbon = (...points: Point[]) => along(curve(points.map(([a, b]) => [bowX + a * k, bowY + b * k * squash]), 16), { length: 8, gap: 0, w: 4.2 * k });
   const bow = [
     ...ribbon([0, 0], [-34, -34], [-78, -36], [-84, -4], [-46, 12], [0, 0]), ...ribbon([0, 0], [34, -34], [78, -36], [84, -4], [46, 12], [0, 0]),
@@ -253,8 +255,10 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   if (novi) {
     const top = v ? under : h * 0.4;
     T.novi = { ...line, y: top, c: C.white, box: [v ? W * 0.84 : W * 0.46, base - top - (copy.footer ? 44 : 12) * u], lines: [] };
-    if (!v) G.push({ a: 0.6, b: 1, p: bow });
-    return { ground: C.deepBlue, G, T, exit: 0.5 };
+    if (!v && !facts.noviScene) G.push({ a: 0.6, b: 1, p: bow });
+    if (!facts.noviScene) return { ground: C.deepBlue, G, T, exit: 0.5 };
+    const named = v && room > 160 * u, party = !v ? bow : named ? wreath : room > 130 * u * squash ? bow : [];
+    return { ground: C.deepBlue, G, T, exit: 0.5, reply: { name: (text) => (named ? name(text) : []), party } };
   }
   if (!facts.rsvp) {
     G.push({ a: 0.4, b: 0.8, p: wreath }, { a: 0.5, b: 0.95, needle: true, p: name(facts.name) }, { a: 0.8, b: 1, p: bow });

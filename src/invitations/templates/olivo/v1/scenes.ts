@@ -46,10 +46,12 @@ const cover = sheet("marfil", "cover", (desk) => {
   const tie = () => big * 0.52, linkW = () => (two ? measure(`${joint} `, font(tie())) + big * 0.06 : 0), fits = () => lines.every((line, i) => measure(line, font(big)) + (i === half && two ? linkW() : 0) <= inner);
   while (!fits() && big > W * 0.17) big *= 0.97;
   if (!fits()) { const small = big; lines = rows.flatMap((name) => (measure(name, font(small)) > inner * 0.86 ? breakName(name) : [name])); big = Math.min(W * 0.21, H * 0.115, 150); half = lines.length - (two ? (measure(two, font(small)) > inner * 0.86 ? breakName(two).length : 1) : 0); while (!fits() && big > 24) big *= 0.97; }
-  const step = big * 0.84, top = H * (wide ? 0.44 : 0.40) - (lines.length * step) / 2, set = lines.map((line, i) => { const extra = two && i === half ? linkW() : 0, w = measure(line, font(big)) + extra; return { line, x: (W - w) / 2 + extra + (two ? (i < half ? -1 : 1) * Math.min((inner - w) / 2, W * 0.035) : 0), y: top + step * (i + 0.80), link: Boolean(extra) }; });
+  // On a short screen the names give the guest their place, above the branches.
+  const near = Boolean(facts.greeting) && !wide && H < 760; if (near) big *= 0.86;
+  const step = big * 0.84, top = H * (wide ? 0.44 : 0.40) - (lines.length * step) / 2 - (near ? 20 : 0), under = top + lines.length * step + (near ? 18 : H * 0.045), set = lines.map((line, i) => { const extra = two && i === half ? linkW() : 0, w = measure(line, font(big)) + extra; return { line, x: (W - w) / 2 + extra + (two ? (i < half ? -1 : 1) * Math.min((inner - w) / 2, W * 0.035) : 0), y: top + step * (i + 0.80), link: Boolean(extra) }; });
   desk.place("kicker", margin, top - Math.max(H * 0.095, 56), inner, 40, 0, serif(clamp(W * 0.066, 25, 34), GOLD)); rule("kicker", (time) => part(time, 0.5, 1.5));
-  desk.place("when", margin, top + lines.length * step + H * 0.045, inner, 50, 0, plain(desk, INK)); rule("when", (time) => part(time, 1.6, 2.8));
-  if (facts.guest) { desk.place("guest", margin, top + lines.length * step + H * 0.045 + 36, inner, 50, 0, plain(desk, GOLD)); rule("guest", (time) => part(time, 1.9, 3.1)); }
+  desk.place("when", margin, under, inner, 50, 0, plain(desk, INK)); rule("when", (time) => part(time, 1.6, 2.8));
+  if (facts.greeting) { desk.place("guest", wide ? W * 0.34 : margin, under + (near ? 30 : 38), wide ? W * 0.32 : inner, 76, 0, serif(clamp(W * 0.066, 23, 32), GOLD)); rule("guest", (time) => part(time, 1.9, 3.1)); }
   for (const name of ["rama-a", "rama-b"]) picture(name);
   const pad = Math.min(W * 0.042, 26);
   return { settled: 1, draw(c, u, time, sun) {
@@ -266,7 +268,9 @@ const rsvp = sheet("marfil", "rsvp", (desk) => {
   const ring = Math.min(W * 0.41, H * 0.25, 300), within = Math.min(inside, ring * 1.42), cy = H * 0.275, big = clamp(W * 0.100, 34, 54), less = clamp(W * 0.064, 23, 31), rows = (key: string, size: number) => wrap(text(key)?.textContent ?? "", font(size), within).lines * size * 1.14;
   const thanks = rows("thanks", big), until = rows("until", less), sorry = rows("sorry", big), under = cy + ring + H * 0.025;
   place("thanks", (W - within) / 2, cy - (thanks + 8 + until) / 2, within, 200, 0, serif(big, INK)); place("until", (W - within) / 2, cy - (thanks + 8 + until) / 2 + thanks + 8, within, 120, 0, serif(less, GOLD)); place("sorry", (W - within) / 2, cy - sorry / 2, within, 200, 0, serif(big, INK));
-  const sent = place("send", ix, under, inside, 50, 0, { ...small, color: INK }); place("again", (W - 220) / 2, under + sent + 6, 220, 46, 0, { ...small, color: INK, leading: 46 / 15.5 });
+  // To send it by WhatsApp there is a button, because the answer does not count until the message is sent. Kept by Novi, it is already saved.
+  const line = tight ? 42 : 46, option = { ...small, leading: line / 15.5 }, sent = text("send") ? line + 8 : 0, last = under + sent;
+  place("send", (W - 220) / 2, under, 220, line, 0, { ...option, color: CREAM }); place("again", (W - 220) / 2, last, 220, line, 0, { ...option, color: INK });
   rule("thanks", (time) => (coming ? since(time, 1.5, 2.2) : 0)); rule("until", (time) => (coming ? since(time, 1.8, 2.5) : 0)); rule("sorry", (time) => (coming ? 0 : since(time, 1.5, 2.2)));
   for (const key of ["send", "again"]) rule(key, (time) => since(time, 1.9, CLOSING));
   const again = text("again"), open = () => { closed = false; turnedAt = desk.now(); desk.redraw(); };
@@ -274,7 +278,7 @@ const rsvp = sheet("marfil", "rsvp", (desk) => {
   return {
     // It is ready from the start: it only changes when someone answers.
     settled: 0,
-    reply(answer, time) { closed = true; turnedAt = time; coming = answer.coming; },
+    reply(answer, time) { closed = true; turnedAt = answer.settled ? time - CLOSING : time; coming = answer.coming; },
     leave: () => again?.removeEventListener("click", open),
     draw(c, u, time, sun) {
       const go = drop(time), close = since(time, 1.0, 1.7), E = "rgb(188,197,175)", E2 = "rgb(200,208,187)"; c.save();
@@ -292,7 +296,7 @@ const rsvp = sheet("marfil", "rsvp", (desk) => {
       c.save(); c.shadowColor = "rgba(44,50,30,.35)"; c.shadowBlur = 10 * scaleOf(c); c.shadowOffsetY = -2 * scaleOf(c); c.fillStyle = E; c.beginPath(); c.moveTo(x, hinge); c.lineTo(W / 2 - 24, hinge + h * 0.50); c.quadraticCurveTo(W / 2, hinge + h * 0.56, W / 2 + 24, hinge + h * 0.50); c.lineTo(x + w, hinge); c.lineTo(x + w, hinge + h); c.lineTo(x, hinge + h); c.closePath(); c.fill(); c.restore();
       for (const [dy, tone] of [[1.2, "rgba(255,255,255,.5)"], [0, "rgba(70,80,54,.32)"]] as const) { c.strokeStyle = tone; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x, hinge + h + dy); c.lineTo(W / 2 - 24, hinge + h * 0.50 + dy); c.moveTo(x + w, hinge + h + dy); c.lineTo(W / 2 + 24, hinge + h * 0.50 + dy); c.stroke(); }
       if (turned <= 0) { c.save(); c.shadowColor = "rgba(44,50,30,.45)"; c.shadowBlur = 14 * scaleOf(c); c.shadowOffsetY = 4 * scaleOf(c); flap(-turned, E2); c.restore(); stamp(c, W / 2, hinge + tip * 0.94, seal, facts.name, since(time, 1.65, 2.2)); }
-      frame(c, (W - 220) / 2, under + sent + 6, 220, 46, text("again") ? since(time, 1.9, CLOSING) : 0, "#a58546"); c.restore(); return time - turnedAt < CLOSING + 0.1;
+      const offered = text("again") ? since(time, 1.9, CLOSING) : 0; if (sent) frame(c, (W - 220) / 2, under, 220, line, offered, INK, true); frame(c, (W - 220) / 2, last, 220, line, offered, "#a58546"); c.restore(); return time - turnedAt < CLOSING + 0.1;
     },
   };
 });

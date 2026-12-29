@@ -1,8 +1,8 @@
 import { computeTimeLeft, type TimeLeft } from "../countdown/useCountdown";
 import type { Facts, SceneId } from "./facts";
+import { lastReply, REPLY_EVENT, type Reply } from "./reply";
 
-export const REPLY_EVENT = "invitation:reply";
-export type Reply = { name: string; coming: boolean };
+export { REPLY_EVENT, type Reply } from "./reply";
 
 /** What the engine itself needs from the answers of any event. */
 export type Timed = { start: string };
@@ -34,6 +34,7 @@ export type SceneView = {
   advance?(p: number): void;
   /** Once per second, only while it is on screen. */
   tick?(left: TimeLeft): void;
+  /** The guest answered. With `settled` it must show how it ends, without playing it. */
   reply?(reply: Reply): void;
 };
 export type Scene<F extends Timed = Facts> = {
@@ -113,7 +114,7 @@ export function mountScenes<F extends Timed = Facts, Id extends string = SceneId
     }) ?? {};
     part.view.advance?.(Math.max(0, part.shown));
     tick(part);
-    if (reply) part.view.reply?.(reply);
+    if (reply) part.view.reply?.({ ...reply, settled: true });
   };
   const unmount = (part: Part) => { part.undo.reverse().forEach((restore) => restore()); part.undo = []; part.styled.clear(); part.view = null; };
   const tick = (part: Part) => {
@@ -172,6 +173,7 @@ export function mountScenes<F extends Timed = Facts, Id extends string = SceneId
   const ready = Promise.allSettled([document.fonts.ready, photo?.decode()]);
   Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 4000))]).then(() => {
     if (stop.signal.aborted) return;
+    reply = lastReply(root);
     build();
     addEventListener("scroll", update, listen);
     addEventListener("resize", () => {
