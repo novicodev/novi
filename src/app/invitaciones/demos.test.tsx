@@ -1,4 +1,5 @@
-import { renderToStaticMarkup } from "react-dom/server";
+import { text } from "node:stream/consumers";
+import { prerenderToNodeStream } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
@@ -10,6 +11,7 @@ const demos = {
 describe("public demos", () => {
   it.each(Object.entries(demos))("%s closes with the signature that a sold one has", async (_slug, load) => {
     const { default: Demo } = await load();
-    expect(renderToStaticMarkup(await Demo()).match(/data-signature=""/g)).toHaveLength(1);
+    const { prelude } = await prerenderToNodeStream(await Demo());
+    expect((await text(prelude)).match(/data-signature=""/g)).toHaveLength(1);
   });
 });
