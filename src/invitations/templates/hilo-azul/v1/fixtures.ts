@@ -1,5 +1,6 @@
 /** Fictitious sources for visual review; never a production selection source. */
 import { sampleMedia } from "@/invitations/kit/scenes/samples";
+import { noviSignature } from "@/invitations/kit/signature/signature";
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { CompileHiloAzulInput } from "./compile";
 import type { HiloAzulData } from "./facts";
@@ -9,6 +10,7 @@ const map = { provider: "google-maps", href: "https://maps.google.com/?q=Medelli
 const capabilities = (deadline?: string) => ({
   countdown: { payload: { target: "event-start" }, fallback: "omit" },
   whatsappRsvp: { payload: { phone: "573000000000", message: "Confirmo mi asistencia a los XV de Renata.", ...(deadline ? { deadline } : {}) }, fallback: "omit" },
+  noviSignature,
 }) as HiloAzulData["capabilities"];
 
 export const hiloFixture: HiloAzulData = {

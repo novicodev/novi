@@ -20,6 +20,12 @@ de que una release lo compile y publique.
 | `olivo@1` | Portada, mensaje y quienes invitan con foto opcional, historia, fecha y cuenta regresiva, ceremonia religiosa o civil opcional, recepción, galería opcional, vestuario y colores reservados, regalos o lista, niños e indicaciones, y confirmación | Countdown, personalización, WhatsApp o RSVP Novi con gestión de invitados; música y galería si se contratan | Receta de bodas (`weddingRecipe`, sobre la de XV), motor de escenas (`kit/scenes`), WhatsAppReply, NoviRsvp, `PhotoGallery`, `InvitationMusic` | Solo boda / America/Bogota; una foto consentida; galería de 1 a 8 fotos. Sin sobre animado ni transporte. Demo pública y N°16 del catálogo. [Manifest](../src/invitations/templates/olivo/v1/manifest.ts) |
 | `shared-runtime@1` | Hero/narrativa; fecha y momentos; lugar/mapa seguro; vestuario/regalos/notas; cierre, según su composición cerrada histórica | Countdown, WhatsApp y personalización cuando gates/payload/layout coinciden | Primitivas y helpers del Kit; renderer `SectionFrame`/`CompositionPlan` propio de Shared; runtime común | Brief registrado requerido para el adapter histórico; El renderer histórico sí monta `Gallery` con assets de ese rol, pero no tiene un gate comercial completo por capability: es soporte parcial, no addon entregable. Sin transporte. Aún no tiene manifest independiente: sus reglas técnicas viven en compiler, schema, capabilities y catálogo de layouts. No se amplía su composición para diseños nuevos. |
 
+Todas las releases con recipe de producción cierran con la firma «Hecha con novi»
+(`kit/signature`), que lleva al catálogo. La activa la marca
+`capabilities.noviSignature` del documento: el primer borrador la trae, los
+siguientes conservan lo que tenía el guardado y el panel Diseño la pone o la quita.
+Un documento sin la marca, como los publicados antes de que existiera, no la muestra.
+
 Las secciones de fecha, vestuario, regalos e instrucciones son contenido. Un enlace
 de Maps navega a un destino validado: no promete mapa embebido ni transporte como
 servicio de reserva. Un sobre decorativo estático no activa `envelope-motion`.

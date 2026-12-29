@@ -1,3 +1,4 @@
+import { SIGNATURE_ROOM } from "@/invitations/kit/signature/signature";
 import { printFerns, printPhoto } from "./cyanotype";
 import { fitName, measure, stackText, type TextMap } from "./fitText";
 import { BLOCK, frame, redThread, SANS, SCRIPT, SERIF, vine, type SceneBuilder, type StitchGroup } from "./scene";
@@ -222,13 +223,15 @@ export const map: SceneBuilder = (W, h, { copy, enter, full }) => {
 /** The guest's name is sewn as they answer. Without an RSVP channel it closes with the quinceañera's own name. */
 export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   const { v, u } = frame(W, h), G: StitchGroup[] = [], cx = W * 0.5, title = facts.rsvp ? "¿Vienes?" : "Te espero", novi = facts.rsvp === "novi";
+  // The signature goes under everything else.
+  const base = h - (facts.signed ? SIGNATURE_ROOM : 0);
   const size = v ? (W * 74) / measure(title, 100, SCRIPT) : h * 0.2, width = measure(title, size, SCRIPT), y1 = v ? h * 0.19 : h * 0.24, plate = v ? W * 0.84 : W * 0.44, q = plate / 2;
   G.push({ a: 0.05, b: 0.6, needle: true, p: satin(title, cx - width / 2, y1, size, SCRIPT, { color: "#ffffff", step: 1.45, w: 2.1, max: 30, angle: -0.5 }) });
   G.push({ a: 0, b: 0.3, p: redThread([[W * enter, 0], [cx + 14, h * 0.03], [cx - width * 0.55, h * 0.06], [cx - width * 0.6, y1 + 10], [cx - width * 0.3, y1 + size * 0.34], [cx + width * 0.2, y1 + size * 0.28], [cx + width * 0.52, y1 + size * 0.36]]) });
   const k = v ? u : u * 1.2, field = v ? W * 0.84 : W * 0.3, under = y1 + size * (v ? 0.45 : 0.39);
   // the name keeps clear of the lines above it and of the answers below, also on a short phone
   const ny = v ? Math.max(h * 0.455, under + 140 * u) : h * 0.54, fy = v ? Math.max(h * 0.555, ny + 64 * u) : h * 0.665, squash = h < 720 ? 0.8 : 1;
-  const bowX = v ? cx : W * 0.17, below = copy.footer ? h - 44 * u : full, bowY = v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
+  const bowX = v ? cx : W * 0.17, below = copy.footer ? base - 44 * u : facts.signed ? base : full, bowY = v ? Math.max(fy + 214 * u, Math.min(h * 0.875, below - 74 * k * squash)) : h * 0.66;
   const ribbon = (...points: Point[]) => along(curve(points.map(([a, b]) => [bowX + a * k, bowY + b * k * squash]), 16), { length: 8, gap: 0, w: 4.2 * k });
   const bow = [
     ...ribbon([0, 0], [-34, -34], [-78, -36], [-84, -4], [-46, 12], [0, 0]), ...ribbon([0, 0], [34, -34], [78, -36], [84, -4], [46, 12], [0, 0]),
@@ -246,10 +249,10 @@ export const rsvp: SceneBuilder = (W, h, { facts, copy, enter, full }) => {
   };
   const T: TextMap = {}, text = (v ? 18.5 : 22) * u, line = { x: cx, s: text, f: SANS, c: C.mist, align: "center" as const };
   if (copy.deadline) T.deadline = { ...line, y: under, lines: [copy.deadline] };
-  if (copy.footer) T.footer = { x: cx, y: h - 36 * u, s: 16.5 * u, f: SANS, c: C.mist, align: "center", lines: copy.footer.split("\n").slice(-1) };
+  if (copy.footer) T.footer = { x: cx, y: base - 36 * u, s: 16.5 * u, f: SANS, c: C.mist, align: "center", lines: copy.footer.split("\n").slice(-1) };
   if (novi) {
     const top = v ? under : h * 0.4;
-    T.novi = { ...line, y: top, c: C.white, box: [v ? W * 0.84 : W * 0.46, h - top - (copy.footer ? 44 : 12) * u], lines: [] };
+    T.novi = { ...line, y: top, c: C.white, box: [v ? W * 0.84 : W * 0.46, base - top - (copy.footer ? 44 : 12) * u], lines: [] };
     if (!v) G.push({ a: 0.6, b: 1, p: bow });
     return { ground: C.deepBlue, G, T, exit: 0.5 };
   }

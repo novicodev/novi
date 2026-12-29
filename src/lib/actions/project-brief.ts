@@ -36,6 +36,7 @@ import { resolveWorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { WorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import { readOrderEvent, readOrderProject } from "@/lib/orders/orderReads";
 import type { ActionResult } from "./events";
+import { isSigned } from "@/invitations/kit/signature/signature";
 import { PublishedInvitationDataSchema, RuntimeReleaseSchema } from "@/invitations/runtime/schema";
 import { hasRuntimeRelease } from "@/invitations/runtime/registry";
 import {
@@ -67,6 +68,8 @@ export interface ProjectWorkspaceEvent {
   /** `runtime_revision` read with the draft: the revision Diseño previews and publishes (#377). */
   runtimeRevision: number;
   runtimeDraftStale: boolean;
+  /** The draft closes with «Hecha con novi»; false when the runtime documents were not read. */
+  runtimeDraftSigned: boolean;
   /** Null when the runtime documents were not read. */
   runtimeLifecycle: RuntimeLifecycleState | null;
   /** `runtime_draft_fingerprint`: the saved draft (derived order status, #373). */
@@ -174,6 +177,7 @@ export async function getProjectWorkspace(
             })(),
             runtimeRevision: event.runtime_revision ?? 0,
             runtimeDraftStale: event.runtime_draft_stale ?? true,
+            runtimeDraftSigned: isSigned(event.runtime_draft),
             runtimeLifecycle: !documents ? null : resolveRuntimeLifecycleState({
               draft: event.runtime_draft,
               draftFingerprint: event.runtime_draft_fingerprint,
