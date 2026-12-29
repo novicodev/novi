@@ -12,6 +12,7 @@ export type XvData = {
     countdown?: unknown;
     whatsappRsvp?: { payload: { phone: string; message: string; deadline?: string | null } };
     noviRsvp?: unknown;
+    noviSignature?: unknown;
     music?: { payload: { title: string; artist?: string } };
   };
   assets: Array<{ role: string; src: string; alt: string }>;

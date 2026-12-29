@@ -11,6 +11,7 @@ Comprueba que cada ruta siga ahí antes de usarla. Si cambió, sigue el código 
 | Regalos, vestuario y colores | `content.details` del documento | `facts.gifts`, `facts.dress`, `facts.colors`. No uses `runtime/contentDetails.ts`: escribe «Sin regalos» y «Por confirmar» |
 | Confirmar por WhatsApp | `kit/scenes/WhatsAppReply.tsx` | Ya puesto. Sus textos están en `copy.ts`, en `reply` |
 | Confirmar en Novi | `kit/rsvp/NoviRsvp.tsx` | Ya puesto; ajusta sus variables `--novi-rsvp-*` en el CSS |
+| Firma «Hecha con novi» | `kit/signature/NoviSignature.tsx` | Ya puesta al final de la última sección, si el pedido la lleva. Ocupa `SIGNATURE_ROOM` abajo: deja ese espacio cuando `signature` no sea nulo y muévela con `style(signature, …)` si tapa el dibujo |
 | Nombre del invitado | `kit/guest/` y `project.ts` | `facts.guest` |
 | Texto largo | `fit` del motor y letra que baja por sección | Ver `crear-invitacion/references/prototipo.md` |
 | Mover las secciones, movimiento reducido, barra del navegador, memoria | `kit/scenes/stage.ts` y `LiveScenes.tsx` | Un arreglo ahí llega a todas las plantillas que lo usan: revísalas todas con `revisar.mjs` |

@@ -16,6 +16,8 @@ export type SceneContext<F extends Timed = Facts> = {
   /** The guest asked for less motion: `advance` is called once, with 1. */
   still: boolean;
   text(key: string): HTMLElement | null;
+  /** «Hecha con novi», at the bottom of the last section when the invitation has it. Its scene leaves it `SIGNATURE_ROOM`, and can move it with `style`. */
+  signature: HTMLElement | null;
   /** Adds art behind the texts, or in front of them. It is removed with the scene. */
   add<T extends Element>(node: T, front?: boolean): T;
   /** Says where a text drawn on the canvas is, so the music button does not cover it. */
@@ -84,7 +86,7 @@ export function mountScenes<F extends Timed = Facts, Id extends string = SceneId
   };
   const mount = (part: Part) => {
     if (part.view) return;
-    const { stage } = part;
+    const { stage, section } = part, signature = section.querySelector<HTMLElement>("[data-signature]");
     // A very long answer lowers the letter of its whole section before the scene places anything.
     for (let size = 1; size > 0.77; size -= 0.04) { style(part, stage, { fontSize: `${size}em` }); if (stage.scrollHeight <= stage.clientHeight) break; }
     const add = <T extends Element>(node: T, front = false) => {
@@ -94,7 +96,7 @@ export function mountScenes<F extends Timed = Facts, Id extends string = SceneId
       return node;
     };
     part.view = part.scene?.mount({
-      facts, stage, W, H, full, still, add,
+      facts, stage, W, H, full, still, signature, add,
       photo: root.querySelector<HTMLImageElement>("img[data-photo]"),
       text: (key) => stage.querySelector<HTMLElement>(`[data-t="${key}"]`),
       style: (element, styles) => { if (element) style(part, element as HTMLElement, styles); },

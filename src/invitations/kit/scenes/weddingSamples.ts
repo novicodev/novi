@@ -1,9 +1,11 @@
+import { noviSignature } from "@/invitations/kit/signature/signature";
 import type { WeddingData } from "./wedding";
 
 /** Invented people and places. Never put a real client's name, photo or text here. */
 const map = { provider: "google-maps" as const, href: "https://maps.google.com/?q=Medellin" };
 const rsvp = (deadline?: string): WeddingData["capabilities"] => ({
   countdown: { payload: { target: "event-start" } },
+  noviSignature,
   whatsappRsvp: { payload: { phone: "573000000000", message: "Quiero confirmar mi asistencia a la boda.", ...(deadline ? { deadline } : {}) } },
 });
 const ceremony = { kind: "ceremony" as const, date: "2027-11-13", time: "16:30", venue: { name: "Capilla del Prado", address: "Calle de muestra 9, Medellín", map } };

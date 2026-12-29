@@ -2,6 +2,7 @@
 import { Suspense, type CSSProperties } from "react";
 import { Countdown } from "@/invitations/kit/countdown/Countdown";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
 import { projectNarrative } from "@/invitations/runtime/narrative";
 import { frameArtwork } from "./artwork";
@@ -123,6 +124,7 @@ export default function Invitation({ data }: { data: CuentoDeHadasData }) {
         <p className={styles.closingName} id={rsvpUrl || noviRsvp ? undefined : "cuento-ending"}>{name}</p>
         {content.footer?.message && <p>{content.footer.message}</p>}
         {content.footer?.hashtag && <p>{content.footer.hashtag}</p>}
+        <NoviSignature data={data} design="cuento-de-hadas" />
       </div>
     </section>
   </main>;

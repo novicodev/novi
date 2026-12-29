@@ -1,4 +1,5 @@
 /** Fictitious sources for visual review; never a production selection source. */
+import { noviSignature } from "@/invitations/kit/signature/signature";
 import { xvRomanticoFixtureInput } from "@/invitations/templates/xv-romantico/v1/fixtures";
 import type { CuentoDeHadasData } from "./Invitation";
 import type { CompileCuentoDeHadasInput } from "./compile";
@@ -18,6 +19,7 @@ export const cuentoFixture: CuentoDeHadasData = {
   capabilities: {
     countdown: { payload: { target: "event-start" } },
     whatsappRsvp: { payload: { phone: "+57 300 000 0000", message: "Confirmo mi asistencia a los XV de Isabella.", deadline: "2027-10-01" } },
+    noviSignature,
   } as unknown as CuentoDeHadasData["capabilities"],
   assets: [],
   guest: null,

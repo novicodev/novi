@@ -85,6 +85,8 @@ export function readFacts(data: HiloAzulData) {
     note: note?.trim() ?? "",
     ...readMedia(data),
     countdown: Boolean(capabilities.countdown),
+    /** «Hecha con novi» closes the last section. */
+    signed: Boolean(capabilities.noviSignature),
     rsvp: capabilities.noviRsvp ? "novi" as const : whatsapp ? "whatsapp" as const : null,
     whatsapp: whatsapp ? { phone: whatsapp.phone, message: whatsapp.message } : null,
     deadline: whatsapp?.deadline ?? "",

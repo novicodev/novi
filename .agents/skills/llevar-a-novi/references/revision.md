@@ -10,6 +10,7 @@
 - ✓ Los dibujos y textos no se salen por los lados en 360 px.
 - Los dibujos que se mueven no pasan por encima de los textos.
 - Al escribir el nombre, el teclado no desarma la escena.
+- «Hecha con novi» se lee al final, sobre el fondo del diseño, y no choca con textos, botones ni el control de la música. Sin ella el final se ve igual de completo.
 
 **Recorrido** (`ritmo-*.jpg` y subir y bajar a mano)
 

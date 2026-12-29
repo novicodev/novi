@@ -96,7 +96,7 @@ const requestUrl = "/request?design=rosa-ceremonial";
         <a href={invitationsUrl}>Volver a invitaciones</a>
       </nav>
     </main>
-    <footer><span>✦</span> ALMA · MIS XV <span>✦</span> Demostración Novi · datos ficticios</footer>
+    <footer><span>✦</span> ALMA · MIS XV <span>✦</span> Demostración Novi · datos ficticios <a class="hecha-con-novi" href="https://invitanovi.com/invitaciones" target="_blank" rel="noopener noreferrer">Hecha con <svg role="img" aria-label="Novi" viewBox="0 -42 332 144" width="28" height="12" fill="currentColor"><path d="M0 100V42a42 42 0 0 1 84 0v58H67V42a25 35 0 0 0-50 0v58Z" /><path fill-rule="evenodd" d="M100 50a50 51.5 0 0 1 100 0 50 51.5 0 0 1-100 0Zm17 0a33 44.5 0 0 0 66 0 33 44.5 0 0 0-66 0Z" /><path d="M207 0h19l31.5 77L289 0h8l-41 100h-8Z" /><path d="M312 0h17v100h-17ZM309-16v-14.5a11.5 11.5 0 0 1 23 0V-16Z" /></svg></a></footer>
 
     <script>
       const countdown = document.querySelector<HTMLElement>('[data-countdown]');
@@ -167,4 +167,5 @@ const requestUrl = "/request?design=rosa-ceremonial";
 .choose-design{position:fixed;z-index:40;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:50%;display:inline-flex;align-items:center;min-height:48px;padding:0 1.75rem;border:1px solid #f6f1e9;border-radius:999px;background:#7a2e3a;color:#f6f1e9;font:600 1rem/1 system-ui,sans-serif;letter-spacing:normal;text-decoration:none;text-transform:none;white-space:nowrap;box-shadow:0 6px 20px #1b171447;transform:translateX(-50%)}
 .choose-design:hover{background:#5c1f2a}.choose-design:focus-visible{outline:3px solid #7a2e3a;outline-offset:3px}
 body{padding-bottom:5.5rem}
+.hecha-con-novi { display: inline-flex; align-items: baseline; justify-content: center; gap: .3em; box-sizing: border-box; min-height: 44px; padding: 13px 14px; color: inherit; font: 500 14px/18px var(--sans); letter-spacing: normal; text-decoration: none; text-transform: none; }
 </style>

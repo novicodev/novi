@@ -5,6 +5,7 @@ import { InvitationMusic } from "@/invitations/kit/music/InvitationMusic";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
 import { readWeddingFacts, weddingLinks, weddingOrder, type WeddingData } from "@/invitations/kit/scenes/wedding";
 import { WhatsAppReply } from "@/invitations/kit/scenes/WhatsAppReply";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { DRAWN, endingCopy, order, reply, sceneCopy } from "./copy";
 import styles from "./Invitation.module.css";
 import { LiveScenes } from "./LiveScenes";
@@ -40,6 +41,7 @@ export default function Invitation({ data }: { data: WeddingData }) {
             <Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={facts.slug} className={styles.noviRsvp} /></Suspense>
           </div>}
         </div>
+        {id === "rsvp" && <NoviSignature data={data} design="olivo" foot />}
       </section>;
     })}
     {facts.music && <InvitationMusic song={facts.music}><MusicArt /></InvitationMusic>}
