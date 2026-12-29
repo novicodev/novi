@@ -92,7 +92,7 @@ for (const width of [320, 390, 768, 1440]) {
       await login(page, data);
       const search = page.getByRole("searchbox", { name: "Buscar invitados" });
       const summary = page.getByRole("definition");
-      await expect(summary).toHaveText(["3", "6", "1", "1"]);
+      await expect(summary).toHaveText(["3", "2", "1"]);
       const jose = page.getByRole("article", { name: "Invitado: José y María", exact: true });
       const guest = (
         await service
@@ -102,22 +102,15 @@ for (const width of [320, 390, 768, 1440]) {
           .eq("name", "José y María")
           .single()
       ).data!;
-      const send = new URL(
-        (await jose
-          .getByRole("link", { name: "Enviar invitación", exact: true })
-          .getAttribute("href"))!,
-      );
-      expect(send.pathname).toBe("/573001234567");
-      expect(send.searchParams.get("text")).toContain(`/${data.slug}?invitacion=${guest.token}`);
-      expect(send.searchParams.get("text")).toContain("Celebración de prueba");
       await expect(jose.getByRole("link", { name: "Abrir WhatsApp" })).toHaveAttribute(
         "href",
         "https://wa.me/573001234567",
       );
       const old = page.getByRole("article", { name: "Invitado: Familia Ríos", exact: true });
+      await expect(old.getByRole("link", { name: "Enviar invitación", exact: true })).toHaveCount(0);
       await expect(
-        old.getByRole("button", { name: "Enviar invitación", exact: true }),
-      ).toBeDisabled();
+        old.getByRole("button", { name: "Compartir invitación", exact: true }),
+      ).toBeEnabled();
       await expect(
         old.getByText("Revisa el indicativo del teléfono para usar WhatsApp."),
       ).toBeVisible();
@@ -160,17 +153,24 @@ for (const width of [320, 390, 768, 1440]) {
       const ana = page.getByRole("article", { name: "Invitado: Ana de prueba", exact: true });
       await expect(ana).toBeVisible();
       await expect(ana.getByRole("textbox")).toHaveCount(0);
+      const send = new URL(
+        (await ana
+          .getByRole("link", { name: "Enviar invitación", exact: true })
+          .getAttribute("href"))!,
+      );
+      expect(send.pathname).toBe("/573001112233");
+      expect(send.searchParams.get("text")).toContain(`/${data.slug}?invitacion=`);
+      expect(send.searchParams.get("text")).toContain("Celebración de prueba");
       await expect(ana.getByText("+573001112233", { exact: true })).toBeVisible();
-      await expect(summary).toHaveText(["4", "8", "1", "2"]);
+      await expect(summary).toHaveText(["3", "4", "1"]);
       await ana.getByRole("button", { name: "Editar", exact: true }).click();
       const edit = page.getByRole("dialog", { name: "Editar invitado", exact: true });
       await edit.getByRole("button", { name: "Grupo", exact: true }).click();
       await edit.getByRole("button", { name: "Confirmado", exact: true }).click();
       await edit.getByRole("button", { name: "Guardar cambios", exact: true }).click();
       await expect(edit).not.toBeVisible();
-      await expect(ana.getByText("Grupo", { exact: true })).toBeVisible();
       await expect(ana.getByText("Confirmado", { exact: true })).toBeVisible();
-      await expect(summary).toHaveText(["4", "8", "2", "1"]);
+      await expect(summary).toHaveText(["5", "2", "1"]);
       expect(
         (
           await service
@@ -222,6 +222,107 @@ for (const width of [320, 390, 768, 1440]) {
     }
   });
 }
+
+test("adds a pasted list once, even when the answer is lost", async ({ page }, testInfo) => {
+  const data = await fixture();
+  try {
+    await page.setViewportSize({ width: 390, height: 950 });
+    await login(page, data);
+    await page.getByRole("button", { name: "Añadir varios", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Añadir varios invitados", exact: true });
+    await dialog
+      .getByLabel("Tu lista", { exact: true })
+      .fill("Laura y Andrés, 2, 300 123 4567\nFamilia Pérez, 4\nTía Mónica\nAlma, 2");
+    await expect(dialog.getByRole("status")).toHaveText(
+      "3 invitados listos, 7 cupos. 1 por revisar",
+    );
+    await page.screenshot({ path: testInfo.outputPath("paste-390.png") });
+    let lost = false;
+    await page.route("**/rest/v1/guests*", async (route) => {
+      if (route.request().method() === "POST" && !lost) {
+        lost = true;
+        expect((await route.fetch()).ok()).toBe(true);
+        await route.fulfill({
+          status: 503,
+          contentType: "application/json",
+          body: JSON.stringify({ message: "Simulated lost response" }),
+        });
+      } else await route.continue();
+    });
+    const add = dialog.getByRole("button", { name: "Añadir 3 invitados", exact: true });
+    await add.click();
+    await expect(dialog.getByText(/No pudimos guardar la lista/)).toBeVisible();
+    await add.click();
+    await expect(dialog).not.toBeVisible();
+    await expect(page.getByText("Añadiste 3 invitados.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("article")).toHaveCount(6);
+    const saved = await service
+      .from("guests")
+      .select("name,cupos,phone,status")
+      .eq("slug", data.slug)
+      .in("name", ["Laura y Andrés", "Familia Pérez", "Tía Mónica"])
+      .order("cupos");
+    expect(saved.data).toEqual([
+      { name: "Tía Mónica", cupos: 1, phone: null, status: "pending" },
+      { name: "Laura y Andrés", cupos: 2, phone: "+573001234567", status: "pending" },
+      { name: "Familia Pérez", cupos: 4, phone: null, status: "pending" },
+    ]);
+  } finally {
+    await data.cleanup();
+  }
+});
+
+test("follows an invitation from sending it to its answer", async ({ page }, testInfo) => {
+  const data = await fixture(false);
+  try {
+    expect(
+      (
+        await service.from("guests").insert([
+          { slug: data.slug, token: crypto.randomUUID().replaceAll("-", ""), name: "Laura y Andrés", phone: "+573001234567", cupos: 2 },
+          { slug: data.slug, token: crypto.randomUUID().replaceAll("-", ""), name: "Tía Mónica", cupos: 1 },
+        ])
+      ).error,
+    ).toBeNull();
+    await page.setViewportSize({ width: 390, height: 950 });
+    await page.context().route("https://wa.me/**", (route) => route.fulfill({ body: "WhatsApp" }));
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async (content: ShareData) => { (window as unknown as { sent: ShareData }).sent = content; },
+      });
+    });
+    await login(page, data);
+    const laura = page.getByRole("article", { name: "Invitado: Laura y Andrés", exact: true });
+    const monica = page.getByRole("article", { name: "Invitado: Tía Mónica", exact: true });
+    await expect(page.getByRole("button", { name: "Sin enviar (2)", exact: true })).toBeVisible();
+    const chat = page.waitForEvent("popup");
+    await laura.getByRole("link", { name: "Enviar invitación", exact: true }).click();
+    await (await chat).close();
+    const reminder = laura.getByRole("link", { name: "Enviar recordatorio", exact: true });
+    expect(new URL((await reminder.getAttribute("href"))!).searchParams.get("text")).toContain(`/${data.slug}?invitacion=`);
+    await monica.getByRole("button", { name: "Compartir invitación", exact: true }).click();
+    await expect(monica.getByText(/^Compartida el/)).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { sent: ShareData }).sent.text)).toContain("Tía Mónica");
+    await expect(page.getByRole("button", { name: "Sin enviar (0)", exact: true })).toBeVisible();
+    await page.reload();
+    await expect(reminder).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("sent-390.png"), fullPage: true });
+    await monica.getByRole("button", { name: "No la envié a Tía Mónica", exact: true }).click();
+    await page.getByRole("button", { name: "Sin enviar (1)", exact: true }).click();
+    await expect(page.getByRole("article")).toHaveCount(1);
+    await page.getByRole("button", { name: "Todos (2)", exact: true }).click();
+    // The answer arrives while the list is open.
+    await service.from("guests").update({ status: "confirmed" }).eq("slug", data.slug).eq("name", "Laura y Andrés");
+    await page.getByRole("button", { name: "Actualizar lista", exact: true }).click();
+    await expect(laura.getByRole("link", { name: "Abrir WhatsApp", exact: true })).toHaveAttribute("href", "https://wa.me/573001234567");
+    await expect(page.getByRole("definition")).toHaveText(["2", "1", "0"]);
+    const file = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Descargar", exact: true }).click();
+    expect((await file).suggestedFilename()).toBe(`invitados-${data.slug}.csv`);
+  } finally {
+    await data.cleanup();
+  }
+});
 
 test("keeps a new guest draft and recovers a committed insert after a lost response", async ({
   page,

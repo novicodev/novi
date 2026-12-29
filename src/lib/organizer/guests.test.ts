@@ -9,6 +9,9 @@ import {
   whatsappDigits,
   whatsappUrl,
   invitationMessage,
+  isPlural,
+  reminderMessage,
+  sortGuests,
   invitationUrl,
 } from "./guests";
 import type { OrganizerGuest } from "./guests";
@@ -38,7 +41,14 @@ describe("organizer guest presentation", () => {
         { ...guest, id: "two", status: "pending", cupos: 2 },
         { ...guest, id: "three", status: "declined", cupos: 1 },
       ]),
-    ).toEqual({ total: 3, seats: 6, pending: 1, confirmed: 1, declined: 1 });
+    ).toEqual({
+      total: 3,
+      seats: 6,
+      pending: 1,
+      confirmed: 1,
+      declined: 1,
+      people: { pending: 2, confirmed: 3, declined: 1 },
+    });
   });
 });
 
@@ -133,5 +143,22 @@ describe("guest access evidence", () => {
     expect(guestAccessError(false, null)).toContain("activación");
     expect(guestAccessError(true, null)).toBeNull();
     expect(guestAccessError(null, null)).toContain("verificar");
+  });
+});
+
+describe("messages of the host", () => {
+  it("speaks in plural to a couple, a family or a group", () => {
+    expect(isPlural({ cupos: 1, treatment: "a" })).toBe(false);
+    expect(isPlural({ cupos: 2, treatment: null })).toBe(true);
+    expect(isPlural({ cupos: 1, treatment: "fam" })).toBe(true);
+    const link = "https://novi.test/los-xv?invitacion=abc";
+    expect(invitationMessage("Laura", "Los XV de Ana", link)).toContain("Te compartimos tu invitación para Los XV de Ana");
+    expect(invitationMessage("Familia Ríos", null, link, true)).toContain("Les compartimos su invitación:");
+    expect(reminderMessage("Laura", "Los XV de Ana", link)).toContain("¿Nos confirmas si puedes acompañarnos en Los XV de Ana?");
+    expect(reminderMessage("Familia Ríos", null, link, true)).toContain(`¿Nos confirman si pueden acompañarnos? Pueden responder desde su invitación:\n${link}`);
+  });
+  it("orders names as people look for them", () => {
+    const named = (name: string) => ({ ...guest, id: name, name });
+    expect(sortGuests([named("Óscar"), named("ana"), named("Zoe"), named("Olga")]).map(({ name }) => name)).toEqual(["ana", "Olga", "Óscar", "Zoe"]);
   });
 });

@@ -3,17 +3,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Check,
-  Clock3,
-  Copy,
+  Download,
+  ListPlus,
   LogOut,
-  MessageCircle,
-  Pencil,
   Plus,
   RefreshCw,
   Search,
-  Send,
   Users,
-  X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { organizerEmail } from "@/lib/organizer/credentials";
@@ -26,16 +22,16 @@ import {
   summarizeGuests,
   guestWriteError,
   guestAccessError,
-  invitationMessage,
   invitationUrl,
-  whatsappUrl,
-  STATUS_LABELS,
-  TREATMENT_LABELS,
+  sortGuests,
   type OrganizerGuest,
   type StatusFilter,
 } from "@/lib/organizer/guests";
+import { guestListCsv } from "@/lib/organizer/guest-list";
+import { readShared, saveShared, type SharedLinks } from "@/lib/organizer/shared-links";
+import { Wordmark } from "@/components/landing/Wordmark";
+import { fraunces } from "@/components/landing/fonts";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -59,10 +55,18 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { GuestEditor, type GuestSaveInput } from "./GuestEditor";
+import { GuestPaste, type NewGuest } from "./GuestPaste";
+import { GuestRow } from "./GuestRow";
+import { GuestSummary } from "./GuestSummary";
 
 const GUEST_COLUMNS = "id, name, phone, cupos, treatment, status, token";
 type OrganizerAccount = { slug: string; status: "active" | "revoked" };
 type Notice = { kind: "success" | "error"; text: string };
+/** "Sin enviar" is what is left to share from this device. */
+type ListFilter = StatusFilter | "unsent";
+/** Coming back to the page after this long brings the new answers. */
+const STALE = 20_000;
+const HEADING = "font-[family-name:var(--font-fraunces)] font-[350] tracking-tight";
 
 export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkConfig | null }) {
   const [currentLinkConfig, setCurrentLinkConfig] = useState(linkConfig);
@@ -76,7 +80,11 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
   const [notice, setNotice] = useState<Notice | null>(null);
   const [listError, setListError] = useState(false);
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<ListFilter>("all");
+  const [shared, setShared] = useState<SharedLinks>({});
+  const [pasting, setPasting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const loadedAt = useRef(0);
   const [editor, setEditor] = useState<{ guest: OrganizerGuest | null } | null>(null);
   const [deleting, setDeleting] = useState<OrganizerGuest | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -132,6 +140,8 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
         .abortSignal(AbortSignal.timeout(20000));
       if (error) throw error;
       setGuests((data ?? []) as OrganizerGuest[]);
+      setShared(readShared(nextAccount.slug));
+      loadedAt.current = Date.now();
       setCurrentLinkConfig(await getOrganizerRsvpLinkConfig());
     } catch {
       setListError(true);
@@ -150,6 +160,62 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
+
+  /** Brings the answers that arrived without hiding the list. */
+  async function refreshGuests(quiet: boolean) {
+    if (!account || account.status !== "active" || operation.current) return;
+    operation.current = true;
+    setRefreshing(true);
+    if (!quiet) setNotice(null);
+    try {
+      const supabase = createClient();
+      // RLS hides every row when the access was removed, so an empty answer is not trusted by itself.
+      const permission = await supabase.rpc("private_guest_management_allowed", { p_slug: account.slug });
+      const accessError = guestAccessError(permission.data, permission.error);
+      if (accessError) {
+        if (!quiet) setNotice({ kind: "error", text: accessError });
+        return;
+      }
+      const { data, error } = await supabase
+        .from("guests")
+        .select(GUEST_COLUMNS)
+        .eq("slug", account.slug)
+        .order("created_at", { ascending: true })
+        .abortSignal(AbortSignal.timeout(20000));
+      if (error) throw error;
+      setGuests((data ?? []) as OrganizerGuest[]);
+      loadedAt.current = Date.now();
+      if (!currentLinkConfig) setCurrentLinkConfig(await getOrganizerRsvpLinkConfig());
+      if (!quiet) setNotice({ kind: "success", text: "Lista actualizada." });
+    } catch {
+      if (!quiet) setNotice({ kind: "error", text: "No pudimos actualizar la lista. Revisa la conexión e inténtalo de nuevo." });
+    } finally {
+      operation.current = false;
+      setRefreshing(false);
+    }
+  }
+  const comeBack = useRef<() => void>(() => {});
+  useEffect(() => {
+    comeBack.current = () => {
+      if (!editor && !deleting && !pasting && !listError && loadedAt.current && Date.now() - loadedAt.current > STALE) void refreshGuests(true);
+    };
+  });
+  useEffect(() => {
+    const visible = () => {
+      if (document.visibilityState === "visible") comeBack.current();
+    };
+    document.addEventListener("visibilitychange", visible);
+    return () => document.removeEventListener("visibilitychange", visible);
+  }, []);
+
+  function markShared(id: string, sent: boolean) {
+    if (!account) return;
+    const next = { ...shared };
+    if (sent) next[id] = new Date().toISOString();
+    else delete next[id];
+    setShared(next);
+    saveShared(account.slug, next);
+  }
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -276,6 +342,56 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
     }
   }
 
+  async function saveMany(rows: NewGuest[]): Promise<string | null> {
+    if (!account || operation.current) return "Espera a que termine la operación actual.";
+    operation.current = true;
+    setBusy(true);
+    const failMessage = "No pudimos guardar la lista. Sigue aquí; inténtalo de nuevo.";
+    try {
+      const supabase = createClient();
+      const permission = await supabase.rpc("private_guest_management_allowed", { p_slug: account.slug });
+      const accessError = guestAccessError(permission.data, permission.error);
+      if (accessError) return accessError;
+      // They go in one statement, all or none. After a lost answer the tokens say which ones were saved.
+      const known = new Set<string>();
+      for (let from = 0; from < rows.length; from += 100) {
+        const saved = await supabase
+          .from("guests")
+          .select("token")
+          .eq("slug", account.slug)
+          .in("token", rows.slice(from, from + 100).map(({ token }) => token))
+          .abortSignal(AbortSignal.timeout(20000));
+        if (saved.error) return guestWriteError(saved.error, failMessage);
+        for (const { token } of saved.data) known.add(token);
+      }
+      const missing = rows.filter(({ token }) => !known.has(token));
+      if (missing.length) {
+        const { error } = await supabase
+          .from("guests")
+          .insert(missing.map(({ name, phone, cupos, treatment, token }) => ({ name, phone, cupos, treatment, token, status: "pending", slug: account.slug })))
+          .abortSignal(AbortSignal.timeout(30000));
+        if (error) return guestWriteError(error, failMessage);
+      }
+      const { data, error } = await supabase
+        .from("guests")
+        .select(GUEST_COLUMNS)
+        .eq("slug", account.slug)
+        .order("created_at", { ascending: true })
+        .abortSignal(AbortSignal.timeout(20000));
+      if (error) return guestWriteError(error, "Se guardaron, pero no pudimos mostrar la lista. Cierra y actualízala.");
+      setGuests((data ?? []) as OrganizerGuest[]);
+      setQuery("");
+      setStatusFilter("all");
+      setNotice({ kind: "success", text: rows.length === 1 ? "Invitado añadido." : `Añadiste ${rows.length} invitados.` });
+      return null;
+    } catch {
+      return failMessage;
+    } finally {
+      operation.current = false;
+      setBusy(false);
+    }
+  }
+
   async function deleteGuest() {
     if (!account || !deleting || operation.current) return;
     operation.current = true;
@@ -315,16 +431,39 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
     }
   }
 
-  async function copyLink(link: string) {
+  async function copyLink(guest: OrganizerGuest, text: string, success: string) {
     try {
-      await navigator.clipboard.writeText(link);
-      setNotice({ kind: "success", text: "Enlace de invitación copiado." });
+      await navigator.clipboard.writeText(text);
+      markShared(guest.id, true);
+      setNotice({ kind: "success", text: success });
     } catch {
       setNotice({
         kind: "error",
         text: "No pudimos copiar el enlace. Comprueba el permiso del portapapeles e inténtalo de nuevo.",
       });
     }
+  }
+  /** Without a phone, the sheet of the device lets the host choose the chat. A computer without it copies the message. */
+  async function shareInvitation(guest: OrganizerGuest, message: string) {
+    if (typeof navigator.share !== "function") {
+      await copyLink(guest, message, `Copiamos el mensaje para ${guest.name}. Pégalo en su chat.`);
+      return;
+    }
+    try {
+      await navigator.share({ text: message });
+      markShared(guest.id, true);
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        await copyLink(guest, message, `Copiamos el mensaje para ${guest.name}. Pégalo en su chat.`);
+    }
+  }
+  function downloadList() {
+    const url = URL.createObjectURL(new Blob([guestListCsv(sortGuests(guests))], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `invitados-${account?.slug ?? "novi"}.csv`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   function openEditor(guest: OrganizerGuest | null, trigger: HTMLElement) {
     triggerRef.current = trigger;
@@ -352,7 +491,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
   if (loading)
     return (
       <main
-        className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8"
+        className={`${fraunces.variable} novi-organizer mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8`}
         aria-busy="true"
         aria-label="Cargando invitados"
       >
@@ -371,16 +510,14 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
 
   if (!account)
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-md items-center p-6">
+      <main className={`${fraunces.variable} novi-organizer mx-auto flex min-h-dvh w-full max-w-md flex-col items-stretch justify-center gap-6 p-6`}>
+        <Wordmark className="h-9 w-auto self-center" />
         <Card className="w-full">
           <CardHeader>
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Novi
-            </p>
             <CardTitle>
-              <h1>Gestiona tus invitados</h1>
+              <h1 className={`${HEADING} text-3xl`}>Gestiona tus invitados</h1>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-base">
               Usa el usuario y la contraseña entregados por el equipo de Novi.
             </CardDescription>
           </CardHeader>
@@ -439,7 +576,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
 
   if (account.status === "revoked")
     return (
-      <main className="mx-auto flex w-full max-w-md flex-col gap-5 p-8">
+      <main className={`${fraunces.variable} novi-organizer mx-auto flex w-full max-w-md flex-col gap-5 p-8`}>
         <Alert variant="destructive">
           <AlertTitle>Acceso revocado</AlertTitle>
           <AlertDescription>Contacta al equipo de Novi para revisar este acceso.</AlertDescription>
@@ -452,32 +589,24 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
     );
 
   const summary = summarizeGuests(guests);
-  const filtered = filterGuests(guests, query, statusFilter);
+  const unsent = guests.filter((guest) => guest.status === "pending" && !shared[guest.id]);
+  const filtered = sortGuests(
+    statusFilter === "unsent" ? filterGuests(unsent, query, "all") : filterGuests(guests, query, statusFilter),
+  );
   const eventName = currentLinkConfig?.slug === account.slug ? currentLinkConfig.eventName : null;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-8 sm:py-10">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-            Novi · invitados
-          </p>
-          <h1 className="mt-2 [overflow-wrap:anywhere] text-2xl font-semibold tracking-tight sm:text-3xl">
-            {eventName || "Tus invitados"}
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Invita, organiza los cupos y consulta las respuestas en un solo lugar.
-          </p>
+    <main className={`${fraunces.variable} novi-organizer mx-auto flex min-h-dvh w-full max-w-4xl flex-col gap-6 px-4 py-5 sm:px-8 sm:py-8`}>
+      <header className="flex flex-col gap-5">
+        <div className="flex items-center justify-between gap-4">
+          <Wordmark className="h-7 w-auto" />
+          <Button type="button" variant="ghost" onClick={signOut} disabled={busy} className="-mr-2.5 min-h-11">
+            <LogOut data-icon="inline-start" />
+            Salir
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={signOut}
-          disabled={busy}
-          className="min-h-11"
-        >
-          <LogOut data-icon="inline-start" />
-          Salir
-        </Button>
+        <h1 className={`${HEADING} [overflow-wrap:anywhere] text-4xl leading-tight text-balance`}>
+          {eventName || "Tus invitados"}
+        </h1>
       </header>
       {feedback}
       {listError ? (
@@ -501,48 +630,37 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
         </Empty>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Resumen de invitados">
-            {[
-              ["Invitados", summary.total],
-              ["Cupos asignados", summary.seats],
-              ["Confirmados", summary.confirmed],
-              ["Pendientes", summary.pending],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-xl border bg-card p-4">
-                <dt className="text-sm text-muted-foreground">{label}</dt>
-                <dd className="mt-2 text-3xl font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <section className="flex flex-col gap-5" aria-labelledby="guest-list-title">
+          {guests.length > 0 && <GuestSummary summary={summary} />}
+          <section className="flex flex-col gap-4" aria-labelledby="guest-list-title">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="guest-list-title" className="text-lg font-semibold">
+              <h2 id="guest-list-title" className={`${HEADING} text-2xl`}>
                 Lista de invitados
               </h2>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setNotice(null);
-                    void loadPortal();
-                  }}
-                  disabled={busy}
-                  className="min-h-11"
-                  aria-label="Actualizar lista"
-                >
-                  <RefreshCw data-icon="inline-start" />
-                  <span className="hidden sm:inline">Actualizar</span>
-                </Button>
-                <Button
-                  ref={addRef}
-                  disabled={busy}
-                  onClick={(event) => openEditor(null, event.currentTarget)}
-                  className="min-h-11"
-                >
-                  <Plus data-icon="inline-start" />
-                  Añadir invitado
-                </Button>
-              </div>
+              {guests.length > 0 && (
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      setNotice(null);
+                      setPasting(true);
+                    }}
+                    className="min-h-11 flex-1"
+                  >
+                    <ListPlus data-icon="inline-start" />
+                    Añadir varios
+                  </Button>
+                  <Button
+                    ref={addRef}
+                    disabled={busy}
+                    onClick={(event) => openEditor(null, event.currentTarget)}
+                    className="min-h-11 flex-1"
+                  >
+                    <Plus data-icon="inline-start" />
+                    Añadir invitado
+                  </Button>
+                </div>
+              )}
             </div>
             {guests.length > 0 && (
               <>
@@ -575,15 +693,18 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                       variant="outline"
                       value={[statusFilter]}
                       onValueChange={(values) => {
-                        if (values.length) setStatusFilter(values[0] as StatusFilter);
+                        if (values.length) setStatusFilter(values[0] as ListFilter);
                       }}
-                      className="w-full flex-wrap justify-start"
+                      className="-mx-4 w-[calc(100%+2rem)] justify-start overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:w-full sm:flex-wrap sm:px-0"
                     >
-                      <ToggleGroupItem value="all" className="min-h-11">
+                      <ToggleGroupItem value="all" className="min-h-11 shrink-0">
                         Todos ({summary.total})
                       </ToggleGroupItem>
+                      <ToggleGroupItem value="unsent" className="min-h-11 shrink-0">
+                        Sin enviar ({unsent.length})
+                      </ToggleGroupItem>
                       {(["pending", "confirmed", "declined"] as const).map((status) => (
-                        <ToggleGroupItem key={status} value={status} className="min-h-11">
+                        <ToggleGroupItem key={status} value={status} className="min-h-11 shrink-0">
                           {status === "declined"
                             ? "No asistirán"
                             : status === "confirmed"
@@ -595,9 +716,21 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                     </ToggleGroup>
                   </Field>
                 </FieldGroup>
-                <p role="status" className="text-sm text-muted-foreground">
-                  Mostrando {filtered.length} de {guests.length} invitados
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-x-4">
+                  <p role="status" className="text-sm text-muted-foreground">
+                    Mostrando {filtered.length} de {guests.length}
+                  </p>
+                  <div className="-mr-2.5 flex">
+                    <Button variant="ghost" className="min-h-11" disabled={busy || refreshing} onClick={() => void refreshGuests(false)}>
+                      <RefreshCw data-icon="inline-start" className={refreshing ? "motion-safe:animate-spin" : undefined} />
+                      Actualizar lista
+                    </Button>
+                    <Button variant="ghost" className="min-h-11" onClick={downloadList}>
+                      <Download data-icon="inline-start" />
+                      Descargar
+                    </Button>
+                  </div>
+                </div>
               </>
             )}
             {!currentLinkConfig && guests.length > 0 && (
@@ -609,22 +742,30 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
               </Alert>
             )}
             {guests.length === 0 ? (
-              <Empty className="border">
+              <Empty className="border bg-card">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
                     <Users />
                   </EmptyMedia>
                   <EmptyTitle>Aún no hay invitados</EmptyTitle>
                   <EmptyDescription>
-                    Añade al primero y reserva sus cupos para empezar.
+                    Pega tu lista completa o añádelos uno por uno. Cada invitado tendrá su propio
+                    enlace.
                   </EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
+                  <Button className="min-h-11" onClick={() => setPasting(true)}>
+                    <ListPlus data-icon="inline-start" />
+                    Añadir varios
+                  </Button>
                   <Button
+                    ref={addRef}
                     variant="outline"
+                    className="min-h-11"
                     onClick={(event) => openEditor(null, event.currentTarget)}
                   >
-                    Añadir primer invitado
+                    <Plus data-icon="inline-start" />
+                    Añadir invitado
                   </Button>
                 </EmptyContent>
               </Empty>
@@ -633,7 +774,9 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                 <EmptyHeader>
                   <EmptyTitle>No hay coincidencias</EmptyTitle>
                   <EmptyDescription>
-                    Prueba otro nombre o cambia el filtro de respuesta.
+                    {statusFilter === "unsent" && !query
+                      ? "Ya compartiste todas las invitaciones desde este dispositivo."
+                      : "Prueba otro nombre o cambia el filtro de respuesta."}
                   </EmptyDescription>
                 </EmptyHeader>
                 <EmptyContent>
@@ -649,133 +792,30 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
                 </EmptyContent>
               </Empty>
             ) : (
-              <div className="overflow-hidden rounded-xl border bg-card">
-                {filtered.map((guest) => {
-                  const link = invitationUrl(currentLinkConfig, account.slug, guest.token);
-                  const chat = whatsappUrl(guest.phone);
-                  const send = link
-                    ? whatsappUrl(guest.phone, invitationMessage(guest.name, eventName, link))
-                    : null;
-                  const StatusIcon =
-                    guest.status === "confirmed" ? Check : guest.status === "declined" ? X : Clock3;
-                  return (
-                    <article
-                      key={guest.id}
-                      aria-label={`Invitado: ${guest.name}`}
-                      className="flex flex-col gap-4 border-b p-4 last:border-b-0 sm:p-5 lg:flex-row lg:items-center lg:justify-between"
-                    >
-                      <div className="flex min-w-0 flex-1 flex-col gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="min-w-0 max-w-full text-base font-semibold [overflow-wrap:anywhere]">
-                            {guest.name}
-                          </h3>
-                          <Badge
-                            variant={
-                              guest.status === "confirmed"
-                                ? "success"
-                                : guest.status === "pending"
-                                  ? "warning"
-                                  : "destructive"
-                            }
-                          >
-                            <StatusIcon data-icon="inline-start" aria-hidden="true" />
-                            {STATUS_LABELS[guest.status]}
-                          </Badge>
-                        </div>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                          <span>
-                            {guest.cupos} {guest.cupos === 1 ? "cupo" : "cupos"}
-                          </span>
-                          <span>
-                            {guest.treatment
-                              ? (TREATMENT_LABELS[guest.treatment] ?? "Automático")
-                              : "Tratamiento automático"}
-                          </span>
-                        </div>
-                        <div className="flex min-w-0 flex-col gap-1 text-sm">
-                          <span className="break-all">
-                            {guest.phone || (
-                              <span className="text-muted-foreground">Sin teléfono</span>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col gap-2 lg:max-w-md">
-                        <div className="flex flex-wrap gap-2">
-                          {send ? (
-                            <Button
-                              render={<a href={send} target="_blank" rel="noopener noreferrer" />}
-                              className="min-h-11"
-                            >
-                              <Send data-icon="inline-start" />
-                              Enviar invitación
-                            </Button>
-                          ) : (
-                            <Button
-                              disabled
-                              className="min-h-11"
-                              title={
-                                !chat
-                                  ? "Añade o revisa el indicativo del teléfono para compartir por WhatsApp."
-                                  : "Actualiza la lista para recuperar el enlace personalizado."
-                              }
-                            >
-                              <Send data-icon="inline-start" />
-                              Enviar invitación
-                            </Button>
-                          )}
-                          {chat ? (
-                            <Button
-                              variant="outline"
-                              render={<a href={chat} target="_blank" rel="noopener noreferrer" />}
-                              className="min-h-11"
-                            >
-                              <MessageCircle data-icon="inline-start" />
-                              Abrir WhatsApp
-                            </Button>
-                          ) : (
-                            <Button disabled variant="outline" className="min-h-11">
-                              <MessageCircle data-icon="inline-start" />
-                              Abrir WhatsApp
-                            </Button>
-                          )}
-                          <Button
-                            variant="outline"
-                            onClick={() => {
-                              if (link) void copyLink(link);
-                            }}
-                            disabled={!link}
-                            className="min-h-11"
-                          >
-                            <Copy data-icon="inline-start" />
-                            Copiar enlace
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            onClick={(event) => openEditor(guest, event.currentTarget)}
-                            disabled={busy}
-                            className="min-h-11"
-                          >
-                            <Pencil data-icon="inline-start" />
-                            Editar
-                          </Button>
-                        </div>
-                        {!chat && (
-                          <p className="text-xs text-muted-foreground">
-                            {guest.phone
-                              ? "Revisa el indicativo del teléfono para usar WhatsApp."
-                              : "Añade un teléfono para compartir por WhatsApp."}
-                          </p>
-                        )}
-                      </div>
-                    </article>
-                  );
-                })}
+              <div className="overflow-hidden rounded-2xl border bg-card">
+                {filtered.map((guest) => (
+                  <GuestRow
+                    key={guest.id}
+                    guest={guest}
+                    link={invitationUrl(currentLinkConfig, account.slug, guest.token)}
+                    eventName={eventName}
+                    shared={shared[guest.id]}
+                    busy={busy}
+                    onShared={(id) => markShared(id, true)}
+                    onUnshared={(id) => markShared(id, false)}
+                    onCopy={(copied, link) => void copyLink(copied, link, `Enlace de ${copied.name} copiado.`)}
+                    onShare={(chosen, message) => void shareInvitation(chosen, message)}
+                    onEdit={openEditor}
+                  />
+                ))}
               </div>
             )}
-            <p className="text-xs text-muted-foreground">
-              WhatsApp abre el chat con el mensaje preparado. Tú confirmas el envío allí.
-            </p>
+            {guests.length > 0 && (
+              <p className="text-sm text-muted-foreground">
+                WhatsApp abre el chat con el mensaje preparado y tú lo envías. «Compartida» se guarda
+                solo en este dispositivo.
+              </p>
+            )}
           </section>
         </>
       )}
@@ -790,6 +830,7 @@ export function OrganizerPortal({ linkConfig }: { linkConfig: OrganizerRsvpLinkC
           }}
         />
       )}
+      {pasting && <GuestPaste guests={guests} onClose={() => setPasting(false)} onSave={saveMany} />}
       {deleting && (
         <AlertDialog
           open
