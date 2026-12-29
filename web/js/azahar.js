@@ -17,7 +17,7 @@ const HORAS                             = [
   { t: 2, az: 48 * g, el: 26 * g, sol: [1.28, 1.1, 0.86], cielo: [0.465, 0.45, 0.45] },
   { t: 3, az: 20 * g, el: 17 * g, sol: [1.4, 0.93, 0.55], cielo: [0.42, 0.41, 0.44] },
   { t: 3.14, az: 17 * g, el: 14 * g, sol: [0.85, 0.5, 0.3], cielo: [0.4, 0.42, 0.52] },
-  { t: 3.42, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.15, 0.185, 0.28] },
+  { t: 3.35, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.15, 0.185, 0.28] },
   { t: 4, az: 150 * g, el: 28 * g, sol: [0.05, 0.075, 0.13], cielo: [0.14, 0.175, 0.27] },
 ];
 function hora(t        )      {
@@ -33,7 +33,7 @@ const hojas = new Map              ();
 let t = 0, abre = 0, vela = 0, quiere = 0, cuadro = 0, antes = 0, quieta = false, lenta = 0;
 export let calidad = 1;
 function meta() {
-  let suma = 0; for (const { seccion, orden } of hojas.values()) { const { top, height } = seccion.getBoundingClientRect(), alto = innerHeight, viaje = Math.max(1, height - alto); const p = orden === 0 ? clamp(-top / (viaje + alto * 0.25)) : clamp((alto * 0.75 - top) / (alto * 0.75 + viaje)); suma = Math.max(suma, p > 0 || orden === 0 ? orden + p : 0); } return suma;
+  let suma = 0; for (const { seccion, orden } of hojas.values()) { const { top, height } = seccion.getBoundingClientRect(), alto = innerHeight, viaje = Math.max(1, height - alto); const p = orden === 0 ? clamp(-top / (viaje + alto * 0.25)) : quieta ? clamp((alto * 0.55 - top) / (alto * 0.55)) : clamp((alto * 0.75 - top) / (alto * 0.75 + viaje)); suma = Math.max(suma, p > 0 || orden === 0 ? orden + p : 0); } return suma;
 }
 function paso(ahora        ) {
   const dt = Math.min(250, ahora - antes); antes = ahora; if (dt > 45) lenta++; else if (lenta) lenta -= 0.25; if (lenta > 14 && calidad > 0.55) { calidad *= 0.8; lenta = 0; }
@@ -150,7 +150,7 @@ const rsvp = { screens: 2.3, mount(x   )            {
   x.style(campo, { position: "absolute", left: `${cx - an / 2}px`, top: `${y}px`, width: `${an}px`, height: `${alto}px`, font: `500 18px ${TEXTO}`, color: CREMA, background: "rgba(16,20,34,.35)", border: `1px solid ${CREMA}`, borderRadius: "999px", textAlign: "center", zIndex: "3", pointerEvents: "auto" }); y += alto + 10; boton(x, x.text("yes"), { x: cx - an / 2, y, w: an, h: alto }, true, CREMA); y += alto + 10; boton(x, x.text("no"), { x: cx - an / 2, y, w: an, h: alto }, false, CREMA);
   poner(x, "thanks", { x: W * 0.08, y: lugarNombre - (ancha ? 128 : 112), w: W * 0.84, h: 50 }, ancha ? 34 : 28, { titulo: true, ...c }); poner(x, "see", { x: W * 0.08, y: lugarNombre + (ancha ? 62 : 48), w: W * 0.84, h: 34 }, ancha ? 24 : 21, { titulo: true, ...c });
   const antes = ["title", "deadline", "status", "field", "yes", "no"], luego = ["thanks", "see"]; let p = 0, dijo = "";
-  const ve = () => { const v = part(p, 0.32, 0.52); for (const k of antes) seen(x.style, x.text(k), dijo ? 0 : v); for (const k of luego) seen(x.style, x.text(k), dijo && !(k === "see" && dijo === "no") ? v : 0); };
+  const ve = () => { const v = part(p, 0.22, 0.38); for (const k of antes) seen(x.style, x.text(k), dijo ? 0 : v); for (const k of luego) seen(x.style, x.text(k), dijo && !(k === "see" && dijo === "no") ? v : 0); };
   ve(); return { advance(q) { p = q; ve(); }, reply({ name, coming }) { dijo = coming ? "si" : "no"; nombre = coming ? name : ""; quiere = coming ? 1 : 0.45; ve(); pared.rehace(); if (quieta) { vela = quiere; } despierta(); } };
 } };
 
