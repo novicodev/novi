@@ -38,7 +38,7 @@ async function one(name, screen, query = "", { reply, still, plain, missing, url
     if (bar) { await (await c.newCDPSession(p)).send("Emulation.setSmallViewportHeightDifferenceOverride", { difference: bar }).catch(() => {}); for (const w of [width - 1, width]) { await p.setViewportSize({ width: w, height }); await p.waitForTimeout(400); } }
     await p.waitForTimeout(scenic && !still ? 4500 : 1200);
     for (let i = 0; i < 3; i++) { await p.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })); await p.waitForTimeout(900); }
-    if (url.includes("/demo")) await p.evaluate(() => document.querySelector("[data-signature]").scrollIntoView({ block: "end", behavior: "instant" }));
+    if (url.includes("/demo")) await p.evaluate(() => document.querySelector("[data-signature]").scrollIntoView({ block: "center", behavior: "instant" }));
     await p.waitForTimeout(1600);
     if (reply) { await p.fill("main input", "Familia Gómez"); await p.locator('main [data-t="yes"], main a[href*="wa.me"]').first().click(); await p.waitForTimeout(4500); await p.bringToFront(); await p.waitForTimeout(600); }
   }
@@ -49,7 +49,7 @@ async function one(name, screen, query = "", { reply, still, plain, missing, url
   const shot = await p.screenshot({ type: "jpeg", quality: 72 }); shots.push({ name, shot, width }); if (scale > 1) send(name, shot);
   await c.close();
 }
-await one("390", "390", "?caso=normal", { scale: 2 }); await one("360", "360", "?caso=normal"); await one("430", "430", "?caso=normal"); await one("tableta", "tableta", "?caso=normal"); await one("computador", "computador", "?caso=normal");
+await one("390", "390", "?caso=normal", { scale: 2 }); await one("360", "360", "?caso=normal"); await one("430", "430", "?caso=normal"); await one("tableta", "tableta", "?caso=normal"); await one("computador", "computador", "?caso=normal", { scale: 1.01 }); if (slug === "dalia-coral") await one("novi-360-sinfirma", "360", `?caso=normal&canal=novi&firma=0&invitacion=${TOKEN}`, { missing: true });
 await one("largo-360", "360", "?caso=largo"); await one("largo-390", "390", "?caso=largo"); await one("completo-390", "390", "?caso=completo"); await one("minimo-390", "390", "?caso=minimo");
 await one("novi-360", "360", `?caso=normal&canal=novi&invitacion=${TOKEN}`); await one("novi-390", "390", `?caso=normal&canal=novi&invitacion=${TOKEN}`); await one("novi-pc", "computador", `?caso=normal&canal=novi&invitacion=${TOKEN}`);
 if (scenic) await one("responde-390", "390", "?caso=normal", { reply: true });
