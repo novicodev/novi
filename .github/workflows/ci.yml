@@ -34,6 +34,7 @@ jobs:
           pnpm build > /tmp/build.log 2>&1 || (tail -60 /tmp/build.log; exit 1)
       - run: |
           pnpm exec next start -p 3000 > /tmp/start.log 2>&1 & sleep 4
+          node mide.mjs || true
           node prueba.mjs http://localhost:3000/dev/olivo || true
           node .agents/skills/crear-invitacion/scripts/revisar.mjs http://localhost:3000/dev/olivo --salida /tmp/r || true
           ls /tmp/r | head -80
