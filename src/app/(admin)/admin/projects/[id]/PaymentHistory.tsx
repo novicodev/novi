@@ -16,6 +16,8 @@ const METHOD_LABELS: Record<ProjectPayment["method"], string> = {
   bancolombia: "Bancolombia",
   cash: "Efectivo",
   other: "Otro",
+  pse: "PSE",
+  card: "Tarjeta",
 };
 
 const STATUS_LABELS: Record<ProjectPayment["status"], string> = {
