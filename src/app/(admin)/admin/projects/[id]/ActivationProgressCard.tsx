@@ -31,7 +31,7 @@ export function ActivationProgressCard({ evidence, summary, error, hasAccess, on
       <div><dt>Faltante para iniciar</dt><dd>{progress.missing === null ? "Por confirmar" : money(progress.missing)}</dd></div>
       <div><dt>Saldo total</dt><dd>{money(summary?.balance)}</dd></div>
     </dl>
-    <p className="text-xs text-muted-foreground">El umbral corresponde al pedido completo; no reparte pagos entre extras. Cubrirlo no activa accesos automáticamente.</p>
+    <p className="text-xs text-muted-foreground">El umbral corresponde al pedido completo; no reparte pagos entre extras. Un pago registrado a mano no habilita el formulario por sí solo.</p>
     {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : <p className="text-sm">Próxima acción: {actions[progress.next]}</p>}
     </CardContent>
     <CardFooter className="flex-wrap gap-3">

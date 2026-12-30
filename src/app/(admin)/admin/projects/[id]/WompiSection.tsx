@@ -21,7 +21,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("es-CO", { timeZone: 
 const primary = "rounded-lg bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900";
 const secondary = "rounded-lg border bg-white px-3 py-2 text-sm hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900";
 
-export const paymentLinkMessage = (url: string) => `Hola, aquí puedes ver tu pedido y pagarlo: ${url}`;
+export const paymentLinkMessage = (url: string) => `Hola, aquí puedes ver tu pedido y pagarlo: ${url} Después del pago, en ese mismo enlace nos cuentas los datos de tu evento.`;
 
 export function WompiSection({ projectId, panel, error }: { projectId: string; panel: WompiPanel | null; error: string | null }) {
   const router = useRouter();
@@ -56,7 +56,7 @@ export function WompiSection({ projectId, panel, error }: { projectId: string; p
       <div>
         <h2 className="text-sm font-semibold">Cobro con Wompi{panel.test && <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">Modo de prueba</span>}</h2>
         <p className="mt-1 text-xs text-zinc-500">{!panel.payable ? "Confirma primero el pedido, su precio y sus extras."
-          : panel.due > 0 ? `El cliente pagaría ahora ${formatCopAmount(panel.due)}. El valor sale siempre del pedido.` : "Este pedido no tiene un valor pendiente."}</p>
+          : panel.due > 0 ? `El cliente pagaría ahora ${formatCopAmount(panel.due)}. El valor sale siempre del pedido. Al pagar, ese mismo enlace le muestra el formulario.` : "Este pedido no tiene un valor pendiente."}</p>
       </div>
 
       {panel.url && <p className="break-all rounded-lg border bg-zinc-50 p-3 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">{panel.url}</p>}

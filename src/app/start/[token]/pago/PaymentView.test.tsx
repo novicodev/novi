@@ -7,8 +7,8 @@ import { paymentNotice, PENDING_BLOCK_MS, type PublicPayment } from "@/lib/payme
 import { PaymentView } from "./PaymentView";
 
 const base: PublicPayment = { eventName: "XV de Valentina", design: null, lines: [{ label: "Invitación base", amount: 79_900 }, { label: "Música", amount: 9_900 }],
-  total: 89_800, paid: 0, due: 89_800, paymentType: "full", notice: "none" };
-const text = (over: Partial<PublicPayment> = {}) => renderToStaticMarkup(<PaymentView payment={{ ...base, ...over }} pay={async () => ({ error: null })} />)
+  total: 89_800, paid: 0, due: 89_800, paymentType: "full", notice: "none", form: "none" };
+const text = (over: Partial<PublicPayment> = {}) => renderToStaticMarkup(<PaymentView payment={{ ...base, ...over }} formPath="/start/abc" pay={async () => ({ error: null })} />)
   .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("the client's payment page", () => {
@@ -33,6 +33,11 @@ describe("the client's payment page", () => {
   it("lets the client try again after a declined or silent payment", () => {
     expect(text({ notice: "declined" })).toMatch(/no se aprobó.*Pagar \$89\.800 con Wompi/);
     expect(text({ notice: "slow" })).toMatch(/Revisa en tu banco.*Pagar \$89\.800 con Wompi/);
+  });
+  it("leads to the form once the agreed amount is paid, also while a balance remains", () => {
+    expect(text({ due: 0, paid: 89_800, form: "open" })).toMatch(/Pago recibido.*Llenar el formulario/);
+    expect(text({ due: 44_900, paid: 44_900, paymentType: "balance", form: "open" })).toMatch(/Recibimos tu anticipo.*Llenar el formulario.*Pagar \$44\.900/);
+    for (const form of ["none", "completed", "sent"] as const) expect(text({ due: 0, paid: 89_800, form })).not.toContain("Llenar el formulario");
   });
   it("shows an agreed discount as a subtraction", () => {
     expect(text({ lines: [...base.lines, { label: "Descuento acordado", amount: -9_800 }], total: 80_000, due: 80_000 })).toContain("Descuento acordado -$9.800");
