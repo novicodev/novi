@@ -1,5 +1,8 @@
 import { getProjectOnboarding } from "@/lib/actions/project-onboarding";
 import { Check } from "lucide-react";
+import { redirect } from "next/navigation";
+import { hasPaymentLink } from "@/lib/payments/publicPayment";
+import { paymentPath } from "@/lib/payments/paymentLink";
 import { FormShell } from "@/components/onboarding/FormShell";
 import { OnboardingTitle } from "@/components/onboarding/onboarding-primitives";
 import { ClientOnboardingForm } from "./ClientOnboardingForm";
@@ -13,6 +16,8 @@ export const dynamic = "force-dynamic";
 export default async function ClientOnboardingPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const result = await getProjectOnboarding(token);
+  // The same link pays first and opens the form later.
+  if (!result.success && result.code === "NOT_FOUND" && await hasPaymentLink(token)) redirect(paymentPath(token));
   if (!result.success) return <FormShell narrow><OnboardingTitle lead="Enlace" accent="no disponible" description="Solicita al equipo de Novi un enlace vigente." /></FormShell>;
   const data = result.data as {
     access: { id: string; status: string; revision: number; current_step?: string | null };
