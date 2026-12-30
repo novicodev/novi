@@ -1,6 +1,7 @@
 import type { ProjectPayment } from "@/lib/payments/types";
 import { formatCopAmount } from "./PaymentSummaryCard";
 import { EditManualPaymentForm } from "./EditManualPaymentForm";
+import { MarkRefundedForm } from "./MarkRefundedForm";
 
 const TYPE_LABELS: Record<ProjectPayment["paymentType"], string> = {
   deposit: "Anticipo",
@@ -84,7 +85,7 @@ export function PaymentHistory({
                       {STATUS_LABELS[payment.status]}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">{METHOD_LABELS[payment.method]} · {formatPaymentDate(payment.paidAt)}</p>
+                  <p className="mt-1 text-xs text-zinc-500">{METHOD_LABELS[payment.method]}{payment.source === "gateway" ? " con Wompi" : ""} · {formatPaymentDate(payment.paidAt)}</p>
                 </div>
                 <p className="text-sm font-semibold">{formatCopAmount(payment.amount)}</p>
               </div>
@@ -119,6 +120,7 @@ export function PaymentHistory({
                 </a>
               )}
               {payment.source === "manual" && <EditManualPaymentForm projectId={projectId} payment={payment} />}
+              {payment.source === "gateway" && payment.status === "confirmed" && <MarkRefundedForm projectId={projectId} payment={payment} />}
             </li>
           ))}
         </ol>

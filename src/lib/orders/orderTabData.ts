@@ -7,7 +7,7 @@ import { ORDER_TAB_LOADS, type OrderLoad, type OrderTab } from "./orderTabs";
 export type OrderTabLoaders<
   TActivation = unknown, TOnboarding = unknown, TClientInformation = unknown, TAssets = unknown,
   TCorrection = unknown, TOrganizer = unknown, TAgreedTotal = unknown, TPaymentSummary = unknown, TPaymentHistory = unknown,
-  TGuests = unknown,
+  TGuests = unknown, TWompi = unknown,
 > = {
   activation: (projectId: string) => Promise<TActivation>;
   onboarding: (projectId: string) => Promise<TOnboarding>;
@@ -19,6 +19,8 @@ export type OrderTabLoaders<
   agreedTotal: (projectId: string) => Promise<TAgreedTotal>;
   paymentSummary: (projectId: string) => Promise<TPaymentSummary>;
   paymentHistory: (projectId: string) => Promise<TPaymentHistory>;
+  /** Payment link and attempts, for Pagos. Null while Wompi is off. */
+  wompi: (projectId: string) => Promise<TWompi>;
   /** Guest list of the project's event, for the Invitados tab (#376). */
   guests: (eventId: string) => Promise<TGuests>;
 };

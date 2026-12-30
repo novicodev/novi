@@ -5,7 +5,8 @@ import { AgreedTotalForm } from "./AgreedTotalForm";
 import { PaymentSummaryCard } from "./PaymentSummaryCard";
 import { RegisterManualPaymentForm } from "./RegisterManualPaymentForm";
 import { PaymentHistory } from "./PaymentHistory";
-import type { ProjectPayment, ProjectPaymentSummary } from "@/lib/payments/types";
+import { WompiSection } from "./WompiSection";
+import type { ProjectPayment, ProjectPaymentSummary, WompiPanel } from "@/lib/payments/types";
 
 export function PaymentSection({
   projectId,
@@ -15,6 +16,8 @@ export function PaymentSection({
   summaryError,
   paymentHistory,
   paymentHistoryError,
+  wompi = null,
+  wompiError = null,
 }: {
   projectId: string;
   paymentConfiguration?: PaymentConfiguration | null;
@@ -23,6 +26,8 @@ export function PaymentSection({
   summaryError: string | null;
   paymentHistory: ProjectPayment[] | null;
   paymentHistoryError: string | null;
+  wompi?: WompiPanel | null;
+  wompiError?: string | null;
 }) {
   return (
     <div className="space-y-4">
@@ -34,6 +39,7 @@ export function PaymentSection({
         </section>
       )}
       <PaymentSummaryCard summary={summary} error={summaryError} />
+      <WompiSection projectId={projectId} panel={wompi} error={wompiError} />
       <RegisterManualPaymentForm projectId={projectId} summary={summary} paymentConfiguration={paymentConfiguration} />
       <PaymentHistory projectId={projectId} payments={paymentHistory} error={paymentHistoryError} />
     </div>
