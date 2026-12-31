@@ -190,3 +190,45 @@ describe("Wompi payment records", () => {
     expect(await ready(f.projectId)).toBe(false);
   });
 });
+
+describe("opening the form after a Wompi payment", () => {
+  const open = async (projectId: string) => (await db.rpc("open_onboarding_after_gateway_payment", { p_project_id: projectId })).data;
+  const access = async (projectId: string) => (await db.from("project_onboarding_access").select("token_hash,status,issued_by").eq("project_id", projectId)).data;
+
+  it("opens it once with the client's own link, only when the agreed amount is covered", async () => {
+    const f = await ongoing(40_000);
+    expect(await open(f.projectId)).toMatchObject({ opened: false });
+    await report(f.reference, f.id, "APPROVED", 4_000_000);
+    const results = await Promise.all([open(f.projectId), open(f.projectId), open(f.projectId)]);
+    expect(results.filter((result) => result.opened)).toHaveLength(1);
+    expect(await access(f.projectId)).toEqual([{ token_hash: f.hash, status: "active", issued_by: actor }]);
+    expect((await db.from("orders").select("status").eq("id", f.orderId).single()).data?.status).toBe("deposit_paid");
+  });
+
+  it("leaves manual payments, cancelled orders and mismatched amounts to the administrator", async () => {
+    const manual = await order();
+    await link(manual.projectId);
+    expect((await db.from("project_payments").insert({ project_id: manual.projectId, amount: 100_000, payment_type: "full", method: "other", status: "confirmed",
+      paid_at: new Date().toISOString(), source: "gateway", provider: "local-fixture", external_id: crypto.randomUUID() })).error).toBeNull();
+    expect(await open(manual.projectId)).toEqual({ opened: false, reason: "no_gateway_payment" });
+    const cancelled = await ongoing();
+    await db.from("orders").update({ status: "cancelled" }).eq("id", cancelled.orderId);
+    await report(cancelled.reference, cancelled.id, "APPROVED");
+    expect(await open(cancelled.projectId)).toEqual({ opened: false, reason: "not_ready" });
+    const mismatched = await ongoing();
+    await report(mismatched.reference, mismatched.id, "APPROVED", 100);
+    expect(await open(mismatched.projectId)).toMatchObject({ opened: false });
+    for (const { projectId } of [manual, cancelled, mismatched]) expect(await access(projectId)).toEqual([]);
+  });
+
+  it("keeps a form that the administrator already enabled with another link", async () => {
+    const f = await ongoing();
+    await report(f.reference, f.id, "APPROVED");
+    const other = newHash();
+    const revision = (await db.from("orders").select("updated_at").eq("id", f.orderId).single()).data!.updated_at;
+    expect((await db.rpc("activate_paid_onboarding", { p_project_id: f.projectId, p_expected_updated_at: revision, p_token_hash: other, p_actor_user_id: actor, p_exception_reason: null })).error).toBeNull();
+    expect(await open(f.projectId)).toEqual({ opened: false, reason: "exists" });
+    expect(await access(f.projectId)).toEqual([expect.objectContaining({ token_hash: other })]);
+    for (const client of [anonClient(), await adminClient()]) expect((await client.rpc("open_onboarding_after_gateway_payment", { p_project_id: f.projectId })).error).not.toBeNull();
+  });
+});

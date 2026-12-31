@@ -53,5 +53,17 @@ export default defineConfig({
       timeout: 60_000,
       env: { ...process.env, ...testEnv, PORT: "3101", NOVI_SIMPLE_PRODUCTION: "1" },
     },
+    {
+      // Same production build with Wompi on and invented test keys. Its API is
+      // the loopback stand-in that `e2e/wompi-payment.spec.ts` starts; no run
+      // ever reaches Wompi.
+      command: "pnpm start",
+      port: 3102,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      env: { ...process.env, ...testEnv, PORT: "3102", VERCEL_ENV: "", NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3102",
+        WOMPI_ENABLED: "true", WOMPI_API_URL: "http://127.0.0.1:4010/v1", WOMPI_PUBLIC_KEY: "pub_test_e2e", WOMPI_PRIVATE_KEY: "prv_test_e2e",
+        WOMPI_INTEGRITY_SECRET: "test_integrity_e2e", WOMPI_EVENTS_SECRET: "test_events_e2e" },
+    },
   ],
 });

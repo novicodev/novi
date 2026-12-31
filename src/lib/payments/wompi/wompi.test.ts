@@ -130,6 +130,17 @@ describe("syncing one transaction", () => {
     await run(database({ data: { outcome: "unchanged", project_id: PROJECT }, error: null }));
     expect(capi).toHaveBeenCalledOnce();
   });
+  it("opens the form only after recording a payment, and keeps the payment if that fails", async () => {
+    const db = database({ data: { outcome: "recorded", project_id: PROJECT }, error: null });
+    db.rpc.mockImplementation((async (name: string) => name === "record_gateway_transaction"
+      ? { data: { outcome: "recorded", project_id: PROJECT }, error: null } : { data: null, error: { message: "private" } }) as never);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await run(db)).toMatchObject({ ok: true, outcome: "recorded" });
+    expect(db.rpc).toHaveBeenLastCalledWith("open_onboarding_after_gateway_payment", { p_project_id: PROJECT });
+    const quiet = database({ data: { outcome: "updated", project_id: PROJECT }, error: null });
+    await run(quiet);
+    expect(quiet.rpc).toHaveBeenCalledOnce();
+  });
   it("does not record another order's transaction, and asks to retry when something did not answer", async () => {
     const other = database({ data: { outcome: "recorded" }, error: null }, { project_id: "22222222-2222-4222-8222-222222222222" });
     expect(await run(other, { projectId: PROJECT })).toEqual({ ok: false, reason: "other_project" });

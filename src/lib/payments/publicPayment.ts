@@ -4,6 +4,7 @@ import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { wompiConfig } from "./wompi/config";
+import { openFormAfterPayment } from "./wompi/openForm";
 import { syncWompiTransaction } from "./wompi/sync";
 
 export const PaymentTokenSchema = z.string().min(32).max(256);
@@ -32,6 +33,8 @@ export interface PublicPayment {
   paymentType: "deposit" | "balance" | "full";
   /** What to tell the client about their last visit to Wompi. */
   notice: "none" | "checking" | "slow" | "declined" | "review";
+  /** `none`: not paid yet. `sent`: enabled by hand, so its link is another one. */
+  form: "none" | "open" | "completed" | "sent";
 }
 
 const SnapshotSchema = z.object({
@@ -40,7 +43,7 @@ const SnapshotSchema = z.object({
   addons: z.array(z.object({ name: z.string(), price: z.number() })),
 }).partial();
 const DueSchema = z.object({
-  payable: z.boolean(), total: z.coerce.number(), paid: z.coerce.number(), amount: z.coerce.number(),
+  payable: z.boolean(), total: z.coerce.number(), threshold: z.coerce.number(), paid: z.coerce.number(), amount: z.coerce.number(),
   payment_type: z.enum(["deposit", "balance", "full"]),
 });
 
@@ -91,6 +94,15 @@ export async function loadPublicPayment(token: string, transactionId?: string): 
   ]);
   const owed = DueSchema.safeParse(due.data);
   if (attempt.error || due.error || !owed.success || !owed.data.payable) return { state: "unavailable" };
+  let form: PublicPayment["form"] = "none";
+  if (owed.data.paid >= owed.data.threshold) {
+    const readAccess = () => db.from("project_onboarding_access").select("token_hash, status").eq("project_id", projectId).maybeSingle();
+    let access = await readAccess();
+    // The notice normally opens it; this covers one that failed halfway.
+    if (!access.error && !access.data && await openFormAfterPayment(db, projectId)) access = await readAccess();
+    const own = access.data?.token_hash === hash && access.data.status !== "revoked";
+    form = own ? (access.data!.status === "completed" ? "completed" : "open") : "sent";
+  }
   const orders = project.data?.orders as { commercial_snapshot: unknown } | { commercial_snapshot: unknown }[] | null | undefined;
   const snapshot = SnapshotSchema.safeParse((Array.isArray(orders) ? orders[0] : orders)?.commercial_snapshot ?? {});
   const agreed = snapshot.success ? snapshot.data : {};
@@ -103,6 +115,7 @@ export async function loadPublicPayment(token: string, transactionId?: string): 
     design: agreed.design ? { name: agreed.design.name, thumbnail: family?.thumbnail, alt: family?.alt } : null,
     lines, total: owed.data.total, paid: owed.data.paid, due: owed.data.amount, paymentType: owed.data.payment_type,
     notice: unanswered ? "checking" : paymentNotice(attempt.data ? { status: attempt.data.status as AttemptStatus, createdAt: attempt.data.created_at } : null),
+    form,
   } };
 }
 

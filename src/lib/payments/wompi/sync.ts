@@ -4,6 +4,7 @@ import { z } from "zod";
 import { scheduleCapiPurchase } from "@/lib/analytics/capi-immediate";
 import { fetchWompiTransaction, paymentMethodOf } from "./client";
 import type { WompiConfig } from "./config";
+import { openFormAfterPayment } from "./openForm";
 
 const ResultSchema = z.object({
   outcome: z.enum(["unknown", "unchanged", "updated", "recorded", "voided", "review"]),
@@ -42,6 +43,9 @@ export async function syncWompiTransaction(
   const projectId = result.data.project_id ?? null;
   // Status and outcome only: no reference, link, amount or client data.
   console.info("wompi transaction", { status: transaction.status, outcome: result.data.outcome });
-  if (result.data.outcome === "recorded" && projectId) scheduleCapiPurchase(projectId);
+  if (result.data.outcome === "recorded" && projectId) {
+    scheduleCapiPurchase(projectId);
+    await openFormAfterPayment(db, projectId);
+  }
   return { ok: true, outcome: result.data.outcome, projectId };
 }

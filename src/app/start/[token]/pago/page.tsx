@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { FormShell } from "@/components/onboarding/FormShell";
 import { OnboardingTitle } from "@/components/onboarding/onboarding-primitives";
 import { startWompiPayment } from "@/lib/actions/wompi-payment";
+import { onboardingPath } from "@/lib/onboarding/access";
 import { paymentPath } from "@/lib/payments/paymentLink";
 import { loadPublicPayment } from "@/lib/payments/publicPayment";
 import { PaymentView } from "./PaymentView";
@@ -18,5 +19,5 @@ export default async function PaymentPage({ params, searchParams }: {
   if (result.state === "unavailable") return <FormShell narrow>
     <OnboardingTitle lead="Enlace" accent="no disponible" description="Escríbenos y te damos un enlace vigente." />
   </FormShell>;
-  return <FormShell><PaymentView payment={result.payment} pay={startWompiPayment.bind(null, token)} /></FormShell>;
+  return <FormShell><PaymentView payment={result.payment} formPath={onboardingPath(token)} pay={startWompiPayment.bind(null, token)} /></FormShell>;
 }
