@@ -1,7 +1,6 @@
 .page { min-height: 100vh; padding: 24px max(20px, calc((100vw - 1040px) / 2)); }
 .page header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .page header a { display: inline-flex; align-items: center; min-height: 44px; }
-.page .brand { font-family: var(--font-instrument-serif); font-size: 36px; font-style: italic; }
 .page article { max-width: 680px; margin: 56px auto 64px; }
 .eyebrow { font-size: 12px; letter-spacing: .15em; text-transform: uppercase; }
 .page h1 { margin: 18px 0 32px; font-size: clamp(42px, 7vw, 64px); font-weight: 500; line-height: 1.05; letter-spacing: -.04em; }
@@ -10,6 +9,6 @@
 .page section { margin-top: 36px; }
 .page h2 { font-size: 23px; font-weight: 500; line-height: 1.3; letter-spacing: -.02em; }
 .page p { margin-top: 12px; font-size: 16px; line-height: 1.7; }
-.page a:not(.brand) { text-decoration: underline; text-underline-offset: 4px; }
+.page a:not(:has(svg)) { text-decoration: underline; text-underline-offset: 4px; }
 .page a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .page code { overflow-wrap: anywhere; font-size: .9em; }

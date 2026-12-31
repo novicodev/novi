@@ -77,21 +77,21 @@ function ChoiceCard({
         data-selected={selected || undefined}
         data-disabled={disabled || undefined}
         data-invalid={invalid || undefined}
-        className="relative flex w-full min-h-11 flex-row items-center gap-2.5 rounded-[14px] border border-border bg-card p-2.5 shadow-none transition-[background-color,border-color,box-shadow] hover:border-foreground/45 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:border-primary data-[selected=true]:bg-[var(--onboarding-selected)] data-[selected=true]:ring-1 data-[selected=true]:ring-primary/25 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:border-destructive data-[invalid=true]:ring-1 data-[invalid=true]:ring-destructive/30"
+        className="relative flex w-full min-h-11 flex-row items-center gap-3 rounded-[14px] border border-border bg-card px-3.5 py-3 shadow-none transition-[background-color,border-color,box-shadow] hover:border-foreground/45 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50 data-[selected=true]:border-primary data-[selected=true]:bg-[var(--onboarding-selected)] data-[selected=true]:ring-1 data-[selected=true]:ring-primary/25 data-[disabled=true]:pointer-events-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50 data-[invalid=true]:border-destructive data-[invalid=true]:ring-1 data-[invalid=true]:ring-destructive/30"
       >
         {(Icon || SecondaryIcon) && (
           <div
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center gap-0.5 rounded-xl bg-muted text-foreground [&_svg]:size-5"
+            className="flex size-11 shrink-0 items-center justify-center gap-0.5 rounded-full bg-muted text-foreground [&_svg]:size-5"
           >
             {Icon && <Icon />}
             {SecondaryIcon && <SecondaryIcon />}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <CardTitle className="text-[13px] font-semibold leading-[1.45]">{option.label}</CardTitle>
+          <CardTitle className="text-base font-semibold leading-snug">{option.label}</CardTitle>
           {option.description && (
-            <CardDescription className="mt-0.5 text-[10px] leading-[1.45]">{option.description}</CardDescription>
+            <CardDescription className="mt-0.5 text-sm leading-snug">{option.description}</CardDescription>
           )}
         </div>
         <CardAction className="m-0 shrink-0 self-center">{control}</CardAction>

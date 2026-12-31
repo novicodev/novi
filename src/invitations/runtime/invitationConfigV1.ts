@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isGoogleMapsUrl } from "@/lib/forms/maps";
 import { NarrativeConfigSchema } from "./narrative";
 import {
   RUNTIME_CAPABILITIES,
@@ -68,22 +69,10 @@ export const PublicFactsConfigSchema = z
   })
   .strict();
 
-function isGoogleMapsHref(value: string): boolean {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password) return false;
-    if (url.hostname === "maps.google.com") return true;
-    return (url.hostname === "google.com" || url.hostname === "www.google.com")
-      && (url.pathname === "/maps" || url.pathname.startsWith("/maps/"));
-  } catch {
-    return false;
-  }
-}
-
 const GoogleMapsLinkSchema = z
   .object({
     provider: z.literal("google-maps"),
-    href: z.string().url().max(2_048).refine(isGoogleMapsHref),
+    href: z.string().url().max(2_048).refine(isGoogleMapsUrl),
   })
   .strict();
 

@@ -1,64 +1,47 @@
 ---
 name: invitation-design
-description: Create, revise, or audit distinctive digital event invitations while protecting confirmed facts, accessibility, responsive behavior, and technical reliability. Use for XV, weddings, birthdays, and other digital invitations; use the Novi adapter for Novi work.
+description: Design judgment for digital event invitations - art direction, narrative and rhythm, use of references, confirmed facts, accessibility and quality. Use it to audit, critique, improve or revise an existing invitation, and for weddings, birthdays and other events. For a new XV invitation in Novi start with crear-invitacion, which reads the parts it needs from here.
 license: Apache-2.0
 metadata:
   author: gentleman-programming
-  version: "3.0"
+  version: "4.0"
 ---
 
 # Invitation Design
 
-Design the best experience for this event first. Only then determine which parts are already built well.
+Design the best experience for this event first. Only then determine which parts are already built well. Design directs implementation, not the other way around.
+
+## Where to start
+
+| Work | Path |
+| --- | --- |
+| New XV invitation for Novi | `crear-invitacion` (idea → moving prototype → Emilio's choice), then `llevar-a-novi`. They read the guides below; do not run this workflow as well |
+| Targeted revision | Inspect the rendered result first. Change only the affected facts, design or code, preserve unrelated intent, then run QA proportional to the change |
+| Audit or open-ended improvement | Inspect the rendered result and the implementation, rank the most consequential problems, then use the relevant guides |
+| Any other event | The workflow below. In Novi, keep the same gate: prototype → human approval → integration |
+
+These skills work in any agent. When a capability is missing, hand over the written request or state what was not checked.
 
 ## Non-negotiable boundaries
 
-- Keep `facts`, `preferences`, and `designPlan` separate. Never invent or silently upgrade a preference into a fact. Read [core/facts.md](core/facts.md).
-- Treat the brief as the input currently available, not as a completed Novi onboarding artifact. Sparse input does not by itself block a design draft.
-- Contracted capabilities, factual accuracy, accessibility, consent, licensing, and platform safety remain hard constraints. Creative freedom applies to design, not truth.
-- Existing approved facts, assets, and intentional decisions survive targeted revisions unless the request requires changing them.
+- Keep `facts`, `preferences`, and `designPlan` separate. Never invent a fact or silently upgrade a preference into one. Read [core/facts.md](core/facts.md).
+- Contracted capabilities, factual accuracy, accessibility, consent, licensing, and platform safety are hard constraints. Creative freedom applies to design, not truth.
+- Sparse input does not block a design draft. Mark what is unresolved and what must be confirmed before publication.
 - A successful build is not evidence that the design is finished.
 
-Resolve conflicts in this order: confirmed facts and explicit requirements; contracted capabilities and safety; verified platform constraints; approved creative direction; implementation conventions; library availability and heuristics. Components and corpus precedent never outrank the event concept.
+Resolve conflicts in this order: confirmed facts and explicit requirements; contracted capabilities and safety; verified platform constraints; approved creative direction; implementation conventions; library availability and heuristics.
 
-## Operating modes
+## Workflow
 
-- **New invitation:** follow the complete workflow below.
-- **Sparse-input draft:** follow the new-invitation workflow with known facts and preferences, omit or mark unresolved capabilities, and report what must be confirmed before dependent features or publication.
-- **Targeted revision:** inspect first, identify the affected facts/design/implementation, preserve unrelated intent, then run visual and technical QA proportional to the change.
-- **Open-ended improvement or audit:** inspect the rendered result and implementation, prioritize the most consequential problems, then use the relevant stages below.
+1. **Input:** separate facts, preferences, capabilities, gaps, and conflicts.
+2. **Creative Direction:** [core/creative-direction.md](core/creative-direction.md).
+3. **Section Choreography:** [core/section-choreography.md](core/section-choreography.md).
+4. **The four questions** in the creative direction guide. When comparing with precedent, read [references/corpus-lessons.md](references/corpus-lessons.md) now, not while generating the idea.
+5. **Implementation:** [core/implementation.md](core/implementation.md). Only now look at existing components and plan assets.
+6. **Review and QA:** render, look, refine, and verify with [core/qa.md](core/qa.md).
 
-## New-invitation workflow
-
-Do not reorder the first five stages:
-
-1. **Available input:** separate confirmed facts, preferences, known or unknown capabilities, missing data, and conflicts. A completed onboarding is not required.
-2. **Creative Direction:** read [core/creative-direction.md](core/creative-direction.md) and produce the required brief creative artifact.
-3. **Section Choreography:** read [core/section-choreography.md](core/section-choreography.md) and design the experience across sections.
-4. **Creative Quality Gate:** apply both originality gates. Revise the direction if either fails.
-5. **Component Strategy:** only now read [core/component-strategy.md](core/component-strategy.md) and, when working in Novi, inspect `src/invitations/library/catalog.ts`.
-6. **Implementation Architecture:** establish meaningful component boundaries and data flow using [core/implementation.md](core/implementation.md).
-7. **Implementation:** build the resilient experience; plan real asset needs with [core/assets.md](core/assets.md).
-8. **Visual Review:** render, inspect, critique, and refine using [core/visual-review.md](core/visual-review.md).
-9. **Verification:** run the factual, interaction, accessibility, responsive, performance, and technical gates in [core/qa.md](core/qa.md).
-
-The catalog must not be consulted during Creative Direction or Section Choreography. Availability is an implementation concern, not a source of concepts.
-
-## Creative quality gates
-
-Before Component Strategy, answer with evidence from the creative artifact and choreography:
-
-1. If colors, typography, names, and photographs were swapped, could this pass as a generic landing page?
-2. Does its structure, composition, rhythm, or sequence resemble earlier Novi invitations without a reason derived from this brief?
-
-If either answer is yes, return to Creative Direction. Reusing a pattern is valid when it solves a real need; unconsciously reproducing the corpus is not.
-
-When comparison with precedent is needed, read [references/corpus-lessons.md](references/corpus-lessons.md) during this gate—not while generating the initial direction.
-
-## Novi
-
-For Novi work, read [adapters/novi.md](adapters/novi.md) before writes. Verify live paths, schemas, actions, publication rules, and the component catalog. The repository copy at `.agents/skills/invitation-design/` is the canonical skill; never hand-edit an installed discovery copy.
+For any write to Novi, read [adapters/novi.md](adapters/novi.md) first.
 
 ## Delivery
 
-Report the creative artifact, choreography, component decisions, meaningful refinements after inspection, unresolved facts/placeholders, and QA evidence. Do not claim completion while a critical factual, visual, interaction, responsive, accessibility, or technical failure remains.
+Report the direction, the choreography, what changed after looking at it, unresolved facts, and QA evidence. Do not claim completion while a critical factual, visual, interaction, responsive, accessibility, or technical failure remains.

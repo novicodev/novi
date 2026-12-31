@@ -5,6 +5,7 @@ const { requireAdminGate, createServiceRoleClient } = vi.hoisted(() => ({
   createServiceRoleClient: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 
@@ -34,7 +35,7 @@ function payment(overrides: Record<string, unknown> = {}) {
 
 function mockDatabase({ projects, payments }: { projects: unknown[]; payments: unknown[] }) {
   const projectIn = vi.fn().mockResolvedValue({ data: projects, error: null });
-  const projectSelect = vi.fn().mockReturnValue({ in: projectIn });
+  const projectSelect = vi.fn().mockReturnValue({ in: projectIn, eq: () => ({ maybeSingle: async () => ({ data: projects[0] ?? null, error: null }) }) });
   const firstOrder = vi.fn();
   const secondOrder = vi.fn().mockResolvedValue({ data: payments, error: null });
   firstOrder.mockReturnValue({ order: secondOrder });
@@ -78,6 +79,15 @@ describe("payment queries", () => {
     });
     expect(database.firstOrder).toHaveBeenCalledWith("paid_at", { ascending: false });
     expect(database.secondOrder).toHaveBeenCalledWith("created_at", { ascending: false });
+  });
+
+  it("never reports payments for a project that does not exist or has no price evidence", async () => {
+    requireAdminGate.mockResolvedValue({ authorized: true, data: { user_id: "admin" } });
+    const { getProjectPayments, getProjectPaymentSummary } = await import("./queries");
+    mockDatabase({ projects: [], payments: [payment()] });
+    await expect(getProjectPayments(projectId)).resolves.toMatchObject({ success: false, code: "NOT_FOUND" });
+    mockDatabase({ projects: [{ id: projectId, orders: null }], payments: [payment()] });
+    await expect(getProjectPaymentSummary(projectId)).resolves.toMatchObject({ success: false, code: "DB_ERROR" });
   });
 
   it("loads summaries for multiple projects with one bounded payment query", async () => {

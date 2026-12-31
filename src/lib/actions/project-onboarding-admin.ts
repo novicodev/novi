@@ -6,11 +6,13 @@ import { suggestEventSlug } from "@/lib/slug";
 import { EventSlugSchema } from "@/lib/validation/event-slug";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { readOrderProject } from "@/lib/orders/orderReads";
 import { generateOnboardingToken, hashOnboardingToken, onboardingPath } from "@/lib/onboarding/access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import { OrderScopeSchema, OrderScopeInputSchema, paymentToStart, buildOrderSnapshot } from "@/lib/commercial/order";
 import { DeliverySchema } from "@/lib/commercial/delivery";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
+import { confirmationFailure, logConfirmationFailure } from "@/lib/commercial/confirmation-error";
 
 const conversionIdentity = {
   requestId: z.uuid(),
@@ -74,6 +76,7 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
       p_commercial_snapshot: saved, p_expected_updated_at: scope.expectedUpdatedAt, p_actor_user_id: gate.data.user_id,
       p_slug: scope.eventSlug ?? suggestEventSlug(scope.eventName),
     });
+    if (error) logConfirmationFailure(error, { requestId: scope.requestId, design: scope.catalogDesignId, addons: scope.confirmedAddonIds, replay: true });
     return error ? { success: false, error: "El pedido confirmado difiere de esta revisión", code: "REVISION_CONFLICT" }
       : { success: true, data: { projectId: data.project_id, slug: data.slug, existing: true } };
   }
@@ -106,7 +109,10 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
     p_intake_revision: parsed.data.intakeRevision ?? null,
     p_event_state: eventState ? { ...eventState, form_answers: draft!.form_answers } : null,
   });
-  if (error) return { success: false, error: "No pudimos confirmar el pedido. Recarga y revisa su estado", code: "DB_ERROR" };
+  if (error) {
+    logConfirmationFailure(error, { requestId: parsed.data.requestId, design: parsed.data.catalogDesignId, addons: parsed.data.confirmedAddonIds, replay: false });
+    return { success: false, ...confirmationFailure(error) };
+  }
   return { success: true, data: { projectId: data.project_id, slug: data.slug, existing: Boolean(data.existing) } };
 }
 
@@ -184,21 +190,21 @@ export async function getProjectActivationEvidence(projectId: string): Promise<R
   const gate = await requireAdminGate();
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
   if (!z.uuid().safeParse(projectId).success) return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
-  const sb = createServiceRoleClient();
-  const { data: project, error: projectError } = await sb.from("projects").select("slug,order_id").eq("id", projectId).maybeSingle();
+  const { data: project, error: projectError } = await readOrderProject(projectId);
   if (projectError || !project) return { success: false, error: "No pudimos consultar el proyecto. Recarga para verificar el acceso.", code: "DB_ERROR" };
-  const [order, requests, ready, guests] = await Promise.all([
-    sb.from("orders").select("total,deposit_amount,status,confirmed_addons,updated_at").eq("id", project.order_id).maybeSingle(),
+  const order = project.orders;
+  const sb = createServiceRoleClient();
+  const [requests, ready, guests] = await Promise.all([
     sb.from("service_requests").select("status,requested_addons").eq("project_id", projectId),
     sb.rpc("onboarding_commercial_ready", { p_project_id: projectId }),
     sb.rpc("private_guest_management_allowed", { p_slug: project.slug }),
   ]);
-  if (order.error || !order.data || requests.error || ready.error || guests.error || typeof ready.data !== "boolean" || typeof guests.data !== "boolean") {
+  if (!order || requests.error || ready.error || guests.error || typeof ready.data !== "boolean" || typeof guests.data !== "boolean") {
     return { success: false, error: "No pudimos verificar la condición comercial y los accesos. Recarga antes de operar.", code: "DB_ERROR" };
   }
   return { success: true, data: {
-    total: order.data.total, deposit: order.data.deposit_amount, cancelled: order.data.status === "cancelled",
-    confirmedAddons: order.data.confirmed_addons, orderUpdatedAt: order.data.updated_at,
+    total: order.total, deposit: order.deposit_amount, cancelled: order.status === "cancelled",
+    confirmedAddons: order.confirmed_addons, orderUpdatedAt: order.updated_at,
     accepted: (requests.data ?? []).some((request) => ["converted", "in-production", "delivered"].includes(request.status)),
     requestedAddons: requests.data?.length ? [...new Set(requests.data.flatMap((request) => request.requested_addons ?? []))] : null,
     ready: ready.data, guestAllowed: guests.data,

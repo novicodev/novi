@@ -38,6 +38,7 @@ function fakeLoaders(): OrderTabLoaders {
     agreedTotal: ok({ total: 100 }) as never,
     paymentSummary: ok({ paidAmount: 0 }) as never,
     paymentHistory: ok([]) as never,
+    wompi: ok(null) as never,
     guests: ok({ rows: [], counts: { pending: 0, confirmed: 0, declined: 0, total: 0 } }) as never,
   };
 }
@@ -67,7 +68,8 @@ describe("loadOrderTabData", () => {
   it("Datos y fotos loads the correction surface for the project's event", async () => {
     const loaders = fakeLoaders();
     await loadOrderTabData("datos", { projectId: "p1", eventId: "e1" }, loaders);
-    expect(loaders.correction).toHaveBeenCalledWith("e1");
+    expect(loaders.correction).toHaveBeenCalledWith("p1");
+    expect(loaders.paymentSummary).not.toHaveBeenCalled();
     expect(loaders.clientInformation).toHaveBeenCalledWith("p1");
     expect(loaders.assets).toHaveBeenCalledWith("p1");
   });

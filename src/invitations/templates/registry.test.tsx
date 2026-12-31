@@ -1,15 +1,24 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { withSignature } from "@/invitations/kit/signature/signature";
 import { compileRuntimeConfig, type CompileRuntimeConfigInput } from "@/invitations/runtime/compileRuntimeConfig";
 import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 import { PublishedInvitationDataSchema, RuntimeDraftDocumentSchema } from "@/invitations/runtime/schema";
 import { defaultProductionSettings, PrivateProductionSettingsSchema, resolveProductionRecipe } from "@/invitations/runtime/productionSettings";
 import { templateBuilders } from "./builders";
+import { cuentoDeHadasFixtureInput } from "./cuento-de-hadas/v1/fixtures";
+import { vinoEditorialFixtureInput } from "./vino-editorial/v1/fixtures";
+import { hiloAzulFixtureInput } from "./hilo-azul/v1/fixtures";
 import { luzDeGraciaFixtureInput } from "./luz-de-gracia/v1/fixtures";
 import { rosaFixtureInput } from "./rosa-ceremonial/v1/fixtures";
 import { sharedRuntimeFixtureInput } from "./shared-runtime/v1/fixtures";
 import { xvRomanticoFixtureInput } from "./xv-romantico/v1/fixtures";
+import { vitralFixtureInput } from "./vitral/v1/fixtures";
+import { jardinDePapelFixtureInput } from "./jardin-de-papel/v1/fixtures";
+import { daliaCoralFixtureInput } from "./dalia-coral/v1/fixtures";
+import { olivoFixtureInput } from "./olivo/v1/fixtures";
+import { hastaLaMedianocheFixtureInput } from "./hasta-la-medianoche/v1/fixtures";
 import { getTemplateDefinition, isProductionTemplate, templateDefinitions, type RegisteredTemplateId } from "./registry";
 
 vi.mock("server-only", () => ({}));
@@ -20,6 +29,14 @@ const fixtures = {
   "xv-romantico@1": xvRomanticoFixtureInput,
   "rosa-ceremonial@1": rosaFixtureInput,
   "luz-de-gracia@1": luzDeGraciaFixtureInput,
+  "cuento-de-hadas@1": cuentoDeHadasFixtureInput,
+  "vino-editorial@1": vinoEditorialFixtureInput,
+  "hilo-azul@1": hiloAzulFixtureInput,
+  "vitral@1": vitralFixtureInput,
+  "jardin-de-papel@1": jardinDePapelFixtureInput,
+  "dalia-coral@1": daliaCoralFixtureInput,
+  "olivo@1": olivoFixtureInput,
+  "hasta-la-medianoche@1": hastaLaMedianocheFixtureInput,
 } satisfies Record<RegisteredTemplateId, (reduced?: boolean) => unknown>;
 
 /** Opaque public paths, as written by publication; signed preview media uses the same projection. */
@@ -74,6 +91,13 @@ describe("template registry", () => {
       const data = renderRuntimeConfig({ config: published as Parameters<typeof renderRuntimeConfig>[0]["config"], assets });
       const markup = renderToStaticMarkup(await InvitationRuntime({ data }));
       expect(markup).toMatch(new RegExp(`data-(?:runtime-)?release="${id}"`));
+
+      expect(markup).not.toContain("data-signature");
+      if (!isProductionTemplate(definition)) return;
+      const signed = definition.documentSchema.published.parse(withSignature(published as { capabilities: object }, true));
+      const closing = renderToStaticMarkup(await InvitationRuntime({ data: renderRuntimeConfig({ config: signed as Parameters<typeof renderRuntimeConfig>[0]["config"], assets }) }));
+      expect(closing.match(/data-signature=""/g)).toHaveLength(1);
+      expect(closing).toContain(`utm_content=${definition.release.implementationKey}"`);
     });
 
     it("does not compile another template's sources", () => {

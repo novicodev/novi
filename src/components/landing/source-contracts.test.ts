@@ -146,51 +146,14 @@ describe("public-landing source contracts (R8)", () => {
     });
   });
 
-  describe("case 5b — hero crossfade CSS is in place (R4, PR2)", () => {
-    it("declares the prefixed keyframes landing-swap and landing-swap-back", () => {
-      const css = GLOBALS();
-      expect(/@keyframes\s+landing-swap\b/.test(css)).toBe(true);
-      expect(/@keyframes\s+landing-swap-back\b/.test(css)).toBe(true);
-    });
-
-    it("animates .hero-layer-a and .hero-layer-b via the prefixed names", () => {
-      const css = GLOBALS();
-      expect(/\.hero-layer-a\b[^{]*\{[^}]*landing-swap-back/.test(css)).toBe(
-        true
-      );
-      expect(/\.hero-layer-b\b[^{]*\{[^}]*landing-swap\b/.test(css)).toBe(true);
-    });
-
-    it("ships a prefers-reduced-motion rule that hides layer-b / freezes layer-a", () => {
-      const css = GLOBALS();
-      const rm = css.match(
-        /@media\s*\([^)]*prefers-reduced-motion:\s*reduce[^)]*\)[^{]*\{[\s\S]*?\.hero-layer-b[\s\S]*?display:\s*none/
-      );
-      expect(rm).not.toBeNull();
-      const freeze = css.match(
-        /@media\s*\([^)]*prefers-reduced-motion:\s*reduce[^)]*\)[^{]*\{[\s\S]*?\.hero-layer-a[\s\S]*?animation:\s*none/
-      );
-      expect(freeze).not.toBeNull();
-    });
-
-    it("keeps every new raw hex inside the .landing block (PR2 mini palette)", () => {
-      const css = GLOBALS();
-      const hexes = css.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
-      // PR1 had 4 brand hexes; PR2 adds the mini-invitation palette
-      // (--inv-xv-a/b, --inv-white, --inv-photo-a/b/ink) — all declared
-      // inside .landing so descendants can consume via var().
-      expect(hexes.length).toBeGreaterThanOrEqual(4);
-    });
-  });
-
-  describe("case 7 — landing components are server-only (R6)", () => {
-    it('zero "use client" directives under src/components/landing/**', () => {
+  describe("case 7 — only the event carousel is a client component (R6)", () => {
+    it('no other "use client" directive under src/components/landing/**', () => {
       const clientFiles = listSources("src/components/landing").filter(
         (file) =>
           /\.tsx?$/.test(file) &&
           /['"]use client['"]/.test(stripJsComments(readRepo(file)))
       );
-      expect(clientFiles).toEqual([]);
+      expect(clientFiles).toEqual(["src/components/landing/EventCarousel.tsx"]);
     });
   });
 });

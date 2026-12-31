@@ -53,6 +53,13 @@ describe("deriveOrderStatus", () => {
     }))?.hasUnpublishedChanges).toBe(false);
   });
 
+  it("flags changes when the data moved after the published draft was saved", () => {
+    const event = { status: "published", draftFingerprint: "a", publishedFingerprint: "a", draftStale: true };
+    expect(deriveOrderStatus(input({ event }))?.hasUnpublishedChanges).toBe(true);
+    // Legacy publications have no runtime fingerprint and are stale by default.
+    expect(deriveOrderStatus(input({ event: { ...event, draftFingerprint: null, publishedFingerprint: null } }))?.hasUnpublishedChanges).toBe(false);
+  });
+
   it("never flags changes outside Publicada", () => {
     const result = deriveOrderStatus(input({
       event: { status: "draft", draftFingerprint: "new", publishedFingerprint: "old" },

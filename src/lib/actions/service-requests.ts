@@ -10,7 +10,7 @@ import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashRequestValue } from "@/lib/service-requests";
 import { buildRequestWhatsAppUrl } from "@/lib/commercial/requestHandoff";
 import { designEligibilityError } from "@/lib/commercial/eligibility";
-import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { getPortfolioFamily, selectionLabel } from "@/lib/portfolio/catalog";
 import { buildRequestQuote, matchesReviewedQuote, RequestQuoteSchema, type RequestQuote } from "@/lib/commercial/quote";
 import {
   normalizeServiceRequest,
@@ -52,7 +52,7 @@ function rateLimitConfig(): { maxRequests: number; windowSeconds: number } | nul
 function requestMessage(familySlug?: string, variantSlug?: string, message?: string): string | null {
   const family = familySlug ? getPortfolioFamily(familySlug) : undefined;
   const variant = family?.variants.find(({ slug }) => slug === variantSlug);
-  return [family && variant ? `Diseño elegido: ${family.name} · ${variant.name}` : undefined, message]
+  return [family && variant ? `Diseño elegido: ${selectionLabel(family, variant)}` : undefined, message]
     .filter((part): part is string => Boolean(part))
     .join("\n\n") || null;
 }

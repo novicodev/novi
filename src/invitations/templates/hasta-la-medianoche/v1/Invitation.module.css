@@ -1,0 +1,55 @@
+@font-face { font-family: "Spirax"; font-weight: 400; src: url("/invitation-releases/hasta-la-medianoche/v1/fonts/spirax-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "IM Fell Great Primer"; font-weight: 400; src: url("/invitation-releases/hasta-la-medianoche/v1/fonts/im-fell-great-primer-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+/* Its old "1" reads as an "I" in an hour or an address: the figures are those of the titles, from the same file. */
+@font-face { font-family: "IM Fell Great Primer"; font-weight: 400; src: url("/invitation-releases/hasta-la-medianoche/v1/fonts/spirax-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+30-39; }
+.invitation { --paper: #14133a; --ink: #fff4de; --accent: #ffd489; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #14133a; --viewer-ink: #fff4de; --viewer-key: #fff4de; --music-back: #14133a; --music-ink: #fff4de; --music-sign: #fff4de; font: 400 1.125rem/1.5 "IM Fell Great Primer", Georgia, serif; -webkit-text-size-adjust: 100%; }
+.invitation * { box-sizing: border-box; margin: 0; }
+
+/* The readable page: what is seen without JavaScript, and the starting place of every text. */
+.scene { position: relative; background: var(--paper); }
+.stage { position: relative; display: grid; justify-items: center; align-content: safe center; gap: .5em; padding: 14vh 8vw; text-align: center; }
+/* Over whatever `canvas()` draws behind them, also in a section that leaves its texts where they are. */
+.stage > :where(*) { position: relative; }
+.stage p { max-width: 34rem; white-space: pre-line; overflow-wrap: anywhere; }
+.stage h1 { color: var(--accent); font: 400 clamp(3rem, 16vw, 6.5rem)/1 "Spirax", Georgia, serif; overflow-wrap: anywhere; }
+.stage h2 { font: 400 1.9em/1.15 "Spirax", Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; }
+.stage img[data-photo] { width: min(100%, 22rem); aspect-ratio: 3 / 4; object-fit: cover; }
+.stage :is(a, input) { display: grid; place-items: center; min-height: 48px; padding: .5em 1.6em; border: 0; border-radius: 99px; background: var(--ink); color: var(--paper); font: inherit; text-align: center; text-decoration: none; }
+.stage input { display: block; place-items: normal; width: min(100%, 20rem); background: #fff7e6; color: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.stage a[data-t="no"] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.stage :is(a, input):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+/* The photos: in rows on the readable page; the scene puts each button over its frame. */
+.stage [data-gallery] { display: grid; grid-template-columns: repeat(2, minmax(0, 11rem)); gap: .75rem; padding: 0; list-style: none; }
+.stage [data-gallery] button { width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.stage [data-gallery] img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; }
+.stage button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.stage [data-t="left"] { display: flex; gap: 1.25rem; }
+.stage [data-t="left"] span { display: grid; }
+.stage [data-unit] { font-size: 1.8em; font-variant-numeric: tabular-nums; }
+.stage .noviRsvp { --novi-rsvp-display: "Spirax", Georgia, serif; --novi-rsvp-radius: 99px; --novi-rsvp-ink: var(--accent); --novi-rsvp-paper: var(--paper); margin-top: 0; }
+/* Only read aloud: at the top, so that it does not make the box longer. */
+.stage .noviRsvp [data-quiet] { top: 0; }
+.invitation[data-live] .stage .noviRsvp { margin-inline: auto; }
+/* On a wide screen everything starts at the left, the buttons too. */
+@media (min-aspect-ratio: 4 / 5) { .invitation[data-live] .stage .noviRsvp > div { justify-content: flex-start; } }
+/* The song is the clock of the tower, small: its hours go round while it plays. */
+.musicArt { position: relative; display: block; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle, #2b2a72 0 38%, #14133a 60%); box-shadow: inset 0 0 0 3px #ffe2a6, inset 0 0 0 5px #a9702f, 0 3px 12px rgb(8 8 34 / .5); }
+.musicArt::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: repeating-conic-gradient(from -3deg, #ffd489 0 6deg, transparent 6deg 30deg); mask: radial-gradient(circle, transparent 15px, #000 16px); animation: hours 24s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt::before { animation-play-state: running; }
+@keyframes hours { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .musicArt::before { animation: none; } }
+/* Drawn by the scene: read aloud, not seen. */
+.invitation[data-live] [data-spoken] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Staged: the section reaches the bottom when the browser bar hides, and the padding keeps the texts above it when it shows. */
+.invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); }
+.invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 4vh 8vw; padding: 4svh 8vw calc(4svh + 100lvh - 100svh); }
+
+/* One single shot: every section starts under the last screen of the one before and is hidden until it is on top. */
+@media (prefers-reduced-motion: no-preference) {
+  .invitation[data-live] .scene { background: transparent; pointer-events: none; }
+  .invitation[data-live] .stage { pointer-events: auto; }
+  .invitation[data-live] .scene + .scene { margin-top: -100vh; margin-top: -100lvh; }
+}
+/* The photograph is drawn by the scenes; here it only stays for reading aloud. */
+.invitation[data-live] .stage > [data-photo] { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }

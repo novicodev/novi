@@ -4,20 +4,23 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { publishInvitationDraft } from "@/invitations/production/actions";
 
-/** Publishes exactly the revision this page rendered (ADR 0035). */
-export function PublishBar({ projectId, revision, release, stale, published }: {
+/** Publishes exactly the revision rendered next to it (ADR 0035). `embedded` drops the page-top sticky for the Diseño tab (#377). */
+export function PublishBar({ projectId, revision, release, stale, published, balanceNotice = null, embedded = false }: {
   projectId: string;
   revision: number;
   release: string;
   stale: boolean;
   published: boolean;
+  /** From `publishBalanceNotice`; the Diseño tab shows it above the panel instead. */
+  balanceNotice?: string | null;
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<{ ok: boolean; text: string; path?: string } | null>(null);
 
   return (
-    <div data-testid="publish-bar" className="sticky top-0 z-50 flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-white px-4 py-2 text-sm text-zinc-900 shadow-sm">
+    <div data-testid="publish-bar" className={`flex flex-wrap items-center gap-x-4 gap-y-2 bg-white px-4 py-2 text-sm text-zinc-900 ${embedded ? "rounded-t-lg border" : "sticky top-0 z-50 border-b shadow-sm"}`}>
       <span className="font-medium">Vista previa · revisión {revision}</span>
       <span className="text-xs text-zinc-500">{release}</span>
       {stale ? (
@@ -25,6 +28,7 @@ export function PublishBar({ projectId, revision, release, stale, published }: {
           Borrador desactualizado: cambiaron hechos, ajustes o fotos. Guarda un borrador nuevo.
         </span>
       ) : null}
+      {balanceNotice ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">{balanceNotice}</span> : null}
       {published && !message?.ok ? <span className="text-xs text-emerald-700">Ya hay una versión publicada.</span> : null}
       <button
         type="button"

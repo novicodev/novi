@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ORDER_PROGRESS_STEPS, formatEventHeadline, nextOrderAction, orderProgressIndex } from "./orderHeader";
 
 const projectId = "11111111-1111-4111-8111-111111111111";
-const base = { projectId, publicPath: "/ana-y-luis", simpleProduction: false };
+const base = { projectId, publicPath: "/ana-y-luis" };
 
 describe("ORDER_PROGRESS_STEPS", () => {
   it("lists the five visible steps in order, without Cancelado", () => {
@@ -34,16 +34,20 @@ describe("nextOrderAction", () => {
     expect(nextOrderAction(status, base)).toEqual({ label, href, external: false });
   });
 
-  it("sends Publicar to the previewed revision when the project uses simplified production", () => {
-    expect(nextOrderAction("in_review", { ...base, simpleProduction: true })).toEqual({
-      label: "Publicar",
-      href: `/admin/projects/${projectId}/runtime-preview`,
-      external: false,
+  it("opens the public invitation once published", () => {
+    expect(nextOrderAction("published", base)).toEqual({ label: "Ver invitación", href: "/ana-y-luis", external: true });
+  });
+
+  it("asks to enable the form once the payment to start is covered", () => {
+    expect(nextOrderAction("pending_payment", { ...base, readyToActivate: true })).toEqual({
+      label: "Habilitar formulario", href: `/admin/projects/${projectId}?tab=datos#formulario-privado`, external: false,
     });
   });
 
-  it("opens the public invitation once published", () => {
-    expect(nextOrderAction("published", base)).toEqual({ label: "Ver invitación", href: "/ana-y-luis", external: true });
+  it("sends a published order with newer data back to Diseño", () => {
+    expect(nextOrderAction("published", { ...base, hasUnpublishedChanges: true })).toEqual({
+      label: "Revisar y publicar cambios", href: `/admin/projects/${projectId}?tab=diseno#produccion`, external: false,
+    });
   });
 
   it("offers nothing for a cancelled order or an underivable status", () => {

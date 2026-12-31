@@ -1,5 +1,6 @@
 "use client";
 
+import { publishBalanceNotice } from "@/lib/payments/publishBalanceNotice";
 import type { PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -24,9 +25,8 @@ import { RuntimeActions } from "./RuntimeActions";
 import { SendToReviewButton } from "./SendToReviewButton";
 import { DesignPanel } from "./DesignPanel";
 import { PaymentSection } from "./PaymentSection";
-import { ProjectEventCorrection } from "@/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection";
 import type { ProjectEventCorrectionProps } from "@/app/(admin)/admin/events/[id]/edit/projectEventCorrectionProps";
-import type { ProjectPayment, ProjectPaymentSummary } from "@/lib/payments/types";
+import type { ProjectPayment, ProjectPaymentSummary, WompiPanel } from "@/lib/payments/types";
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
 import type { ActionResult } from "@/lib/actions/events";
 import type { AnswerSummarySection } from "@/lib/onboarding/answer-summary";
@@ -60,6 +60,7 @@ export function ProjectWorkspaceTabs({
   effectiveCapabilities,
   xvGifts,
   simpleProduction = false,
+  legacyEvent = false,
   activationEvidence = null,
   activationError = null,
   onboarding = null,
@@ -70,6 +71,8 @@ export function ProjectWorkspaceTabs({
   paymentConfiguration = null,
   paymentHistory = null,
   paymentHistoryError = null,
+  wompi = null,
+  wompiError = null,
   clientInformation,
   assets = [],
   assetsError = null,
@@ -86,10 +89,13 @@ export function ProjectWorkspaceTabs({
     slug: string;
     name: string;
     status: string;
-    hasPublishedRuntime: boolean;
+    hasPublishedRuntime: boolean | null;
     hasRuntimeDraft: boolean;
     runtimeRelease: { implementationKey: string; version: number } | null;
-    runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState;
+    runtimeRevision: number;
+    runtimeDraftStale: boolean;
+    runtimeDraftSigned: boolean;
+    runtimeLifecycle: import("@/invitations/runtime/lifecycle").RuntimeLifecycleState | null;
   } | null;
   brief: Brief | null;
   indicators: WorkspaceIndicators;
@@ -104,6 +110,8 @@ export function ProjectWorkspaceTabs({
   xvGifts: string | null;
   /** NOVI_SIMPLE_PRODUCTION is on and this project uses the pilot design (#367). */
   simpleProduction?: boolean;
+  /** `project_mode` is not `shared-runtime`: the event is edited at /admin/events/[id]/edit. */
+  legacyEvent?: boolean;
   activationEvidence?: ActivationEvidence | null;
   activationError?: string | null;
   onboarding?: ProjectOnboardingAccessRow | null;
@@ -114,6 +122,8 @@ export function ProjectWorkspaceTabs({
   paymentConfiguration?: PaymentConfiguration | null;
   paymentHistory?: ProjectPayment[] | null;
   paymentHistoryError?: string | null;
+  wompi?: WompiPanel | null;
+  wompiError?: string | null;
   clientInformation?: ActionResult<AnswerSummarySection[] | null>;
   assets?: ProjectAssetRow[];
   assetsError?: string | null;
@@ -137,6 +147,7 @@ export function ProjectWorkspaceTabs({
     />
   );
 
+  const balanceNotice = publishBalanceNotice(paymentSummary);
   const bannerMessage = divergedBannerMessage(indicators);
 
   // Links such as "Gestionar formulario" open another tab with an anchor; move
@@ -229,7 +240,7 @@ export function ProjectWorkspaceTabs({
 
       {tab === "datos" && (
         <div className="space-y-4">
-          {clientInformation && <ClientInformation information={clientInformation} correctionHref={correction ? "#correccion" : undefined} />}
+          {clientInformation && <ClientInformation information={clientInformation} correction={correction} correctionError={correctionError} />}
 
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Fotos y archivos</h2>
@@ -239,8 +250,6 @@ export function ProjectWorkspaceTabs({
             </div>
           </section>
 
-          {activationCard}
-
           <section id="formulario-privado" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Formulario privado del cliente</h2>
             <p className="mt-1 text-xs text-zinc-500">Enlace privado para que el cliente complete su información.</p>
@@ -248,17 +257,6 @@ export function ProjectWorkspaceTabs({
               <OnboardingAccessSection projectId={project.id} initial={onboarding} commercialSelection={commercialSelection} evidence={activationEvidence} loadError={onboardingError || activationError || paymentSummaryError} />
             </div>
           </section>
-
-          {(correction || correctionError) && (
-            <section id="correccion" tabIndex={-1} className="scroll-mt-40 rounded-xl bg-card p-5 ring-1 ring-foreground/10">
-              <h2 className="text-sm font-semibold">Corregir respuestas</h2>
-              {correctionError ? (
-                <p role="alert" className="mt-2 text-sm text-red-600">{correctionError}. Recarga antes de corregir.</p>
-              ) : correction ? (
-                <div className="mt-3"><ProjectEventCorrection {...correction} /></div>
-              ) : null}
-            </section>
-          )}
 
           {brief && (
             <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
@@ -286,8 +284,15 @@ export function ProjectWorkspaceTabs({
               <h2 className="text-sm font-semibold">Producción de invitación</h2>
               <p className="mt-1 text-xs text-zinc-500">{simpleProduction ? "Guarda los ajustes y el borrador, revisa la vista previa y publica esa misma versión." : "Genera una configuración privada, permite revisarla y exige aprobación explícita antes de publicar exactamente esa versión."}</p>
               {commercialError && <p role="alert" className="mt-2 text-sm text-red-600">{commercialError}</p>}
+              {balanceNotice && <p role="status" className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{balanceNotice}</p>}
               {simpleProduction ? (
-                <DesignPanel projectId={project.id} projectStatus={project.status} assets={liveAssets} capabilities={effectiveCapabilities} hasRuntimeDraft={event.hasRuntimeDraft} />
+                <DesignPanel projectId={project.id} projectStatus={project.status} assets={liveAssets} capabilities={effectiveCapabilities} draft={event.runtimeRelease ? {
+                  revision: event.runtimeRevision,
+                  release: `${event.runtimeRelease.implementationKey}@${event.runtimeRelease.version}`,
+                  stale: event.runtimeDraftStale,
+                  signed: event.runtimeDraftSigned,
+                  published: event.status === "published",
+                } : null} />
               ) : (
                 <>
                   <ProductionSettings projectId={project.id} assets={liveAssets} capabilities={effectiveCapabilities} onAvailabilityChange={setProductionBlocked} />
@@ -296,12 +301,13 @@ export function ProjectWorkspaceTabs({
                     projectId={project.id}
                     publicSlug={project.slug}
                     hasRuntimeDraft={event.hasRuntimeDraft}
-                    hasPublishedRuntime={event.hasPublishedRuntime}
+                    hasPublishedRuntime={event.hasPublishedRuntime ?? false}
                     isEventPublished={event.status === "published"}
-                    lifecycle={event.runtimeLifecycle}
+                    lifecycle={event.runtimeLifecycle ?? "empty"}
                   />
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <SendToReviewButton projectId={project.id} projectStatus={project.status} />
+                    {legacyEvent ? <Link href={`/admin/events/${event.id}/edit`} className="rounded-md border px-3 py-1.5 text-xs font-medium">Abrir editor del evento</Link> : null}
                   </div>
                 </>
               )}
@@ -323,6 +329,8 @@ export function ProjectWorkspaceTabs({
             summaryError={paymentSummaryError}
             paymentHistory={paymentHistory}
             paymentHistoryError={paymentHistoryError}
+            wompi={wompi}
+            wompiError={wompiError}
           />
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Permisos internos</h2>

@@ -11,7 +11,7 @@ import { makeRunId } from "./helpers/naming";
 test.describe("private request → conversion → onboarding", () => {
   test("request creates only solicitud (no proyecto) y expone referencia opaca", async ({ page }) => {
     const runId = makeRunId();
-    await page.goto("/request");
+    await page.goto("/request?family=rosa-ceremonial&variant=tul-floral&configured=1");
     // /request muestra RequestForm, no el wizard declarativo público
     await expect(page.getByRole("heading", { name: /Solicita tu invitación/i })).toBeVisible();
     // El wizard de tipo cards no debe estar en la ruta pública
@@ -19,22 +19,15 @@ test.describe("private request → conversion → onboarding", () => {
     await expect(page.getByTestId("wizard-shell")).toHaveCount(0);
 
     // Completar RequestForm (campos del formulario comercial)
-    await page.getByLabel(/Nombre completo/i).fill(`E2E ${runId}`);
-    // Contact channel + value: try email path
-    const emailInput = page.getByLabel(/Email/i);
-    if (await emailInput.count()) await emailInput.fill(`e2e-${runId}@example.com`);
-    const msg = page.getByLabel(/Mensaje/i);
-    if (await msg.count()) await msg.fill("Solicitud E2E para flujo privado");
-    const consent = page.getByLabel(/Acepto/i);
-    if (await consent.count()) await consent.check();
-    else {
-      const cb = page.locator('input[type="checkbox"]').first();
-      if (await cb.count()) await cb.check();
-    }
-    await page.getByRole("button", { name: /Solicitar|Enviar solicitud/i }).click();
+    await page.getByLabel("Tu nombre", { exact: true }).fill(`E2E ${runId}`);
+    await page.getByRole("button", { name: "Email", exact: true }).click();
+    await page.getByLabel("Tu email", { exact: true }).fill(`e2e-${runId}@example.com`);
+    await page.getByLabel(/Acepto que Novi me contacte/).check();
+    await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
     // Éxito expone referencia opaca, no borrador/slug
-    await expect(page.getByTestId("request-success")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("request-success")).not.toContainText("borrador", { timeout: 5_000 });
+    await expect(page.getByRole("heading", { name: "Recibimos tu solicitud" })).toBeVisible();
+    await expect(page.getByText(/sol-[0-9a-f]{12}/).first()).toBeVisible();
+    await expect(page.locator("main")).not.toContainText("borrador");
   });
 
   test("start con token inválido/revocado es indistinguible", async ({ page }) => {

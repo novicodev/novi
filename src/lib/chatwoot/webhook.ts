@@ -63,14 +63,16 @@ export function parseChatwootEvent(payload: unknown): ChatwootEvent {
   const message = messageCreated.safeParse(payload);
   if (message.success) {
     const m = message.data;
-    const isContact = m.sender?.type?.toLowerCase() === "contact";
+    const direction = typeof m.message_type === "number" ? directions[m.message_type] : m.message_type;
+    // Chatwoot labels agents ("user") and bots ("agent_bot") but sends contacts without a type.
+    const isContact = direction === "incoming" && (m.sender?.type ?? "contact").toLowerCase() === "contact";
     return {
       kind: "message_created",
       messageId: m.id,
       conversationId: m.conversation.id,
       inboxId: m.inbox?.id ?? m.conversation.inbox_id ?? null,
       contactId: isContact ? m.sender?.id ?? null : null,
-      direction: typeof m.message_type === "number" ? directions[m.message_type] : m.message_type,
+      direction,
       isPrivate: m.private ?? false,
       content: m.content ?? "",
       senderPhone: isContact ? m.sender?.phone_number ?? null : null,

@@ -12,9 +12,11 @@ describe("simplified production flag", () => {
     expect(isSimpleProductionEnabled({ NOVI_SIMPLE_PRODUCTION: " No " })).toBe(false);
   });
 
-  it("applies only to the pilot design", () => {
+  it("applies only to the designs that opted in", () => {
     const on = { NOVI_SIMPLE_PRODUCTION: "1" };
     expect(usesSimpleProduction("rosa-ceremonial", on)).toBe(true);
+    expect(usesSimpleProduction("cuento-de-hadas", on)).toBe(true);
+    for (const design of ["hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "olivo"]) expect(usesSimpleProduction(design, on)).toBe(true);
     expect(usesSimpleProduction("luz-de-gracia", on)).toBe(false);
     expect(usesSimpleProduction(null, on)).toBe(false);
     expect(usesSimpleProduction("rosa-ceremonial", { NOVI_SIMPLE_PRODUCTION: "0" })).toBe(false);

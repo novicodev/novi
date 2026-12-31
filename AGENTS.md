@@ -6,7 +6,9 @@ Novi is a Next.js App Router application written in TypeScript. Route handlers a
 
 Keep unit tests beside their source as `*.test.ts` or `*.test.tsx`. Repository-wide helpers are in `tests/helpers/`; database-backed integration suites are in `tests/integration/`; browser journeys are in `e2e/`. Database changes are append-only SQL migrations in `supabase/migrations/`. Record feature requirements and decisions in `openspec/` and `docs/adr/`.
 
-For any invitation creation, revision, or audit, read `.agents/skills/invitation-design/SKILL.md` before making design or implementation decisions. Its local contracts are the repository source of truth; for Novi-specific work, also follow its `adapters/novi.md` pre-write verification requirement.
+To revise or audit an invitation, or to design for an event other than XV, read `.agents/skills/invitation-design/SKILL.md` before making design or implementation decisions, and follow its `adapters/novi.md` before writing to Novi. It holds the design judgment the other two skills rely on.
+
+New XV invitations follow two skills in order, and start in the first one: `.agents/skills/crear-invitacion/SKILL.md` takes an idea to a moving prototype that Emilio picks, and `.agents/skills/llevar-a-novi/SKILL.md` turns the picked design into a template and a pull request. Do not write template code before that choice. Claude Code finds the skills through the links in `.claude/skills/`; edit only the files under `.agents/skills/`.
 
 ## Build, Test, and Development Commands
 

@@ -236,7 +236,7 @@ describe("InvitationConfigV1 actions", () => {
     expect(updatePayloads).toEqual([]);
   });
   it("rejects unadapted commercial designs instead of selecting Shared", async () => {
-    const { client, updatePayloads } = sourceClient({ catalogDesignId: "vino-editorial" });
+    const { client, updatePayloads } = sourceClient({ catalogDesignId: "tierra-editorial" });
     getAuthorizedClient.mockResolvedValue(client);
     const { generateInvitationConfigV1 } = await import("./actions");
     expect(await generateInvitationConfigV1(projectId)).toMatchObject({ success: false, code: "VALIDATION_ERROR" });

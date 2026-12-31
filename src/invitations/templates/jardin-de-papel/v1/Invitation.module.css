@@ -1,0 +1,60 @@
+@font-face { font-family: "Elsie Swash Caps"; src: url("/invitation-releases/jardin-de-papel/v1/fonts/elsieswashcaps.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("/invitation-releases/jardin-de-papel/v1/fonts/figtree.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+.invitation { --paper: #fffaf2; --ink: #0f4f49; --accent: #b01650; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #0f4f49; --viewer-ink: #fffaf2; --viewer-key: #ffd0dc; --music-back: #fffaf2; --music-ink: #0f4f49; --music-sign: #7d0c39; font: 500 1.125rem/1.5 Figtree, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.invitation * { box-sizing: border-box; margin: 0; }
+
+/* The readable page: what is seen without JavaScript, and the starting place of every text. */
+.scene { position: relative; background: var(--paper); }
+/* Each section is a sheet of its own color. */
+.scene[data-scene="cover"] { background: #0f4f49; }
+.scene[data-scene="message"] { background: #ffc0d1; }
+.scene[data-scene="countdown"] { background: #ffd596; }
+.scene[data-scene="date"] { background: #bbe2f2; }
+.scene[data-scene="ceremony"] { background: #ffe9b8; }
+.scene[data-scene="reception"] { background: #dcc8f5; }
+.scene[data-scene="transport"] { background: #bbe2f2; }
+.scene[data-scene="gallery"] { background: #b4dfd8; }
+.scene[data-scene="dress"] { background: #ffc0d1; }
+.scene[data-scene="colors"] { background: #f3e3c6; }
+.scene[data-scene="gifts"] { background: #bde5c4; }
+.scene[data-scene="note"] { background: #ffd596; }
+.scene[data-scene="cover"] { color: #e6f6ec; }
+.scene[data-scene="cover"] h1 { color: #ffd0dc; }
+.stage { position: relative; display: grid; justify-items: center; align-content: safe center; gap: .5em; padding: 14vh 8vw; text-align: center; }
+.stage p { max-width: 34rem; white-space: pre-line; overflow-wrap: anywhere; }
+.stage h1 { color: var(--accent); font: 900 clamp(2.5rem, 13vw, 5.5rem)/1.05 "Elsie Swash Caps", Georgia, serif; overflow-wrap: anywhere; }
+.stage h2 { font: 900 1.9em/1.15 "Elsie Swash Caps", Georgia, serif; white-space: pre-line; overflow-wrap: anywhere; }
+.stage img[data-photo] { width: min(100%, 22rem); aspect-ratio: 3 / 4; object-fit: cover; }
+.stage :is(a, input) { display: grid; place-items: center; min-height: 48px; padding: .5em 1.6em; border: 0; border-radius: 99px; background: #174f7a; color: #fff; font: inherit; text-align: center; text-decoration: none; }
+.stage input { display: block; place-items: normal; width: min(100%, 20rem); background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #3f9d7c; }
+.stage input::placeholder { color: #3f6b60; opacity: 1; }
+.stage a[data-t="yes"] { background: #c21f5c; }
+.stage a[data-t="no"] { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px #3f9d7c; }
+.stage :is(a, input):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.stage [data-t="left"] { display: flex; gap: 1.25rem; }
+.stage [data-t="left"] span { display: grid; }
+.stage [data-unit] { font-size: 1.8em; font-variant-numeric: tabular-nums; }
+.noviRsvp { --novi-rsvp-display: "Elsie Swash Caps", Georgia, serif; --novi-rsvp-radius: 99px; --novi-rsvp-ink: var(--ink); --novi-rsvp-paper: var(--paper); }
+/* Drawn by the scene: read aloud, not seen. */
+.invitation[data-live] [data-spoken] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Staged: the section reaches the bottom when the browser bar hides, and the padding keeps the texts above it when it shows. */
+.invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); }
+.invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 4vh 8vw; padding: 4svh 8vw calc(4svh + 100lvh - 100svh + var(--action-space, 0px)); }
+
+/* One walk: every section starts under the last screens of the one before, so the camera does not stop between them. `SPARE` in paper/stops.ts plus one. */
+@media (prefers-reduced-motion: no-preference) {
+  .invitation[data-live] { --overlap: 1.6; }
+  .invitation[data-live] .scene + .scene { margin-top: calc(var(--overlap) * -100vh); margin-top: calc(var(--overlap) * -100lvh); background: transparent; }
+  /* A section lies over the one before; only the one on screen takes the taps. */
+  .invitation[data-live] .scene { pointer-events: none; }
+  .invitation[data-live] .stage { pointer-events: auto; }
+}
+
+/* A paper flower that turns while the song plays. */
+.musicArt { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 5px rgb(20 8 30 / .34)); }
+.musicArt > g { transform-origin: 28px 28px; animation: turn 16s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt > g { animation-play-state: running; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .musicArt > g { animation: none; } }

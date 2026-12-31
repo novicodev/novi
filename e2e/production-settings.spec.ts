@@ -68,7 +68,7 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
       }
       await publicPage.locator("#transportMapsUrl").fill("https://example.test/maps");
       await publicPage.getByRole("button", { name: "Continuar", exact: true }).click();
-      await expect(publicPage.getByText("Usa un enlace de Google Maps https válido", { exact: true })).toBeVisible();
+      await expect(publicPage.getByText("Este enlace no es de Google Maps.", { exact: false })).toBeVisible();
       await publicPage.locator("#transportMapsUrl").fill(String(source.correctedAnswers.transportMapsUrl));
     }
     await publicPage.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -84,8 +84,11 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
       expect(saved.transportMapsUrl).toBe(source.correctedAnswers.transportMapsUrl);
       expect(saved.transportAddress).toBe(address ? source.correctedAnswers.transportAddress : undefined);
     }
+    if (!reduced) for (const id of ["xvHosts", "xvWelcome"]) await publicPage.locator(`#${id}`).fill(String(source.correctedAnswers[id]));
+    await publicPage.getByRole("button", { name: "Continuar", exact: true }).click();
+    await expect(publicPage.getByText("4 de 6")).toBeVisible();
     if (!reduced) {
-      for (const id of ["xvHosts", "xvWelcome", "xvRsvpPhone", "xvRsvpDeadline"]) await publicPage.locator(`#${id}`).fill(String(source.correctedAnswers[id]));
+      for (const id of ["xvRsvpPhone", "xvRsvpDeadline"]) await publicPage.locator(`#${id}`).fill(String(source.correctedAnswers[id]));
       if (romantic) {
         await publicPage.getByRole("radiogroup", { name: "Código de vestimenta" }).getByRole("radio", { name: /^Formal/ }).check();
         await publicPage.locator("#xvDressCodeNotes").fill(String(source.correctedAnswers.xvDressCodeNotes));
@@ -97,14 +100,12 @@ test(`operator configures, publishes and revises isolated ${design} A/B without 
     // even when the reduced renderer fixture omits it. Use a distinct synthetic contact.
     if (reduced) await publicPage.locator("#xvRsvpPhone").fill("+573005550002");
     await publicPage.getByRole("button", { name: "Continuar", exact: true }).click();
-    await expect(publicPage.getByText("4 de 5")).toBeVisible();
+    await expect(publicPage.getByText("5 de 6")).toBeVisible();
     const filename = romantic ? `synthetic-${reduced ? "b" : "a"}.webp` : reduced ? "synthetic-b.png" : "synthetic-a.png";
     const bytes = readFileSync(romantic ? `tests/fixtures/runtime/media/portrait-${reduced ? "b" : "a"}.webp` : `public/novi-assets/v1/${reduced ? "watercolor-wash" : "gardenia-corners"}.png`);
     await publicPage.locator("#production-photo").setInputFiles({ name: filename, mimeType: romantic ? "image/webp" : "image/png", buffer: bytes });
-    await publicPage.locator("#photo-description").fill(reduced ? "Estudio sintético B" : "Arte sintético A");
-    await publicPage.getByLabel("Autorizo su uso en la invitación.").check();
-    await publicPage.getByRole("button", { name: "Subir foto", exact: true }).click();
-    await expect(publicPage.getByText(`${filename} · Principal`)).toBeVisible();
+    await publicPage.getByLabel("Autorizo el uso de mis fotos en la invitación.").check();
+    await expect(publicPage.getByRole("button", { name: "Cambiar foto" })).toBeVisible();
     await publicPage.getByRole("button", { name: "Continuar", exact: true }).click();
     await publicPage.getByTestId("complete-onboarding").click();
     await expect(publicPage.getByRole("heading", { name: /Información recibida|Brief recibido/ })).toBeVisible();

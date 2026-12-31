@@ -1,168 +1,149 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Wordmark } from "@/components/landing/Wordmark";
-import { availablePortfolioDemos, previewPortfolioDemos } from "@/lib/portfolio/catalog";
-import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "@/lib/portfolio/catalogFilters";
+import { SiteFrame, WhatsAppLink } from "@/components/landing/SiteChrome";
+import site from "@/components/landing/site.module.css";
+import { availablePortfolioDemos, designCode, getPortfolioFamily, type PortfolioFamily } from "@/lib/portfolio/catalog";
+import { artCrop } from "@/lib/portfolio/artCrop";
+import { catalogEventCategories, catalogHref, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories, type CatalogEventType } from "@/lib/portfolio/catalogFilters";
+import { madeToOrderDesigns } from "@/lib/portfolio/madeToOrder";
+import { BASE_INVITATION, COLLECTION_BASE_PRICES } from "@/lib/commercial/pricing";
+import { catalogCollections, catalogLine, catalogLines, motionPreview, type CatalogLine } from "@/lib/portfolio/collections";
+import { formatAddonPrice } from "@/lib/commercial/addons";
 import { configurationParams, type ConfigurationQuery } from "@/lib/commercial/configuration";
+import { CatalogFilters } from "./CatalogFilters";
+import { MotionPreview } from "./MotionPreview";
+import styles from "./catalog.module.css";
+
+const basePrice = formatAddonPrice(BASE_INVITATION.price);
+const linePrice = (line: CatalogLine) => formatAddonPrice(line === "clasicas" ? BASE_INVITATION.price : COLLECTION_BASE_PRICES[line]);
+const designsCount = (count: number) => `${count} ${count === 1 ? "diseño" : "diseños"}`;
+const title = "Diseños de invitación — Novi";
+const description = "Explora demos de invitaciones digitales Novi y elige un diseño para tu evento.";
 
 export const metadata: Metadata = {
-  title: "Diseños de invitación — Novi",
-  description: "Explora demos de invitaciones digitales Novi y elige un diseño para tu evento.",
-  openGraph: {
-    title: "Diseños de invitación — Novi",
-    description: "Explora demos de invitaciones digitales Novi y elige un diseño para tu evento.",
-    locale: "es_ES",
-    type: "website",
-  },
+  title,
+  description,
+  openGraph: { title, description, locale: "es_CO", type: "website", images: ["/brand/og.png"] },
 };
+
+type DesignProps = { family: PortfolioFamily; eventType: CatalogEventType };
+
+function Actions({ family, eventType }: DesignProps) {
+  const requestEvent = family.requestEventTypes.includes(eventType) ? eventType : undefined;
+  return (
+    <div className={styles.actions}>
+      <a href={family.demoRoute} className={site.textLink}>Ver demo<span className="sr-only">: {family.name}</span></a>
+      {family.requestEnabled !== false && <Link href={`/invitaciones/${family.slug}/configurar?${configurationParams(family.primaryVariant, [], requestEvent)}`} className={site.textLink}>Pedir<span className="sr-only">: {family.name}</span></Link>}
+    </div>
+  );
+}
+
+function Design({ family, eventType, first, Title }: DesignProps & { first: boolean; Title: "h3" | "h4" }) {
+  return (
+    <article className={styles.design}>
+      <a href={family.demoRoute} className={styles.arch}>
+        <Image src={family.thumbnail} alt={family.alt} fill sizes="(max-width: 760px) 50vw, 342px" preload={first} style={artCrop(family.thumbnail)} />
+      </a>
+      <Title>{designCode(family)}</Title>
+      <p>{family.name}</p>
+      <Actions family={family} eventType={eventType} />
+    </article>
+  );
+}
+
+/** A design of a collection: its whole cover, moving, with its name first. */
+function MotionDesign({ family, eventType, first }: DesignProps & { first: boolean }) {
+  return (
+    <article className={styles.motionDesign}>
+      <a href={family.demoRoute} className={styles.screen}><MotionPreview {...motionPreview(family)} alt={family.alt} first={first} /></a>
+      <h4>{family.name} <span>{designCode(family)}</span></h4>
+      <p>{family.description}</p>
+      <Actions family={family} eventType={eventType} />
+    </article>
+  );
+}
+
+function designsOf(eventType: CatalogEventType) {
+  const designs = filterCatalogFamilies(availablePortfolioDemos, eventType), madeToOrder = madeToOrderDesigns.filter((design) => design.catalogEventType === eventType);
+  return { designs, madeToOrder, total: designs.length + madeToOrder.length };
+}
+
+/** The celebration asked for or, coming from the signature of an invitation, the one of that invitation. */
+function requestedEvent({ evento, utm_content: design }: ConfigurationQuery) {
+  return parseCatalogEventType(evento) ?? (typeof design === "string" ? parseCatalogEventType(getPortfolioFamily(design)?.catalogEventType) : undefined);
+}
 
 export default async function PortfolioPage({ searchParams }: { searchParams?: Promise<ConfigurationQuery> } = {}) {
   const query = searchParams ? await searchParams : {};
-  const eventType = parseCatalogEventType(query.evento);
-  const categories = visibleCatalogCategories([...availablePortfolioDemos, ...previewPortfolioDemos]);
-  const available = filterCatalogFamilies(availablePortfolioDemos, eventType);
-  const previews = filterCatalogFamilies(previewPortfolioDemos, eventType);
-  const selectedLabel = catalogEventCategories.find(({ id }) => id === eventType)?.label ?? "Todos";
+  const categories = visibleCatalogCategories([...availablePortfolioDemos, ...madeToOrderDesigns]);
+  const event = catalogEventCategories.find(({ id }) => id === (requestedEvent(query) ?? categories[0].id))!;
+  const { designs, madeToOrder } = designsOf(event.id);
+
+  // The second filter only helps where the celebration has more than one line.
+  const available = catalogLines.filter(({ id }) => designs.some((family) => catalogLine(family) === id));
+  const lines = available.length > 1 ? available : [];
+  const line = lines.find(({ id }) => id === query.linea);
+  const shown = designs.filter((family) => !line || catalogLine(family) === line.id);
+  // What is made to order starts at the price of the classics, so it goes with them.
+  const toOrder = !line || line.id === "clasicas" ? madeToOrder : [];
+  const collections = catalogCollections.map(({ description, ...collection }) => ({ ...collection, description: (description as Partial<Record<CatalogEventType, string>>)[event.id], designs: shown.filter((family) => family.collection === collection.id) })).filter((collection) => collection.designs.length > 0);
+  const classics = shown.filter((family) => !family.collection);
+  const namesClassics = classics.length > 0 && designs.length > classics.length;
+
   return (
-    <main className="landing min-h-screen">
-      <header className="mx-auto flex w-full max-w-6xl items-center px-5 py-6 sm:px-8 sm:py-8">
-        <Link href="/" aria-label="Ir al inicio de Novi" className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)]">
-          <Wordmark />
-        </Link>
-      </header>
+    <SiteFrame current="designs" closing={<>¿No encuentras la tuya? <em>Cuéntanos qué imaginas.</em></>}>
+      <div className={`${site.container} ${styles.intro}`}>
+        <h1>Elige <em>la tuya.</em></h1>
+        <p>Le ponemos tus colores, tus fotos y tus textos.</p>
+        <p role="status" className="sr-only">{event.label}{line && `, ${line.label}`}: {designsCount(shown.length + toOrder.length)}</p>
+      </div>
+      <CatalogFilters
+        events={categories.map(({ id, label }) => ({ href: catalogHref(id), label, detail: String(designsOf(id).total), current: id === event.id }))}
+        lines={lines.length === 0 ? [] : [
+          { href: catalogHref(event.id), label: "Todas", current: !line },
+          ...lines.map(({ id, label }) => ({ href: catalogHref(event.id, id), label, detail: `desde ${linePrice(id)}`, current: id === line?.id })),
+        ]}
+      />
 
-      <section className="mx-auto w-full max-w-6xl px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-16">
-        <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--muted-warm)]">
-          Invitaciones Novi
-        </p>
-        <h1 className="mt-5 max-w-4xl text-4xl font-medium leading-[0.98] tracking-[-0.04em] sm:text-6xl lg:text-7xl">
-          Elige el diseño que más te guste.
-        </h1>
-        <p className="mt-6 max-w-2xl text-base leading-7 text-[var(--muted-warm)] sm:text-lg">
-          Mira cada demo y elige la que más te guste. Adaptamos la paleta de colores, los datos, las fotos y los textos para tu celebración.
-        </p>
-      </section>
-
-      <section aria-label="Catálogo de diseños" className="mx-auto w-full max-w-6xl px-5 pb-20 sm:px-8 sm:pb-28">
-        <nav aria-label="Filtrar por celebración" className="mb-10 flex flex-wrap gap-2 sm:mb-14">
-          {[{ id: undefined, label: "Todos" }, ...categories].map(({ id, label }) => (
-            <Link
-              key={id ?? "all"}
-              href={id ? `/invitaciones?evento=${id}` : "/invitaciones"}
-              aria-current={eventType === id ? "page" : undefined}
-              scroll={false}
-              className={`inline-flex min-h-11 items-center justify-center border border-[var(--ink)] px-4 py-2 text-sm transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ink)] motion-reduce:transition-none ${eventType === id ? "bg-[var(--ink)] text-[var(--ivory)]" : "text-[var(--ink)]"}`}
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <p role="status" className="mb-6 text-sm text-[var(--muted-warm)]">
-          {selectedLabel}: {available.length + previews.length} {(available.length + previews.length) === 1 ? "diseño" : "diseños"}
-        </p>
-        {available.length + previews.length === 0 && (
-          <p className="py-8 text-lg">Todavía no hay diseños disponibles para esta celebración. Puedes explorar todos los diseños.</p>
-        )}
-        <div className="grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 lg:gap-y-20">
-          {available.map((family, index) => (
-            <article key={family.slug} className="group">
-              <div className="relative aspect-[4/5] overflow-hidden bg-[var(--line)]">
-                <Image
-                  src={family.thumbnail}
-                  alt={family.alt}
-                  fill
-                  sizes="(max-width: 639px) 100vw, (max-width: 1199px) 50vw, 544px"
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015] motion-reduce:transition-none"
-                  priority={index < 2}
-                />
+      <section className={styles.results} aria-labelledby="celebracion">
+        <h2 id="celebracion" className="sr-only">{event.label}</h2>
+        {shown.length + toOrder.length === 0 && <p className={`${site.container} ${styles.empty}`}>Todavía no hay diseños disponibles para esta celebración. Puedes elegir otra arriba.</p>}
+        {collections.map((collection) => (
+          <section key={collection.id} className={styles.collection} data-alone={line ? "" : undefined} aria-labelledby={collection.id}>
+            <div className={`${site.container} ${styles.collectionInner}`}>
+              <div className={styles.collectionIntro}>
+                <h3 id={collection.id}>{collection.lead} <em>{collection.accent}</em></h3>
+                {collection.description && <p className={styles.collectionMoves}>{collection.description}</p>}
+                <p>Desde <strong>{linePrice(collection.id)}</strong> COP.</p>
               </div>
-
-              <div className="border-t border-[var(--ink)] pt-5">
-                <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted-warm)]">
-                  {family.eventType}
-                </p>
-                <h2 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-                  {family.catalogLabel ?? family.name}
-                </h2>
-                <div className="mt-6 flex flex-wrap gap-3">
-                  <a
-                    href={family.demoRoute}
-                    className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] bg-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--ivory)] transition-colors hover:bg-transparent hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
-                  >
-                    Ver demo<span className="sr-only">: {family.name}</span>
-                  </a>
-                  {family.requestEnabled !== false && <Link
-                    href={`/invitaciones/${family.slug}/configurar?${configurationParams(family.primaryVariant, [], eventType && family.requestEventTypes.includes(eventType) ? eventType : family.requestEventTypes.length === 1 ? family.requestEventTypes[0] : undefined)}`}
-                    className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
-                  >
-                    Elegir diseño<span className="sr-only">: {family.name}</span>
-                  </Link>}
-                </div>
+              <div className={styles.collectionDesigns} data-single={collection.designs.length === 1 || undefined}>
+                {collection.designs.map((family, index) => <MotionDesign key={family.slug} family={family} eventType={event.id} first={index === 0} />)}
+              </div>
+            </div>
+          </section>
+        ))}
+        {classics.length + toOrder.length > 0 && <div className={`${site.container} ${styles.classics}`}>
+          {namesClassics && <div className={styles.classicsIntro}>
+            <h3>Diseños <em>clásicos</em></h3>
+            <p>Desde <strong>{basePrice}</strong> COP.</p>
+          </div>}
+          {classics.length > 0 && <div className={styles.grid}>
+            {classics.map((family, index) => <Design key={family.slug} family={family} eventType={event.id} first={index === 0 && collections.length === 0} Title={namesClassics ? "h4" : "h3"} />)}
+          </div>}
+          {toOrder.map((design) => (
+            <article key={design.number} className={styles.wide}>
+              <div className={styles.wideArch}><div className={styles.arch}><Image src={design.thumbnail} alt={design.alt} fill sizes="(max-width: 760px) 60vw, 342px" style={artCrop(design.thumbnail)} /></div></div>
+              <div className={styles.wideCopy}>
+                <h3>{designCode(design)}</h3>
+                <p>{design.description}</p>
+                <p>Desde <strong>{basePrice}</strong> COP.</p>
+                <WhatsAppLink className={site.button} message={design.whatsappMessage}>Pedir la mía por WhatsApp</WhatsAppLink>
               </div>
             </article>
           ))}
-        </div>
+        </div>}
       </section>
-
-      {previews.length > 0 && (
-        <section aria-labelledby="disenos-en-preparacion" className="mx-auto w-full max-w-6xl border-t border-[var(--line)] px-5 py-16 sm:px-8 sm:py-20">
-          <div className="grid gap-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-end md:gap-16">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--muted-warm)]">
-                En preparación
-              </p>
-              <h2 id="disenos-en-preparacion" className="mt-4 max-w-md text-3xl font-medium leading-[1.02] tracking-[-0.035em] sm:text-4xl">
-                Un nuevo diseño para Primera Comunión.
-              </h2>
-            </div>
-            <p className="max-w-xl text-sm leading-6 text-[var(--muted-warm)] sm:text-base sm:leading-7">
-              La demo ya está disponible. Las solicitudes para Primera Comunión todavía no están habilitadas; estamos preparando ese flujo con el mismo cuidado.
-            </p>
-          </div>
-
-          <div className="mt-10 grid gap-8 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] sm:items-center lg:mt-14">
-            {previews.map((family) => (
-              <div key={family.slug} className="contents">
-                <div className="relative aspect-[4/5] overflow-hidden bg-[var(--line)]">
-                  <Image
-                    src={family.thumbnail}
-                    alt={family.alt}
-                    fill
-                    sizes="(max-width: 639px) 100vw, 340px"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="border-t border-[var(--ink)] pt-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted-warm)]">
-                      {family.eventType}
-                    </p>
-                    <span className="border border-[var(--line)] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--muted-warm)]">
-                      Demo
-                    </span>
-                  </div>
-                  <h3 className="mt-2 text-3xl font-medium tracking-[-0.035em] sm:text-4xl">
-                    {family.name}
-                  </h3>
-                  <p className="mt-4 max-w-lg text-sm leading-6 text-[var(--muted-warm)] sm:text-base">
-                    {family.description}
-                  </p>
-                  <p className="mt-4 max-w-lg text-sm leading-6 text-[var(--muted-warm)]">
-                    Solicitudes disponibles próximamente.
-                  </p>
-                  <a
-                    href={family.demoRoute}
-                    className="mt-6 inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors hover:bg-[var(--ink)] hover:text-[var(--ivory)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)] motion-reduce:transition-none"
-                  >
-                    Ver demo<span className="sr-only">: {family.name}</span>
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-    </main>
+    </SiteFrame>
   );
 }

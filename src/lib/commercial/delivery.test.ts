@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildOrderSnapshot, OrderScopeSchema } from "./order";
 import { noviAddonIds } from "./delivery";
+import { offeredAddons } from "./eligibility";
 import { buildRequestQuote } from "./quote";
 
 const scope = {
@@ -10,7 +11,7 @@ const scope = {
 } as const;
 
 describe("deliverable commercial scope", () => {
-  it.each([["rosa-ceremonial", "tul-floral"], ["xv-romantico", "jardin-floral"]])("confirms only effective Novi addons while preserving public intent for %s", (design, variant) => {
+  it.each([["vino-editorial", "vino-tipografico"], ["rosa-ceremonial", "tul-floral"], ["xv-romantico", "jardin-floral"]])("confirms only effective Novi addons while preserving public intent for %s", (design, variant) => {
     expect(noviAddonIds(design, variant)).toEqual(["novi-rsvp"]);
     for (const addon of ["music", "photo-gallery", "animated-envelope"] as const) {
       expect(buildRequestQuote(design, variant, [addon]).addons.map((item) => item.id)).toEqual([addon]);
@@ -18,10 +19,21 @@ describe("deliverable commercial scope", () => {
         delivery: { destination: "novi", release: { implementationKey: design, version: 1 } }, confirmedAddonIds: [addon] }).success).toBe(false);
     }
   });
+  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"]] as const)("offers for %s exactly the extras its template delivers", (design, variant) => {
+    const all = ["music", "photo-gallery", "novi-rsvp"] as const;
+    expect(offeredAddons(design).map(({ id }) => id)).toEqual(all);
+    expect(noviAddonIds(design, variant)).toEqual(all);
+    const quote = buildRequestQuote(design, variant, all);
+    expect(quote.total).toBe(79900 + 9900 + 14900 + 29900);
+    const order = { ...scope, catalogDesignId: design, variantSlug: variant, confirmedAddonIds: [...all], delivery: { destination: "novi", release: { implementationKey: design, version: 1 } } } as const;
+    expect(buildOrderSnapshot({ ...order, confirmedAddonIds: [...all] })).toMatchObject({ design: { id: design }, variant: { id: variant }, basePrice: 79900, calculatedTotal: quote.total });
+    expect(() => buildRequestQuote(design, variant, ["animated-envelope"])).toThrow();
+    expect(OrderScopeSchema.safeParse({ ...order, confirmedAddonIds: ["animated-envelope"] }).success).toBe(false);
+  });
   it("requires explicit destination and exact compatible recipe without fallback", () => {
     for (const changes of [{ delivery: undefined }, { variantSlug: undefined },
       { delivery: { destination: "novi", release: { implementationKey: "rosa-ceremonial", version: 2 } } },
-      { variantSlug: "retrato-suave" }, { catalogDesignId: "vino-editorial", variantSlug: "vino-tipografico" }]) {
+      { variantSlug: "retrato-suave" }, { catalogDesignId: "tierra-editorial", variantSlug: "tinta-y-piedra" }]) {
       expect(OrderScopeSchema.safeParse({ ...scope, ...changes }).success).toBe(false);
     }
   });
@@ -32,8 +44,8 @@ describe("deliverable commercial scope", () => {
     });
   });
   it("does not infer Astro from pending recipe or demo metadata", () => {
-    expect(noviAddonIds("vino-editorial", "vino-tipografico")).toEqual([]);
-    expect(OrderScopeSchema.safeParse({ ...scope, catalogDesignId: "vino-editorial", variantSlug: "vino-tipografico", delivery: { destination: "astro" } }).success).toBe(true);
+    expect(noviAddonIds("tierra-editorial", "tinta-y-piedra")).toEqual([]);
+    expect(OrderScopeSchema.safeParse({ ...scope, catalogDesignId: "tierra-editorial", variantSlug: "tinta-y-piedra", delivery: { destination: "astro" } }).success).toBe(true);
     expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro" }, confirmedAddonIds: ["music"] }).success).toBe(true);
     expect(OrderScopeSchema.safeParse({ ...scope, delivery: { destination: "astro", availabilityEvidence: "Revisión operativa sintética: música probada para este diseño y variante." }, confirmedAddonIds: ["music"] }).success).toBe(true);
   });

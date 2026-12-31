@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { getPortfolioFamily, portfolioFamilies, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { designPicture } from "@/lib/shareMetadata";
 import PortfolioFamilyPage, { dynamicParams, generateMetadata, generateStaticParams } from "./page";
 
 function expectThumbnailSource(html: string, thumbnail: string) {
@@ -43,20 +44,17 @@ describe("portfolio family route", () => {
       expect(html).not.toContain("variant-options-heading");
 
       const metadata = await generateMetadata({ params });
-      expect(metadata.metadataBase).toEqual(new URL("https://novi.com.co"));
-      expect(metadata.title).toBe(`${family.name} — Novi`);
+      expect(metadata.title).toBe(`N°${family.number} ${family.name} — Novi`);
       expect(metadata.description).toBe(family.description);
       expect(metadata.alternates).toEqual({ canonical: family.familyRoute });
       expect(metadata.openGraph).toMatchObject({
-        title: `${family.name} — Invitación digital Novi`,
+        title: `N°${family.number} ${family.name} — Invitación digital Novi`,
         description: family.description,
         url: family.familyRoute,
-        locale: "es_ES",
+        locale: "es_CO",
         type: "website",
       });
-      expect(metadata.openGraph?.images).toEqual([
-        { url: selectedVariant!.thumbnail, alt: selectedVariant!.alt },
-      ]);
+      expect(metadata.openGraph?.images).toEqual([designPicture(family)]);
     }
   });
 

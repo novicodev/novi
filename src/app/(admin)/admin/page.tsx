@@ -100,7 +100,7 @@ export default async function AdminDashboardPage({ searchParams }: {
     db.from("orders").select("id, status"),
     db
       .from("events")
-      .select("project_id, status, runtime_draft_fingerprint, runtime_published_fingerprint")
+      .select("project_id, status, runtime_draft_fingerprint, runtime_published_fingerprint, runtime_draft_stale")
       .not("project_id", "is", null),
   ]);
 
@@ -148,7 +148,7 @@ export default async function AdminDashboardPage({ searchParams }: {
   const orderStatusCounts = countOrderStatuses(deriveProjectOrderStatuses({
     projects: allProjects.map((p) => ({ id: p.id, status: p.status, order_id: p.order_id ?? null })),
     orders: (orders ?? []) as Array<{ id: string; status: string }>,
-    events: (events ?? []) as Array<{ project_id: string | null; status: string; runtime_draft_fingerprint: string | null; runtime_published_fingerprint: string | null }>,
+    events: (events ?? []) as Array<{ project_id: string | null; status: string; runtime_draft_fingerprint: string | null; runtime_published_fingerprint: string | null; runtime_draft_stale: boolean | null }>,
   }).values());
 
   // Onboardings esperando >1 día: last_used_at null or < oneDayAgo

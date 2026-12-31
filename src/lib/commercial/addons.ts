@@ -19,7 +19,7 @@ export const COMMERCIAL_ADDONS: readonly {
   { id: "music", label: "Música", name: "Música", shortDescription: "Una canción para acompañar tu invitación.", price: 9900, currency: "COP", entitlements: ["music"] },
   { id: "photo-gallery", label: "Galería de fotos", name: "Galería de fotos", shortDescription: "Más fotografías para compartir tu historia.", price: 14900, currency: "COP", entitlements: ["gallery"] },
   { id: "animated-envelope", label: "Sobre animado", name: "Sobre animado", shortDescription: "Una apertura animada para recibir a tus invitados.", price: 19900, currency: "COP", entitlements: ["envelopeMotion"] },
-  { id: "novi-rsvp", label: "RSVP Novi / gestión de invitados", name: "Gestión de invitados", shortDescription: "RSVP personalizado, control de confirmaciones y cupos desde Novi.", price: 29900, currency: "COP", entitlements: ["noviRsvp", "guestManagement"] },
+  { id: "novi-rsvp", label: "RSVP Novi / gestión de invitados", name: "Gestión de invitados", shortDescription: "Controla cupos y confirmaciones desde Novi, en lugar de recibirlas una por una en WhatsApp.", price: 29900, currency: "COP", entitlements: ["noviRsvp", "guestManagement"] },
 ];
 
 export const CommercialAddonSelectionSchema = z.array(z.enum(COMMERCIAL_ADDON_IDS))

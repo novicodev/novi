@@ -10,6 +10,8 @@ export type HeroContent = {
   eyebrow?: string;
   kicker: string;
   dateLabel: string;
+  /** "Querida familia Pérez", only in the personal link of a guest. */
+  guest?: string;
   continuation: { href: `#${string}`; label: string };
 };
 /** Only template code supplies these scoped classes and decorative elements. */
@@ -19,6 +21,7 @@ export type HeroClasses = {
   kicker: string;
   longName: string;
   date: string;
+  guest?: string;
   continuation: string;
   eyebrow?: string;
   splitPortrait?: string;
@@ -46,6 +49,7 @@ export function Hero(props: HeroProps) {
       <p className={classes.kicker}>{content.kicker}</p>
       <h1 id={headingId} className={content.protagonist.length > 14 ? classes.longName : undefined}>{content.protagonist}</h1>
       <p className={classes.date}>{content.dateLabel}</p>
+      {content.guest && <p className={classes.guest}>{content.guest}</p>}
       <a className={classes.continuation} href={content.continuation.href}>{content.continuation.label} <span aria-hidden="true">↓</span></a>
     </div>
   </section>;

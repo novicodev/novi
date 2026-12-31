@@ -1,13 +1,24 @@
 import type { z } from "zod";
 import type { RuntimeRelease } from "@/invitations/runtime/types";
+import { cuentoDeHadasV1 } from "./cuento-de-hadas/v1/definition";
+import { vinoEditorialV1 } from "./vino-editorial/v1/definition";
+import { hiloAzulV1 } from "./hilo-azul/v1/definition";
 import { luzDeGraciaV1 } from "./luz-de-gracia/v1/definition";
 import { rosaCeremonialV1 } from "./rosa-ceremonial/v1/definition";
 import { sharedRuntimeV1 } from "./shared-runtime/v1/definition";
 import { xvRomanticoV1 } from "./xv-romantico/v1/definition";
+import { vitralV1 } from "./vitral/v1/definition";
+import { jardinDePapelV1 } from "./jardin-de-papel/v1/definition";
+import { daliaCoralV1 } from "./dalia-coral/v1/definition";
+import { olivoV1 } from "./olivo/v1/definition";
+import { hastaLaMedianocheV1 } from "./hasta-la-medianoche/v1/definition";
 
 /**
  * The only place that enumerates template versions. Each import is a literal
- * so Next/Turbopack keeps independent implementation chunks. Never replace with
+ * so Next/Turbopack keeps independent implementation chunks on the server. It
+ * does not split what the browser downloads: every client file of every template
+ * is in the one route of sold invitations, so heavy code there is brought with
+ * `import()` from a client file (see `kit/scenes/LiveScenes.tsx`). Never replace with
  * a template string, filesystem discovery or an implicit latest-version
  * fallback. Compilers are registered, type-checked against this list, in the
  * server-only `builders.ts`.
@@ -17,6 +28,14 @@ export const templateDefinitions = [
   xvRomanticoV1,
   rosaCeremonialV1,
   luzDeGraciaV1,
+  cuentoDeHadasV1,
+  vinoEditorialV1,
+  hiloAzulV1,
+  vitralV1,
+  jardinDePapelV1,
+  daliaCoralV1,
+  olivoV1,
+  hastaLaMedianocheV1,
 ] as const;
 
 export type RegisteredTemplate = (typeof templateDefinitions)[number];

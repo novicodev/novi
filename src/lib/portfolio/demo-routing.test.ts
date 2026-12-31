@@ -67,10 +67,10 @@ describe("portfolio demo routing", () => {
   it("normalizes a trailing slash on the configured origin", () => {
     expect(getPortfolioDemoRewrites({
       NODE_ENV: "production",
-      NOVI_DEMO_VINO_EDITORIAL_ORIGIN: "https://vino.example.com/",
+      NOVI_DEMO_JARDIN_ENCANTADO_ORIGIN: "https://jardin.example.com/",
     })).toContainEqual({
-      source: "/invitaciones/vino-editorial/demo",
-      destination: "https://vino.example.com/invitaciones/vino-editorial/demo",
+      source: "/invitaciones/jardin-encantado/demo",
+      destination: "https://jardin.example.com/invitaciones/jardin-encantado/demo",
     });
   });
 });

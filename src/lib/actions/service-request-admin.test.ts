@@ -13,6 +13,7 @@ import {
   createServiceRequestAsAdmin,
   getServiceRequest,
   listServiceRequests,
+  qualifyServiceRequest,
   updateServiceRequestStatus,
 } from "./service-request-admin";
 
@@ -20,6 +21,7 @@ function clientFor(result: { data?: unknown; error?: unknown }) {
   const query = {
     select: vi.fn(() => query),
     eq: vi.fn(() => query),
+    in: vi.fn(() => query),
     order: vi.fn(() => query),
     maybeSingle: vi.fn(async () => result),
     update: vi.fn(() => query),
@@ -48,6 +50,22 @@ describe("service request admin actions", () => {
     const detailClient = clientFor({ data: { id: "r1", message: "brief", event_id: null }, error: null });
     getAuthorizedClient.mockResolvedValue(detailClient);
     expect(await getServiceRequest("r1")).toEqual({ success: true, data: { id: "r1", message: "brief", event_id: null } });
+  });
+
+  it("qualifies only an open request that nobody changed, and returns its new revision", async () => {
+    const id = "6e5f7f0c-7f55-4f3c-9d2f-0d6a5d0f4a11", read = "2026-12-29T22:00:00.123456+00:00";
+    const client = clientFor({ data: { updated_at: "2026-12-29T22:05:00.654321+00:00" }, error: null });
+    getAuthorizedClient.mockResolvedValue(client);
+    expect(await qualifyServiceRequest(id, read)).toEqual({ success: true, data: { updatedAt: "2026-12-29T22:05:00.654321+00:00" } });
+    expect(client.query.update).toHaveBeenCalledExactlyOnceWith({ status: "qualified" });
+    expect(client.query.eq).toHaveBeenCalledWith("updated_at", read);
+    expect(client.query.in).toHaveBeenCalledWith("status", ["new", "contacted"]);
+
+    getAuthorizedClient.mockResolvedValue(clientFor({ data: null, error: null }));
+    expect(await qualifyServiceRequest(id, read)).toEqual({ success: false, code: "NOT_FOUND" });
+    expect(await qualifyServiceRequest(id, "ayer")).toEqual({ success: false, code: "VALIDATION_ERROR" });
+    getAuthorizedClient.mockResolvedValue(null);
+    expect(await qualifyServiceRequest(id, read)).toEqual({ success: false, code: "UNAUTHORIZED" });
   });
 
   it("updates status, notes, and event association without draft_config", async () => {

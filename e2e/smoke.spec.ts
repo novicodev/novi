@@ -11,7 +11,7 @@ test.describe("smoke", () => {
     expect(res.status()).toBe(200);
 
     await page.goto("/");
-    await expect(page.locator("#landing-claim")).toContainText("algo especial");
+    await expect(page.locator("#landing-title")).toContainText("Tu celebración");
     await expect(page).toHaveTitle(/Invitaciones/);
   });
 });

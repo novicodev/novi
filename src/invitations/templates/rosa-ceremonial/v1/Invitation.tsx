@@ -1,5 +1,7 @@
 import { Suspense } from "react";
+import { guestGreeting } from "@/invitations/kit/guest/greeting";
 import { NoviRsvp } from "@/invitations/kit/rsvp/NoviRsvp";
+import { NoviSignature } from "@/invitations/kit/signature/NoviSignature";
 import { Hero } from "@/invitations/kit/hero/Hero";
 import type { CSSProperties } from "react";
 import { buildWhatsAppRsvpUrl } from "@/invitations/kit/rsvp/whatsapp";
@@ -46,8 +48,8 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
         ? { variant: "split-portrait" as const, portrait: { src: hero!.src, alt: hero!.alt, focalPoint: design.heroFocalPoint } }
         : { variant: data.presentation.hero })}
       headingId="rosa-title"
-      content={{ protagonist: content.hero.protagonist, eyebrow: "Una noche para recordar", kicker: "Mis XV", dateLabel: datePart(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" }), continuation: { href: "#rosa-invitacion", label: "Ver invitación" } }}
-      classes={{ root: styles.hero, splitPortrait: styles.withPhoto, portrait: styles.portrait, copy: styles.heroCopy, eyebrow: styles.eyebrow, kicker: styles.kicker, longName: styles.longName, date: styles.heroDate, continuation: styles.scrollLink }}
+      content={{ protagonist: content.hero.protagonist, eyebrow: "Una noche para recordar", kicker: "Mis XV", dateLabel: datePart(start, { weekday: "long", day: "numeric", month: "long", year: "numeric" }), guest: guestGreeting(data), continuation: { href: "#rosa-invitacion", label: "Ver invitación" } }}
+      classes={{ root: styles.hero, splitPortrait: styles.withPhoto, portrait: styles.portrait, copy: styles.heroCopy, eyebrow: styles.eyebrow, kicker: styles.kicker, longName: styles.longName, date: styles.heroDate, guest: styles.heroGuest, continuation: styles.scrollLink }}
     />
     {hasWelcome && <section id="rosa-invitacion" className={styles.welcome} data-beat="welcome" aria-labelledby="rosa-welcome">
       {mark("La invitación")}<div className={`${styles.welcomeGrid} ${!hasNarrative ? styles.welcomeSolo : ""}`}><div>
@@ -85,11 +87,10 @@ export default function Invitation({ data }: { data: RosaInvitationData }) {
     <section className={styles.closing} data-beat="closing" aria-labelledby="rosa-closing">
       <p className={styles.eyebrow}>{rsvpUrl || noviRsvp ? "Confirma tu asistencia" : "Mis XV"}</p>
       <h2 id="rosa-closing">{rsvpUrl || noviRsvp ? <>¿Nos<br /><i>acompañas?</i></> : <>Una noche<br /><i>para recordar.</i></>}</h2>
-      {!noviRsvp && data.guest && <p>{data.guest.treatment ? `${data.guest.treatment} ` : ""}{data.guest.name}</p>}
       {rsvpUrl && <><a className={styles.button} href={rsvpUrl} target="_blank" rel="noopener noreferrer">Confirmar por WhatsApp <span aria-hidden="true">↗</span></a>{rsvp?.deadline && <p>Confirma antes del {datePart(`${rsvp.deadline}T12:00:00-05:00`, { day: "numeric", month: "long" })}</p>}</>}
       {noviRsvp && <><noscript>Activa JavaScript para consultar y confirmar tu invitación personalizada.</noscript><Suspense fallback={<p>Abre tu enlace personalizado para confirmar tu asistencia.</p>}><NoviRsvp slug={publicFacts.event.slug} className={styles.internalRsvp} /></Suspense></>}
       <p className={styles.closingName}>{content.hero.protagonist}</p>
     </section>
-    <footer className={styles.footer}>{content.hero.protagonist} · Mis XV{content.footer?.message && <p>{content.footer.message}</p>}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}</footer>
+    <footer className={styles.footer}>{content.hero.protagonist} · Mis XV{content.footer?.message && <p>{content.footer.message}</p>}{content.footer?.hashtag && <p>{content.footer.hashtag}</p>}<NoviSignature data={data} design="rosa-ceremonial" /></footer>
   </main>;
 }

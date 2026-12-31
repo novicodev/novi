@@ -11,7 +11,7 @@ import { submitServiceRequest } from "@/lib/actions/service-requests";
 import { defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { historicalOrder } from "../helpers/commercial-fixtures";
 import { seedHistoricalClosure } from "../helpers/historical-closure";
-import { COMMERCIAL_ADDONS } from "@/lib/commercial/addons";
+import { COMMERCIAL_ADDONS, type CommercialAddonId } from "@/lib/commercial/addons";
 vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate: async () => ({ authorized: true, data: { user_id: actor } }) }));
 import { convertServiceRequest } from "@/lib/actions/project-onboarding-admin";
 
@@ -62,6 +62,41 @@ describe("commercial delivery persistence", () => {
       expect((await service.from("service_requests").select("project_id,status").eq("id", base.rpc.p_request_id).single()).data).toEqual({ project_id: null, status: "qualified" });
       expect((await service.from("customers").select("id").eq("email", base.contact)).data).toEqual([]);
     }
+  });
+  it("accepts a Novi release of any registered template and only for its own design", async () => {
+    const order = (design: string, implementationKey: string) => ({ ...historicalOrder({ eventName: scope.eventName, catalogDesignId: design as "rosa-ceremonial", confirmedAddonIds: [] }),
+      variant: { id: "castillo", name: "Castillo" }, delivery: { destination: "novi", release: { implementationKey, version: 1 } } });
+    const confirm = async (snapshot: ReturnType<typeof order>) => service.rpc("confirm_base_invitation_request", { ...(await args(snapshot as never)).rpc });
+    expect((await confirm(order("cuento-de-hadas", "cuento-de-hadas"))).error).toBeNull();
+    expect((await confirm(order("cuento-de-hadas", "rosa-ceremonial"))).error?.message).toContain("Undeliverable commercial scope");
+    expect((await confirm(order("rosa-ceremonial", "rosa-ceremonial"))).error?.message).toContain("Undeliverable commercial scope");
+  });
+  it("accepts music and gallery for the open templates, never the envelope", async () => {
+    const confirm = async (addons: CommercialAddonId[]) => {
+      const price = historicalQuote("rosa-ceremonial", "tul-floral", addons);
+      const snapshot = { ...historicalOrder({ eventName: scope.eventName, catalogDesignId: "rosa-ceremonial", confirmedAddonIds: [] }), design: { id: "vitral", name: "Vitral" }, variant: { id: "vidriera", name: "Vidriera" },
+        delivery: { destination: "novi", release: { implementationKey: "vitral", version: 1 } }, addons: price.addons, calculatedTotal: price.total, agreedTotal: price.total, payment: { mode: "full", amount: price.total } };
+      const base = await args(snapshot as never);
+      return service.rpc("confirm_base_invitation_request", { ...base.rpc, p_total: price.total, p_deposit: price.total, p_confirmed_addons: addons });
+    };
+    expect((await confirm(["music", "photo-gallery", "novi-rsvp"])).error).toBeNull();
+    expect((await confirm(["music", "animated-envelope"])).error?.message).toContain("Undeliverable commercial scope");
+  });
+  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["olivo", "papeleria"]] as const)("takes %s from the public request to a confirmed order with its three extras", async (design, variant) => {
+    const extras: CommercialAddonId[] = ["music", "photo-gallery", "novi-rsvp"];
+    const key = crypto.randomUUID(), contactValue = `${key}@novi.test`, quote = buildRequestQuote(design, variant, extras);
+    const request = { contactName: "Catalog synthetic", contactChannel: "email", contactValue, eventType: design === "olivo" ? "boda" : "xv", consent: true, idempotencyKey: key, familySlug: design, variantSlug: variant };
+    expect(await submitServiceRequest({ ...request, requestedAddons: ["animated-envelope"], reviewedQuote: quote })).toMatchObject({ success: false, code: "UNDELIVERABLE_ADDONS" });
+    expect(await submitServiceRequest({ ...request, requestedAddons: extras, reviewedQuote: quote })).toMatchObject({ success: true, data: { quote: { total: 134600 } } });
+    const saved = await service.from("service_requests").update({ status: "qualified" }).eq("contact_value", contactValue).select("id,updated_at,catalog_design_id,requested_addons").single();
+    expect(saved.data).toMatchObject({ catalog_design_id: design, requested_addons: extras });
+    const result = await convertServiceRequest({ requestId: saved.data!.id, expectedUpdatedAt: saved.data!.updated_at, eventName: "XV sintético", catalogDesignId: design, variantSlug: variant,
+      confirmedAddonIds: extras, delivery: { destination: "novi", release: { implementationKey: design, version: 1 } } });
+    expect(result).toMatchObject({ success: true });
+    const project = (await service.from("projects").select("order_id,catalog_design_id,project_mode").eq("id", result.success ? result.data.projectId : "").single()).data!;
+    expect(project).toMatchObject({ catalog_design_id: design, project_mode: "shared-runtime" });
+    expect((await service.from("orders").select("commercial_snapshot").eq("id", project.order_id).single()).data?.commercial_snapshot)
+      .toMatchObject({ design: { id: design }, variant: { id: variant }, agreedTotal: 134600, delivery: { destination: "novi" } });
   });
   it.each([
     { addons: [], variantSlug: undefined, evidence: false },

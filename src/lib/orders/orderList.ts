@@ -14,6 +14,7 @@ export interface OrderListEventRow {
   status: string;
   runtime_draft_fingerprint?: string | null;
   runtime_published_fingerprint?: string | null;
+  runtime_draft_stale?: boolean | null;
 }
 
 /** Derived status per project id; `null` when it cannot be derived honestly. */
@@ -37,6 +38,7 @@ export function deriveProjectOrderStatuses({ projects, orders, events }: {
             status: ev.status,
             draftFingerprint: ev.runtime_draft_fingerprint ?? null,
             publishedFingerprint: ev.runtime_published_fingerprint ?? null,
+            draftStale: ev.runtime_draft_stale ?? false,
           }
         : null,
     })];

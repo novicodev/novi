@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import { readOrderProject } from "@/lib/orders/orderReads";
 import { SetProjectAgreedTotalSchema } from "@/lib/validation/project-agreed-total";
 
 type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
@@ -15,14 +16,9 @@ export async function getProjectAgreedTotal(projectId: string): Promise<Result<P
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
   if (!z.uuid().safeParse(projectId).success) return { success: false, error: "Proyecto inválido", code: "VALIDATION_ERROR" };
 
-  const { data, error } = await createServiceRoleClient()
-    .from("projects")
-    .select("orders(total, currency)")
-    .eq("id", projectId)
-    .maybeSingle();
+  const { data, error } = await readOrderProject(projectId);
   if (error) return { success: false, error: error.message, code: "DB_ERROR" };
-  const joinedOrder = data?.orders as { total: number | null; currency: string } | { total: number | null; currency: string }[] | null | undefined;
-  const order = Array.isArray(joinedOrder) ? joinedOrder[0] : joinedOrder;
+  const order = data?.orders;
   if (!order || order.currency !== "COP") return { success: false, error: "Precio del proyecto no encontrado", code: "NOT_FOUND" };
   return { success: true, data: { total: order.total, currency: "COP" } };
 }

@@ -133,6 +133,14 @@ describe("ProjectEventCorrection — admin correction surface (WU-3, D8)", () =>
     expect(html).not.toContain('data-testid="correction-config-editor"');
   });
 
+  it("embedded in the order page renders only the form, not the answers or the derived config again", () => {
+    const html = renderPanel({ embedded: true, onCancel: () => {} });
+    expect(html).toContain('data-testid="correction-save"');
+    expect(html).toContain("Cancelar");
+    expect(html).not.toContain("Respuestas recibidas");
+    expect(html).not.toContain("Configuración derivada");
+  });
+
   it("renders the save action", () => {
     const html = renderPanel();
     expect(html).toContain("Guardar corrección");

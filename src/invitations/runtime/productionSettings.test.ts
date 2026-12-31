@@ -12,7 +12,7 @@ describe("confirmed production recipes", () => {
     const settings = { ...defaultRosaSettings(), revision: 8, palette: "marfil-ciruela" as const };
     expect(resolveProductionRecipe("rosa-ceremonial", settings)).toEqual({ status: "ready", settings });
   });
-  it.each(["vino-editorial", "constructor", "rosa-ceremonial-v2"])("does not fall back for %s", (id) => {
+  it.each(["tierra-editorial", "constructor", "rosa-ceremonial-v2"])("does not fall back for %s", (id) => {
     expect(resolveProductionRecipe(id, null).status).toBe("pending");
     expect(resolveProductionRecipe(id, defaultRosaSettings()).status).toBe("pending");
   });

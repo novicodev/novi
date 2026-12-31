@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPortfolioFamily, portfolioFamilySlugs } from "@/lib/portfolio/catalog";
+import { designPicture } from "@/lib/shareMetadata";
+import { designCode, designLabel, getPortfolioFamily, portfolioFamilySlugs, variantCode } from "@/lib/portfolio/catalog";
 
 type FamilyPageProps = {
   params: Promise<{ familySlug: string }>;
@@ -31,19 +32,18 @@ export async function generateMetadata({ params }: FamilyPageProps): Promise<Met
   const family = getPortfolioFamily((await params).familySlug);
   if (!family) return {};
 
-  const selectedVariant = getSelectedVariant(family);
   return {
-    metadataBase: new URL("https://novi.com.co"),
-    title: `${family.name} — Novi`,
+    title: `${designLabel(family)} — Novi`,
     description: family.description,
     alternates: { canonical: family.familyRoute },
     openGraph: {
-      title: `${family.name} — Invitación digital Novi`,
+      title: `${designLabel(family)} — Invitación digital Novi`,
       description: family.description,
       url: family.familyRoute,
-      locale: "es_ES",
+      siteName: "Novi",
+      locale: "es_CO",
       type: "website",
-      images: [{ url: selectedVariant.thumbnail, alt: selectedVariant.alt }],
+      images: [designPicture(family)],
     },
   };
 }
@@ -96,8 +96,12 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
               {family.eventType}
             </p>
             <h1 className="mt-4 max-w-xl text-4xl font-medium leading-[0.98] tracking-[-0.045em] sm:text-6xl lg:text-7xl">
-              {family.name}
+              {designCode(family)}<span className="sr-only">: {family.name}</span>
             </h1>
+            <p aria-hidden="true" className="mt-3 text-lg text-[var(--muted-warm)] sm:text-xl">
+              {family.name}
+              {family.variants.length > 1 && <> · {variantCode(family, selectedVariant.slug)} {selectedVariant.name}</>}
+            </p>
             <p className="mt-6 max-w-xl text-base leading-7 text-[var(--muted-warm)] sm:text-lg sm:leading-8">
               {family.description}
             </p>
@@ -127,7 +131,7 @@ export default async function PortfolioFamilyPage({ params, searchParams }: Fami
           </div>
         </div>
 
-        <nav aria-label="Acciones del diseño" className={`fixed inset-x-0 bottom-0 z-10 grid ${requestEnabled ? "grid-cols-2" : "grid-cols-1"} gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden`}>
+        <nav aria-label="Acciones del diseño" className={`fixed inset-x-0 bottom-[var(--consent-space,0px)] z-10 grid ${requestEnabled ? "grid-cols-2" : "grid-cols-1"} gap-2 border-t border-[var(--line)] bg-[var(--ivory)]/95 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden`}>
           <a
             href={family.demoRoute}
             className="inline-flex min-h-12 items-center justify-center border border-[var(--ink)] px-3 text-center text-[10px] font-semibold uppercase tracking-[0.12em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ink)]"

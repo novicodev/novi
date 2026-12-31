@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/meta-capi",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/wompi",
+      "schedule": "30 9 * * *"
     }
   ]
 }

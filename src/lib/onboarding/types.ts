@@ -37,6 +37,8 @@ export const FORM_CONTROL_TYPES = [
   "segmented",
   "color-choice",
   "visual-choice",
+  "phone",
+  "maps",
 ] as const;
 
 export type FormControlType = (typeof FORM_CONTROL_TYPES)[number];
@@ -96,7 +98,14 @@ export type FormSection = {
   id: string;
   label: string;
   fields: FormField[];
+  /** Screen heading: plain words, then the accented ones. */
+  title?: readonly [lead: string, accent: string];
+  description?: string;
+  /** Titled groups within the screen; fields left out of them go first. */
+  groups?: readonly FormFieldGroup[];
 };
+
+export type FormFieldGroup = { title: string; description?: string; fieldIds: readonly string[] };
 
 export type BranchValue = string | boolean;
 export type BranchPredicate =

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { requireAdminGate, createServiceRoleClient } = vi.hoisted(() => ({
   requireAdminGate: vi.fn(), createServiceRoleClient: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/admin-gate", () => ({ requireAdminGate }));
 vi.mock("@/lib/supabase/server", () => ({ createServiceRoleClient }));
 import { convertServiceRequest } from "./project-onboarding-admin";
@@ -92,6 +93,22 @@ describe("administrative addon confirmation", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["P0001", "Undeliverable commercial scope", "UNDELIVERABLE_SCOPE", "migración"],
+    ["P0001", "Commercial revision conflict", "REVISION_CONFLICT", "la solicitud cambió"],
+    ["P0001", "Intake revision conflict", "REVISION_CONFLICT", "el borrador del cliente cambió"],
+    ["P0001", "Upload pending", "UPLOAD_PENDING", "una foto de la solicitud"],
+    ["P0001", "Admin required", "DB_ERROR", "El pedido no se creó"],
+    ["", "fetch failed", "DB_ERROR", "Recarga y revisa su estado"],
+  ])("explains %s %s and logs the real reason", async (code, message, expected, text) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    client().mockResolvedValue({ data: null, error: { code, message, details: "Failing row contains (+573000000000)", hint: "private" } });
+    expect(await convertServiceRequest({ ...input, confirmedAddonIds: ["music"] })).toEqual({ success: false, code: expected, error: expect.stringContaining(text) });
+    expect(log).toHaveBeenCalledExactlyOnceWith("order_confirmation failed",
+      { requestId: input.requestId, design: "cielo-floral", addons: ["music"], replay: false, code, message });
+    log.mockRestore();
+  });
+
   it("requires a reviewed commercial revision", async () => {
     expect(await convertServiceRequest({ ...input, expectedUpdatedAt: undefined })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(createServiceRoleClient).not.toHaveBeenCalled();
@@ -105,8 +122,7 @@ describe("administrative activation evidence", () => {
   });
   function evidenceClient(failure?: string) {
     const rows: Record<string, unknown> = {
-      projects: { slug: "event", order_id: "order" },
-      orders: { total: null, deposit_amount: null, status: "draft", confirmed_addons: null, updated_at: input.expectedUpdatedAt },
+      projects: { slug: "event", order_id: "order", orders: failure === "orders" ? null : { total: null, deposit_amount: null, status: "draft", confirmed_addons: null, updated_at: input.expectedUpdatedAt } },
       service_requests: [{ status: "converted", requested_addons: ["novi-rsvp"] }],
     };
     const rpc = vi.fn(async (name: string) => ({ data: true, error: failure === name ? { message: "unavailable" } : null }));
@@ -123,7 +139,7 @@ describe("administrative activation evidence", () => {
     expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: true, data: { ready: true, guestAllowed: true, accepted: true, total: null, deposit: null, confirmedAddons: null, requestedAddons: ["novi-rsvp"] } });
     expect(rpc).toHaveBeenCalledWith("private_guest_management_allowed", { p_slug: "event" });
   });
-  it.each(["orders", "service_requests", "onboarding_commercial_ready", "private_guest_management_allowed"])("does not turn %s read errors into missing access", async (table) => {
+  it.each(["projects", "orders", "service_requests", "onboarding_commercial_ready", "private_guest_management_allowed"])("does not turn %s read errors into missing access", async (table) => {
     evidenceClient(table);
     const { getProjectActivationEvidence } = await import("./project-onboarding-admin");
     expect(await getProjectActivationEvidence(input.requestId)).toMatchObject({ success: false, code: "DB_ERROR" });

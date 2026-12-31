@@ -5,10 +5,10 @@ import { productionManifestForSelection } from "@/invitations/runtime/production
 import { commercialPriceEvidence } from "@/lib/commercial/pricing";
 
 /** Synthetic historical evidence only. Never import from application code. */
-export function historicalQuote(design: string, variant: string, addons: Parameters<typeof commercialPriceEvidence>[0]) {
+export function historicalQuote(design: string, variant: string, addons: Parameters<typeof commercialPriceEvidence>[1]) {
   const family = getPortfolioFamily(design)!;
   const item = family.variants.find((entry) => entry.slug === variant)!;
-  return { version: 1 as const, design: { id: family.slug, name: family.name }, variant: { id: item.slug, name: item.name }, ...commercialPriceEvidence(addons) };
+  return { version: 1 as const, design: { id: family.slug, name: family.name }, variant: { id: item.slug, name: item.name }, ...commercialPriceEvidence(family.slug, addons) };
 }
 
 type FixtureScope = Omit<z.input<typeof OrderScopeInputSchema>, "variantSlug" | "delivery">;
@@ -31,7 +31,7 @@ export function syntheticAstroOrder(input: FixtureScope) {
 
 /** Frozen synthetic legacy snapshot: represents an already agreed order, not a new sale. */
 export function historicalOrder(input: Omit<z.input<typeof OrderScopeInputSchema>, "variantSlug" | "delivery">) {
-  const price = commercialPriceEvidence(input.confirmedAddonIds);
+  const price = commercialPriceEvidence(input.catalogDesignId, input.confirmedAddonIds);
   const family = getPortfolioFamily(input.catalogDesignId)!;
   const total = input.agreedTotal ?? price.total;
   const mode = input.paymentMode ?? "full";

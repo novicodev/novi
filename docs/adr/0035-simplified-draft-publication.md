@@ -66,8 +66,33 @@ activa por defecto desde #368, ver abajo) y solo para `rosa-ceremonial`:
 - Con la variable apagada, o con otra release, el flujo actual no cambia. El
   E2E usa un segundo `next start` con la variable activa sobre el mismo build.
 
+### Pestaña Diseño (#377)
+
+Guardar, previsualizar y publicar ocurren en `?tab=diseno`. La barra
+`PublishBar` y un iframe reciben la misma `runtime_revision`; la ruta del
+iframe (`runtime-preview/embed?revision=N`) solo dibuja el borrador si su
+revisión es N, así que Publicar nunca apunta a una versión que no se mostró.
+`runtime-preview` sigue disponible a pantalla completa en otra pestaña. Los
+pedidos sin plantilla piloto conservan `ProductionSettings` + `RuntimeActions`,
+más un enlace a `/admin/events/[id]/edit` para los eventos legacy.
+
 ## Activación por defecto (#368)
 
 Tras el piloto de staging (`docs/qa/piloto-produccion-simple/`), la variable
 queda **activa por defecto**: solo `0`, `false`, `off` o `no` la apagan. Sigue
 limitada a `rosa-ceremonial`; el E2E de la rama anterior usa `0` en :3100.
+
+## Borrador automático (#408)
+
+`saveAutomaticDraft` guarda el borrador sin operador cuando el cliente termina el
+formulario y cuando se corrigen sus datos; guardar la fotografía o su foco en la
+pestaña Diseño también lo actualiza.
+
+- Solo asume la variante registrada en el pedido y la fotografía principal que el
+  cliente autorizó. Sin variante acordada, con entrega Astro o ante cualquier
+  error no hace nada y quedan los controles manuales; el envío del cliente nunca
+  falla por esto. La elección del operador se respeta, incluida "sin fotografía".
+- Vale para toda plantilla con receta. Las que aún usan aprobación reciben el
+  borrador ya generado y siguen exigiendo aprobarlo.
+- Publicar sigue siendo un acto del operador. `NOVI_SIMPLE_PRODUCTION` apagada
+  también desactiva el guardado automático.

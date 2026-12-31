@@ -23,6 +23,16 @@ const canonical = "https://invitanovi.com/invitaciones/jardin-encantado/demo";
       content="Invitación de muestra al evento de Alma, con datos ficticios."
     />
     <link rel="canonical" href={canonical} />
+    <meta property="og:title" content="Jardín verde · Demostración Novi" />
+    <meta property="og:description" content="Una invitación de XV en un jardín de tonos verdes con luz cálida." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Novi" />
+    <meta property="og:locale" content="es_CO" />
+    <meta property="og:url" content="https://invitanovi.com/invitaciones/jardin-encantado/demo" />
+    <meta property="og:image" content="https://invitanovi.com/brand/compartir/disenos/jardin-encantado.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>{event.celebrant} · XV Años — {event.longDate}</title>
   </head>
   <body style="--demo-hero-image: url('/invitaciones/jardin-encantado/demo/assets/jardin-hero-photo.png');">
@@ -98,5 +108,12 @@ const canonical = "https://invitanovi.com/invitaciones/jardin-encantado/demo";
       content?.setAttribute("aria-hidden", "true");
       body.classList.add("js-ready");
     </script>
+    <a class="choose-design" href="https://invitanovi.com/request?design=jardin-encantado">Quiero esta</a>
   </body>
 </html>
+<style is:global>
+/* Fixed action, always visible. Keep in sync with src/app/invitaciones/DemoFrame.module.css. */
+.choose-design{position:fixed;z-index:40;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:50%;display:inline-flex;align-items:center;min-height:48px;padding:0 1.75rem;border:1px solid #f6f1e9;border-radius:999px;background:#7a2e3a;color:#f6f1e9;font:600 1rem/1 system-ui,sans-serif;letter-spacing:normal;text-decoration:none;text-transform:none;white-space:nowrap;box-shadow:0 6px 20px #1b171447;transform:translateX(-50%)}
+.choose-design:hover{background:#5c1f2a}.choose-design:focus-visible{outline:3px solid #7a2e3a;outline-offset:3px}
+body{padding-bottom:5.5rem}
+</style>

@@ -7,6 +7,7 @@ import {
   Instrument_Serif,
   Playfair_Display,
 } from "next/font/google";
+import { metadataBase } from "@/lib/shareMetadata";
 import "./globals.css";
 
 // Base document font. Naming it --font-sans repairs the self-referencing
@@ -41,8 +42,9 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: "Novi — Invitaciones Digitales",
-  description: "Crea, edita y publica invitaciones digitales. Gestiona eventos en /admin y compártelos en /{slug}.",
+  metadataBase,
+  title: "Novi — Invitaciones digitales",
+  description: "Invitaciones digitales para tu celebración. Elige un diseño, personalízalo y compártelo con tus invitados en un enlace.",
 };
 
 export default function RootLayout({

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { validateSection, wizardDefinition, type SectionValidationIssue } from "@/lib/onboarding/wizard";
 import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
+import { tidyAnswer } from "@/lib/onboarding/section-draft";
 import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import { visibleFields } from "@/lib/onboarding/graph";
 import type { AnswersTree, EventType, EventFormDefinition } from "@/lib/onboarding/types";
@@ -11,7 +12,7 @@ type WizardCustomer = { name: string; email: string; phone: string };
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AnswerField } from "./AnswerField";
-import { OnboardingActionBar, OnboardingFormSection, StepHeader } from "@/components/onboarding/onboarding-primitives";
+import { OnboardingActionBar, OnboardingFormSection, OnboardingTitle, StepHeader } from "@/components/onboarding/onboarding-primitives";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,6 +34,9 @@ import { cn } from "@/lib/utils";
 
 type SectionValues = Record<string, unknown>;
 
+/** Date and time fields keep a hidden native input: their button is what a person uses. */
+const ANSWER_CONTROL = 'textarea, input:not([aria-hidden="true"]), button, [role="radio"]';
+
 type SectionScreenProps = {
   sectionId: string;
   /** "Tu evento" carries the fixed commercial contact block (D2). */
@@ -46,7 +50,16 @@ type SectionScreenProps = {
   onCommit: (values: AnswersTree) => void | boolean | Promise<void | boolean>;
   onCustomer: (customer: Partial<WizardCustomer>) => void;
   onNext: () => void;
-  onBack: () => void;
+  onBack?: () => void;
+  nextLabel?: string;
+  backLabel?: string;
+  /** Answers written earlier but not saved yet; they win over the stored ones. */
+  draft?: AnswersTree;
+  /** True when that draft comes from an earlier visit, not from going back. */
+  draftRecovered?: boolean;
+  onDraft?: (values: AnswersTree) => void;
+  /** Opens the screen on one question, for example a missing one. */
+  focusField?: string;
   className?: string;
   compactChoices?: boolean;
   definition?: EventFormDefinition;
@@ -63,6 +76,12 @@ export function SectionScreen({
   onCustomer,
   onNext,
   onBack,
+  nextLabel,
+  backLabel,
+  draft,
+  draftRecovered = false,
+  onDraft,
+  focusField,
   className,
   compactChoices = false,
   definition,
@@ -73,15 +92,26 @@ export function SectionScreen({
   );
 
   const [issues, setIssues] = useState<SectionValidationIssue[]>([]);
-  const headingRef = useRef<HTMLElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [sectionId]);
+  function focusAnswer(fieldId: string) {
+    const answer = formRef.current?.querySelector<HTMLElement>(`[data-answer="${fieldId}"]`);
+    answer?.scrollIntoView({ block: "center" });
+    answer?.querySelector<HTMLElement>(ANSWER_CONTROL)?.focus({ preventScroll: true });
+  }
 
-  const { control, register, handleSubmit, setFocus, formState: { isSubmitting } } = useForm<SectionValues>({
+  const openSection = useEffectEvent(() => {
+    if (focusField) focusAnswer(focusField);
+    // Never take the cursor from a field that the person already touched.
+    else if (!formRef.current?.contains(document.activeElement)) headingRef.current?.focus({ preventScroll: true });
+  });
+  useEffect(() => { openSection(); }, [sectionId]);
+
+  const [opened] = useState<SectionValues>(() => Object.fromEntries((section?.fields ?? []).map((field) => [field.id, draft?.[field.id] ?? initialAnswers[field.id] ?? ""])));
+  const { control, register, handleSubmit, formState: { isSubmitting } } = useForm<SectionValues>({
     defaultValues: {
-      ...Object.fromEntries((section?.fields ?? []).map((field) => [field.id, initialAnswers[field.id] ?? ""])),
+      ...opened,
       ...(contact
         ? { customerName: initialCustomer.name, customerEmail: initialCustomer.email, customerPhone: initialCustomer.phone }
         : {}),
@@ -90,6 +120,14 @@ export function SectionScreen({
   const watchedValues = useWatch({ control });
   const currentAnswers = normalizeAnswers({ ...initialAnswers, ...watchedValues });
   const renderedFields = visibleFields(section?.fields ?? [], currentAnswers);
+
+  const edited = useRef(false);
+  const keepDraft = useEffectEvent((values: SectionValues) => {
+    if (Object.keys(opened).some((id) => (values[id] ?? "") !== opened[id])) edited.current = true;
+    if (!edited.current) return;
+    onDraft?.(pickVisibleAnswers(values, Object.keys(opened)));
+  });
+  useEffect(() => { keepDraft(watchedValues); }, [watchedValues]);
 
   function issueFor(fieldId: string): string | undefined {
     const field = renderedFields.find((candidate) => candidate.id === fieldId);
@@ -101,14 +139,14 @@ export function SectionScreen({
     return <AnswerField key={field.id} field={field} control={control} error={issueFor(field.id)} compactChoices={compactChoices} />;
   }
 
-  const ceremonyDecision = renderedFields.filter((field) => field.id === "hasReligiousCeremony");
-  const ceremonyFields = renderedFields.filter((field) => field.id.startsWith("ceremony") && field.id !== "ceremonyInfo");
-  const receptionFields = renderedFields.filter((field) => field.id.startsWith("reception"));
-  const transportFields = renderedFields.filter((field) => field.id === "hasOrganizedTransport" || field.id.startsWith("transport"));
-  const isXvCelebration = eventType === "xv" && sectionId === "xv-celebration";
+  const groups = section?.groups ?? [];
+  const grouped = new Set(groups.flatMap((group) => group.fieldIds));
+  const openIssues = definition ? renderedFields.filter((field) => issueFor(field.id)) : [];
 
-  async function onSubmit(values: SectionValues) {
+  async function onSubmit(submitted: SectionValues) {
     if (!section) return;
+    const values = { ...submitted };
+    for (const field of section.fields) values[field.id] = tidyAnswer(field, values[field.id]);
     const fields = visibleFields(section.fields, normalizeAnswers({ ...initialAnswers, ...values }));
     const sectionFieldIds = visibleFieldIds({ sections: [{ ...section, fields }] });
     // Commit ONLY this section's visible answers — hidden fields never enter
@@ -123,7 +161,7 @@ export function SectionScreen({
     }
     if (sectionIssues.length > 0) {
       setIssues(sectionIssues);
-      setFocus(sectionIssues[0].path);
+      focusAnswer(sectionIssues[0].path);
       return;
     }
     setIssues([]);
@@ -140,26 +178,26 @@ export function SectionScreen({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className={cn("flex flex-col gap-8", className)} data-onboarding-section={sectionId}>
+    <form ref={formRef} onSubmit={(event) => { void handleSubmit(onSubmit)(event); }} noValidate className={cn("flex flex-col gap-8", className)} data-onboarding-section={sectionId}>
       <StepHeader
         title={undefined}
         description={contact ? "Solo necesitamos una forma de mantenernos en contacto." : sectionId === "event-essentials" ? "Cuéntanos los datos que definen la fecha." : sectionId === "event-logistics" ? "Esto nos ayuda a preparar el tono y la logística de tu invitación." : undefined}
       />
-      <span ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="sr-only focus:outline-none">{section?.label ?? "Tu evento"}</span>
-      {isXvCelebration ? (
-        <div className="flex flex-col gap-7">
-          <FieldGroup>{ceremonyDecision.map(renderField)}</FieldGroup>
-          {ceremonyFields.length > 0 && (
-            <OnboardingFormSection title="Ceremonia religiosa" description="Comparte el lugar, la dirección, la hora y el enlace de Maps de la ceremonia.">
-              <FieldGroup>{ceremonyFields.map(renderField)}</FieldGroup>
-            </OnboardingFormSection>
-          )}
-          <OnboardingFormSection title="Recepción" description="Comparte el lugar, la dirección, la hora y el enlace de Maps de la recepción.">
-            <FieldGroup>{receptionFields.map(renderField)}</FieldGroup>
-          </OnboardingFormSection>
-          {transportFields.length > 0 && <OnboardingFormSection title="Transporte organizado" description="El punto de encuentro y la salida son distintos del lugar de celebración.">
-            <FieldGroup>{transportFields.map(renderField)}</FieldGroup>
-          </OnboardingFormSection>}
+      {definition && section
+        ? <OnboardingTitle headingRef={headingRef} lead={section.title?.[0] ?? section.label} accent={section.title?.[1]} description={section.description} />
+        : <span ref={headingRef} id={`wizard-heading-${sectionId}`} tabIndex={-1} aria-live="polite" className="sr-only focus:outline-none">{section?.label ?? "Tu evento"}</span>}
+      {draftRecovered && <p role="status" className="onboarding-note">Recuperamos lo que alcanzaste a escribir la última vez.</p>}
+      {groups.length > 0 ? (
+        <div className="flex flex-col gap-8">
+          {renderedFields.some((field) => !grouped.has(field.id)) && <FieldGroup>{renderedFields.filter((field) => !grouped.has(field.id)).map(renderField)}</FieldGroup>}
+          {groups.map((group) => {
+            const fields = renderedFields.filter((field) => group.fieldIds.includes(field.id));
+            return fields.length > 0 && (
+              <OnboardingFormSection key={group.title} title={group.title} description={group.description}>
+                <FieldGroup>{fields.map(renderField)}</FieldGroup>
+              </OnboardingFormSection>
+            );
+          })}
         </div>
       ) : (
       <FieldGroup>
@@ -189,7 +227,12 @@ export function SectionScreen({
         {renderedFields.map(renderField)}
       </FieldGroup>
       )}
-      <OnboardingActionBar onBack={onBack} nextType="submit" nextDisabled={isSubmitting} />
+      {openIssues.length > 0 && (
+        <button type="button" onClick={() => focusAnswer(openIssues[0].id)} className="onboarding-status rounded-xl px-4 py-3 text-left text-base" data-tone="error" data-testid="open-issues">
+          {openIssues.length === 1 ? "Revisa una respuesta: " : `Revisa ${openIssues.length} respuestas. Empieza por: `}<span className="font-semibold">{openIssues[0].label}</span>
+        </button>
+      )}
+      <OnboardingActionBar onBack={onBack} backLabel={backLabel} nextType="submit" nextLabel={isSubmitting ? "Guardando…" : nextLabel} nextDisabled={isSubmitting} />
     </form>
   );
 }

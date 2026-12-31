@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { publishSharedRuntimeAssets, RUNTIME_ASSETS_BUCKET } from "./publishAssets";
+import sharp from "sharp";
+import type { AuthoredRuntimeDraft } from "./authoredConfig";
+import { lightPhoto } from "./lightPhoto";
+import { publishInvitationConfigV1Assets, publishSharedRuntimeAssets, RUNTIME_ASSETS_BUCKET } from "./publishAssets";
 import type { SharedRuntimeDraftDocument } from "./types";
 
 const sourceId = "550e8400-e29b-41d4-a716-446655440000";
@@ -52,5 +55,48 @@ describe("publishSharedRuntimeAssets", () => {
     })).rejects.toThrow("write failed");
 
     expect(remove).toHaveBeenCalledWith(RUNTIME_ASSETS_BUCKET, [expect.stringMatching(/^runtime\//)]);
+  });
+});
+
+describe("publishInvitationConfigV1Assets", () => {
+  const id = (n: number) => `550e8400-e29b-41d4-a716-44665544000${n}`;
+  const publish = async (implementationKey: string, heroType = "image/png") => {
+    const upload = vi.fn().mockResolvedValue({ error: null }), lighten = vi.fn(async () => new Blob(["light"]));
+    const document = { release: { implementationKey, version: 1 }, assets: [{ assetId: id(1), role: "hero", alt: "Ana" }, { assetId: id(2), role: "gallery", alt: "Flores" }, { assetId: id(3), role: "audio", alt: "Vals" }] } as unknown as AuthoredRuntimeDraft;
+    const published = await publishInvitationConfigV1Assets(document, [
+      { id: id(1), storage_path: "a.png", mime_type: heroType }, { id: id(2), storage_path: "b.jpg", mime_type: "image/jpeg" }, { id: id(3), storage_path: "c.mp3", mime_type: "audio/mpeg" },
+    ], { download: vi.fn().mockResolvedValue({ data: new Blob(["original"]), error: null }), upload, remove: vi.fn() }, lighten);
+    return { published, lighten, types: upload.mock.calls.map((call) => call[3].contentType), extensions: published.assets.map(({ path }) => path.split(".").pop()) };
+  };
+  it("copies the song as it is and a light version of the main photo and of the gallery", async () => {
+    const { lighten, types, extensions, published } = await publish("vitral");
+    expect(lighten.mock.calls.map((call) => (call as unknown[])[1])).toEqual(["hero", "gallery"]);
+    expect(types).toEqual(["image/webp", "image/webp", "audio/mpeg"]);
+    expect(extensions).toEqual(["webp", "webp", "mp3"]);
+    expect(JSON.stringify(published)).not.toContain("assetId");
+  });
+  it("does not stop a main photo that moves", async () => {
+    expect((await publish("vitral", "image/gif")).extensions).toEqual(["gif", "webp", "mp3"]);
+  });
+  it("keeps the exact files of historical Shared snapshots", async () => {
+    const { lighten, extensions } = await publish("shared-runtime");
+    expect(lighten).not.toHaveBeenCalled();
+    expect(extensions).toEqual(["png", "jpg", "mp3"]);
+  });
+  it("turns, reduces and cleans a photo of a phone", async () => {
+    const phone = await sharp({ create: { width: 2400, height: 1800, channels: 3, background: "#c86" } }).withExif({ IFD3: { GPSLatitudeRef: "N" } }).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const meta = await sharp(await (await lightPhoto(new Blob([new Uint8Array(phone)]), "gallery")).arrayBuffer()).metadata();
+    expect(meta).toMatchObject({ format: "webp", width: 1200, height: 1600 });
+    expect([meta.exif, meta.orientation]).toEqual([undefined, undefined]);
+  });
+  it("keeps the main photo sharp in an upright frame, however it was taken", async () => {
+    const size = async (width: number, height: number) => {
+      const photo = await sharp({ create: { width, height, channels: 3, background: "#c86" } }).jpeg().toBuffer();
+      const { width: w, height: h } = await sharp(await (await lightPhoto(new Blob([new Uint8Array(photo)]), "hero")).arrayBuffer()).metadata();
+      return [w, h];
+    };
+    expect(await size(3000, 4000)).toEqual([1200, 1600]);
+    expect(await size(4200, 2800)).toEqual([2400, 1600]);
+    expect(await size(900, 1200)).toEqual([900, 1200]);
   });
 });

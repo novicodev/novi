@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
-vi.mock("./DesignPanel", () => ({ DesignPanel: () => <div>stub-design-panel</div> }));
+vi.mock("./DesignPanel", () => ({ DesignPanel: ({ draft }: { draft: unknown }) => <div>stub-design-panel {draft ? Object.values(draft).join("|") : "sin-borrador"}</div> }));
 vi.mock("./ProductionSettings", () => ({ ProductionSettings: () => <div>stub-production-settings</div> }));
 vi.mock("./RuntimeActions", () => ({ RuntimeActions: () => <div>stub-runtime-actions</div> }));
 vi.mock("./SendToReviewButton", () => ({ SendToReviewButton: () => <div>stub-send-to-review</div> }));
@@ -11,12 +11,11 @@ vi.mock("./PaymentSection", () => ({ PaymentSection: () => <div>stub-payment-sec
 vi.mock("./OnboardingAccessSection", () => ({ OnboardingAccessSection: () => <div>stub-onboarding-access</div> }));
 vi.mock("./InternalGrantsForm", () => ({ InternalGrantsForm: () => <div>stub-internal-grants</div> }));
 vi.mock("./AssetSection", () => ({ AssetSection: () => <div>stub-asset-section</div> }));
-vi.mock("./ClientInformation", () => ({ ClientInformation: ({ correctionHref }: { correctionHref?: string }) => <div>stub-client-information {correctionHref}</div> }));
+vi.mock("./ClientInformation", () => ({ ClientInformation: ({ correction, correctionError }: { correction?: { eventId: string } | null; correctionError?: string | null }) => <div>stub-client-information {correction?.eventId} {correctionError}</div> }));
 vi.mock("./OrganizerAccessSection", () => ({ OrganizerAccessSection: () => <div>stub-organizer-access</div> }));
 vi.mock("@/components/guests/MintGuestsForm", () => ({ MintGuestsForm: ({ eventId }: { eventId: string }) => <div>stub-mint-guests {eventId}</div> }));
 vi.mock("@/components/guests/CopyLinkButton", () => ({ CopyLinkButton: ({ link }: { link: string }) => <div>stub-copy-link {link}</div> }));
 vi.mock("@/components/guests/GuestStatusToggle", () => ({ GuestStatusToggle: ({ guestId, status }: { guestId: string; status: string }) => <div>stub-status-toggle {guestId} {status}</div> }));
-vi.mock("@/app/(admin)/admin/events/[id]/edit/ProjectEventCorrection", () => ({ ProjectEventCorrection: ({ eventId }: { eventId: string }) => <div>stub-correction {eventId}</div> }));
 
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
 
@@ -27,7 +26,7 @@ const base: Props = {
   project: { id: "p1", slug: "ana-luis", status: "ready" },
   event: {
     id: "e1", slug: "ana-luis", name: "Ana y Luis", status: "draft",
-    hasPublishedRuntime: false, hasRuntimeDraft: false, runtimeRelease: null, runtimeLifecycle: "none" as never,
+    hasPublishedRuntime: false, hasRuntimeDraft: false, runtimeRelease: null, runtimeRevision: 0, runtimeDraftStale: true, runtimeDraftSigned: false, runtimeLifecycle: "none" as never,
   },
   brief: null,
   indicators: { project: { status: "ready", valid: true, label: "Listo" }, event: { status: "draft", label: "Borrador" }, diverged: false, summary: "" } as never,
@@ -70,19 +69,19 @@ describe("order page tabs (#375)", () => {
     expect(html).toMatch(/200\.000/);
     expect(html).toMatch(/<details[^>]*>[\s\S]*Destino de entrega[\s\S]*Release: rosa@1[\s\S]*<\/details>/);
     expect(html).not.toContain("stub-payment-section");
-    expect(html).not.toContain("stub-correction");
+    expect(html).not.toContain("stub-client-information");
   });
 
-  it("Datos y fotos holds answers, photos, the private form with #activacion and the correction surface", () => {
+  it("Datos y fotos holds the answers with their correction, photos and the private form with #activacion, without the payment card", () => {
     const correction = { eventId: "e1" } as never;
     const html = render({ tab: "datos", clientInformation: { success: true, data: null }, assets: [], assetsError: null, correction, correctionError: null });
-    expect(html).toContain("stub-client-information #correccion");
+    expect(html).toContain("stub-client-information e1");
     expect(html).toContain("stub-asset-section");
     expect(html).toContain('id="formulario-privado"');
     expect(html).toContain('id="activacion"');
     expect(html).toContain("stub-onboarding-access");
-    expect(html).toContain('id="correccion"');
-    expect(html).toContain("stub-correction e1");
+    expect(html).not.toContain("Pago y formulario privado");
+    expect(render({ tab: "resumen" })).toContain("Pago y formulario privado");
     expect(html).not.toContain("Brief visual");
   });
 
@@ -104,6 +103,21 @@ describe("order page tabs (#375)", () => {
     const html = render({ tab: "diseno", assets: [], assetsError: null });
     expect(html).toContain('id="produccion"');
     expect(html).toContain("stub-production-settings");
+    expect(html).toContain("stub-runtime-actions");
+    expect(html).not.toContain("stub-design-panel");
+    expect(html).not.toContain("/admin/events/e1/edit");
+  });
+
+  it("Diseño links legacy events to their editor (#377)", () => {
+    expect(render({ tab: "diseno", legacyEvent: true })).toContain('href="/admin/events/e1/edit"');
+  });
+
+  it("Diseño hands the pilot panel the exact saved revision (#377)", () => {
+    const event = { ...base.event!, hasRuntimeDraft: true, runtimeRelease: { implementationKey: "rosa-ceremonial", version: 1 }, runtimeRevision: 7, runtimeDraftStale: false };
+    const html = render({ tab: "diseno", simpleProduction: true, event });
+    expect(html).toContain("stub-design-panel 7|rosa-ceremonial@1|false|false");
+    expect(html).not.toContain("stub-runtime-actions");
+    expect(render({ tab: "diseno", simpleProduction: true })).toContain("stub-design-panel sin-borrador");
   });
 
   it("Invitados explains RSVP by WhatsApp without the guest extra", () => {
