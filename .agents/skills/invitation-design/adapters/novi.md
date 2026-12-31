@@ -18,11 +18,13 @@ An incomplete or changing onboarding does not block an invitation draft. Use the
 
 ## Component discovery
 
-Consult `src/invitations/library/catalog.ts` only after Creative Direction, Section Choreography, and both creative gates pass. The catalog is an inventory, not a renderer. Its `composition/reference/study-only` entries are for analysis, not direct reuse.
+Consult `src/invitations/library/catalog.ts` only after Creative Direction, Section Choreography, and the four questions. The catalog is an inventory, not a renderer, and it can lag behind: `src/invitations/kit/` is the source. For scene-based XV designs, `llevar-a-novi/references/piezas.md` maps each need to its piece. Its `composition/reference/study-only` entries are for analysis, not direct reuse.
 
 Inspect a cataloged source before relying on it: status describes present confidence, not permanent approval. Keep new high-identity composition local unless it later meets the promotion criteria.
 
 ## Publication safeguard
+
+A prototype, a registered template, a public demo, and a design on sale are four separate facts; `crear-invitacion/references/direcciones.md` says where to verify each. Prices and collections are the owner's decision, never inferred from the design.
 
 Never infer that a project lifecycle status publishes an event. Verify the live publication predicate, event status, validation result, and public route. Do not bypass missing facts or validation.
 

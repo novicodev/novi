@@ -158,4 +158,24 @@ Una demo está lista solo cuando:
 - `available` puede cambiarse a `true` con evidencia;
 - el proyecto original permanece intacto.
 
+### Volver a publicar una demo
+
+Cuatro demos no se despliegan solas, ni con un PR ni al fusionar a `main`. Su `vercel.json` tiene `git.deploymentEnabled: false`:
+
+| Carpeta | Proyecto en Vercel |
+| --- | --- |
+| `demos/jardin-encantado` | `novi-jardin-encantado` |
+| `demos/vino-editorial` | `novi-demo-vino-editorial` |
+| `demos/rosa-ceremonial` | `novi-demo-rosa-ceremonial` |
+| `demos/cielo-floral` | `novi-demo-cielo-floral` |
+
+La versión publicada sigue en línea hasta que alguien publique otra. Para llevar un cambio a producción:
+
+1. Fusionar el cambio a `main`.
+2. En Vercel, abrir el proyecto de la demo y entrar a **Deployments**.
+3. Elegir **Create Deployment**, escribir `main` y confirmar.
+4. Esperar el estado `Ready` y abrir `https://invitanovi.com/invitaciones/<slug>/demo`.
+
+`scripts/vercel-demo-ignore.sh` sigue activo: si la carpeta de la demo no cambió desde su último despliegue, Vercel cancela el nuevo. Para publicar de todos modos, usar **Redeploy** y desmarcar **Use project's Ignore Build Step**.
+
 Para una nueva venta, copiar la demo a otra instancia y aplicar el contenido aprobado del cliente. No editar la demo pública ni convertir el proyecto histórico en la entrega nueva.

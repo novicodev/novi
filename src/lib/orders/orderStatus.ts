@@ -48,13 +48,15 @@ export interface OrderStatusInput {
     draftFingerprint?: string | null;
     /** `events.runtime_published_fingerprint`: what is public. */
     publishedFingerprint?: string | null;
+    /** `events.runtime_draft_stale`: answers, settings or photos changed after the draft was saved. */
+    draftStale?: boolean;
   } | null;
 }
 
 export interface DerivedOrderStatus {
   status: OrderStatus;
   label: string;
-  /** Publicada, but the saved draft is newer than what is published. */
+  /** Publicada, but the data or the saved draft is newer than what is published. */
   hasUnpublishedChanges: boolean;
 }
 
@@ -68,7 +70,7 @@ export function deriveOrderStatus({ order, project, event }: OrderStatusInput): 
   if (event?.status === "published") {
     const draft = event.draftFingerprint ?? null;
     const published = event.publishedFingerprint ?? null;
-    return derived("published", draft !== null && published !== null && draft !== published);
+    return derived("published", published !== null && (event.draftStale === true || (draft !== null && draft !== published)));
   }
 
   if (order && order.status === "draft") return derived("pending_payment");

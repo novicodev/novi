@@ -3,6 +3,11 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   availablePortfolioDemos,
+  designCode,
+  designLabel,
+  selectionLabel,
+  storedSelectionLabel,
+  variantCode,
   getPortfolioFamily,
   portfolioFamilies,
   portfolioFamilySlugs,
@@ -12,7 +17,7 @@ import {
 
 const expectedFamilies = [
   ["jardin-encantado", "Jardín verde", "bosque-luminoso", ["Bosque luminoso", "Atardecer"]],
-  ["vino-editorial", "Vino moderno", "vino-tipografico", ["Vino tipográfico"]],
+  ["vino-editorial", "Moño rosa", "vino-tipografico", ["Moño de satén"]],
   ["cielo-de-ensueno", "Azul lavanda", "luna-violeta", ["Luna violeta", "Noche estrellada", "Azul etéreo"]],
   ["tierra-editorial", "Neutro moderno", "tinta-y-piedra", ["Tinta y piedra"]],
   ["rosa-ceremonial", "Rosa floral", "tul-floral", ["Tul floral", "Retrato suave", "Ornamental"]],
@@ -20,6 +25,12 @@ const expectedFamilies = [
   ["ritual-dorado", "Azul y dorado", "azul-ceremonial", ["Azul ceremonial"]],
   ["cielo-floral", "Cielo floral", "cielo-luminoso", ["Cielo luminoso"]],
   ["luz-de-gracia", "Luz de Gracia", "arco-eucaristico", ["Arco eucarístico"]],
+  ["cuento-de-hadas", "Cuento de hadas", "castillo", ["Castillo"]],
+  ["hilo-azul", "Hilo azul", "bordado", ["Bordado"]],
+  ["vitral", "Vitral", "vidriera", ["Vidriera"]],
+  ["jardin-de-papel", "Jardín de papel", "recorte", ["Recorte"]],
+  ["dalia-coral", "Dalia coral", "flor-gigante", ["Flor gigante"]],
+  ["olivo", "Olivo", "papeleria", ["Papelería"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -41,7 +52,7 @@ describe("portfolio family catalog", () => {
 
     expect(new Set(familySlugs).size).toBe(familySlugs.length);
     expect(new Set(variantSlugs).size).toBe(variantSlugs.length);
-    expect(variantSlugs).toHaveLength(14);
+    expect(variantSlugs).toHaveLength(20);
     expect(portfolioVariantSlugs).toEqual(variantSlugs);
     expect(portfolioFamilies.every(({ primaryVariant, variants }) => (
       variants.some(({ slug }) => slug === primaryVariant)
@@ -82,11 +93,17 @@ describe("portfolio family catalog", () => {
 
   it("uses finished thumbnails for every currently available demo", () => {
     expect(availablePortfolioDemos.map(({ slug }) => slug)).toEqual([
+      "cuento-de-hadas",
       "jardin-encantado",
-      "rosa-ceremonial",
-      "cielo-floral",
       "vino-editorial",
       "cielo-de-ensueno",
+      "rosa-ceremonial",
+      "cielo-floral",
+      "hilo-azul",
+      "vitral",
+      "jardin-de-papel",
+      "dalia-coral",
+      "olivo",
     ]);
 
     for (const family of availablePortfolioDemos) {
@@ -122,9 +139,42 @@ describe("portfolio family catalog", () => {
   });
 
   it("resolves only known families, never nested variants", () => {
-    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Vino moderno");
+    expect(getPortfolioFamily("vino-editorial")?.name).toBe("Moño rosa");
     expect(getPortfolioFamily("bosque-luminoso")).toBeUndefined();
     expect(getPortfolioFamily("noche-de-gala")).toBeUndefined();
     expect(getPortfolioFamily("unknown")).toBeUndefined();
+  });
+});
+
+describe("public design numbering", () => {
+  it("gives every family a unique two-digit number", () => {
+    const numbers = portfolioFamilies.map(({ number }) => number);
+    expect(numbers.every((number) => /^\d{2}$/.test(number))).toBe(true);
+    expect(new Set(numbers).size).toBe(numbers.length);
+  });
+
+  it("keeps the published numbers stable", () => {
+    expect(Object.fromEntries(portfolioFamilies.map(({ slug, number }) => [slug, number]))).toEqual({
+      "jardin-encantado": "01", "vino-editorial": "02", "cielo-de-ensueno": "03", "tierra-editorial": "04",
+      "rosa-ceremonial": "05", "xv-romantico": "06", "ritual-dorado": "07", "cielo-floral": "08", "luz-de-gracia": "09", "cuento-de-hadas": "10",
+      // 11 belongs to the made-to-order wedding.
+      "hilo-azul": "12", "vitral": "13", "jardin-de-papel": "14", "dalia-coral": "15", "olivo": "16",
+    });
+  });
+
+  it("formats design, variant and selection labels", () => {
+    const family = getPortfolioFamily("jardin-encantado")!;
+    const atardecer = family.variants.find(({ slug }) => slug === "atardecer")!;
+    expect(designCode(family)).toBe("N°01");
+    expect(designLabel(family)).toBe("N°01 Jardín verde");
+    expect(variantCode(family, "bosque-luminoso")).toBe("01-A");
+    expect(variantCode(family, "atardecer")).toBe("01-B");
+    expect(selectionLabel(family, atardecer)).toBe("N°01 Jardín verde · 01-B Atardecer");
+  });
+
+  it("falls back to stored names for designs that left the catalog", () => {
+    expect(storedSelectionLabel({ id: "retired", name: "Antiguo" }, { id: "x", name: "Clásico" })).toBe("Antiguo · Clásico");
+    expect(storedSelectionLabel({ id: "cielo-floral", name: "Cielo floral" }, { id: "cielo-luminoso", name: "Cielo luminoso" }))
+      .toBe("N°08 Cielo floral · 08-A Cielo luminoso");
   });
 });

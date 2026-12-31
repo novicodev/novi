@@ -26,11 +26,14 @@ for (const width of [390, 1440]) {
     await loginAsAdmin(page);
     await page.goto(`/admin/requests/${request.data!.id}`);
     await page.getByLabel("Nombre del evento", { exact: true }).fill("XV Alma");
-    await page.getByLabel("Música", { exact: true }).check();
-    await expect(page.getByLabel("Sobre animado", { exact: true })).not.toBeChecked();
-    await page.getByLabel("Precio acordado (COP)", { exact: true }).fill("100000");
-    await page.getByLabel("Anticipo requerido para activar (COP)", { exact: false }).fill("40000");
-    await page.getByLabel("Confirmo el alcance final, incluso si es base sin addons").check();
+    await expect(page.getByText("Se arma a mano", { exact: false })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: /Música/ })).toBeChecked();
+    await page.getByRole("checkbox", { name: /Sobre animado/ }).uncheck();
+    await page.getByRole("button", { name: "Ajustar precio", exact: true }).click();
+    await page.getByLabel("Precio acordado").fill("100000");
+    await page.getByLabel("Motivo del ajuste").fill("Precio acordado de prueba");
+    await page.getByRole("radio", { name: /Otro valor/ }).check();
+    await page.getByLabel("Valor para empezar").fill("40000");
     await page.screenshot({ path: testInfo.outputPath(`admin-scope-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
     await expect(page.getByRole("link", { name: "Abrir pedido", exact: true }).first()).toBeVisible();
@@ -46,7 +49,8 @@ for (const width of [390, 1440]) {
     expect(payment.error).toBeNull();
     await page.reload();
     await page.getByRole("button", { name: "Habilitar formulario", exact: true }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Enlace listo." })).toBeVisible();
+    // The client already holds this link from the request, so activation keeps it instead of issuing another.
+    await expect(page.getByRole("status").filter({ hasText: "Acceso actualizado." })).toBeVisible();
     expect((await service.from("project_entitlement_grants").select("entitlement").eq("project_id",projectId)).data).toEqual([{ entitlement: "music" }]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
     await page.screenshot({ path: testInfo.outputPath(`admin-activation-${width}.png`), fullPage: true });

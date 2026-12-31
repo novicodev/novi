@@ -17,9 +17,12 @@ describe.each([
   it("enables only the paid internal channel without private payload", () => {
     const result = compile(["noviRsvp", "guestManagement"]);
     if (!result.ok) throw new Error("fixture");
-    expect(result.data.capabilities.noviRsvp).toEqual({ payload: { version: 1, source: "invitation-token" }, fallback: "generic" });
+    expect(result.data.capabilities.noviRsvp).toEqual({ payload: { version: 1, source: "invitation-token", greeting: true }, fallback: "generic" });
     expect(result.data.capabilities.whatsappRsvp).toBeUndefined();
     expect(schema.safeParse(result.data).success).toBe(true);
+    // The ones already published do not say that they greet the guest, and they still open.
+    const published = { ...result.data, capabilities: { ...result.data.capabilities, noviRsvp: { payload: { version: 1, source: "invitation-token" }, fallback: "generic" } } };
+    expect(schema.safeParse(published).success).toBe(true);
     expect(InvitationConfigV1DraftSchema.safeParse(result.data).success).toBe(false);
     for (const privateField of ["token", "name", "cupos", "status"]) {
       expect(schema.safeParse({ ...result.data, capabilities: { ...result.data.capabilities, noviRsvp: { ...result.data.capabilities.noviRsvp, [privateField]: "private" } } }).success).toBe(false);

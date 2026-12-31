@@ -7,7 +7,7 @@ import { loginAsAdmin } from "./helpers/auth";
 
 /**
  * Pilot journey (#368): paid Rosa ceremonial order → real onboarding with a hero
- * photo → Design panel → save draft → preview → publish → public page → RSVP →
+ * photo → draft saved by itself → preview → publish → public page → RSVP →
  * correction → republish. Runs against the flag-on server (:3101, see
  * playwright.config.ts). Evidence lands in docs/qa/piloto-produccion-simple/.
  */
@@ -15,7 +15,9 @@ test.use({ baseURL: "http://127.0.0.1:3101" });
 
 const EVIDENCE = "docs/qa/piloto-produccion-simple";
 const PHOTO = "tests/fixtures/runtime/media/portrait-a.webp";
-const PHONE = "+573001234567";
+/** Typed as most clients do; the form adds the country code. */
+const PHONE = "300 123 4567";
+const MAP = "https://maps.app.goo.gl/Sintetico1";
 const next = (page: Page) => page.getByRole("button", { name: "Continuar", exact: true }).click();
 
 for (const withNoviRsvp of [false, true]) {
@@ -49,38 +51,34 @@ for (const withNoviRsvp of [false, true]) {
       await page.locator("#receptionVenue").fill("Jardín Las Rosas");
       await page.locator("#receptionAddress").fill("Carrera 7 # 80-12");
       await page.locator("#receptionTime").fill("18:30");
-      await page.locator("#receptionMapsUrl").fill("https://maps.google.com/?q=jardin");
+      await page.locator("#receptionMapsUrl").fill(MAP);
       await next(page);
       await page.locator("#xvHosts").fill("Marta y Juan Pérez");
       await page.locator("#xvWelcome").fill("Será una alegría compartir contigo esta noche tan especial.");
+      await next(page);
       await page.locator("#xvRsvpDeadline").fill("2027-03-01");
       if (!withNoviRsvp) await page.locator("#xvRsvpPhone").fill(PHONE);
       await next(page);
       await page.locator("#production-photo").setInputFiles(PHOTO);
-      await page.locator("#photo-description").fill("Valentina con vestido rosa en el jardín");
-      await page.getByLabel("Autorizo su uso en la invitación.").check();
-      await page.getByRole("button", { name: "Subir foto", exact: true }).click();
-      await expect(page.getByText("portrait-a.webp · Principal")).toBeVisible();
+      await page.getByLabel("Autorizo el uso de mis fotos en la invitación.").check();
+      await expect(page.getByRole("button", { name: "Cambiar foto" })).toBeVisible();
       await next(page);
       await page.getByTestId("complete-onboarding").click();
       await expect(page.getByRole("heading", { name: /Información recibida|Brief recibido/ })).toBeVisible();
       const answered = await event();
-      expect(answered.form_answers).toMatchObject({ xvDisplayName: "Valentina", ceremonyVenue: "Capilla San José", receptionVenue: "Jardín Las Rosas", ...(withNoviRsvp ? {} : { xvRsvpPhone: PHONE }) });
+      expect(answered.form_answers).toMatchObject({ xvDisplayName: "Valentina", ceremonyVenue: "Capilla San José", receptionVenue: "Jardín Las Rosas", ...(withNoviRsvp ? {} : { xvRsvpPhone: `+57 ${PHONE}` }) });
       const asset = (await service.from("project_assets").select("asset_intent,usage_consent_at,purpose,approved_alt").eq("project_id", fixture.projectId).single()).data!;
-      expect(asset).toMatchObject({ asset_intent: "hero", purpose: "invitation" });
+      expect(asset).toMatchObject({ asset_intent: "hero", purpose: "invitation", approved_alt: "Valentina en la foto principal de la invitación" });
       expect(asset.usage_consent_at).not.toBeNull();
 
-      // 2. Design panel: variant, photo, save. No generate/approve steps exist.
+      // 2. The draft is already saved with the agreed variant and the client's photo (#408).
       await loginAsAdmin(page);
       await page.goto(`/admin/projects/${fixture.projectId}?tab=diseno`);
       await expect(page.getByRole("heading", { name: "Diseño", exact: true })).toBeVisible();
       await expect(page.getByRole("button", { name: /Generar (nueva versión|configuración)|Regenerar configuración|Aprobar esta configuración|Publicar configuración aprobada/ })).toHaveCount(0);
-      await page.getByRole("checkbox", { name: "Confirmo que Tul floral es la variante acordada del pedido." }).check();
-      await page.getByLabel("Fotografía").selectOption({ label: "portrait-a.webp" });
-      await page.getByRole("button", { name: "Confirmar diseño y guardar" }).click();
-      await expect(page.getByText("Ajustes guardados.", { exact: false })).toBeVisible();
-      await page.getByRole("button", { name: "Guardar borrador" }).click();
-      await expect(page.getByText("Borrador guardado (revisión", { exact: false })).toBeVisible();
+      await expect(page.getByRole("checkbox", { name: /variante acordada/ })).toHaveCount(0);
+      await expect(page.getByLabel("Fotografía", { exact: true }).locator("option:checked")).toHaveText("portrait-a.webp");
+      await expect(page.frameLocator('iframe[title^="Vista previa de la revisión"]').getByText("Valentina").first()).toBeVisible();
       const saved = await event();
       expect(saved).toMatchObject({ runtime_draft_stale: false, published_runtime: null });
       expect(saved.status).not.toBe("published");
@@ -109,6 +107,7 @@ for (const withNoviRsvp of [false, true]) {
         await guest.goto(`/${fixture.slug}`);
         await guest.evaluate(() => document.fonts.ready);
         await expect(guest.locator('main[data-release="rosa-ceremonial@1"]')).toBeVisible();
+        await expect(guest.locator(`a[href="${MAP}"]`)).toHaveCount(1);
         await expect(guest.locator("img[alt]").first()).toHaveAttribute("src", /\/object\/public\/runtime-assets\//);
         const media = await guest.locator("img[alt]").first().evaluate((img) => ({ naturalWidth: (img as HTMLImageElement).naturalWidth, complete: (img as HTMLImageElement).complete }));
         expect(media.naturalWidth).toBeGreaterThan(100);

@@ -4,11 +4,12 @@ import {
   CircleHelpIcon,
   CircleOffIcon,
   GiftIcon,
+  LinkIcon,
   MailIcon,
   PenLineIcon,
   SparklesIcon,
 } from "lucide-react";
-import type { EventFormDefinition, FormField, FormFieldOption, FormSection, NavigationGraph } from "./types";
+import type { BranchPredicate, EventFormDefinition, FormField, FormFieldOption, FormSection, NavigationGraph } from "./types";
 import { FormalAttirePictogram, FreeAttirePictogram, SemiFormalAttirePictogram, SmartCasualAttirePictogram } from "./dress-code-pictograms";
 
 export const GIFT_VISUAL_OPTIONS: FormFieldOption[] = [
@@ -21,7 +22,7 @@ export const GIFT_VISUAL_OPTIONS: FormFieldOption[] = [
   {
     value: "other",
     label: "Regalos",
-    description: "Los invitados podrán llevar un regalo para la quinceañera.",
+    description: "Los invitados podrán llevar un regalo.",
     icon: GiftIcon,
   },
   {
@@ -68,6 +69,32 @@ export const DRESS_CODE_VISUAL_OPTIONS: FormFieldOption[] = [
     illustration: true,
   },
 ];
+
+/** Couples often share a shop list: its link replaces the free description. */
+const WEDDING_GIFT_OPTIONS: FormFieldOption[] = [
+  GIFT_VISUAL_OPTIONS[0],
+  {
+    value: "external_registry",
+    label: "Lista de regalos",
+    description: "Comparten el enlace de su lista en una tienda.",
+    icon: LinkIcon,
+  },
+  ...GIFT_VISUAL_OPTIONS.slice(1),
+];
+
+const YES_NO_OPTIONS: FormFieldOption[] = [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }];
+
+const RESERVED_COLOR_OPTIONS: FormFieldOption[] = [
+  { label: "Blanco", value: "white", swatchClassName: "bg-white" },
+  { label: "Dorado", value: "gold", swatchClassName: "bg-amber-300" },
+  { label: "Rosa", value: "pink", swatchClassName: "bg-pink-300" },
+  { label: "Negro", value: "black", swatchClassName: "bg-zinc-900" },
+  { label: "Rojo", value: "red", swatchClassName: "bg-red-500" },
+  { label: "Azul", value: "blue", swatchClassName: "bg-sky-500" },
+];
+
+const WITH_CEREMONY: BranchPredicate = { in: { field: "ceremonyType", values: ["religious", "civil"] } };
+const WITH_RESERVED_COLORS: BranchPredicate = { equals: { field: "hasReservedColors", value: "yes" } };
 
 /** The boda journey branches after the guest-count checkpoint and later rejoins. */
 const bodaNavigationGraph: NavigationGraph = {
@@ -281,12 +308,32 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
             // A.celebrant vs C.protagonists. The wizard hides the replaced base.
             replaces: "celebrant",
           },
+          { id: "time", label: "Hora de la recepción", control: "time", mapsTo: "event.time" },
+        ],
+      },
+      {
+        // The base place (time, location, address) is the reception, so older
+        // weddings keep their answers; the ceremony has its own fields.
+        id: "event-logistics",
+        label: "Lugar y asistentes",
+        fields: [
+          { id: "ceremonyType", label: "¿Cómo será la ceremonia?", control: "segmented", options: [{ label: "Religiosa", value: "religious" }, { label: "Civil", value: "civil" }, { label: "Solo habrá recepción", value: "none" }] },
+          { id: "ceremonyVenue", label: "Lugar de la ceremonia", control: "text", maxLength: 200, visibleWhen: WITH_CEREMONY },
+          { id: "ceremonyAddress", label: "Dirección de la ceremonia", control: "text", maxLength: 200, visibleWhen: WITH_CEREMONY },
+          { id: "ceremonyTime", label: "Hora de la ceremonia", control: "time", visibleWhen: WITH_CEREMONY },
+          { id: "ceremonyMapsUrl", label: "Enlace de Maps de la ceremonia", control: "text", maxLength: 500, visibleWhen: WITH_CEREMONY },
+          { id: "location", label: "Lugar de la recepción", control: "text", maxLength: 200, mapsTo: "event.location" },
+          { id: "address", label: "Dirección de la recepción", control: "text", maxLength: 200, mapsTo: "location.address" },
+          { id: "mapsUrl", label: "Enlace de Maps de la recepción", control: "text", maxLength: 500, mapsTo: "location.mapsUrl" },
         ],
       },
       {
         id: "content-story",
         label: "Tu historia",
         fields: [
+          { id: "hosts", label: "Padres o quienes invitan", control: "text", maxLength: 200, capability: "hosts" },
+          { id: "coupleStory", label: "Su historia", control: "textarea", maxLength: 500 },
+          { id: "musicInfo", label: "Canción, artista o enlace", control: "text", maxLength: 500, capability: "music" },
           {
             id: "ceremonyInfo",
             label: "Información de la ceremonia",
@@ -294,6 +341,22 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
             maxLength: 500,
             mapsTo: "event.description",
           },
+        ],
+      },
+      {
+        id: "content-details",
+        label: "Últimos detalles",
+        fields: [
+          { id: "dressCodeNotes", label: "Otra indicación de vestuario", control: "text", maxLength: 200, capability: "dress_code" },
+          { id: "hasReservedColors", label: "¿Hay colores reservados para la pareja o la familia?", control: "segmented", options: YES_NO_OPTIONS },
+          { id: "reservedColors", label: "¿Qué colores deben evitar los invitados?", control: "color-choice", maxLength: 200, options: RESERVED_COLOR_OPTIONS, visibleWhen: WITH_RESERVED_COLORS },
+          { id: "reservedColorsOther", label: "Otro color", control: "text", maxLength: 120, visibleWhen: WITH_RESERVED_COLORS },
+          { id: "children", label: "¿Los niños están invitados?", control: "segmented", options: [{ label: "Sí", value: "welcome" }, { label: "Solo adultos", value: "adults_only" }, { label: "No mencionarlo", value: "unspecified" }] },
+          { id: "gifts", label: "¿Qué quieren contar sobre los regalos?", control: "visual-choice", options: WEDDING_GIFT_OPTIONS, allowLegacyValue: true, maxLength: 500, capability: "gifts" },
+          { id: "giftRegistryUrl", label: "Enlace de la lista de regalos", control: "text", maxLength: 500, capability: "gifts", visibleWhen: { equals: { field: "gifts", value: "external_registry" } } },
+          { id: "giftDetails", label: "Detalles sobre los regalos", control: "text", maxLength: 500, capability: "gifts", visibleWhen: { in: { field: "gifts", values: ["cash_envelopes", "external_registry", "other"] } } },
+          { id: "rsvpPhone", label: "WhatsApp para recibir confirmaciones", control: "text", maxLength: 100, capability: "whatsappRsvp", mapsTo: "rsvp.whatsappNumber" },
+          { id: "rsvpDeadline", label: "Fecha límite de confirmación", control: "date", mapsTo: "rsvp.deadline" },
         ],
       },
       {
@@ -337,8 +400,13 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
       {
         id: "xv-celebration",
         label: "La celebración",
+        groups: [
+          { title: "Ceremonia religiosa", fieldIds: ["ceremonyVenue", "ceremonyAddress", "ceremonyTime", "ceremonyMapsUrl"] },
+          { title: "Recepción", fieldIds: ["receptionVenue", "receptionAddress", "receptionTime", "receptionMapsUrl"] },
+          { title: "Transporte organizado", description: "El punto de encuentro y la salida son distintos del lugar de la celebración.", fieldIds: ["hasOrganizedTransport", "transportMeetingPoint", "transportAddress", "transportMapsUrl", "transportDepartureDate", "transportDepartureTime", "transportInstructions"] },
+        ],
         fields: [
-          { id: "hasReligiousCeremony", label: "¿Habrá ceremonia religiosa?", control: "segmented", required: true, allowLegacyValue: true, options: [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }] },
+          { id: "hasReligiousCeremony", label: "¿Habrá ceremonia religiosa?", control: "segmented", required: true, allowLegacyValue: true, options: YES_NO_OPTIONS },
           { id: "ceremonyVenue", label: "Lugar de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
           { id: "ceremonyAddress", label: "Dirección de la ceremonia", control: "text", maxLength: 200, visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
           { id: "ceremonyTime", label: "Hora de la ceremonia", control: "time", visibleWhen: { equals: { field: "hasReligiousCeremony", value: "yes" } } },
@@ -347,7 +415,7 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
           { id: "receptionAddress", label: "Dirección de la recepción", control: "text", maxLength: 200, mapsTo: "location.address" },
           { id: "receptionTime", label: "Hora de la recepción", control: "time", mapsTo: "event.time" },
 
-          { id: "hasOrganizedTransport", label: "¿Habrá transporte organizado?", control: "segmented", options: [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }] },
+          { id: "hasOrganizedTransport", label: "¿Habrá transporte organizado?", control: "segmented", options: YES_NO_OPTIONS },
           { id: "transportMeetingPoint", label: "Nombre del punto de encuentro", control: "text", required: true, maxLength: 200, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
           { id: "transportAddress", label: "Dirección del punto de encuentro (opcional)", control: "text", maxLength: 300, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
           { id: "transportMapsUrl", label: "Google Maps del punto de encuentro", control: "text", required: true, maxLength: 500, visibleWhen: { equals: { field: "hasOrganizedTransport", value: "yes" } } },
@@ -368,8 +436,8 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
           { id: "xvGuestInfo", label: "¿Hay alguna frase, persona o mensaje que quieras incluir?", control: "textarea", maxLength: 500, mapsTo: "event.description", visibleWhen: { equals: { field: "xvTextMode", value: "novi_proposes" } } },
           { id: "xvDressCode", label: "Código de vestimenta", help: "¿Cómo quieres que se vistan tus invitados?", control: "visual-choice", options: DRESS_CODE_VISUAL_OPTIONS, allowLegacyValue: true, maxLength: 200, capability: "dress_code" },
           { id: "xvDressCodeNotes", label: "¿Quieres agregar alguna indicación sobre la vestimenta?", control: "text", maxLength: 200, placeholder: "Ej.: Mujeres vestido largo, hombres con corbata", capability: "dress_code" },
-          { id: "xvHasReservedColors", label: "¿Hay colores reservados para la quinceañera o la familia?", control: "segmented", options: [{ label: "No", value: "no" }, { label: "Sí", value: "yes" }] },
-          { id: "xvReservedColors", label: "¿Qué colores deberían evitar los invitados?", control: "color-choice", maxLength: 200, visibleWhen: { equals: { field: "xvHasReservedColors", value: "yes" } }, options: [{ label: "Blanco", value: "white", swatchClassName: "bg-white" }, { label: "Dorado", value: "gold", swatchClassName: "bg-amber-300" }, { label: "Rosa", value: "pink", swatchClassName: "bg-pink-300" }, { label: "Negro", value: "black", swatchClassName: "bg-zinc-900" }, { label: "Rojo", value: "red", swatchClassName: "bg-red-500" }, { label: "Azul", value: "blue", swatchClassName: "bg-sky-500" }] },
+          { id: "xvHasReservedColors", label: "¿Hay colores reservados para la quinceañera o la familia?", control: "segmented", options: YES_NO_OPTIONS },
+          { id: "xvReservedColors", label: "¿Qué colores deberían evitar los invitados?", control: "color-choice", maxLength: 200, visibleWhen: { equals: { field: "xvHasReservedColors", value: "yes" } }, options: RESERVED_COLOR_OPTIONS },
           { id: "xvReservedColorsOther", label: "Otro color", control: "text", maxLength: 120, placeholder: "Ej.: lila", visibleWhen: { equals: { field: "xvHasReservedColors", value: "yes" } } },
           { id: "xvRsvpPhone", label: "WhatsApp para recibir confirmaciones", control: "text", required: true, maxLength: 100, capability: "whatsappRsvp", placeholder: "Ej.: +57 300 123 4567" },
           { id: "xvRsvpDeadline", label: "Fecha límite de confirmación", control: "date", help: "Es informativa; las respuestas podrán actualizarse después." },

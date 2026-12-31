@@ -1,112 +1,149 @@
-import { describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import PortfolioPage, { metadata } from "./page";
-import { availablePortfolioDemos } from "@/lib/portfolio/catalog";
+import { availablePortfolioDemos, designCode } from "@/lib/portfolio/catalog";
+import { BASE_INVITATION } from "@/lib/commercial/pricing";
+import { motionPreview } from "@/lib/portfolio/collections";
+import { madeToOrderDesigns } from "@/lib/portfolio/madeToOrder";
+import { formatAddonPrice } from "@/lib/commercial/addons";
+import type { ConfigurationQuery } from "@/lib/commercial/configuration";
+
+async function render(evento?: string | string[], query: ConfigurationQuery = {}) {
+  return renderToStaticMarkup(await PortfolioPage({ searchParams: Promise.resolve({ evento, ...query }) }));
+}
+const xv = availablePortfolioDemos.filter((family) => family.catalogEventType === "xv"), olivo = availablePortfolioDemos.find(({ slug }) => slug === "olivo")!;
+const collection = xv.filter((family) => family.collection), classics = xv.filter((family) => !family.collection);
+const codesOf = (html: string) => cardsOf(html).map((card) => card.match(/N°\d\d/)?.[0]);
+/** The filters of one row: its texts, and which one is chosen. */
+const filtersOf = (html: string, name: string) => [...(html.match(new RegExp(`<nav aria-label="${name}"[\\s\\S]*?</nav>`))?.[0] ?? "").matchAll(/<a([^>]*)>([\s\S]*?)<\/a>/g)]
+  .map(([, attributes, text]) => ({ text: text.replace(/<[^>]*>/g, ""), href: attributes.match(/href="([^"]*)"/)?.[1].replaceAll("&amp;", "&"), current: attributes.includes('aria-current="page"') }));
+const cardsOf = (html: string) => html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
+
+beforeEach(() => vi.stubEnv("NEXT_PUBLIC_WHATSAPP_NUMBER", "573000000000"));
+afterEach(() => vi.unstubAllEnvs());
 
 describe("PortfolioPage", () => {
-  it("renders one card per available demo with direct demo and request links", async () => {
-    const html = renderToStaticMarkup(await PortfolioPage());
-    const cards = html.match(/<article\b[\s\S]*?<\/article>/g) ?? [];
-    expect(cards).toHaveLength(5);
-    expect(cards.map((card) => card.match(/<h2[^>]*>([^<]+)<\/h2>/)?.[1])).toEqual([
-      "Verde", "Rosa", "Azul", "Vino", "Morado",
-    ]);
-    cards.forEach((card, index) => {
-      expect(card).toContain(`href="${availablePortfolioDemos[index].demoRoute}"`);
-      expect(card).toContain(`href="/invitaciones/${availablePortfolioDemos[index].slug}/configurar?variant=`);
-      expect((card.match(/<a\b/g) ?? [])).toHaveLength(2);
-      expect(card).toContain("aspect-[4/5]");
-      expect(card).toContain(availablePortfolioDemos[index].alt);
-      expect(card).not.toContain(availablePortfolioDemos[index].description);
-      expect(card).toContain(availablePortfolioDemos[index].eventType);
+  it("opens on the first celebration, with demo and request links on every available demo", async () => {
+    const html = await render(), cards = cardsOf(html);
+    expect(cards).toHaveLength(xv.length);
+    [...collection, ...classics].forEach((family, index) => {
+      expect(cards[index]).toContain(designCode(family));
+      expect(cards[index]).toContain(`href="${family.demoRoute}"`);
+      expect(cards[index]).toContain(`href="/invitaciones/${family.slug}/configurar?variant=${family.primaryVariant}&amp;eventType=${family.catalogEventType}"`);
+      expect(cards[index]).toContain(family.alt);
+      expect(cards[index].includes(family.description)).toBe(Boolean(family.collection));
     });
-    expect((html.match(/Ver demo/g) ?? [])).toHaveLength(6);
-    expect(cards[0]).toContain("XV años");
-    expect(cards[0]).not.toContain("Boda");
+    expect(html).toContain(">XV años</h2>");
+    expect(html).not.toContain(">Bodas</h2>");
     expect(html).not.toContain("Tierra editorial");
     expect(html).not.toContain("Ritual dorado");
   });
 
-  it("shows the First Communion demo in preparation without a request link", async () => {
-    const html = renderToStaticMarkup(await PortfolioPage());
-    const preparation = html.slice(html.indexOf('id="disenos-en-preparacion"'));
-
-    expect(html).toContain("Un nuevo diseño para Primera Comunión.");
-    expect(preparation).toContain("Luz de Gracia");
-    expect(preparation).toContain("Primera Comunión");
-    expect(preparation).toContain('href="/invitaciones/luz-de-gracia/demo"');
-    expect(preparation).toContain("Solicitudes disponibles próximamente.");
-    expect(preparation).not.toContain("/configurar?");
-    expect(preparation).not.toContain("Elegir diseño");
+  it("sets the collection in motion apart, first and with its own price", async () => {
+    const html = await render("xv"), start = html.indexOf("Invitaciones <em>en movimiento</em>"), rest = html.indexOf("Diseños <em>clásicos</em>");
+    expect(start).toBeGreaterThan(0);
+    const inside = html.slice(start, rest), after = html.slice(rest);
+    expect(inside).toContain("Desde <strong>$79.900</strong> COP");
+    expect(inside).not.toContain("$59.900");
+    expect(after).toContain("Desde <strong>$59.900</strong> COP");
+    for (const family of collection) {
+      expect(inside).toContain(family.name);
+      expect(after).not.toContain(family.name);
+      for (const file of Object.values(motionPreview(family))) expect(existsSync(join(process.cwd(), "public", file)), file).toBe(true);
+    }
+    // Nothing plays or downloads by itself: `MotionPreview` starts each one when it is seen.
+    expect(inside.match(/<video/g)).toHaveLength(4);
+    expect(inside).not.toMatch(/autoplay/i);
+    expect(inside.match(/preload="none"/g)).toHaveLength(4);
+    expect(after).not.toContain("<video");
   });
 
-  it("keeps variants and tags out of the catalog cards", async () => {
-    const html = renderToStaticMarkup(await PortfolioPage());
-    expect(html).not.toContain("estilos");
-    expect(html).not.toContain("VARIANTE");
-    expect(html).not.toContain("NATURAL · MÁGICA");
+  it("shows the first wedding design with what moves in it, before the one made to order", async () => {
+    const html = await render("boda"), [design, madeToOrder] = cardsOf(html);
+    expect(html).toContain("Bodas: 2 diseños");
+    expect(html).toContain("Invitaciones <em>en movimiento</em>");
+    expect(html).toContain("la tarjeta se guarda en su sobre");
+    // Nothing here is a classic, and thread and glass belong to the XV designs.
+    expect(html).not.toMatch(/clásicos|El hilo se cose/);
+    expect(html.match(/Desde <strong>\$79\.900/g)).toHaveLength(1);
+    expect(design).toContain('href="/invitaciones/olivo/demo"');
+    expect(design).toContain('href="/invitaciones/olivo/configurar?variant=papeleria&amp;eventType=boda"');
+    for (const file of Object.values(motionPreview(olivo))) expect(existsSync(join(process.cwd(), "public", file)), file).toBe(true);
+    expect(madeToOrder).toContain("N°11");
   });
 
-  it("keeps catalog metadata and Open Graph", async () => {
+  it("gives each section of the page its own name", async () => {
+    const ids = [...(await render()).matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("offers weddings made to order through WhatsApp only", async () => {
+    const [, wedding] = cardsOf(await render("boda"));
+    expect(wedding).toContain(`Desde <strong>${formatAddonPrice(BASE_INVITATION.price)}</strong> COP`);
+    expect(wedding).toContain("https://wa.me/573000000000?text=");
+    expect(wedding).not.toContain("/configurar");
+    expect(wedding).not.toContain("/demo");
+  });
+
+  it("keeps catalog metadata and Open Graph", () => {
     expect(metadata.title).toBe("Diseños de invitación — Novi");
-    expect(metadata.openGraph?.title).toBe(metadata.title);
-    expect(metadata.openGraph?.description).toBe(metadata.description);
-  });
-
-  it("explains the simple demo-first flow", async () => {
-    const html = renderToStaticMarkup(await PortfolioPage());
-
-    expect(html).toContain("Mira cada demo y elige la que más te guste");
-    expect(html).toContain("Adaptamos la paleta de colores, los datos, las fotos y los textos");
-    expect(html).not.toContain("Cuéntanos tu idea");
+    expect(metadata.openGraph).toMatchObject({ title: metadata.title, description: metadata.description, images: ["/brand/og.png"] });
   });
 });
 
-describe("celebration URL filters", () => {
-  async function render(evento?: string | string[]) {
-    return renderToStaticMarkup(await PortfolioPage({ searchParams: Promise.resolve({ evento }) }));
-  }
+describe("catalog filters", () => {
+  const boda = [olivo, ...madeToOrderDesigns.filter((design) => design.catalogEventType === "boda")];
 
-  it("renders real links and identifies the active category accessibly", async () => {
+  it("offers only the celebrations with designs, with how many each one has", async () => {
+    expect(filtersOf(await render("boda"), "Filtrar por celebración")).toEqual([
+      { text: `XV años ${xv.length}`, href: "/invitaciones?evento=xv", current: false },
+      { text: `Bodas ${boda.length}`, href: "/invitaciones?evento=boda", current: true },
+    ]);
+  });
+
+  it("offers the lines of a celebration with the price each one starts at", async () => {
     const html = await render("xv");
-    expect(html).toContain('aria-label="Filtrar por celebración"');
-    expect(html).toMatch(/<a[^>]*aria-current="page"[^>]*href="\/invitaciones\?evento=xv"/);
-    expect(html).toContain('href="/invitaciones?evento=xv"');
-    expect(html).toContain('href="/invitaciones?evento=first-communion"');
-    expect(html).not.toContain('href="/invitaciones?evento=cumpleanos"');
-    expect(html).toContain('role="status"');
-    expect(html).not.toContain('href="/invitaciones?evento=boda"');
-    expect(html).toContain("XV años: 5 diseños");
-    expect((html.match(/<article\b/g) ?? [])).toHaveLength(5);
-    expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=xv"');
-    expect(html).not.toContain("/invitaciones/luz-de-gracia/demo");
+    expect(filtersOf(html, "Filtrar por línea")).toEqual([
+      { text: "Todas", href: "/invitaciones?evento=xv", current: true },
+      { text: "En movimiento desde $79.900", href: "/invitaciones?evento=xv&linea=en-movimiento", current: false },
+      { text: "Clásicas desde $59.900", href: "/invitaciones?evento=xv&linea=clasicas", current: false },
+    ]);
+    expect(html).toContain(`XV años: ${xv.length} diseños`);
   });
 
-  it("preserves XV intent for the primary category and does not duplicate cards", async () => {
-    const html = await render("xv");
-    expect((html.match(/<article\b/g) ?? [])).toHaveLength(5);
-    expect(html).toContain('href="/invitaciones/jardin-encantado/configurar?variant=bosque-luminoso&amp;eventType=xv"');
-    expect(html).not.toContain("disenos-en-preparacion");
+  it.each([["en-movimiento", collection, "En movimiento"], ["clasicas", classics, "Clásicas"]] as const)("shows only the line %s", async (linea, designs, label) => {
+    const html = await render("xv", { linea });
+    expect(codesOf(html)).toEqual(designs.map(designCode));
+    expect(html).toContain(`XV años, ${label}: ${designs.length} diseños`);
+    expect(filtersOf(html, "Filtrar por línea").filter(({ current }) => current).map(({ href }) => href)).toEqual([`/invitaciones?evento=xv&linea=${linea}`]);
   });
 
-  it("shows only the disabled preview for First Communion without commercial CTAs", async () => {
-    const html = await render("first-communion");
-    expect(html).toContain("Primera Comunión: 1 diseño");
-    expect(html).toContain("Luz de Gracia");
-    expect(html).toContain('href="/invitaciones/luz-de-gracia/demo"');
-    expect(html).not.toContain("Elegir diseño");
-    expect(html).not.toContain("/configurar?");
+  it("does not offer lines where the celebration has only one, nor hides designs for asking one", async () => {
+    const html = await render("boda", { linea: "clasicas" });
+    expect(filtersOf(html, "Filtrar por línea")).toEqual([]);
+    expect(codesOf(html)).toEqual(boda.map(designCode));
   });
 
-  it.each(["unknown", "", ["xv", "boda"]])("resolves invalid or repeated queries to Todos: %j", async (query) => {
+  it.each(["unknown", "", ["xv", "boda"]])("resolves invalid or repeated queries to the first celebration: %j", async (query) => {
     expect(await render(query)).toBe(await render());
+    expect(await render("xv", { linea: query })).toBe(await render("xv"));
   });
 
-  it.each([["boda", "Bodas"], ["cumpleanos", "Cumpleaños"]])("explains the empty %s category and provides Todos", async (id, label) => {
+  it("opens on the celebration of the invitation whose signature was followed", async () => {
+    const visit = (design: string, evento?: string) => render(evento, { utm_source: "invitacion", utm_medium: "firma", utm_content: design });
+    expect(await visit("olivo")).toBe(await render("boda"));
+    expect(await visit("vitral")).toBe(await render("xv"));
+    expect(await visit("unknown")).toBe(await render());
+    expect(await visit("olivo", "xv")).toBe(await render("xv"));
+  });
+
+  it.each([["first-communion", "Primera Comunión"], ["cumpleanos", "Cumpleaños"]])("explains the empty %s category and keeps the others at hand", async (id, label) => {
     const html = await render(id);
     expect(html).toContain(`${label}: 0 diseños`);
     expect(html).toContain("Todavía no hay diseños disponibles para esta celebración.");
-    expect(html).toContain('href="/invitaciones"');
-    expect(html).not.toContain("/configurar?");
+    expect(filtersOf(html, "Filtrar por celebración").map(({ current }) => current)).toEqual([false, false]);
+    expect(cardsOf(html)).toHaveLength(0);
   });
 });

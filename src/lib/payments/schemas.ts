@@ -12,7 +12,10 @@ export const ProjectIdsSchema = z.array(ProjectIdSchema).min(1).max(500).superRe
 
 export const PaymentStatusSchema = z.enum(["pending", "confirmed", "rejected", "refunded"]);
 export const PaymentTypeSchema = z.enum(["deposit", "balance", "full", "addon", "other"]);
-export const PaymentMethodSchema = z.enum(["nequi", "daviplata", "bancolombia", "cash", "other"]);
+/** What an administrator can pick when registering or correcting a payment by hand. */
+export const ManualPaymentMethodSchema = z.enum(["nequi", "daviplata", "bancolombia", "cash", "other"]);
+/** Every stored method: a gateway also reports bank transfers and cards. */
+export const PaymentMethodSchema = z.enum([...ManualPaymentMethodSchema.options, "pse", "card"]);
 export const PaymentSourceSchema = z.enum(["manual", "gateway"]);
 
 const OptionalPaymentText = (max: number) => z.string().trim().max(max).transform((value) => value || null);
@@ -26,7 +29,7 @@ export const RegisterManualPaymentSchema = z.object({
   operationId: z.uuid(),
   amount: z.coerce.number().finite().int().min(1).max(MAX_COP_AMOUNT),
   paymentType: PaymentTypeSchema,
-  method: PaymentMethodSchema,
+  method: ManualPaymentMethodSchema,
   paidAt: z.iso.datetime({ offset: true }).transform((value) => new Date(value).toISOString()),
   reference: OptionalPaymentText(160),
   notes: OptionalPaymentText(2_000),
@@ -38,7 +41,7 @@ export const UpdateManualPaymentSchema = z.object({
   expectedRevision: z.coerce.number().int().nonnegative(),
   amount: z.coerce.number().finite().int().min(1).max(MAX_COP_AMOUNT),
   paymentType: PaymentTypeSchema,
-  method: PaymentMethodSchema,
+  method: ManualPaymentMethodSchema,
   status: PaymentStatusSchema,
   paidAt: z.union([z.iso.datetime({ offset: true }), z.literal("")])
     .transform((value) => value ? new Date(value).toISOString() : null),

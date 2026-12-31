@@ -1,4 +1,8 @@
 {
+  "git": {
+    "deploymentEnabled": false
+  },
+  "ignoreCommand": "sh ../../scripts/vercel-demo-ignore.sh",
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [

@@ -7,10 +7,6 @@ import type { ProjectEventCorrection } from "./ProjectEventCorrection";
 
 export type ProjectEventCorrectionProps = ComponentProps<typeof ProjectEventCorrection>;
 
-/** Columns read from `events` (with the project template join) for a project event. */
-export const PROJECT_EVENT_CORRECTION_SELECT =
-  "id, slug, name, template, type, form_answers, project_id, projects(template_id, templates(definition_ref))";
-
 export type ProjectEventCorrectionRow = {
   id: string;
   slug: string;

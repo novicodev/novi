@@ -1,4 +1,4 @@
-import type { SharedRuntimePublishedAsset } from "./types";
+import type { RuntimeAssetRole } from "./types";
 
 const RUNTIME_ASSETS_BUCKET = "runtime-assets";
 
@@ -13,7 +13,7 @@ export function publicRuntimeAssetUrl(path: string): string {
 }
 
 export function resolvePublishedRuntimeAssets(
-  assets: readonly SharedRuntimePublishedAsset[],
+  assets: ReadonlyArray<{ path: string; role: RuntimeAssetRole; alt: string }>,
 ) {
   return assets.map((asset) => ({
     ...asset,

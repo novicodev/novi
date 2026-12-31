@@ -13,14 +13,15 @@ import { OrderHeader } from "@/components/orders/OrderHeader";
 import { formatEventHeadline, nextOrderAction } from "@/lib/orders/orderHeader";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
-import { createServiceRoleClient } from "@/lib/supabase/server";
-import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
+import { readOrderCommercialAccess, readOrderEvent, readOrderProject } from "@/lib/orders/orderReads";
 import type { InvitationConfig } from "@/lib/validation/invitation";
 import { loadEventGuestList } from "@/lib/guests/eventGuestList";
 import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
 import { getProjectPaymentSummary, getProjectPayments } from "@/lib/payments/queries";
+import { getWompiPanel } from "@/lib/actions/payment-links";
 
+import { activationProgress } from "@/lib/payments/activationProgress";
 import { readPaymentConfiguration, type PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,9 @@ interface Params { id: string; }
 export default async function ProjectWorkspacePage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ tab?: string | string[] }> }) {
   const { id } = await params;
   const tab = parseOrderTab((await searchParams).tab);
-  const result = await getProjectWorkspace(id);
+  // Only Diseño needs the full draft and published documents.
+  const documents = tab === "diseno";
+  const result = await getProjectWorkspace(id, { documents, brief: tab === "datos" || tab === "diseno" });
   if (!result.success) {
     if (result.code === "NOT_FOUND") {
       return <div className="rounded-xl border border-dashed bg-white p-12 text-center dark:bg-zinc-950 dark:border-zinc-800"><p className="text-sm text-zinc-500">Proyecto no encontrado.</p><Link href="/admin/projects" className="mt-4 inline-flex rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-white dark:text-zinc-900">← Volver a proyectos</Link></div>;
@@ -50,6 +53,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     agreedTotal: getProjectAgreedTotal,
     paymentSummary: getProjectPaymentSummary,
     paymentHistory: getProjectPayments,
+    wompi: getWompiPanel,
     guests: loadEventGuestList,
   });
   const { activation: activationResult, onboarding: onboardingResult, assets: assetsResult, correction: correctionResult, organizer: organizerResult, agreedTotal: agreedTotalResult, paymentSummary: paymentSummaryResult, paymentHistory: paymentHistoryResult } = tabData;
@@ -67,49 +71,42 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
   let commercialSelection: { production: boolean; catalogDesignId: string | null; orderUpdatedAt?: string; total?: number | null; deposit?: number | null; confirmedAddons?: string[] | null } | undefined;
   let paymentConfiguration: PaymentConfiguration | null = null;
   let xvGifts: string | null = null;
+  let legacyEvent = false;
   let templateName: string | null = null;
   let derivedConfig: InvitationConfig | null = null;
   // undefined = order evidence could not be read; null = project has no order.
   let orderForStatus: { status: string } | null | undefined;
 
+  // Same rows the workspace and the tab loaders read: no further queries here.
+  const [{ data: projRow }, { data: evRow }] = await Promise.all([readOrderProject(project.id), readOrderEvent(project.id, documents)]);
+  if (projRow) {
+    legacyEvent = projRow.project_mode !== "shared-runtime";
+    customerName = projRow.customers?.name ?? null;
+    packageName = projRow.packages?.name ?? null;
+    templateName = projRow.templates?.name ?? projRow.templates?.definition_ref ?? null;
+  }
+  const cfg = evRow?.invitation_config ?? evRow?.draft_config;
+  if (cfg && typeof cfg === "object") derivedConfig = cfg as InvitationConfig;
+  xvGifts = (evRow?.form_answers as { xvGifts?: string } | null | undefined)?.xvGifts ?? null;
+
   try {
-    const sb = createServiceRoleClient();
-    const { data: projRow, error: projectReadError } = await sb.from("projects").select("customer_id, package_id, template_id, project_mode, order_id").eq("id", project.id).maybeSingle();
-    if (projectReadError || !projRow) throw new Error("Project evidence unavailable");
-    if (projRow) {
-      const [c, p, t] = await Promise.all([
-        projRow.customer_id ? sb.from("customers").select("name").eq("id", projRow.customer_id).maybeSingle() : Promise.resolve({ data: null }),
-        projRow.package_id ? sb.from("packages").select("name").eq("id", projRow.package_id).maybeSingle() : Promise.resolve({ data: null }),
-        projRow.template_id ? sb.from("templates").select("name, definition_ref").eq("id", projRow.template_id).maybeSingle() : Promise.resolve({ data: null }),
-      ]);
-      customerName = (c as { data?: { name?: string } })?.data?.name ?? null;
-      packageName = (p as { data?: { name?: string } })?.data?.name ?? null;
-      const commercial = await loadProjectCommercialAccess(sb, project.id);
-      effectiveCapabilities = commercial.onboardingCapabilities;
-      const { data: order } = await sb.from("orders").select("updated_at,total,deposit_amount,confirmed_addons,commercial_snapshot,status").eq("id", projRow.order_id).maybeSingle();
-      orderForStatus = projRow.order_id
-        ? (typeof order?.status === "string" ? { status: order.status } : undefined)
-        : null;
-      const delivery = DeliverySchema.safeParse(order?.commercial_snapshot?.delivery);
-      if (delivery.success) {
-        deliveryLabel = delivery.data.destination === "astro" ? "Astro" : "Novi";
-        const variant = order?.commercial_snapshot?.variant?.id;
-        deliveryDetail = typeof variant === "string" ? `Variante confirmada: ${variant}`
-          : order?.commercial_snapshot?.variant === null ? "Sin variante acordada" : "Variante por confirmar";
-        if (delivery.data.destination === "novi") deliveryDetail = `${deliveryDetail ?? ""} · Release: ${delivery.data.release.implementationKey}@${delivery.data.release.version}`;
-        else deliveryEvidence = delivery.data.availabilityEvidence ?? null;
-      }
-      paymentConfiguration = readPaymentConfiguration(order?.commercial_snapshot, order?.deposit_amount);
-      commercialSelection = { total: order?.total, deposit: order?.deposit_amount, confirmedAddons: order?.confirmed_addons, orderUpdatedAt: order?.updated_at, production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
-      const td = (t as { data?: { name?: string | null; definition_ref?: string } })?.data;
-      templateName = td?.name ?? td?.definition_ref ?? null;
+    if (!projRow) throw new Error("Project evidence unavailable");
+    const commercial = await readOrderCommercialAccess(project.id);
+    effectiveCapabilities = commercial.onboardingCapabilities;
+    const order = projRow.orders;
+    orderForStatus = projRow.order_id ? (order ? { status: order.status } : undefined) : null;
+    const snapshot = order?.commercial_snapshot;
+    const delivery = DeliverySchema.safeParse(snapshot?.delivery);
+    if (delivery.success) {
+      deliveryLabel = delivery.data.destination === "astro" ? "Astro" : "Novi";
+      const variant = snapshot?.variant?.id;
+      deliveryDetail = typeof variant === "string" ? `Variante confirmada: ${variant}`
+        : snapshot?.variant === null ? "Sin variante acordada" : "Variante por confirmar";
+      if (delivery.data.destination === "novi") deliveryDetail = `${deliveryDetail ?? ""} · Release: ${delivery.data.release.implementationKey}@${delivery.data.release.version}`;
+      else deliveryEvidence = delivery.data.availabilityEvidence ?? null;
     }
-    if (event) {
-      const { data: evRow } = await sb.from("events").select("invitation_config, form_answers, draft_config").eq("id", event.id).maybeSingle();
-      const cfg = (evRow as { invitation_config?: unknown; draft_config?: unknown })?.invitation_config ?? (evRow as { invitation_config?: unknown; draft_config?: unknown })?.draft_config ?? null;
-      if (cfg && typeof cfg === "object") derivedConfig = cfg as InvitationConfig;
-      xvGifts = (evRow as { form_answers?: { xvGifts?: string } })?.form_answers?.xvGifts ?? null;
-    }
+    paymentConfiguration = readPaymentConfiguration(snapshot, order?.deposit_amount);
+    commercialSelection = { total: order?.total, deposit: order?.deposit_amount, confirmedAddons: order?.confirmed_addons, orderUpdatedAt: order?.updated_at, production: commercial.production || (!onboarding && projRow.project_mode === "shared-runtime"), catalogDesignId: commercial.catalogDesignId };
   } catch {
     commercialError = "No pudimos verificar el alcance y los permisos efectivos. Recarga antes de operar.";
   }
@@ -120,15 +117,29 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         order: orderForStatus,
         project: { status: project.status },
         event: event
-          ? { status: event.status, draftFingerprint: event.draftFingerprint, publishedFingerprint: event.publishedFingerprint }
+          ? { status: event.status, draftFingerprint: event.draftFingerprint, publishedFingerprint: event.publishedFingerprint, draftStale: event.runtimeDraftStale }
           : null,
       });
 
   const simpleProduction = usesSimpleProduction(commercialSelection?.catalogDesignId);
+  // The header's next step depends on the payment, whatever tab is open.
+  let readyToActivate = false;
+  if (orderStatus?.status === "pending_payment") {
+    const [activation, summary] = await Promise.all([
+      activationResult ?? getProjectActivationEvidence(project.id),
+      paymentSummaryResult ?? getProjectPaymentSummary(project.id),
+    ]);
+    readyToActivate = activationProgress(
+      activation.success ? activation.data : null,
+      summary.success ? summary.data.paidAmount : null,
+      false,
+    ).next === "activate";
+  }
   const nextAction = nextOrderAction(orderStatus?.status ?? null, {
     projectId: project.id,
     publicPath: buildProjectPublicInvitationPath(project.slug),
-    simpleProduction,
+    readyToActivate,
+    hasUnpublishedChanges: orderStatus?.hasUnpublishedChanges,
   });
 
   return (
@@ -158,6 +169,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         effectiveCapabilities={effectiveCapabilities}
         xvGifts={xvGifts}
         simpleProduction={simpleProduction}
+        legacyEvent={legacyEvent}
         activationEvidence={activationResult?.success ? activationResult.data : null}
         activationError={activationResult ? (activationResult.success ? commercialError : activationResult.error) : commercialError}
         onboarding={onboarding}
@@ -168,6 +180,8 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         paymentConfiguration={paymentConfiguration}
         paymentHistory={paymentHistoryResult?.success ? paymentHistoryResult.data : null}
         paymentHistoryError={errorOf(paymentHistoryResult)}
+        wompi={tabData.wompi?.success ? tabData.wompi.data : null}
+        wompiError={errorOf(tabData.wompi)}
         clientInformation={tabData.clientInformation}
         assets={assetsResult?.success ? assetsResult.data : []}
         assetsError={errorOf(assetsResult)}

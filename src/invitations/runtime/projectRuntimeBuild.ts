@@ -2,6 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ActionResult } from "@/lib/actions/events";
+import { signsNextDraft, withSignature } from "@/invitations/kit/signature/signature";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import { validateProductionAnswers } from "@/lib/onboarding/production";
@@ -24,6 +25,8 @@ import { hasRuntimeRelease } from "./registry";
  * of "use server" modules so it never becomes a callable action endpoint.
  */
 
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"], AUDIO_TYPES = ["audio/mpeg", "audio/mp4", "audio/ogg"];
+
 export type RuntimeEventState = {
   runtime_revision: number;
   runtime_draft: unknown;
@@ -44,6 +47,8 @@ export type RuntimeBuildContext = {
 export async function resolveProjectRuntimeBuild(
   supabase: SupabaseClient,
   projectId: string,
+  /** What the operator just chose; without it, `signsNextDraft` decides. */
+  options: { signature?: boolean } = {},
 ): Promise<ActionResult<RuntimeBuildContext>> {
   const { data: event, error: eventError } = await supabase
     .from("events")
@@ -132,11 +137,11 @@ export async function resolveProjectRuntimeBuild(
       .maybeSingle() : Promise.resolve({ data: null, error: null }),
     supabase
       .from("project_assets")
-      .select("id, project_id, storage_path, mime_type, purpose, usage_consent_at, asset_intent, display_order, approved_alt")
+      .select("id, project_id, storage_path, mime_type, purpose, usage_consent_at, asset_intent, display_order, approved_alt, audio_title, audio_artist")
       .eq("project_id", projectId)
       .eq("purpose", "invitation")
       .not("usage_consent_at", "is", null)
-      .in("asset_intent", ["hero", "gallery"])
+      .in("asset_intent", ["hero", "gallery", "audio"])
       .order("asset_intent")
       .order("display_order", { ascending: true }),
   ]);
@@ -152,23 +157,30 @@ export async function resolveProjectRuntimeBuild(
   }
 
   const allAssetRows = assetsResult.data ?? [];
+  /** Contracted, and executed by the confirmed template. */
+  const plays = (capability: "gallery" | "music") => commercialAccess.behaviorCapabilities.includes(capability)
+    && Boolean((template?.production.supportedCapabilities as readonly string[] | undefined)?.includes(capability));
   const assetRows = recipe.status === "ready"
-    ? allAssetRows.filter((asset) => asset.id === recipe.settings.heroAssetId && asset.asset_intent === "hero")
-    : allAssetRows;
-  if (recipe.status === "ready" && recipe.settings.heroAssetId && (assetRows.length !== 1
-    || !validateAssetPath(projectId, assetRows[0].storage_path.replace(/^\/+/, "").replace(/^projects\//, ""))
-    || !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(assetRows[0].mime_type))) {
+    ? allAssetRows.filter((asset) => asset.asset_intent === "hero" ? asset.id === recipe.settings.heroAssetId
+      : asset.asset_intent === "gallery" ? plays("gallery") : asset.asset_intent === "audio" && plays("music"))
+    : allAssetRows.filter((asset) => asset.asset_intent !== "audio");
+  if (recipe.status === "ready" && ((recipe.settings.heroAssetId && !assetRows.some((asset) => asset.asset_intent === "hero"))
+    || assetRows.some((asset) => !validateAssetPath(projectId, asset.storage_path.replace(/^\/+/, "").replace(/^projects\//, ""))
+      || !(asset.asset_intent === "audio" ? AUDIO_TYPES : IMAGE_TYPES).includes(asset.mime_type)))) {
     return { success: false, error: "La media seleccionada ya no está autorizada para este proyecto.", code: "VALIDATION_ERROR" };
   }
   const hasHero = assetRows.some((asset) => asset.asset_intent === "hero");
-  const semanticAssets: SemanticRuntimeAsset[] = assetRows.map((asset) => ({
+  const position = (asset: (typeof assetRows)[number]) => asset.asset_intent === "hero" ? -1 : asset.asset_intent === "audio" ? 24 : asset.display_order ?? 0;
+  const ordered = recipe.status === "ready" ? [...assetRows].sort((one, other) => position(one) - position(other)) : assetRows;
+  const song = ordered.find((asset) => asset.asset_intent === "audio");
+  const semanticAssets: SemanticRuntimeAsset[] = ordered.map((asset, index) => ({
     assetId: asset.id,
     projectId: asset.project_id,
     purpose: asset.purpose,
     usageConsentAt: asset.usage_consent_at,
-    intent: asset.asset_intent as "hero" | "gallery",
-    alt: asset.approved_alt ?? "",
-    order: asset.asset_intent === "hero"
+    intent: asset.asset_intent as "hero" | "gallery" | "audio",
+    alt: (asset.asset_intent === "audio" ? asset.audio_title : asset.approved_alt) ?? "",
+    order: recipe.status === "ready" ? index : asset.asset_intent === "hero"
       ? 0
       : (asset.display_order ?? 0) + (hasHero ? 1 : 0),
   }));
@@ -189,6 +201,7 @@ export async function resolveProjectRuntimeBuild(
         ? { guestPersonalization: { source: "invitation-token" as const } }
         : {}),
     },
+    ...(song?.audio_title ? { music: { title: song.audio_title, ...(song.audio_artist ? { artist: song.audio_artist } : {}) } } : {}),
     assets: semanticAssets,
     capturedAt: new Date().toISOString(),
   };
@@ -225,7 +238,7 @@ export async function resolveProjectRuntimeBuild(
     data: {
       eventId: event.id,
       publicSlug: project.slug,
-      candidate: candidate.data,
+      candidate: recipe.status === "ready" ? withSignature(candidate.data, signsNextDraft(event.runtime_draft, options.signature)) : candidate.data,
       sourceAssets: assetRows.map((asset) => ({
         id: asset.id,
         storage_path: asset.storage_path,

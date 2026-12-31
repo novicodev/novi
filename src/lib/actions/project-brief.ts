@@ -34,7 +34,9 @@ import {
 } from "@/lib/project-workspace/lifecycle";
 import { resolveWorkspaceIndicators } from "@/lib/project-workspace/indicators";
 import type { WorkspaceIndicators } from "@/lib/project-workspace/indicators";
+import { readOrderEvent, readOrderProject } from "@/lib/orders/orderReads";
 import type { ActionResult } from "./events";
+import { isSigned } from "@/invitations/kit/signature/signature";
 import { PublishedInvitationDataSchema, RuntimeReleaseSchema } from "@/invitations/runtime/schema";
 import { hasRuntimeRelease } from "@/invitations/runtime/registry";
 import {
@@ -59,10 +61,17 @@ export interface ProjectWorkspaceEvent {
   slug: string;
   name: string;
   status: string;
-  hasPublishedRuntime: boolean;
+  /** Null when the runtime documents were not read. */
+  hasPublishedRuntime: boolean | null;
   hasRuntimeDraft: boolean;
   runtimeRelease: z.infer<typeof RuntimeReleaseSchema> | null;
-  runtimeLifecycle: RuntimeLifecycleState;
+  /** `runtime_revision` read with the draft: the revision Diseño previews and publishes (#377). */
+  runtimeRevision: number;
+  runtimeDraftStale: boolean;
+  /** The draft closes with «Hecha con novi»; false when the runtime documents were not read. */
+  runtimeDraftSigned: boolean;
+  /** Null when the runtime documents were not read. */
+  runtimeLifecycle: RuntimeLifecycleState | null;
   /** `runtime_draft_fingerprint`: the saved draft (derived order status, #373). */
   draftFingerprint: string | null;
   /** `runtime_published_fingerprint`: what is currently public. */
@@ -99,10 +108,12 @@ export interface ProjectWorkspaceDTO {
  * Read the admin workspace for a project: project, its event, and its brief
  * (null → empty state). Derived indicators show the independent
  * project/event-publication statuses. Read-only — never writes event,
- * invitation, or brief data (no mirroring).
+ * invitation, or brief data (no mirroring). A tab that shows neither the
+ * runtime documents nor the brief turns them off and does not read them.
  */
 export async function getProjectWorkspace(
   projectId: string,
+  { documents = true, brief = true }: { documents?: boolean; brief?: boolean } = {},
 ): Promise<ActionResult<ProjectWorkspaceDTO>> {
   // ── Pre-fetch admin gate ────────────────────────────────────────────────
   const gate = await requireAdminGate();
@@ -117,11 +128,17 @@ export async function getProjectWorkspace(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { data: project, error: projectError } = await supabase
-    .from("projects")
-    .select("id, slug, status")
-    .eq("id", projectId)
-    .maybeSingle();
+  const [{ data: project, error: projectError }, { data: event, error: eventError }, briefRead] = await Promise.all([
+    readOrderProject(projectId),
+    readOrderEvent(projectId, documents),
+    brief
+      ? supabase
+          .from("project_briefs")
+          .select("project_id, definition_id, definition_version, revision, title, summary, content, updated_at")
+          .eq("project_id", projectId)
+          .maybeSingle()
+      : { data: null, error: null },
+  ]);
 
   if (projectError) {
     return { success: false, error: projectError.message, code: "DB_ERROR" };
@@ -129,28 +146,13 @@ export async function getProjectWorkspace(
   if (!project) {
     return { success: false, error: "Project not found", code: "NOT_FOUND" };
   }
-
-  const { data: event, error: eventError } = await supabase
-    .from("events")
-    .select("id, slug, name, status, runtime_draft, published_runtime, runtime_draft_fingerprint, runtime_draft_stale, runtime_approved_fingerprint, runtime_published_fingerprint, type, date")
-    .eq("project_id", projectId)
-    .maybeSingle();
-
   if (eventError) {
     return { success: false, error: eventError.message, code: "DB_ERROR" };
   }
-
-  const { data: brief, error: briefError } = await supabase
-    .from("project_briefs")
-    .select(
-      "project_id, definition_id, definition_version, revision, title, summary, content, updated_at",
-    )
-    .eq("project_id", projectId)
-    .maybeSingle();
-
-  if (briefError) {
-    return { success: false, error: briefError.message, code: "DB_ERROR" };
+  if (briefRead.error) {
+    return { success: false, error: briefRead.error.message, code: "DB_ERROR" };
   }
+  const briefRow = briefRead.data;
 
   const indicators = resolveWorkspaceIndicators(project.status, event?.status ?? null);
 
@@ -164,18 +166,19 @@ export async function getProjectWorkspace(
             slug: event.slug,
             name: event.name,
             status: event.status,
-            hasRuntimeDraft: event.runtime_draft !== null,
-            hasPublishedRuntime: (() => {
+            hasRuntimeDraft: event.draft_release != null,
+            hasPublishedRuntime: !documents ? null : (() => {
               const parsed = PublishedInvitationDataSchema.safeParse(event.published_runtime);
               return parsed.success && hasRuntimeRelease(parsed.data.release);
             })(),
             runtimeRelease: (() => {
-              const parsed = RuntimeReleaseSchema.safeParse(
-                (event.runtime_draft as { release?: unknown } | null)?.release,
-              );
+              const parsed = RuntimeReleaseSchema.safeParse(event.draft_release);
               return parsed.success ? parsed.data : null;
             })(),
-            runtimeLifecycle: resolveRuntimeLifecycleState({
+            runtimeRevision: event.runtime_revision ?? 0,
+            runtimeDraftStale: event.runtime_draft_stale ?? true,
+            runtimeDraftSigned: isSigned(event.runtime_draft),
+            runtimeLifecycle: !documents ? null : resolveRuntimeLifecycleState({
               draft: event.runtime_draft,
               draftFingerprint: event.runtime_draft_fingerprint,
               draftStale: event.runtime_draft_stale ?? true,
@@ -190,16 +193,16 @@ export async function getProjectWorkspace(
             eventDate: typeof event.date === "string" ? event.date : null,
           }
         : null,
-      brief: brief
+      brief: briefRow
         ? {
-            project_id: brief.project_id,
-            definition_id: brief.definition_id,
-            definition_version: brief.definition_version,
-            revision: brief.revision,
-            title: brief.title,
-            summary: brief.summary,
-            content: brief.content,
-            updated_at: brief.updated_at,
+            project_id: briefRow.project_id,
+            definition_id: briefRow.definition_id,
+            definition_version: briefRow.definition_version,
+            revision: briefRow.revision,
+            title: briefRow.title,
+            summary: briefRow.summary,
+            content: briefRow.content,
+            updated_at: briefRow.updated_at,
           }
         : null,
       indicators,

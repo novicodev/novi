@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { availablePortfolioDemos, getPortfolioFamily, portfolioFamilies, previewPortfolioDemos } from "./catalog";
-import { catalogEventCategories, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "./catalogFilters";
+import { catalogEventCategories, catalogHref, filterCatalogFamilies, parseCatalogEventType, visibleCatalogCategories } from "./catalogFilters";
 
 const visible = [...availablePortfolioDemos, ...previewPortfolioDemos];
 
@@ -16,8 +16,8 @@ describe("catalog celebration classification", () => {
 
   it("preserves the public set and curated order within the primary category", () => {
     expect(filterCatalogFamilies(visible)).toEqual(visible);
-    expect(filterCatalogFamilies(visible, "xv")).toEqual(availablePortfolioDemos);
-    expect(filterCatalogFamilies(visible, "boda")).toEqual([]);
+    expect(filterCatalogFamilies(visible, "xv")).toEqual(availablePortfolioDemos.filter(({ slug }) => slug !== "olivo"));
+    expect(filterCatalogFamilies(visible, "boda").map(({ slug }) => slug)).toEqual(["olivo"]);
     expect(filterCatalogFamilies(visible, "cumpleanos")).toEqual([]);
     for (const family of portfolioFamilies) {
       for (const { id } of catalogEventCategories) {
@@ -36,7 +36,7 @@ describe("catalog celebration classification", () => {
   });
 
   it("shows only categories represented by visible demos, including noncommercial previews", () => {
-    expect(visibleCatalogCategories(visible).map(({ id }) => id)).toEqual(["xv", "first-communion"]);
+    expect(visibleCatalogCategories(visible).map(({ id }) => id)).toEqual(["xv", "boda", "first-communion"]);
     expect(visibleCatalogCategories([])).toEqual([]);
     const [luz] = filterCatalogFamilies(visible, "first-communion");
     expect(luz.slug).toBe("luz-de-gracia");
@@ -46,6 +46,10 @@ describe("catalog celebration classification", () => {
 
   it.each([undefined, "", "otro", "graduacion", "XV", "__proto__", ["xv", "boda"]])("falls back safely for %j", (value) => {
     expect(parseCatalogEventType(value)).toBeUndefined();
+  });
+  it("writes the address of a celebration and of one of its lines", () => {
+    expect(catalogHref("boda")).toBe("/invitaciones?evento=boda");
+    expect(catalogHref("xv", "clasicas")).toBe("/invitaciones?evento=xv&linea=clasicas");
   });
   it("accepts supported categories even when they currently have no visible designs", () => {
     for (const { id } of catalogEventCategories) expect(parseCatalogEventType(id)).toBe(id);

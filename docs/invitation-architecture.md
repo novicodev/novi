@@ -23,9 +23,10 @@ src/invitations/
   kit/
     primitives/           # vistas funcionales existentes; layout del template
     countdown/           # un solo hook y cálculo temporal
-    guest/               # contexto, formato y sanitización
+    guest/               # contexto, saludo y sanitización
     rsvp/ + music/       # comportamiento común
     motion/              # mejora progresiva con reduced motion
+    scenes/              # motor de scroll, datos de XV y respuesta por WhatsApp de los diseños por escenas
     assets/              # helpers de media
   runtime/
     registry.ts          # fachada de compatibilidad sobre templates/registry.ts
@@ -138,6 +139,21 @@ Los lectores leen `release`, buscan la definición y validan con su
 `templates/registry.test.tsx` recorre el registro y exige fixtures abundante y
 reducido por versión, que compilen, validen como draft y publicado, y rendericen.
 
+### Qué descarga un invitado
+
+Todas las invitaciones vendidas salen de la misma ruta, `/[slug]`. El `import()` de
+`load` separa el código en el servidor, pero no en el navegador: Next.js reúne en esa
+ruta los componentes de cliente de todas las plantillas y cada invitado los descarga,
+aunque su invitación use una sola
+([guía de Next.js](https://nextjs.org/docs/app/guides/lazy-loading#importing-client-components)).
+
+Por eso lo pesado de un diseño, como sus escenas o su bordado, se trae con `import()`
+desde un archivo de cliente, dentro del efecto que lo monta: `LiveScenes.tsx` en los
+diseños por escenas y `Embroidery.tsx` en Hilo azul. Un `import` normal de ese código en
+cualquier archivo `"use client"` de la plantilla, aunque sea por una constante, vuelve a
+repartirlo a todos. `pnpm test:runtime-bundle`, después de `pnpm build`, mide lo que
+comparten todas las invitaciones y falla si pasa del límite; también corre en cada PR.
+
 ### Archivos que se tocan para añadir una plantilla
 
 1. La carpeta `templates/<id>/vN/`: `Invitation.tsx` + CSS, `manifest.ts`,
@@ -150,9 +166,14 @@ reducido por versión, que compilen, validen como draft y publicado, y renderice
 
 Siguen siendo explícitos, fuera del alcance de #366: la familia comercial en
 `lib/portfolio/catalog.ts`; reglas de onboarding por diseño
-(`lib/onboarding/filter.ts`, `lib/actions/project-onboarding.ts`); el alcance
-del piloto de producción simplificada (`production/actions.ts`, #365); y los
-literales de release en SQL, que requieren migración tras el inventario de #363.
+(`lib/onboarding/filter.ts`, `lib/actions/project-onboarding.ts`); y los diseños
+que usan la producción simplificada (`production/flag.ts`, #365). Desde #400 una
+familia nueva no requiere migración: la base comprueba pago, alcance, revisión,
+dueño del archivo y que la release sea la del diseño pedido, y la receta exacta
+la valida la aplicación. Las tres familias anteriores (Rosa, XV romántico y Luz)
+conservan sus reglas v1 en SQL; una v2 de ellas sí la requiere. Una plantilla de
+XV reutiliza documento y compilador de `templates/xvRecipe/` y solo declara su
+aspecto.
 Una versión nueva de un diseño existente (v2) se registra igual; la anterior
 queda con `selectable: false` y `production: null`, de modo que sigue
 renderizando sus snapshots y solo hay una receta de producción por diseño.

@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { saveAutomaticDraft } from "@/invitations/production/automaticDraft";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 import { hashOnboardingToken } from "@/lib/onboarding/access";
 import { EventFormAnswersSchema } from "@/lib/onboarding/answersSchema";
@@ -9,11 +10,12 @@ import { resolveFormDefinition } from "@/lib/onboarding/filter";
 import { evaluateRoute, sanitizeReachableAnswers, visibleFields } from "@/lib/onboarding/graph";
 import { validateWizardTree } from "@/lib/onboarding/wizard";
 import { resolveDefinition, validateBriefSave } from "@/lib/project-brief/definition";
-import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, classifyProjectAsset, PROJECT_ASSET_PURPOSES, clientProjectAssetPath, validateProjectAssetUpload, normalizeProjectAssetIntent } from "@/lib/storage/project-assets";
-import { AssetOperationIdSchema, uploadRecoverableAsset, findRecoverableAsset, deleteRecoverableAsset, pendingAssetOperations, isCreativeAsset } from "@/lib/storage/project-asset-recovery";
+import { CREATIVE_PROJECT_ASSET_PURPOSE_FILTER, classifyProjectAsset, PROJECT_ASSET_PURPOSES, clientProjectAssetPath, validateProjectAssetUpload, normalizeProjectAssetIntent, MAX_CLIENT_PROJECT_ASSETS, PROJECT_ASSETS_BUCKET, type ProjectAssetValidationError } from "@/lib/storage/project-assets";
+import { AssetOperationIdSchema, uploadRecoverableAsset, findRecoverableAsset, deleteRecoverableAsset, pendingAssetOperations, isCreativeAsset, discardPendingUploads, promoteHeroAsset } from "@/lib/storage/project-asset-recovery";
 import { evaluateXvReadiness } from "@/lib/onboarding/xvReadiness";
 import { loadProjectCommercialAccess } from "@/lib/commercial/project-access";
 import { productionDefinition, validateProductionAnswers } from "@/lib/onboarding/production";
+import { photoDescription, PHOTO_TYPES, PHOTO_TYPE_ERROR } from "@/lib/onboarding/photos";
 
 // ── Tokenized rate limiting (onboarding-specific, fail-closed, no PII) ──────
 // Plan § "Rate limiting tokenizado": 20 req/min por token hash. Reutiliza el
@@ -42,6 +44,17 @@ function observeOnboarding(requestHashPrefix: string, code: string, status: "acc
   const entry = { hashPrefix: requestHashPrefix.slice(0, 8), code, latencyMs: Date.now() - startedAt, status };
   (status === "accepted" ? console.info : console.warn)(`project_onboarding ${status}`, entry);
 }
+
+/** Long enough to fill in the whole form before reaching the photo step. */
+const PHOTO_LINK_SECONDS = 6 * 60 * 60;
+/** Uploads older than this are no longer in progress in another tab. */
+const STALLED_UPLOAD_MS = 10 * 60 * 1000;
+const FILE_ERRORS: Record<ProjectAssetValidationError, string> = {
+  FILE_TOO_LARGE: "El archivo pesa demasiado. Usa una versión más liviana.",
+  INVALID_MIME_TYPE: PHOTO_TYPE_ERROR,
+  INVALID_FILE: "No pudimos leer ese archivo. Prueba con otra foto.",
+  FILE_NAME_TOO_LONG: "El nombre del archivo es demasiado largo. Cámbialo y reintenta.",
+};
 
 type Result<T> = { success: true; data: T } | { success: false; error: string; code: string };
 const TokenSchema = z.string().min(32).max(256);
@@ -104,6 +117,12 @@ export async function getProjectOnboarding(token: string): Promise<Result<Record
     if (!pending.success) return pending;
     const merged = new Map<string, Record<string, unknown>>((assets ?? []).map((row) => [row.id, row]));
     for (const row of pending.data) merged.set(String(row.id), row);
+    // The bucket is private: the photo step needs temporary links for its thumbnails.
+    const photos = commercial.production ? [...merged.values()].filter((row) => !row.recovery_state && PHOTO_TYPES.includes(String(row.mime_type))) : [];
+    if (photos.length) {
+      const { data: links } = await supabase.storage.from(PROJECT_ASSETS_BUCKET).createSignedUrls(photos.map((row) => String(row.storage_path)), PHOTO_LINK_SECONDS);
+      photos.forEach((row, index) => merged.set(String(row.id), { ...row, preview_url: links?.[index]?.signedUrl || null }));
+    }
     return { success: true, data: { access, project, event, brief, assets: [...merged.values()], capabilities: commercial.onboardingCapabilities, entitlements: commercial.entitlements, production: commercial.production, catalogDesignId: commercial.catalogDesignId } };
   } catch {
     return { success: false, error: "No pudimos verificar los servicios contratados", code: "COMMERCIAL_UNAVAILABLE" };
@@ -269,6 +288,7 @@ export async function completeProjectOnboarding(input: unknown): Promise<Result<
     return { success: false, error: "No pudimos finalizar", code: "DB_ERROR" };
   }
   observeOnboarding(hash, "ACCEPTED", "accepted", startedAt);
+  if (commercial.production) await saveAutomaticDraft(access.project_id);
   return { success: true, data: { projectId: data.project_id, revision: data.revision } };
 }
 
@@ -291,7 +311,7 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
   const validation = validateProjectAssetUpload(file);
   if (!validation.valid) {
     observeOnboarding(hash, "VALIDATION_ERROR", "rejected", startedAt);
-    return { success: false, error: `Archivo inválido: ${validation.reason}`, code: "VALIDATION_ERROR" };
+    return { success: false, error: FILE_ERRORS[validation.reason], code: "VALIDATION_ERROR" };
   }
   const { supabase, access } = await findAccess(token);
   if (!access || access.status !== "active") {
@@ -307,19 +327,37 @@ export async function uploadProjectOnboardingAsset(formData: FormData): Promise<
     return { success: false, error: "Selecciona una foto principal o de galería", code: "INVALID_CLASSIFICATION" };
   }
   if (intent === "gallery" && !commercial.entitlements.includes("gallery")) return { success: false, error: "La galería no está contratada", code: "VALIDATION_ERROR" };
-  const semantic = normalizeProjectAssetIntent({ purpose: classification.purpose, usageConsentAt: classification.usageConsentAt, mimeType: file.type, assetIntent: intent, displayOrder: formData.get("displayOrder"), approvedAlt: formData.get("approvedAlt"), approvedCaption: null, focalPoint: null, cropMode: null, audioTitle: null, audioArtist: null });
+  let approvedAlt = formData.get("approvedAlt");
+  if (commercial.production && !approvedAlt) {
+    const { data: event } = await supabase.from("events").select("form_answers").eq("project_id", access.project_id).maybeSingle();
+    approvedAlt = photoDescription(event?.form_answers ?? {}, intent as "hero" | "gallery", Number(formData.get("displayOrder") ?? 0));
+  }
+  const semantic = normalizeProjectAssetIntent({ purpose: classification.purpose, usageConsentAt: classification.usageConsentAt, mimeType: file.type, assetIntent: intent, displayOrder: formData.get("displayOrder"), approvedAlt, approvedCaption: null, focalPoint: null, cropMode: null, audioTitle: null, audioArtist: null });
   if (!semantic.valid) return { success: false, error: "Revisa la descripción y la autorización de la foto", code: "VALIDATION_ERROR" };
   const operation = AssetOperationIdSchema.safeParse(formData.get("operationId"));
   if (!operation.success) return { success: false, error: "Identificador de carga inválido", code: "VALIDATION_ERROR" };
   const ext = file.name.split(".").pop() ?? "bin";
   const path = clientProjectAssetPath(access.project_id, operation.data, ext);
   const metadata = semantic.data;
-  const result = await uploadRecoverableAsset(supabase, {
-    id: operation.data, project_id: access.project_id, storage_path: path, filename: file.name,
+  const projectId = access.project_id;
+  const isHero = commercial.production && metadata.assetIntent === "hero";
+  let limit: number = MAX_CLIENT_PROJECT_ASSETS;
+  if (commercial.production) {
+    await discardPendingUploads(supabase, projectId, (other) => other.id !== operation.data && (other.deleting || other.startedAt < Date.now() - STALLED_UPLOAD_MS));
+    // A new main photo takes the place of the previous one, so for a moment both exist.
+    if (isHero && (await supabase.from("project_assets").select("id").eq("project_id", projectId).eq("asset_intent", "hero").maybeSingle()).data) limit += 1;
+  }
+  let result = await uploadRecoverableAsset(supabase, {
+    id: operation.data, project_id: projectId, storage_path: path, filename: file.name,
     mime_type: file.type, byte_size: file.size, purpose: classification.purpose,
-    usage_consent_at: classification.usageConsentAt, asset_intent: metadata.assetIntent,
-    display_order: metadata.displayOrder, approved_alt: metadata.approvedAlt,
-  }, Buffer.from(await file.arrayBuffer()), 5);
+    usage_consent_at: classification.usageConsentAt, asset_intent: isHero ? null : metadata.assetIntent,
+    display_order: metadata.displayOrder, approved_alt: isHero ? null : metadata.approvedAlt,
+  }, Buffer.from(await file.arrayBuffer()), limit);
+  if (commercial.production && !result.success) await discardPendingUploads(supabase, projectId, (failed) => failed.id === operation.data);
+  if (isHero && result.success) {
+    const promoted = await promoteHeroAsset(supabase, projectId, operation.data, metadata.approvedAlt!);
+    if (!promoted.success) result = promoted;
+  }
   observeOnboarding(hash, result.success ? "ACCEPTED" : result.code, result.success ? "accepted" : "rejected", startedAt);
   return result;
 }

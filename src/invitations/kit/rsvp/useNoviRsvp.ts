@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/client";
 import { getNoviRsvpState, submitNoviRsvp, type NoviRsvpState } from "@/lib/guest-rsvp/novi-rsvp";
 import { isTokenShape } from "@/lib/guest-rsvp/token-validation";
 
+/** What the guest reads once their answer is saved. */
+export const SAVED = { confirmed: "Tu asistencia está confirmada. ¡Te esperamos!", declined: "Registramos que no podrás asistir. Gracias por avisarnos." };
+
 /** Mounted per token + slug by NoviRsvp; identity/state never cross contexts. */
 export function useNoviRsvp(slug: string, token: string) {
   const [guest, setGuest] = useState<NoviRsvpState | null>(null);
@@ -44,7 +47,7 @@ export function useNoviRsvp(slug: string, token: string) {
       if (!mounted.current) return;
       if (!persisted) throw new Error("Response unavailable");
       setGuest(current => current ? { ...current, status: persisted } : null);
-      setMessage(persisted === "confirmed" ? "Tu asistencia está confirmada. ¡Te esperamos!" : "Registramos que no podrás asistir. Gracias por avisarnos.");
+      setMessage(persisted === "confirmed" ? SAVED.confirmed : SAVED.declined);
     } catch {
       if (mounted.current) setMessage("No fue posible guardar tu respuesta. Puedes intentarlo de nuevo.");
     } finally {

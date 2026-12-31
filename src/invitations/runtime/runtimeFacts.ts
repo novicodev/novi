@@ -43,6 +43,13 @@ export type RuntimeFacts = {
   }>;
   rsvpCandidate?: RuntimeFact<{ channel: "whatsapp"; contact: string; deadline?: string }>;
   music?: RuntimeFact<{ requested: boolean; eligible: boolean }>;
+  /** Only weddings: `templates/weddingRecipe` takes it to the document. */
+  wedding?: RuntimeFact<{
+    ceremony?: "religious" | "civil";
+    story?: string;
+    children?: "welcome" | "adults_only";
+    giftRegistryUrl?: string;
+  }>;
 };
 
 export type RuntimeFactsInput = {
@@ -56,6 +63,8 @@ const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 const RSVP_CONTACT_PATTERN = /^[+()\d\s-]+$/;
 const DRESS_CODES = ["formal", "semi_formal", "smart_casual", "unspecified"] as const;
 const GIFT_MODES = ["none", "cash_envelopes", "transfer", "external_registry", "novi_registry", "other"] as const;
+const CEREMONY_TYPES = ["religious", "civil"] as const;
+const CHILDREN_POLICIES = ["welcome", "adults_only"] as const;
 const RESERVED_COLORS = ["white", "gold", "pink", "black", "red", "blue"] as const;
 
 function text(value: unknown, maxLength: number): string | null {
@@ -76,6 +85,12 @@ function stringFact(value: unknown, source: RuntimeFactSource, maxLength: number
 
 function enumValue<const T extends readonly string[]>(value: unknown, values: T): T[number] | null {
   return typeof value === "string" && values.includes(value as T[number]) ? value as T[number] : null;
+}
+
+/** Answers of a `color-choice` field: the form joins every color chosen with "|". */
+function enumValues<const T extends readonly string[]>(value: unknown, values: T): Array<T[number]> {
+  if (typeof value !== "string") return [];
+  return [...new Set(value.split("|"))].flatMap((item) => enumValue(item.trim(), values) ?? []);
 }
 
 function validDate(value: unknown): value is string {
@@ -100,6 +115,15 @@ function eventType(value: unknown): "xv" | "wedding" | "birthday" | "other" {
   if (value === "boda" || value === "wedding") return "wedding";
   if (value === "cumpleanos" || value === "birthday") return "birthday";
   return "other";
+}
+
+function isWedding(answers: AnswersTree): boolean {
+  return eventType(answers.type) === "wedding";
+}
+
+/** Older weddings only have a free note about the ceremony, so they keep one moment. */
+function hasWeddingCeremony(answers: AnswersTree): boolean {
+  return isWedding(answers) && enumValue(answers.ceremonyType, CEREMONY_TYPES) !== null;
 }
 
 function resolveApprovedMessage(answers: AnswersTree): RuntimeFact<string> {
@@ -167,7 +191,16 @@ function resolveMoments(answers: AnswersTree): RuntimeFact<RuntimeMoment[]> {
       sourcePrefix: "reception",
     });
   } else {
-    addMoment({ kind: "event", time: answers.time, name: answers.location, address: answers.address, sourcePrefix: "event" });
+    if (hasWeddingCeremony(answers)) {
+      addMoment({
+        kind: "ceremony",
+        time: answers.ceremonyTime,
+        name: answers.ceremonyVenue,
+        address: answers.ceremonyAddress,
+        sourcePrefix: "ceremony",
+      });
+    }
+    addMoment({ kind: isWedding(answers) ? "reception" : "event", time: answers.time, name: answers.location, address: answers.address, sourcePrefix: "event" });
   }
 
   if (moments.length > 0) return { presence: "present", value: moments, sources: [...new Set(sources)] };
@@ -176,21 +209,24 @@ function resolveMoments(answers: AnswersTree): RuntimeFact<RuntimeMoment[]> {
 }
 
 function resolveReservedColors(answers: AnswersTree): RuntimeFacts["reservedColors"] {
-  if (answers.xvHasReservedColors === "no") return { presence: "absent", reason: "not-applicable" };
-  if (answers.xvHasReservedColors !== "yes") return { presence: "absent", reason: "not-provided" };
-  const selected = enumValue(answers.xvReservedColors, RESERVED_COLORS);
-  const other = text(answers.xvReservedColorsOther, 120);
-  if (!selected && !other) {
-    const supplied = answers.xvReservedColors !== undefined || answers.xvReservedColorsOther !== undefined;
+  // Weddings use the same questions without the XV prefix.
+  const key = isWedding(answers) ? "reservedColors" : "xvReservedColors";
+  const decision = isWedding(answers) ? "hasReservedColors" : "xvHasReservedColors";
+  if (answers[decision] === "no") return { presence: "absent", reason: "not-applicable" };
+  if (answers[decision] !== "yes") return { presence: "absent", reason: "not-provided" };
+  const tokens = enumValues(answers[key], RESERVED_COLORS);
+  const other = text(answers[`${key}Other`], 120);
+  if (!tokens.length && !other) {
+    const supplied = answers[key] !== undefined || answers[`${key}Other`] !== undefined;
     return { presence: "absent", reason: supplied ? "invalid" : "not-provided" };
   }
   return {
     presence: "present",
-    value: { tokens: selected ? [selected] : [], ...(other ? { other } : {}) },
+    value: { tokens, ...(other ? { other } : {}) },
     sources: [
-      "form_answers.xvHasReservedColors",
-      ...(selected ? ["form_answers.xvReservedColors" as const] : []),
-      ...(other ? ["form_answers.xvReservedColorsOther" as const] : []),
+      `form_answers.${decision}`,
+      ...(tokens.length ? [`form_answers.${key}` as const] : []),
+      ...(other ? [`form_answers.${key}Other` as const] : []),
     ],
   };
 }
@@ -202,7 +238,10 @@ function resolveMapsCandidates(answers: AnswersTree): RuntimeFacts["mapsCandidat
           { moment: "ceremony", value: answers.ceremonyMapsUrl, reachable: answers.hasReligiousCeremony === "yes", source: "form_answers.ceremonyMapsUrl" },
           { moment: "reception", value: answers.receptionMapsUrl, reachable: true, source: "form_answers.receptionMapsUrl" },
         ]
-      : [{ moment: "event", value: answers.mapsUrl, reachable: true, source: "form_answers.mapsUrl" }];
+      : [
+          { moment: "ceremony", value: answers.ceremonyMapsUrl, reachable: hasWeddingCeremony(answers), source: "form_answers.ceremonyMapsUrl" },
+          { moment: isWedding(answers) ? "reception" : "event", value: answers.mapsUrl, reachable: true, source: "form_answers.mapsUrl" },
+        ];
   const candidates: Array<{ moment: RuntimeMoment["kind"]; url: string }> = [];
   const sources: RuntimeFactSource[] = [];
   let invalid = false;
@@ -220,6 +259,30 @@ function resolveMapsCandidates(answers: AnswersTree): RuntimeFacts["mapsCandidat
   return { presence: "absent", reason: invalid ? "invalid" : "not-provided" };
 }
 
+function resolveWedding(answers: AnswersTree, capabilities: ReadonlySet<string>): NonNullable<RuntimeFacts["wedding"]> {
+  const ceremony = enumValue(answers.ceremonyType, CEREMONY_TYPES);
+  const story = text(answers.coupleStory, 500);
+  const children = enumValue(answers.children, CHILDREN_POLICIES);
+  const giftRegistryUrl = capabilities.has("gifts") && answers.gifts === "external_registry" ? httpsUrl(answers.giftRegistryUrl) : null;
+  const value = {
+    ...(ceremony ? { ceremony } : {}),
+    ...(story ? { story } : {}),
+    ...(children ? { children } : {}),
+    ...(giftRegistryUrl ? { giftRegistryUrl } : {}),
+  };
+  if (Object.keys(value).length === 0) return { presence: "absent", reason: "not-provided" };
+  return {
+    presence: "present",
+    value,
+    sources: [
+      ...(ceremony ? ["form_answers.ceremonyType" as const] : []),
+      ...(story ? ["form_answers.coupleStory" as const] : []),
+      ...(children ? ["form_answers.children" as const] : []),
+      ...(giftRegistryUrl ? ["form_answers.giftRegistryUrl" as const] : []),
+    ],
+  };
+}
+
 /**
  * Build the private, server-owned factual projection consumed by runtime
  * builders. Callers pass the already corrected/reachability-filtered answers;
@@ -230,6 +293,8 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
   const capabilities = new Set(normalizeCapabilities(input.capabilities));
   const typeAnswer = input.answers.type;
   const normalizedType = eventType(typeAnswer ?? input.identity.type);
+  /** Same question, one id per form: XV keeps its prefix, weddings use the plain name. */
+  const answerId = (xvId: string, weddingId: string) => normalizedType === "wedding" ? weddingId : xvId;
   const protagonistKey = normalizedType === "xv"
     ? "xvDisplayName"
     : normalizedType === "wedding"
@@ -259,9 +324,12 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
     mapsCandidates: resolveMapsCandidates(input.answers),
   };
 
+  if (normalizedType === "wedding") facts.wedding = resolveWedding(input.answers, capabilities);
+
   if (capabilities.has("dress_code")) {
     const code = enumValue(input.answers.xvDressCode ?? input.answers.dressCode, DRESS_CODES);
-    const notes = text(input.answers.xvDressCodeNotes, 200);
+    const notesId = answerId("xvDressCodeNotes", "dressCodeNotes");
+    const notes = text(input.answers[notesId], 200);
     const raw = input.answers.xvDressCode ?? input.answers.dressCode;
     facts.dressCode = code
       ? {
@@ -269,7 +337,7 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
           value: { code, ...(notes ? { notes } : {}) },
           sources: [
             input.answers.xvDressCode !== undefined ? "form_answers.xvDressCode" : "form_answers.dressCode",
-            ...(notes ? ["form_answers.xvDressCodeNotes" as const] : []),
+            ...(notes ? [`form_answers.${notesId}` as const] : []),
           ],
         }
       : { presence: "absent", reason: raw === undefined ? "not-provided" : "invalid" };
@@ -278,7 +346,8 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
   if (capabilities.has("gifts")) {
     const raw = input.answers.xvGifts ?? input.answers.gifts;
     const mode = enumValue(raw, GIFT_MODES);
-    const details = text(input.answers.xvGiftDetails, 500);
+    const detailsId = answerId("xvGiftDetails", "giftDetails");
+    const details = text(input.answers[detailsId], 500);
     facts.gifts = raw === "undecided"
       ? { presence: "absent", reason: "not-provided" }
       : mode
@@ -287,26 +356,31 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
           value: { mode, ...(details ? { details } : {}) },
           sources: [
             input.answers.xvGifts !== undefined ? "form_answers.xvGifts" : "form_answers.gifts",
-            ...(details ? ["form_answers.xvGiftDetails" as const] : []),
+            ...(details ? [`form_answers.${detailsId}` as const] : []),
           ],
         }
       : { presence: "absent", reason: raw === undefined ? "not-provided" : "invalid" };
   }
 
-  const rsvpMode = normalizedType === "xv" ? resolveXvRsvpMode([...capabilities]) : null;
+  // The team can still turn off the confirmation of a wedding by hand.
+  const acceptsRsvp = normalizedType === "xv" || (normalizedType === "wedding" && input.answers.rsvp !== false);
+  const rsvpMode = acceptsRsvp ? resolveXvRsvpMode([...capabilities]) : null;
   if (rsvpMode === "whatsapp") {
-    const active = text(input.answers.xvRsvpPhone, 100);
-    const legacy = text(input.answers.xvRsvpContact, 100);
+    const phoneId = answerId("xvRsvpPhone", "rsvpPhone");
+    const deadlineId = answerId("xvRsvpDeadline", "rsvpDeadline");
+    const active = text(input.answers[phoneId], 100);
+    const legacy = normalizedType === "xv" ? text(input.answers.xvRsvpContact, 100) : null;
     const contact = active ?? legacy;
-    const deadline = validDate(input.answers.xvRsvpDeadline) ? input.answers.xvRsvpDeadline : null;
-    const rawContact = input.answers.xvRsvpPhone ?? input.answers.xvRsvpContact;
+    const deadlineAnswer = input.answers[deadlineId];
+    const deadline = validDate(deadlineAnswer) ? deadlineAnswer : null;
+    const rawContact = input.answers[phoneId] ?? input.answers.xvRsvpContact;
     facts.rsvpCandidate = contact && RSVP_CONTACT_PATTERN.test(contact)
       ? {
           presence: "present",
           value: { channel: "whatsapp", contact, ...(deadline ? { deadline } : {}) },
           sources: [
-            active ? "form_answers.xvRsvpPhone" : "form_answers.xvRsvpContact",
-            ...(deadline ? ["form_answers.xvRsvpDeadline" as const] : []),
+            active ? `form_answers.${phoneId}` as const : "form_answers.xvRsvpContact",
+            ...(deadline ? [`form_answers.${deadlineId}` as const] : []),
           ],
         }
       : {
@@ -325,6 +399,9 @@ export function resolveRuntimeFacts(input: RuntimeFactsInput): RuntimeFacts {
         ...(reference ? ["form_answers.xvMusicInfo" as const] : []),
       ],
     };
+  } else if (capabilities.has("music") && normalizedType === "wedding" && text(input.answers.musicInfo, 500)) {
+    // The form only asks for a song when music was bought, so naming one is the request.
+    facts.music = { presence: "present", value: { requested: true, eligible: true }, sources: ["form_answers.musicInfo"] };
   } else if (capabilities.has("music")) {
     facts.music = { presence: "absent", reason: "not-provided" };
   }

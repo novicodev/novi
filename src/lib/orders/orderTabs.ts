@@ -35,12 +35,13 @@ export type OrderLoad =
   | "agreedTotal"
   | "paymentSummary"
   | "paymentHistory"
+  | "wompi"
   | "guests";
 
 export const ORDER_TAB_LOADS: Record<OrderTab, readonly OrderLoad[]> = {
   resumen: ["activation", "onboarding", "agreedTotal", "paymentSummary"],
-  datos: ["activation", "onboarding", "clientInformation", "assets", "correction", "paymentSummary"],
-  diseno: ["assets"],
-  pagos: ["activation", "onboarding", "agreedTotal", "paymentSummary", "paymentHistory"],
+  datos: ["activation", "onboarding", "clientInformation", "assets", "correction"],
+  diseno: ["assets", "paymentSummary"],
+  pagos: ["activation", "onboarding", "agreedTotal", "paymentSummary", "paymentHistory", "wompi"],
   invitados: ["activation", "organizer", "guests"],
 };

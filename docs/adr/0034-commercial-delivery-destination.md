@@ -121,3 +121,16 @@ nuevos cierres Astro con extras sin evidencia. Esta entrega solo valida local.
 Reversión: volver a la UI previa y restaurar el cuerpo anterior del helper para
 operaciones nuevas mediante otra migración revisada, preservando snapshots,
 replays y guards existentes. Nunca rellenar variantes ni borrar evidencias.
+
+## Destino propuesto desde la receta (2026-12-29)
+
+El propietario aprobó sobre una muestra que la revisión del pedido proponga dónde
+se arma cada diseño. Sustituye, solo para la pantalla, «sin defaults ni inferencias
+desde ausencia de receta»: si la selección tiene una receta registrada propone Novi;
+si no la tiene, producción manual. El administrador ve el destino antes de confirmar
+y puede cambiarlo. Una variante solo se asume cuando el diseño tiene una.
+
+El contrato no cambia: `delivery` y `variant` viajan explícitos, el servidor y la base
+los validan igual y un extra que la release no ejecuta sigue sin poder cerrarse en Novi.
+Un extra pedido que Novi no puede entregar no se retira solo: la pantalla exige decidir
+entre quitarlo o armar el pedido a mano.

@@ -1,3 +1,5 @@
+import type { CommercialAddonId } from "@/lib/commercial/addons";
+
 export const portfolioFamilySlugs = [
   "jardin-encantado",
   "vino-editorial",
@@ -8,6 +10,12 @@ export const portfolioFamilySlugs = [
   "ritual-dorado",
   "cielo-floral",
   "luz-de-gracia",
+  "cuento-de-hadas",
+  "hilo-azul",
+  "vitral",
+  "jardin-de-papel",
+  "dalia-coral",
+  "olivo",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -25,6 +33,12 @@ export const portfolioVariantSlugs = [
   "azul-ceremonial",
   "cielo-luminoso",
   "arco-eucaristico",
+  "castillo",
+  "bordado",
+  "vidriera",
+  "recorte",
+  "flor-gigante",
+  "papeleria",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -42,9 +56,10 @@ export type PortfolioVariant = {
 
 export type PortfolioFamily = {
   slug: PortfolioFamilySlug;
+  /** Public catalog number ("01"). Permanent: never reassigned, even if the design is retired. */
+  number: string;
+  /** Short descriptive tag shown next to the number; not the design's identity. */
   name: string;
-  /** Main color shown on the catalog card; detail and request keep `name`. */
-  catalogLabel?: string;
   eventType: string;
   /** Editorial discovery only; grants no commercial or production eligibility. */
   catalogEventType: PortfolioEventType;
@@ -63,7 +78,14 @@ export type PortfolioFamily = {
   demoKind?: PortfolioDemoKind;
   /** False when the commercial request funnel cannot represent this event yet. */
   requestEnabled?: boolean;
+  /** Extras nobody can deliver with this design, so the configurator never offers them. */
+  unavailableAddons?: readonly CommercialAddonId[];
+  /** Line with its own base price and its own place in the catalog. Without one, the design is a classic. */
+  collection?: PortfolioCollection;
 };
+
+/** "Invitaciones en movimiento": scenes that draw themselves while the guest scrolls. */
+export type PortfolioCollection = "en-movimiento";
 
 /**
  * Public commercial discovery data only. Operational origins, repository
@@ -72,8 +94,8 @@ export type PortfolioFamily = {
 export const portfolioFamilies: readonly PortfolioFamily[] = [
   {
     slug: "jardin-encantado",
+    number: "01",
     name: "Jardín verde",
-    catalogLabel: "Verde",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv", "boda"],
@@ -102,32 +124,33 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "vino-editorial",
-    name: "Vino moderno",
-    catalogLabel: "Vino",
+    number: "02",
+    name: "Moño rosa",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
-    description: "Color vino, letras protagonistas y detalles en oro rosa.",
-    tags: ["Editorial", "Tipográfica", "Intensa"],
+    description: "Un moño de satén, rosas en acuarela y detalles en oro rosa.",
+    tags: ["Romántica", "Floral", "Delicada"],
     thumbnail: "/portfolio/vino-editorial.webp",
-    alt: "Portada de Vino moderno: caligrafía dorada sobre fondo vino y líneas geométricas.",
+    alt: "Portada de Moño rosa: moño de satén y rosas en acuarela alrededor del nombre ficticio Alma.",
     primaryVariant: "vino-tipografico",
     variants: [
       {
         slug: "vino-tipografico",
-        name: "Vino tipográfico",
+        name: "Moño de satén",
         thumbnail: "/portfolio/vino-editorial.webp",
-        alt: "Portada tipográfica en vino oscuro con el nombre ficticio Alma en caligrafía dorada.",
+        alt: "Portada en crema y rosa con moño, marco en oro rosa y el nombre ficticio Alma en caligrafía.",
       },
     ],
     familyRoute: "/invitaciones/vino-editorial",
     demoRoute: "/invitaciones/vino-editorial/demo",
+    demoKind: "native",
     readiness: "ready",
   },
   {
     slug: "cielo-de-ensueno",
+    number: "03",
     name: "Azul lavanda",
-    catalogLabel: "Morado",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
@@ -162,6 +185,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "tierra-editorial",
+    number: "04",
     name: "Neutro moderno",
     eventType: "XV años · Cumpleaños",
     catalogEventType: "xv",
@@ -185,8 +209,8 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "rosa-ceremonial",
+    number: "05",
     name: "Rosa floral",
-    catalogLabel: "Rosa",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
@@ -220,7 +244,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     readiness: "ready",
   },
   {
-    slug: "xv-romantico", name: "XV romántico", eventType: "XV años", catalogEventType: "xv", requestEventTypes: ["xv"],
+    slug: "xv-romantico", number: "06", name: "XV romántico", eventType: "XV años", catalogEventType: "xv", requestEventTypes: ["xv"],
     description: "Papelería floral, fecha protagonista y fotografía editorial.", tags: ["Romántica", "Floral"],
     thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Flores rosas y tul sobre papel marfil, sin datos de clientes.",
     primaryVariant: "jardin-floral", variants: [{ slug: "jardin-floral", name: "Jardín floral", thumbnail: "/invitation-releases/xv-romantico/v1/floral.webp", alt: "Arte floral sintético de la release romántica." }],
@@ -228,6 +252,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "ritual-dorado",
+    number: "07",
     name: "Azul y dorado",
     eventType: "XV años",
     catalogEventType: "xv",
@@ -251,22 +276,22 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "cielo-floral",
+    number: "08",
     name: "Cielo floral",
-    catalogLabel: "Azul",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Flores lavanda, luz de luna y una atmósfera de cuento.",
     tags: ["Etérea", "Floral", "Soñadora"],
     thumbnail: "/portfolio/cielo-floral.webp",
-    alt: "Escena azul y lavanda con flores, luna y luz dorada.",
+    alt: "Portada de Cielo floral: glicinas y campo de lavanda bajo una luna llena con el nombre ficticio Alma.",
     primaryVariant: "cielo-luminoso",
     variants: [
       {
         slug: "cielo-luminoso",
         name: "Cielo luminoso",
         thumbnail: "/portfolio/cielo-floral.webp",
-        alt: "Flores lavanda y luz de luna sobre un paisaje azul de fantasía.",
+        alt: "Luna llena con el nombre ficticio Alma, glicinas y un campo de lavanda de noche.",
       },
     ],
     familyRoute: "/invitaciones/cielo-floral",
@@ -275,6 +300,7 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
   },
   {
     slug: "luz-de-gracia",
+    number: "09",
     name: "Luz de Gracia",
     eventType: "Primera Comunión",
     catalogEventType: "first-communion",
@@ -298,17 +324,213 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     demoKind: "native",
     requestEnabled: false,
   },
+  {
+    slug: "cuento-de-hadas",
+    number: "10",
+    name: "Cuento de hadas",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Un castillo que se abre al bajar y una tarde azul que termina de noche.",
+    tags: ["Mágica", "Animada", "Azul"],
+    thumbnail: "/portfolio/cuento-de-hadas.webp",
+    alt: "Portada de Cuento de hadas: quinceañera ilustrada de espaldas frente a un castillo azul y el nombre ficticio Isabella.",
+    primaryVariant: "castillo",
+    variants: [
+      {
+        slug: "castillo",
+        name: "Castillo",
+        thumbnail: "/portfolio/cuento-de-hadas.webp",
+        alt: "Portada de Castillo con una quinceañera ilustrada frente a un castillo y caligrafía azul.",
+      },
+    ],
+    familyRoute: "/invitaciones/cuento-de-hadas",
+    demoRoute: "/invitaciones/cuento-de-hadas/demo",
+    readiness: "ready",
+    demoKind: "native",
+  },
+  {
+    slug: "hilo-azul",
+    number: "12",
+    name: "Hilo azul",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Tu historia bordada con hilo rojo sobre tela, con tu foto impresa en azul.",
+    tags: ["Artesanal", "Animada", "Azul"],
+    thumbnail: "/portfolio/hilo-azul.webp",
+    alt: "Portada de Hilo azul: foto impresa en azul sobre tela, flores bordadas y el nombre ficticio Renata en hilo rojo.",
+    primaryVariant: "bordado",
+    variants: [
+      {
+        slug: "bordado",
+        name: "Bordado",
+        thumbnail: "/portfolio/hilo-azul.webp",
+        alt: "Quinceañera ficticia de espaldas en tonos azules, con flores bordadas al lado y el nombre Renata cosido en rojo.",
+      },
+    ],
+    familyRoute: "/invitaciones/hilo-azul",
+    demoRoute: "/invitaciones/hilo-azul/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "vitral",
+    number: "13",
+    name: "Vitral",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Flores, ventanas y nombre en vidrio de color, que se iluminan mientras bajas.",
+    tags: ["Luminosa", "Animada", "Colorida"],
+    thumbnail: "/portfolio/vitral.webp",
+    alt: "Portada de Vitral: flores de vidrio de color alrededor de una foto en un jardín y el nombre ficticio Renata en vidrio.",
+    primaryVariant: "vidriera",
+    variants: [
+      {
+        slug: "vidriera",
+        name: "Vidriera",
+        thumbnail: "/portfolio/vitral.webp",
+        alt: "Quinceañera ficticia de espaldas en un jardín de noche, enmarcada por rosas y glicinas de vidrio.",
+      },
+    ],
+    familyRoute: "/invitaciones/vitral",
+    demoRoute: "/invitaciones/vitral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "jardin-de-papel",
+    number: "14",
+    name: "Jardín de papel",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Un jardín de papel recortado que se recorre de principio a fin.",
+    tags: ["Floral", "Animada", "Delicada"],
+    thumbnail: "/portfolio/jardin-de-papel.webp",
+    alt: "Portada de Jardín de papel: letras XV recortadas entre flores de papel sobre fondo verde y el nombre ficticio Renata.",
+    primaryVariant: "recorte",
+    variants: [
+      {
+        slug: "recorte",
+        name: "Recorte",
+        thumbnail: "/portfolio/jardin-de-papel.webp",
+        alt: "Letras XV como ventanas de papel, con flores de colores arriba y abajo sobre verde profundo.",
+      },
+    ],
+    familyRoute: "/invitaciones/jardin-de-papel",
+    demoRoute: "/invitaciones/jardin-de-papel/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "dalia-coral",
+    number: "15",
+    name: "Dalia coral",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Una dalia coral que te acompaña en cada parte de la invitación.",
+    tags: ["Floral", "Animada", "Coral"],
+    thumbnail: "/portfolio/dalia-coral.webp",
+    alt: "Portada de Dalia coral: una flor coral muy grande sobre fondo durazno y el nombre ficticio Renata.",
+    primaryVariant: "flor-gigante",
+    variants: [
+      {
+        slug: "flor-gigante",
+        name: "Flor gigante",
+        thumbnail: "/portfolio/dalia-coral.webp",
+        alt: "Flor coral en el centro de una página durazno, con el nombre Renata en letra vino.",
+      },
+    ],
+    familyRoute: "/invitaciones/dalia-coral",
+    demoRoute: "/invitaciones/dalia-coral/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "olivo",
+    number: "16",
+    name: "Olivo",
+    eventType: "Boda",
+    catalogEventType: "boda",
+    requestEventTypes: ["boda"],
+    description: "La papelería de tu boda, con ramas de olivo y la luz de una ventana sobre el papel.",
+    tags: ["Sobria", "Animada", "Verde"],
+    thumbnail: "/portfolio/olivo.webp",
+    alt: "Portada de Olivo: los nombres ficticios Elena y Tomás en tinta verde sobre papel marfil, con ramas de olivo y la luz de una ventana.",
+    primaryVariant: "papeleria",
+    variants: [
+      {
+        slug: "papeleria",
+        name: "Papelería",
+        thumbnail: "/portfolio/olivo.webp",
+        alt: "Papel marfil con los nombres Elena y Tomás, ramas de olivo al pie y la sombra de una ventana.",
+      },
+    ],
+    familyRoute: "/invitaciones/olivo",
+    demoRoute: "/invitaciones/olivo/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
 ];
+
+/** Public design code, e.g. "N°01". */
+export function designCode(family: Pick<PortfolioFamily, "number">) {
+  return `N°${family.number}`;
+}
+
+/** Public variant code, e.g. "01-A"; letters follow the family's variant order. */
+export function variantCode(family: Pick<PortfolioFamily, "number" | "variants">, variantSlug: string) {
+  const index = family.variants.findIndex(({ slug }) => slug === variantSlug);
+  return index < 0 ? designCode(family) : `${family.number}-${String.fromCharCode(65 + index)}`;
+}
+
+/** Label used wherever a design is named: "N°01 Jardín verde". */
+export function designLabel(family: Pick<PortfolioFamily, "number" | "name">) {
+  return `${designCode(family)} ${family.name}`;
+}
+
+/** Variant label: "01-A Bosque luminoso". */
+export function variantLabel(family: Pick<PortfolioFamily, "number" | "variants">, variant: Pick<PortfolioVariant, "slug" | "name">) {
+  return `${variantCode(family, variant.slug)} ${variant.name}`;
+}
+
+/** Full selection label: "N°01 Jardín verde · 01-A Bosque luminoso". */
+export function selectionLabel(family: Pick<PortfolioFamily, "number" | "name" | "variants">, variant: Pick<PortfolioVariant, "slug" | "name">) {
+  return `${designLabel(family)} · ${variantLabel(family, variant)}`;
+}
 
 export function getPortfolioFamily(slug: string) {
   return portfolioFamilies.find((family) => family.slug === slug);
 }
 
+/**
+ * Display label for a stored design/variant pair (for example a request quote).
+ * Falls back to the stored names when the design is no longer in the catalog.
+ */
+export function storedSelectionLabel(design: { id: string; name: string }, variant: { id: string; name: string }) {
+  const family = getPortfolioFamily(design.id);
+  const match = family?.variants.find(({ slug }) => slug === variant.id);
+  return family && match ? selectionLabel(family, match) : `${design.name} · ${variant.name}`;
+}
+
 /** Designs with a verified public demo, with the featured designs first. */
 const featuredDemoSlugs: readonly PortfolioFamilySlug[] = [
+  "cuento-de-hadas",
   "jardin-encantado",
-  "rosa-ceremonial",
-  "cielo-floral",
+  "vino-editorial",
 ];
 
 const readyPortfolioDemos = portfolioFamilies.filter((family) => family.readiness === "ready");

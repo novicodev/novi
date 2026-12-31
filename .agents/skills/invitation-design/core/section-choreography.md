@@ -1,24 +1,35 @@
 # Section Choreography
 
-Translate the Creative Direction into an experienced sequence. Do not begin with a conventional checklist of Hero, Details, Gallery, and RSVP.
+Turn the direction into a sequence someone experiences. It should feel like one cohesive piece, not a row of decorated components or animated slides.
 
-Describe the ordered beats and the relationship between them. For each meaningful beat, consider:
+## Give each beat a role
 
-- narrative purpose and emotional intensity;
-- dominant, supporting, transitional, or resting role;
-- scale and focal point;
-- information density and whitespace;
-- surface and contrast change;
-- relationship between photography, text, and decoration;
-- transition from the preceding beat and preparation for the next;
-- responsive behavior when the intended composition compresses.
+- **Moment:** where the idea happens. It takes space, scale, and attention.
+- **Transition:** carries something from one beat to the next.
+- **Support:** practical information, quick to read, in the language of the world.
+- **Rest:** little happens on purpose, so that what comes next is felt.
 
-The same factual section can take different roles. A date may be a quiet utility line, a large typographic reveal, or the visual climax. A photograph may establish place, interrupt text, or close the emotional arc.
+Not every section needs its own animation, illustration, or metaphor. Several facts can share one space or object. The same fact can take different roles: a date may be a quiet line or the climax. Decide the order from the story, within what the platform requires.
 
-Avoid a page where every section has equivalent padding, centered heading, divider, card grid, and background alternation. Repetition is useful only when it creates deliberate rhythm; vary scale and density when the narrative needs contrast.
+## Rhythm
 
-Finish with a compact choreography statement, for example:
+- Contrast intensity: something loud needs calm before or after it. Equal emphasis everywhere is monotony, even when each piece is beautiful.
+- Vary scale, density, alignment, and the place of text and image. Repetition is useful when it builds a deliberate rhythm.
+- Leave a hold at full contrast wherever someone has to read.
 
-> intimate photographic opening → quiet family message → oversized date reveal → full-bleed release → compressed practical details → personal closing → decisive RSVP
+Write the sequence in one line, with its intensity. The example shows specificity, not an order to copy:
 
-This example illustrates specificity, not a reusable order. Do not inspect the component catalog until choreography and both creative quality gates pass.
+> intimate arrival → quiet family message → oversized date reveal → practical details in one place → pause → decisive answer
+
+## Transitions and movement
+
+For each important passage, say what it is at the start, the middle, and the end, and **what remains continuous**: a light, an object, a direction, a color, a sound the guest chose to play. A hard cut is also valid when it means something.
+
+- One dominant action at a time; everything else supports it or stays still.
+- The guest is in charge of the scroll: they can stop, go back, and reach the practical facts and the answer without finishing a sequence. Never snap or hijack it.
+- Do not hold on screen the parts that are only information.
+- Interaction can reveal something of the world. It is never the only way to reach a fact.
+- Check the passage when a neighboring section is missing, because the client did not answer it.
+- With reduced motion, tell the same story through composition, with every fact in place.
+
+Durations and distances are hypotheses to test in the render, not presets.

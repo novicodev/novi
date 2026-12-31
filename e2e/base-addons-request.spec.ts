@@ -17,7 +17,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("checkbox", { name: "Añadir música", exact: true })).toBeEnabled();
     await expect(page.getByRole("checkbox", { name: "Añadir galería de fotos", exact: true })).toBeEnabled();
     await expect(page.getByRole("checkbox", { name: "Añadir sobre animado", exact: true })).toBeEnabled();
-    await expect(page.getByText(/La disponibilidad final de los extras está sujeta/)).toBeVisible();
+    await expect(page.getByText(/te escribimos para confirmar contigo los extras/i)).toBeVisible();
     await page.getByRole("checkbox", { name: "Añadir gestión de invitados", exact: true }).check();
     await page.screenshot({ path: testInfo.outputPath(`configuration-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
@@ -59,18 +59,19 @@ for (const destination of ["novi", "astro"] as const) {
     expect(request.error).toBeNull();
     await loginAsAdmin(page);
     await page.goto(`/admin/requests/${request.data!.id}`);
-    const close = page.getByRole("button", { name: "Confirmar pedido", exact: true });
-    await expect(close).toBeDisabled();
-    if (destination === "novi") await page.getByLabel("Variante confirmada").selectOption("tul-floral");
-    await page.getByLabel("Destino de entrega").selectOption(destination);
+    const close = page.getByRole("button", { name: /^(Confirmar pedido|Intentar de nuevo)$/ });
+    await close.click();
+    await expect(page.getByRole("status").filter({ hasText: "Escribe el nombre del evento. Elige la versión del diseño." })).toBeVisible();
+    await page.getByLabel("Nombre del evento").fill("XV Synthetic close");
+    if (destination === "novi") await page.getByLabel("Versión", { exact: true }).selectOption("tul-floral");
+    await page.getByLabel("Dónde se arma").selectOption(destination);
     if (destination === "astro") {
       await page.getByRole("checkbox", { name: "Música", exact: false }).check();
       await page.getByRole("checkbox", { name: "Galería de fotos", exact: false }).check();
-      await expect(page.getByLabel("Variante confirmada")).toHaveValue("");
-      await expect(page.getByLabel("Evidencia de disponibilidad Astro", { exact: true })).toHaveCount(0);
-      await expect(close).toBeEnabled();
+      await expect(page.getByLabel("Versión", { exact: true })).toHaveValue("");
     } else {
-      await expect(page.getByRole("checkbox", { name: "Música", exact: false })).toBeDisabled();
+      await expect(page.getByRole("checkbox", { name: "Música", exact: false })).toHaveCount(0);
+      await expect(page.getByText("No disponibles con Rosa floral en Novi: Música, Galería de fotos y Sobre animado.")).toBeVisible();
       let forge = true;
       await page.route("**/admin/requests/*", async (route) => {
         const body = route.request().postData();
@@ -79,7 +80,7 @@ for (const destination of ["novi", "astro"] as const) {
         } else await route.continue();
       });
       await close.click();
-      await expect(page.getByRole("status").filter({ hasText: "no ejecuta" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "no ejecuta" })).toBeVisible();
       expect((await service.from("service_requests").select("project_id").eq("id", request.data!.id).single()).data?.project_id).toBeNull();
       forge = false;
     }
@@ -93,9 +94,10 @@ for (const destination of ["novi", "astro"] as const) {
     const order = (await service.from("orders").select("commercial_snapshot").eq("id", project.order_id).single()).data!;
     expect(order.commercial_snapshot).toMatchObject({ variant: destination === "astro" ? null : { id: "tul-floral" }, delivery: { destination } });
     if (destination === "astro") {
-      await page.goto(`/admin/projects/${row.project_id}`);
+      await page.goto(`/admin/projects/${row.project_id}?tab=diseno`);
       await expect(page.getByRole("status").filter({ hasText: "Entrega Astro confirmada" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Generar configuración", exact: true })).toBeDisabled();
+      await page.goto(`/admin/projects/${row.project_id}`);
       await expect(page.getByText("Destino de entrega: Astro", { exact: true })).toBeVisible();
     }
   });

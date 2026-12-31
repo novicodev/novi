@@ -618,10 +618,14 @@
 }
 
 .guestName {
-  margin-top: 1.2rem !important;
-  color: var(--luz-sand);
+  margin-top: 1rem !important;
+  color: var(--luz-ink);
   font-family: var(--luz-serif);
   font-size: 1.3rem;
+  font-style: italic;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .rsvpNote {

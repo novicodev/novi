@@ -106,6 +106,40 @@ describe("resolveRuntimeFacts", () => {
     expect(facts).not.toHaveProperty("music");
   });
 
+  it.each([
+    ["one color", "white", ["white"]],
+    ["two colors", "white|gold", ["white", "gold"]],
+    ["every color, in the order chosen", "blue|red|black|pink|gold|white", ["blue", "red", "black", "pink", "gold", "white"]],
+    ["a repeated color once", "pink|pink|black", ["pink", "black"]],
+    ["the known colors beside an unknown one", "white|<b>lila</b>|gold", ["white", "gold"]],
+  ])("keeps %s from the reserved colors answer", (_name, xvReservedColors, tokens) => {
+    const facts = resolveRuntimeFacts({
+      answers: { type: "xv", xvHasReservedColors: "yes", xvReservedColors },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
+      capabilities: [],
+    });
+
+    expect(facts.reservedColors).toEqual({
+      presence: "present",
+      value: { tokens },
+      sources: ["form_answers.xvHasReservedColors", "form_answers.xvReservedColors"],
+    });
+  });
+
+  it.each([
+    ["nothing chosen", undefined, "not-provided"],
+    ["every color unmarked", "", "invalid"],
+    ["only unknown values", "lila|<b>oro</b>", "invalid"],
+  ])("omits the reserved colors with %s", (_name, xvReservedColors, reason) => {
+    const facts = resolveRuntimeFacts({
+      answers: { type: "xv", xvHasReservedColors: "yes", ...(xvReservedColors === undefined ? {} : { xvReservedColors }) },
+      identity: { name: "XV de Ana", slug: "ana", type: "xv" },
+      capabilities: [],
+    });
+
+    expect(facts.reservedColors).toEqual({ presence: "absent", reason });
+  });
+
   it("treats the valid undecided gift option as pending information", () => {
     const facts = resolveRuntimeFacts({
       answers: {
@@ -193,5 +227,52 @@ describe("resolveRuntimeFacts", () => {
     expect(fingerprintRuntimeSource(resolveRuntimeFacts(input))).toBe(
       fingerprintRuntimeSource(normalized),
     );
+  });
+});
+
+describe("wedding facts", () => {
+  const answers = {
+    type: "boda", coupleNames: "Laura y Andrés", date: "2027-06-19", hosts: "Marta y Juan", message: "Los esperamos",
+    ceremonyType: "civil", ceremonyVenue: "Notaría 10", ceremonyAddress: "Calle 1", ceremonyTime: "15:00", ceremonyMapsUrl: "https://maps.app.goo.gl/Uno",
+    time: "17:00", location: "Hacienda", address: "Km 4", mapsUrl: "https://maps.app.goo.gl/Dos",
+    coupleStory: "Nos conocimos en la universidad", children: "adults_only", musicInfo: "Una canción",
+    dressCode: "formal", dressCodeNotes: "Corbata", hasReservedColors: "yes", reservedColors: "white|gold", reservedColorsOther: "lila",
+    gifts: "external_registry", giftRegistryUrl: "https://tienda.example/lista/1", giftDetails: "Gracias",
+    rsvpPhone: "+57 300 123 4567", rsvpDeadline: "2027-06-01", additionalInfo: "Hay parqueadero",
+  };
+  const identity = { name: "Boda de Laura y Andrés", slug: "laura-y-andres", type: "boda" };
+  const resolve = (extra: Record<string, string | boolean> = {}, capabilities = ["hosts", "dress_code", "gifts", "whatsappRsvp", "music"]) =>
+    resolveRuntimeFacts({ answers: { ...answers, ...extra }, identity, capabilities });
+
+  it("keeps ceremony and reception apart, each one with its map", () => {
+    const facts = resolve();
+    expect(facts.moments).toMatchObject({ value: [
+      { kind: "ceremony", time: "15:00", venue: { name: "Notaría 10", address: "Calle 1" } },
+      { kind: "reception", time: "17:00", venue: { name: "Hacienda", address: "Km 4" } },
+    ] });
+    expect(facts.mapsCandidates).toMatchObject({ value: [{ moment: "ceremony", url: "https://maps.app.goo.gl/Uno" }, { moment: "reception", url: "https://maps.app.goo.gl/Dos" }] });
+    const receptionOnly = resolve({ ceremonyType: "none" });
+    expect(receptionOnly.moments).toMatchObject({ value: [{ kind: "reception" }] });
+    expect(receptionOnly.mapsCandidates).toMatchObject({ value: [{ moment: "reception" }] });
+  });
+
+  it("carries the confirmation, the details and what only weddings ask", () => {
+    const facts = resolve();
+    expect(facts).toMatchObject({
+      protagonists: { value: "Laura y Andrés" }, hosts: { value: "Marta y Juan" }, approvedMessage: { value: "Los esperamos" }, guestInstructions: { value: "Hay parqueadero" },
+      dressCode: { value: { code: "formal", notes: "Corbata" } },
+      reservedColors: { value: { tokens: ["white", "gold"], other: "lila" }, sources: ["form_answers.hasReservedColors", "form_answers.reservedColors", "form_answers.reservedColorsOther"] },
+      gifts: { value: { mode: "external_registry", details: "Gracias" } },
+      rsvpCandidate: { value: { channel: "whatsapp", contact: "+57 300 123 4567", deadline: "2027-06-01" }, sources: ["form_answers.rsvpPhone", "form_answers.rsvpDeadline"] },
+      music: { value: { requested: true, eligible: true } },
+      wedding: { value: { ceremony: "civil", story: "Nos conocimos en la universidad", children: "adults_only", giftRegistryUrl: "https://tienda.example/lista/1" } },
+    });
+  });
+
+  it("leaves out what no longer applies", () => {
+    expect(resolve({ rsvp: false }).rsvpCandidate).toBeUndefined();
+    expect(resolve({}, ["noviRsvp"]).rsvpCandidate).toBeUndefined();
+    expect(resolve({ gifts: "cash_envelopes", children: "unspecified" }).wedding).toMatchObject({ value: { ceremony: "civil" } });
+    expect(JSON.stringify(resolve({ gifts: "cash_envelopes", children: "unspecified" }).wedding)).not.toMatch(/tienda|children/);
   });
 });

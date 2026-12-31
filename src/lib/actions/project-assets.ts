@@ -33,7 +33,7 @@ import {
   normalizeProjectAssetIntent,
   validateProjectAssetUpload,
 } from "@/lib/storage/project-assets";
-import { AssetOperationIdSchema, uploadRecoverableAsset, findRecoverableAsset, deleteRecoverableAsset, pendingAssetOperations, isCreativeAsset } from "@/lib/storage/project-asset-recovery";
+import { AssetOperationIdSchema, uploadRecoverableAsset, findReadableAsset, findRecoverableAsset, deleteRecoverableAsset, pendingAssetOperations, isCreativeAsset } from "@/lib/storage/project-asset-recovery";
 import type { ActionResult } from "./events";
 
 export interface ProjectAssetRow {
@@ -77,18 +77,20 @@ export async function listProjectAssets(
     return { success: false, error: "Configuration error", code: "CONFIGURATION_ERROR" };
   }
 
-  const { data, error } = await supabase
-    .from("project_assets")
-    .select("*")
-    .eq("project_id", projectId)
-    .or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER)
-    .order("created_at", { ascending: false });
+  const [{ data, error }, pending] = await Promise.all([
+    supabase
+      .from("project_assets")
+      .select("*")
+      .eq("project_id", projectId)
+      .or(CREATIVE_PROJECT_ASSET_PURPOSE_FILTER)
+      .order("created_at", { ascending: false }),
+    pendingAssetOperations(supabase, projectId),
+  ]);
 
   if (error) {
     return { success: false, error: error.message, code: "DB_ERROR" };
   }
 
-  const pending = await pendingAssetOperations(supabase, projectId);
   if (!pending.success) return pending;
   const merged = new Map((data ?? []).map((row) => [row.id, row]));
   for (const row of pending.data) merged.set(String(row.id), row);
@@ -191,27 +193,33 @@ export async function updateProjectAssetIntent(
 
   const { data: asset, error: fetchError } = await supabase
     .from("project_assets")
-    .select("id, purpose, usage_consent_at, mime_type")
+    .select("id, purpose, usage_consent_at, mime_type, approved_caption, focal_point, crop_mode, audio_title, audio_artist")
     .eq("id", assetId)
     .eq("project_id", projectId)
     .maybeSingle();
   if (fetchError) return { success: false, error: fetchError.message, code: "DB_ERROR" };
   if (!asset) return { success: false, error: "Asset not found", code: "NOT_FOUND" };
 
+  // The admin form only edits intent, order and alt. A field it does not send
+  // keeps its stored value; an empty one clears it.
+  const submitted = (name: string, stored: string | null | undefined) => formData.has(name) ? formData.get(name) : stored ?? null;
+  const assetIntent = formData.get("assetIntent");
+  // A logo is never cropped, so a photo's stored "cover" does not carry over.
+  const storedCrop = assetIntent === "logo" && asset.crop_mode === "cover" ? null : asset.crop_mode;
   const intent = normalizeProjectAssetIntent({
     purpose: asset.purpose as "invitation" | "reference" | null,
     usageConsentAt: asset.usage_consent_at,
     mimeType: asset.mime_type,
-    assetIntent: formData.get("assetIntent"),
+    assetIntent,
     displayOrder: formData.get("displayOrder"),
     approvedAlt: formData.get("approvedAlt"),
-    approvedCaption: formData.get("approvedCaption"),
-    focalPoint: formData.get("focalPoint"),
-    cropMode: formData.get("cropMode"),
-    audioTitle: formData.get("audioTitle"),
-    audioArtist: formData.get("audioArtist"),
+    approvedCaption: submitted("approvedCaption", asset.approved_caption),
+    focalPoint: submitted("focalPoint", asset.focal_point),
+    cropMode: submitted("cropMode", storedCrop),
+    audioTitle: submitted("audioTitle", asset.audio_title),
+    audioArtist: submitted("audioArtist", asset.audio_artist),
   });
-  if (!intent.valid) return { success: false, error: "La intención o sus metadatos no son válidos para este archivo.", code: "INVALID_INTENT" };
+  if (!intent.valid) return { success: false, error: asset.mime_type.startsWith("audio/") ? "Revisa el uso y el título de la canción." : "Revisa el uso, el orden y la descripción de la foto.", code: "INVALID_INTENT" };
 
   const { error: updateError } = await supabase
     .from("project_assets")
@@ -227,6 +235,7 @@ export async function updateProjectAssetIntent(
     })
     .eq("id", assetId)
     .eq("project_id", projectId);
+  if (updateError?.code === "23505" && intent.data.assetIntent === "audio") return { success: false, error: "Este proyecto ya tiene una canción. Quítale el uso a la otra primero.", code: "CONFLICT" };
   if (updateError) return { success: false, error: updateError.message, code: "DB_ERROR" };
   return { success: true, data: { asset_id: assetId } };
 }
@@ -267,12 +276,9 @@ export async function getProjectAssetOriginal(projectId: string, assetId: string
   if (!gate.authorized) return { success: false, error: gate.error, code: gate.code };
   try {
     const client = createServiceRoleClient();
-    const { data: asset, error } = await client.from("project_assets").select("storage_path, purpose, filename").eq("project_id", projectId).eq("id", assetId).maybeSingle();
-    if (error) return { success: false, error: "No pudimos consultar el archivo.", code: "DB_ERROR" };
-    if (!asset || !isCreativeAsset(projectId, asset)) return { success: false, error: "Archivo no encontrado", code: "NOT_FOUND" };
-    const { data: operation, error: operationError } = await client.from("project_asset_operations").select("state").eq("project_id", projectId).eq("id", assetId).maybeSingle();
-    if (operationError) return { success: false, error: "No pudimos consultar la operación.", code: "DB_ERROR" };
-    if (operation && operation.state !== "ready") return { success: false, error: "Operación de archivo pendiente", code: "OPERATION_PENDING" };
+    const found = await findReadableAsset(client, projectId, assetId);
+    if (!found.success) return found;
+    const asset = found.data;
     const { data, error: signError } = await client.storage.from("project-assets").createSignedUrl(asset.storage_path, 60, download ? { download: asset.filename } : undefined);
     if (signError || !data) return { success: false, error: "No pudimos abrir el original. Reintenta.", code: "STORAGE_ERROR" };
     return { success: true, data: { url: data.signedUrl } };

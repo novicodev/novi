@@ -29,7 +29,9 @@ for (const width of [390, 1440]) {
     await page.goto(`/admin/projects/${projectId}`);
     const progress = page.getByRole("region", { name: "Pago y formulario", exact: true });
     const organizer = page.locator("section").filter({ has: page.getByRole("heading", { name: "Acceso del organizador", exact: true }) });
+    const nextStep = page.locator("[data-next-action]");
     await expect(progress).toContainText("Registrar pago confirmado");
+    await expect(nextStep).toHaveText("Registrar pago");
     // The organizer access lives in Invitados and the private form in Datos y fotos (#375).
     await page.getByRole("link", { name: "Invitados", exact: true }).click();
     await expect(organizer).toContainText("Pendiente de activación");
@@ -44,6 +46,7 @@ for (const width of [390, 1440]) {
     await page.locator("#payment-receipt").setInputFiles({ name: "receipt.png", mimeType: "image/png", buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) });
     await page.getByRole("button", { name: "Guardar pago", exact: true }).click();
     await expect(progress).toContainText("Habilitar formulario mediante una acción explícita");
+    await expect(nextStep).toHaveText("Habilitar formulario");
     expect((await db.from("project_onboarding_access").select("id").eq("project_id", projectId)).data).toEqual([]);
     expect((await db.from("project_entitlement_grants").select("entitlement").eq("project_id", projectId)).data).toEqual([]);
     await progress.getByRole("button", { name: "Gestionar formulario", exact: true }).click();
@@ -95,7 +98,7 @@ for (const width of [390, 1440]) {
     // action's router.refresh() delivers ready=false without losing local state.
     await form.getByRole("button", { name: "Generar enlace nuevo", exact: true }).click();
     await form.getByRole("button", { name: "Confirmar rotar", exact: true }).click();
-    await expect(progress).toContainText("Registrar pago confirmado");
+    await expect(form).toContainText("Bloqueado por condición comercial");
     expect(await page.evaluate(() => (window as Window & { refreshMarker?: string }).refreshMarker)).toBe(marker);
     await expect(form.getByRole("textbox")).toHaveValue("Convenio de prueba aprobado por administración");
     await expect(privateLink).toHaveCount(0);

@@ -108,7 +108,7 @@ describe("InvitationConfigV1 schemas", () => {
     expect(InvitationConfigV1PublishedSchema.safeParse(withUrl).success).toBe(false);
   });
 
-  it("allows only direct Google Maps links in named venue slots", () => {
+  it("allows only Google Maps links, short ones included, in named venue slots", () => {
     const accepted = {
       ...buildConfig(),
       content: {
@@ -138,6 +138,7 @@ describe("InvitationConfigV1 schemas", () => {
     };
 
     expect(InvitationConfigV1DraftSchema.safeParse(accepted).success).toBe(true);
+    expect(InvitationConfigV1DraftSchema.safeParse(JSON.parse(JSON.stringify(accepted).replace("https://maps.google.com/?q=Casa+Loma", "https://maps.app.goo.gl/AbC123"))).success).toBe(true);
     expect(InvitationConfigV1DraftSchema.safeParse(arbitrary).success).toBe(false);
   });
 

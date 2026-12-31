@@ -43,7 +43,7 @@ export default async function AdminProjectsPage({
 
   const [{ data: projects, error }, { data: events }, { data: onboardings }, { data: activities }] = await Promise.all([
     db.from("projects").select("id, slug, status, updated_at, customer_id, order_id, package_id, template_id").order("updated_at", { ascending: false }),
-    db.from("events").select("project_id, status, runtime_draft_fingerprint, runtime_published_fingerprint").not("project_id", "is", null),
+    db.from("events").select("project_id, status, runtime_draft_fingerprint, runtime_published_fingerprint, runtime_draft_stale").not("project_id", "is", null),
     db.from("project_onboarding_access").select("project_id, status, last_used_at, updated_at"),
     db.from("project_activity").select("project_id, occurred_at, event_type").order("occurred_at", { ascending: false }).limit(500),
   ]);
@@ -86,6 +86,7 @@ export default async function AdminProjectsPage({
       status: ev.status as string,
       runtime_draft_fingerprint: (ev.runtime_draft_fingerprint as string | null) ?? null,
       runtime_published_fingerprint: (ev.runtime_published_fingerprint as string | null) ?? null,
+      runtime_draft_stale: ev.runtime_draft_stale === true,
     })),
   });
   const eventByProject = new Map((events ?? []).map((ev) => [ev.project_id as string, ev.status as string]));

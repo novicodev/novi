@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { isBlockedSlug } from "@/lib/slug";
+import { eventLine, invitationMetadata } from "@/lib/shareMetadata";
 import { getRenderer } from "@/invitations/legacy/InvitationRenderer";
 import { getTemplate } from "@/invitations/legacy/templates/registry";
 import { getGuestByToken, resolveIdentityName } from "@/lib/guest-rsvp/get-guest-by-token";
@@ -24,11 +25,17 @@ type SearchParams = { invitacion?: string | string[] };
 /** The public view is the only route dispatcher and publication boundary. */
 const VIEW_SELECT = "slug, published_config, published_runtime, template_key, project_id, event_id, project_mode";
 
-export async function generateMetadata({
-  params,
-}: {
+export async function generateMetadata(props: {
   params: Promise<Params>;
+  searchParams: Promise<SearchParams>;
 }): Promise<Metadata> {
+  const metadata = await sharedMetadata(props.params);
+  // The personal link names its guest, so it never goes to a search engine. The
+  // title, the description and the picture are those of the general link.
+  return (await props.searchParams).invitacion === undefined ? metadata : { ...metadata, robots: { index: false, follow: false } };
+}
+
+async function sharedMetadata(params: Promise<Params>): Promise<Metadata> {
   const { slug } = await params;
 
   if (isBlockedSlug(slug)) {
@@ -53,12 +60,10 @@ export async function generateMetadata({
       const runtime = await loadInvitationData(slug);
       if (!runtime) return { title: "No encontrado — Novi" };
       const title = runtime.content.hero.title.trim() || slug;
-      const description = isLegacyRuntimeDocument(runtime)
-        ? `${runtime.event.name} — ${runtime.event.venue.name}`
-        : isAuthoredRuntimeDocument(runtime)
-          ? `${runtime.publicFacts.event.name} — ${runtime.publicFacts.event.venue.name}`
-          : `${runtime.facts.event.name} — ${runtime.facts.event.venue.name}`;
-      return { title: `${title} — Novi`, description };
+      const event = isLegacyRuntimeDocument(runtime)
+        ? runtime.event
+        : isAuthoredRuntimeDocument(runtime) ? runtime.publicFacts.event : runtime.facts.event;
+      return invitationMetadata({ slug, title, description: eventLine(event), template: runtime.release.implementationKey });
     }
 
     if (pipeline !== "legacy-template") {
@@ -72,10 +77,7 @@ export async function generateMetadata({
     const description =
       config?.event.description || config?.hero.subtitle || `Invitación ${title}`;
 
-    return {
-      title: `${title} — Novi`,
-      description,
-    };
+    return invitationMetadata({ slug, title, description });
   } catch {
     return { title: "Invitación — Novi" };
   }

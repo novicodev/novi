@@ -102,7 +102,7 @@ describe("submitServiceRequest", () => {
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       catalog_design_id: "vino-editorial",
-      message: "Diseño elegido: Vino moderno · Vino tipográfico\n\nCelebración íntima",
+      message: "Diseño elegido: N°02 Moño rosa · 02-A Moño de satén\n\nCelebración íntima",
     }));
     info.mockRestore();
   });
@@ -119,7 +119,7 @@ describe("submitServiceRequest", () => {
 
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       event_type: "xv",
-      message: "Diseño elegido: Jardín verde · Atardecer\n\nCelebración íntima",
+      message: "Diseño elegido: N°01 Jardín verde · 01-B Atardecer\n\nCelebración íntima",
     }));
     info.mockRestore();
   });
