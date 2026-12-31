@@ -73,6 +73,14 @@ a.arch:focus-visible { outline-offset: -4px !important; }
 .collectionDesigns[data-single] h4 { grid-area: 2 / 2; margin-top: 0; font-size: 38px; }
 .collectionDesigns[data-single] p { grid-area: 3 / 2; font-size: 19px; }
 .collectionDesigns[data-single] .actions { grid-area: 4 / 2; margin-top: 10px; }
+/* The last of an odd number takes the whole row in the same way, so that no design is left alone beside a gap. */
+@media (min-width: 761px) {
+  .collectionDesigns:not([data-single]) > :last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template: 1fr auto auto auto 1fr / minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; }
+  .collectionDesigns:not([data-single]) > :last-child:nth-child(odd) .screen { grid-area: 1 / 1 / 6 / 2; }
+  .collectionDesigns:not([data-single]) > :last-child:nth-child(odd) h4 { grid-area: 2 / 2; margin-top: 0; font-size: 38px; }
+  .collectionDesigns:not([data-single]) > :last-child:nth-child(odd) p { grid-area: 3 / 2; font-size: 19px; }
+  .collectionDesigns:not([data-single]) > :last-child:nth-child(odd) .actions { grid-area: 4 / 2; margin-top: 10px; }
+}
 .collection .actions a { color: var(--ivory); }
 .collection .actions a:hover { color: #f0c9b8; }
 .collection .motionDesign a:focus-visible { outline-color: var(--ivory); }
@@ -115,6 +123,7 @@ a.arch:focus-visible { outline-offset: -4px !important; }
   .collection[data-alone] .collectionDesigns:not([data-single]) h4 { display: block; margin-top: 10px; font-size: 21px; }
   .collection[data-alone] .collectionDesigns:not([data-single]) h4 span { display: block; font-size: 15px; }
   .collection[data-alone] .collectionDesigns:not([data-single]) .motionDesign > p { font-size: 15px; }
+  .collection[data-alone] .collectionDesigns:not([data-single]) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .classics { padding-top: 28px; }
   .collection + .classics { padding-top: 52px; }
   .classicsIntro { margin-bottom: 24px; }

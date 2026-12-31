@@ -1,6 +1,6 @@
 import type { Facts, SceneId } from "@/invitations/kit/scenes/facts";
 import { clamp, lerp, part } from "./medidas";
-import { distant, figures, flies, garden, glow, isWide, lay, pictures, place, random, sky, skyward, spark, sprinkle, TAU, tufts, twinkles, type Camera, type Ink, type View } from "./noche";
+import { distant, figures, flies, garden, glow, isWide, lay, pictures, place, random, sky, skyward, spark, spread, sprinkle, TAU, tufts, twinkles, type Camera, type Ink, type View } from "./noche";
 
 /** What comes after the date: the clock, the ride by the lake, the castle inside and the slipper. */
 const NIGHT = "#0d0e33";
@@ -108,7 +108,7 @@ export function gate(c: Ink, view: View, t: number, near: number, time: number) 
   sky(c, view, camera, time, 1, distant(view, { ...camera, m: m * 1.05 }, W * (wide ? 0.24 : 0.2)));
   const [x, y] = place(view, camera, -8.17, 5.75), w = 16.34 * m, h = 8.6 * m, bottom = y + h;
   if (bottom < full) { c.fillStyle = "#10123a"; c.fillRect(0, bottom - 2, W, full - bottom + 2); }
-  image(c, "puerta", x, y, w, h);
+  spread(c, "puerta", x, y, w, h, W);
   if (bottom < full + 40) fade(c, 0, bottom - 1.3 * m, W, 1.3 * m + 1, [[0, 0], [1, 1]], "16,18,58");
   for (const [lx, lz, r] of [[-3.55, 0.95, 1], [3.6, 0.95, 1], [-2.32, 2.05, 0.8], [2.3, 2.05, 0.8]] as const) { const [X, Y] = place(view, camera, lx, lz); glow(c, X, Y, r * 1.2 * m, "255,196,120", 0.3 + 0.05 * Math.sin(time * 2.6 + lx)); }
   const [dx, dy] = place(view, camera, 0, 1.25); glow(c, dx, dy, (2.6 + 2.4 * near) * m, "255,206,130", 0.24 + 0.24 * near); c.save(); c.translate(dx, place(view, camera, 0, -0.9)[1]); c.scale(1, 0.34); glow(c, 0, 0, 3 * m, "255,196,120", 0.3); c.restore();
