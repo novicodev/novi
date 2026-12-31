@@ -22,6 +22,14 @@ function render(props: Partial<React.ComponentProps<typeof OrderHeader>> = {}) {
 }
 
 describe("OrderHeader", () => {
+  it("links to the Chatwoot conversation only when one is linked", () => {
+    expect(render()).not.toContain("Abrir conversación");
+    const html = render({ conversationUrl: "https://app.chatwoot.com/app/accounts/42/contacts/9" });
+    expect(html).toContain('href="https://app.chatwoot.com/app/accounts/42/contacts/9"');
+    expect(html).toContain("Abrir conversación");
+    expect(html).toContain('rel="noreferrer"');
+  });
+
   it("shows the client, the event and a five-step bar with the current step marked", () => {
     const html = render();
     expect(html).toContain("Ana Pérez");

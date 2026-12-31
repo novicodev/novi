@@ -10,6 +10,7 @@ import { getProjectActivationEvidence, getProjectOnboardingAccess } from "@/lib/
 import { usesSimpleProduction } from "@/invitations/production/flag";
 import { deriveOrderStatus } from "@/lib/orders/orderStatus";
 import { OrderHeader } from "@/components/orders/OrderHeader";
+import { readConversationUrl } from "@/lib/chatwoot/conversationUrl";
 import { formatEventHeadline, nextOrderAction } from "@/lib/orders/orderHeader";
 import { buildProjectPublicInvitationPath } from "@/lib/public-invitation-path";
 import { ProjectWorkspaceTabs } from "./ProjectWorkspaceTabs";
@@ -135,6 +136,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
       false,
     ).next === "activate";
   }
+  const conversationUrl = await readConversationUrl(project.id);
   const nextAction = nextOrderAction(orderStatus?.status ?? null, {
     projectId: project.id,
     publicPath: buildProjectPublicInvitationPath(project.slug),
@@ -151,6 +153,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         eventHeadline={formatEventHeadline(event?.eventType ?? null, event?.eventDate ?? null)}
         status={orderStatus}
         action={nextAction}
+        conversationUrl={conversationUrl}
       />
 
       <ProjectWorkspaceTabs

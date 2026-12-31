@@ -61,6 +61,12 @@ describe("conversations", () => {
     expect(call(fetch, 1)).toMatchObject({ url: `${base}/conversations`, method: "POST", body: { inbox_id: 7, contact_id: 9, source_id: "573001234567" } });
   });
 
+  it("reads conversation labels", async () => {
+    const fetch = fakeFetch({ payload: ["vip", "en-diseno"] });
+    expect(await createChatwootClient(config, fetch).getConversationLabels(11)).toEqual(["vip", "en-diseno"]);
+    expect(call(fetch, 0)).toMatchObject({ url: `${base}/conversations/11/labels`, method: "GET" });
+  });
+
   it("replaces conversation labels", async () => {
     const fetch = fakeFetch({ payload: ["en-diseno"] });
     await createChatwootClient(config, fetch).setConversationLabels(11, ["en-diseno"]);
