@@ -33,7 +33,7 @@ const figures = { screens: 1.9, mount(x   )            {
   const { W, H } = x, ancha = isWide(x), sitios = historia(x, x.facts.figures.length), sale = (b        , i        ) => part(b, sitios[i].pie / x.full - 0.24, sitios[i].pie / x.full + 0.02);
   hoja(x, "figures", () => {}, (b) => sitios.flatMap(({ x: fx, pie, t }, i) => { const imagen = picture(`figura-${x.facts.figures[i].id}`); if (!imagen) return []; const a = imagen.naturalHeight / 3, w = t * Math.min(1, imagen.naturalWidth / a) * (a < imagen.naturalWidth ? 1.06 : 1); return [{ imagen, x: fx, y: pie, w, crece: sale(b, i) }]; }), x.facts.figures.map((f) => f.id));
   poner(x, "title", { x: W * 0.1, y: H * (ancha ? 0.055 : 0.04), w: W * 0.8, h: 40 }, ancha ? 30 : 25, { titulo: true, color: SUAVE });
-  sitios.forEach(({ lado, texto, pie, t }, i) => { const el = x.text(`figure${i}`), alto = poner(x, `figure${i}`, { x: texto.x, y: 0, w: texto.w, h: texto.h * 0.86 }, ancha ? 25 : 20.5, { titulo: true, leading: 1.28, align: lado < 0 ? "left" : "right" }); x.style(el, { top: `${pie - t * 0.5 - alto / 2}px` }); });
+  sitios.forEach(({ lado, texto, pie, t }, i) => { const el = x.text(`figure${i}`), alto = poner(x, `figure${i}`, { x: texto.x, y: 0, w: texto.w, h: texto.h * 0.86 }, ancha ? 25 : W > 600 ? 29 : 20.5, { titulo: true, leading: 1.28, align: lado < 0 ? "left" : "right" }); x.style(el, { top: `${pie - t * 0.5 - alto / 2}px` }); });
   return { advance() { alPaso(x, "figures", (b) => sitios.forEach((_, i) => seen(x.style, x.text(`figure${i}`), part(sale(b, i), 0.35, 1)))); } };
 } };
 
@@ -80,14 +80,14 @@ const raya = (m      , cx        , y        , w        ) => m.talla({ x: cx - w 
 
 const message = { screens: 1.6, mount(x   )            {
   const { cx, cy, rx, ry, filas } = mensaje(x), foto = x.stage.querySelector             ("img[data-photo]"), ovalo = (o                          , e        ) => { o.beginPath(); o.ellipse(cx, cy, rx + e, ry + e, 0, 0, 7); }, caja = { x: cx - rx - 34, y: cy - ry - 34, w: rx * 2 + 68, h: ry * 2 + 68 };
-  const palabras = x.facts.name.split(/\s+/).filter((p) => !/^(los|las|la|el|de|del|familia|y|e|&|\+)$/i.test(p)), [uno, dos] = couple(x.facts.name), letras = (dos ? [uno, dos] : palabras.slice(0, 2)).map((p) => versal(p.replace(/^(los|las|la|el)\s+/i, "")[0] ?? "")), cuerpo = ry * 0.98;
+  const palabras = x.facts.name.split(/\s+/).filter((p) => !/^(los|las|la|el|de|del|familia|y|e|&|\+)$/i.test(p)), [uno, dos] = couple(x.facts.name), letras = (dos ? [uno, dos] : palabras.slice(0, 2)).map((p) => versal(p.replace(/^(los|las|la|el)\s+/i, "")[0] ?? "")), cuerpo = Math.min(ry * 0.98, ...letras.map((l) => (rx * 0.64) / ancho(l, 0)));
   hoja(x, "message", (m) => {
     // El fondo hundido, un aro y una fila de perlas.
     m.talla(caja, (o) => { ovalo(o, 0); o.fill(); }, (d) => (d > 0 ? -Math.min(foto ? 9 : 5, d * 0.9) : 0));
     m.talla(caja, (o) => { ovalo(o, 5); o.lineWidth = 9; o.stroke(); }, (d) => (d > 0 ? 6 * Math.sqrt(Math.min(1, d / 4.5)) : 0));
     const vuelta = Math.PI * (3 * (rx + ry + 32) - Math.sqrt((3 * (rx + 16) + ry + 16) * (rx + 16 + 3 * (ry + 16)))), n = Math.round(vuelta / 10.5);
     m.talla(caja, (o) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU; o.beginPath(); o.arc(cx + Math.cos(a) * (rx + 16), cy + Math.sin(a) * (ry + 16), 3.7, 0, 7); o.fill(); } }, (d) => (d > 0 ? 3.6 * Math.sqrt(Math.min(1, d / 3.4)) : 0));
-    if (!foto) { const p = letras.length > 1 ? rx * 0.4 : 0; letras.forEach((l, i) => graba(m, { texto: l, x: cx + (i ? p : -p), y: cy + cuerpo * 0.35, cuerpo: Math.min(cuerpo, (rx * 0.6) / ancho(l, 0)), aire: 0 }, 1.2)); if (letras.length > 1) m.talla({ x: cx - 8, y: cy - ry * 0.5, w: 16, h: ry }, (o) => o.fillRect(cx - 1, cy - ry * 0.42, 2, ry * 0.84), (d) => -Math.max(0, d) * 1.2, true); }
+    if (!foto) { const p = letras.length > 1 ? rx * 0.4 : 0; letras.forEach((l, i) => graba(m, { texto: l, x: cx + (i ? p : -p), y: cy + cuerpo * 0.35, cuerpo, aire: 0 }, 1.2)); if (letras.length > 1) m.talla({ x: cx - 8, y: cy - ry * 0.5, w: 16, h: ry }, (o) => o.fillRect(cx - 1, cy - ry * 0.42, 2, ry * 0.84), (d) => -Math.max(0, d) * 1.2, true); }
     if (filas.message && filas.hosts) raya(m, cx, (filas.message.y + filas.message.h + filas.hosts.y) / 2, 54);
   });
   if (foto) x.style(foto, { position: "absolute", left: `${cx - rx}px`, top: `${cy - ry}px`, width: `${rx * 2}px`, height: `${ry * 2}px`, objectFit: "cover", borderRadius: "50%", zIndex: "1" });

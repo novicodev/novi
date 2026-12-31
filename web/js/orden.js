@@ -15,11 +15,11 @@ export const TITULO = '"Marcellus", Georgia, serif', TEXTO = '"Alegreya Sans", s
 
 /** Pone una columna de arriba abajo y baja la letra de toda ella hasta que quepa. */
 function columna(x   , id    , filas        , arriba        , abajo        , sube = 0.44)          {
-  const dice = textos(x.facts)[id], van = filas.filter((f) => f.alto || dice[f.k]); let k = 1, r           = [];
+  const dice = textos(x.facts)[id], van = filas.filter((f) => f.alto || dice[f.k]), tableta = !isWide(x) && x.W > 600 ? 1.32 : 1; let k = 1, r           = [];
   for (;; k -= 0.035) {
     let y = 0; r = van.map((f, i) => {
-      const w = f.w ?? x.W * 0.74, antes = i ? (f.antes ?? 0) * k : 0; if (f.alto) { const h = f.alto * k ** 1.5; y += antes; const p = { ...f, w, size: 0, y, h }; y += h; return p; }
-      let size = Math.max(f.min ?? 16, f.size  * k), h = 0; const letra = f.titulo ? TITULO : TEXTO, peso = f.titulo ? 400 : 500, leading = f.leading ?? 1.35;
+      const w = f.w ?? x.W * 0.74, antes = i ? (f.antes ?? 0) * Math.max(k, 0.82) : 0; if (f.alto) { const h = f.alto * (f.k === "#colores" ? Math.max(0.85, k) : Math.max(0.58, k ** 1.5)); y += antes; const p = { ...f, w, size: 0, y, h }; y += h; return p; }
+      let size = Math.max(f.min ?? 16, f.size  * k * tableta), h = 0; const letra = f.titulo ? TITULO : TEXTO, peso = f.titulo ? 400 : 500, leading = f.leading ?? 1.35;
       for (;;) { const m = wrap(dice[f.k], `${peso} ${size}px ${letra}`, w); h = m.lines * size * leading; if (m.widest <= w || size <= 13) break; size *= 0.96; }
       y += antes; const p = { ...f, w, size, y, h }; y += h; return p;
     });
@@ -33,7 +33,7 @@ function guarda   (x   , k        , haz         )    { const q = [x.W, x.H, x.fu
 /** El medallón con las iniciales, o la foto en su óvalo, y debajo el mensaje. */
 export const mensaje = (x   ) => guarda(x, "message", () => {
   const { W, H, facts } = x, ancha = isWide(x), ry = facts.photo ? Math.min(H * 0.21, W * 0.4) : Math.min(H * 0.145, W * 0.29), w = ancha ? Math.min(660, W * 0.5) : W * 0.68;
-  const c = columna(x, "message", [{ k: "#medalla", alto: ry * 2 + 28 }, { k: "message", antes: ancha ? 66 : 60, size: ancha ? 33 : 27, min: 19, titulo: true, leading: 1.36, w }, { k: "hosts", antes: 26, size: ancha ? 21 : 19.5, min: 17, color: SUAVE, leading: 1.42, w }], H * 0.07, H - 74);
+  const c = columna(x, "message", [{ k: "#medalla", alto: ry * 2 + 28 }, { k: "message", antes: ancha ? 66 : 60, size: ancha ? 33 : 27, min: 17, titulo: true, leading: 1.36, w }, { k: "hosts", antes: 26, size: ancha ? 21 : 19.5, min: 17, color: SUAVE, leading: 1.42, w }], H * 0.07, H - 74);
   const m = c.filas["#medalla"], alto = m.h / 2 - 14; return { ...c, cx: W / 2, cy: m.y + m.h / 2, ry: alto, rx: alto * 0.8 };
 });
 export const relato = (x   ) => guarda(x, "story", () => {
@@ -59,7 +59,7 @@ export const fiesta = (x   ) => guarda(x, "reception", () => {
   return { ...c, cable, focos, foco: ancha ? 17 : 14, puntas };
 });
 export const ropa = (x   ) => guarda(x, "dress", () => {
-  const { W, H, facts } = x, ancha = isWide(x), w = ancha ? 560 : W * 0.76, colores = facts.colors?.known.length ?? 0, porFila = ancha ? 7 : colores === 4 ? 4 : colores > 6 ? 4 : 3, filas = Math.ceil(colores / porFila), cadaFila = ancha ? 92 : 84, code = Boolean(textos(facts).dress.code);
+  const { W, H, facts } = x, ancha = isWide(x), w = ancha ? 560 : W * 0.7, colores = facts.colors?.known.length ?? 0, porFila = ancha ? 7 : colores === 4 ? 4 : colores > 6 ? 4 : 3, filas = Math.ceil(colores / porFila), cadaFila = ancha ? 92 : 84, code = Boolean(textos(facts).dress.code);
   const c = columna(x, "dress", [{ k: "#figura", alto: Math.min(H * (ancha ? 0.4 : 0.42) * (facts.colors ? 1 : 1.12), W * (facts.colors ? 0.86 : 0.95)) }, { k: "title", antes: 24, size: code ? (ancha ? 25 : 22) : ancha ? 42 : 35, titulo: true, color: code ? SUAVE : TINTA, w }, { k: "code", antes: 0, size: ancha ? 46 : 38, titulo: true, leading: 1.2, w }, { k: "note", antes: 4, size: ancha ? 21 : 20, w }, { k: "colors", antes: 24, size: ancha ? 20 : 18.5, color: SUAVE, w }, ...(colores ? [{ k: "#colores", antes: 10, alto: filas * cadaFila }] : []), { k: "written", antes: 4, size: 21, titulo: true, w }], H * 0.035, H * 0.955);
   const f = c.filas["#figura"]; return { ...c, w, porFila, filasColor: filas, fig: { x: W / 2, y: f.y + f.h, h: f.h, w: (f.h * 527) / 560 } };
 });
