@@ -74,6 +74,7 @@ test("a Zapatilla de cristal order goes from the form to the published invitatio
     await page.locator('[data-scene="rsvp"]').scrollIntoViewIfNeeded();
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     await page.locator('[data-scene="rsvp"] input').first().fill("Camila");
+    for (const ms of [0, 300, 1200]) { await page.waitForTimeout(ms); console.log("DIAG", ms, await page.evaluate(() => [...document.querySelectorAll("[data-scene=rsvp] input")].map((i) => `${(i as HTMLInputElement).value}|${Object.keys(i).some((k) => k.startsWith("__reactProps"))}|${i.getAttribute("data-t")}`).join(" ; ") + " hoja " + document.querySelectorAll("main").length)); }
     // Only the address is read: nothing is sent.
     await page.context().route(/wa\.me|whatsapp/, (route) => route.abort());
     const [popup] = await Promise.all([page.context().waitForEvent("request", (sent) => /wa\.me|whatsapp/.test(sent.url())), page.getByText("Sí, ahí estaré").first().click()]);
