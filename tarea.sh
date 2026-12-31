@@ -3,7 +3,7 @@ case "$T" in
 lint|typecheck|test) mkdir -p /tmp/m; mv arte.mjs lib.mjs ver.mjs imagenes.mjs /tmp/m/; pnpm $T > /tmp/l 2>&1; r=$?; grep -aE "FAIL|Tests|Test Files|Error|error|Expected|Received|warning|^\s+[-+] " /tmp/l | head -90 | sed 's/^/# /'; exit $r ;;
 build) (pnpm build && pnpm test:runtime-bundle) > /tmp/l 2>&1; r=$?; tail -25 /tmp/l | sed 's/^/# /'; exit $r ;;
 integracion|pedido|solicitud|catalogo)
-  supabase start > /tmp/sb.log 2>&1 || { tail -40 /tmp/sb.log | sed 's/^/# /'; exit 1; }
+  supabase start > /tmp/sb.log 2>&1 || { supabase stop --no-backup > /dev/null 2>&1; sleep 8; supabase start > /tmp/sb.log 2>&1; } || { tail -40 /tmp/sb.log | sed 's/^/# /'; exit 1; }
   supabase status -o env > /tmp/sb.env; v() { grep "^$1=" /tmp/sb.env | cut -d= -f2- | tr -d '"'; }
   sed -e "s|^SUPABASE_ANON_KEY=.*|SUPABASE_ANON_KEY=$(v ANON_KEY)|" -e "s|^SUPABASE_SERVICE_ROLE_KEY=.*|SUPABASE_SERVICE_ROLE_KEY=$(v SERVICE_ROLE_KEY)|" -e "s|^SUPABASE_SECRET_KEY=.*|SUPABASE_SECRET_KEY=$(v SERVICE_ROLE_KEY)|" -e "s|^NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=.*|NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(v ANON_KEY)|" .env.test.local.example > .env.test.local
   pnpm seed:admin > /tmp/seed 2>&1 || tail -20 /tmp/seed

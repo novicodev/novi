@@ -52,7 +52,7 @@ const PUMPKIN = -1.9, GIRL = 1.35;
 export const STEPS = { change: [0.35, 1.5], dress: [2.2, 3.2], find: [3.22, 3.72] } as const, ARRIVAL = 4.5;
 export function cameraAt(view: View, u: number): Camera {
   const wide = isWide(view), tall = along(wide ? [[0, 5.4], [1.5, 5], [2.15, 4.1], [3.4, 3.8]] : [[0, 5.9], [1.5, 5.15], [2.15, 4.1], [3.4, 3.8]], u), m = view.full / tall;
-  const edge = 5.1 - view.W / 2 / m, x = along(wide ? [[0, -0.35], [1.5, -0.9], [2.15, 0.9], [3.4, 1.1]] : [[0, PUMPKIN], [1.5, PUMPKIN], [2.15, GIRL], [3.4, GIRL]], u);
+  const edge = Math.max(0, 5.1 - view.W / 2 / m), x = along(wide ? [[0, -0.35], [1.5, -0.9], [2.15, 0.9], [3.4, 1.1]] : [[0, PUMPKIN], [1.5, PUMPKIN], [2.15, GIRL], [3.4, GIRL]], u);
   return { x: clamp(x, -edge, edge), z: along(wide ? [[0, -0.66], [2.15, -0.55]] : [[0, -0.76], [1.5, -0.8], [2.15, -0.55]], u) + tall / 2, m };
 }
 /** The night with the camera looking up, for what is written among the stars. */
@@ -118,11 +118,11 @@ function water(c: Ink, view: View, far: ReturnType<typeof distant>, time: number
 }
 export function garden(c: Ink, view: View, camera: Camera, time: number) {
   if (!pictures.huerta) return;
-  const w = 10.24 * camera.m, h = 5.6 * camera.m, [x, y] = place(view, camera, -5.12, 4.75); lay(c, "huerta", x, y, w, h);
+  const w = 10.24 * camera.m, h = 5.6 * camera.m, [x, y] = place(view, camera, -5.12, 4.75); spread(c, "huerta", x, y, w, h, view.W);
   const [, top] = place(view, camera, 0, 1.75), [, low] = place(view, camera, 0, 0.35), mist = c.createLinearGradient(0, top, 0, low); mist.addColorStop(0, "rgba(206,176,232,0)"); mist.addColorStop(0.55, `rgba(206,176,232,${(0.13 + 0.03 * Math.sin(time * 0.4)).toFixed(3)})`); mist.addColorStop(1, "rgba(150,150,220,0)"); c.fillStyle = mist; c.fillRect(0, top, view.W, low - top);
 }
 /** The grass that passes in front of the feet of everything. */
-export function tufts(c: Ink, view: View, camera: Camera) { const [x, y] = place(view, camera, -5.12, 0.25); lay(c, "matas", x, y, 10.24 * camera.m, 0.55 * camera.m); }
+export function tufts(c: Ink, view: View, camera: Camera) { const [x, y] = place(view, camera, -5.12, 0.25); spread(c, "matas", x, y, 10.24 * camera.m, 0.55 * camera.m, view.W); }
 export function flies(c: Ink, view: View, camera: Camera, time: number, front: boolean) {
   c.save(); c.globalCompositeOperation = "lighter";
   FLIES.forEach(({ x, z, p, w }, i) => { if (Boolean(i % 2) !== front) return; const [X, Y] = place(view, camera, x + 0.35 * Math.sin(time * w + p) + 0.12 * Math.sin(time * 1.3 + p * 3), z + 0.18 * Math.sin(time * w * 1.4 + p * 2)); spark(c, X, Y, camera.m * 0.055, 0.75 * Math.max(0, Math.sin(time * 0.9 + p * 5)) ** 1.5); });
