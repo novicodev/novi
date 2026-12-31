@@ -65,7 +65,11 @@ const ceremony = { screens: 2.1, mount(x   )            {
 const rsvp = { screens: 2.3, mount(x   )            {
   const { W, H } = x, ancha = isWide(x), cx = W / 2, an = Math.min(W * 0.72, 380), Q = cruce(x); let nombre = "";
   const lugarNombre = Math.min(H * 0.34, Q.y - H * 0.24);
-  const pared = hoja(x, "rsvp", (m) => { if (nombre) { const l = versal(nombre), c = Math.min(ancha ? 84 : 62, (Math.min(W * 0.76, 620)) / ancho(l)); graba(m, { texto: l, x: cx, y: lugarNombre + c * 0.36, cuerpo: c }, 1.15); } }, undefined, [], undefined, [1.75, 1.18, 0.52]);
+  const pared = hoja(x, "rsvp", (m) => { if (!nombre) return;
+    // Un nombre largo va en dos o tres renglones: el reparto que deje la letra más grande.
+    const cabe = Math.min(W * 0.74, 620), alto = ancha ? 124 : 106, todo = versal(nombre.trim()).split(/\s+/).slice(0, 8); let mejor = { c: 0, l: [""] };
+    for (let corte = 0; corte < 1 << (todo.length - 1); corte++) { const l = [todo[0]]; todo.slice(1).forEach((p, i) => { if (corte & (1 << i)) l.push(p); else l[l.length - 1] += ` ${p}`; }); if (l.length > 3) continue; const c = Math.min(ancha ? 84 : 62, alto / (1 + (l.length - 1) * 1.16), ...l.map((q) => cabe / ancho(q))); if (c > mejor.c + 0.5) mejor = { c, l }; }
+    const { c, l } = mejor; l.forEach((q, i) => graba(m, { texto: q, x: cx, y: lugarNombre - (l.length > 1 ? 10 : 0) + c * 0.36 + (i - (l.length - 1) / 2) * c * 1.16, cuerpo: c }, 1.15)); }, undefined, [], undefined, [1.75, 1.18, 0.52]);
   const c = { color: CREMA }; let y = H * 0.115; y += poner(x, "title", { x: W * 0.06, y, w: W * 0.88, h: 46 }, ancha ? 40 : 33, { titulo: true, ...c, leading: 1.15 }) + 8; y += poner(x, "deadline", { x: W * 0.1, y, w: W * 0.8, h: 28 }, 18, c) + H * 0.028;
   const campo = x.text("field"), alto = Math.min(50, H * 0.068), estado = poner(x, "status", { x: W * 0.1, y, w: W * 0.8, h: 26 }, 17, c); y += estado + 6;
   x.style(campo, { position: "absolute", left: `${cx - an / 2}px`, top: `${y}px`, width: `${an}px`, height: `${alto}px`, font: `500 18px ${TEXTO}`, color: CREMA, background: "rgba(16,20,34,.35)", border: `1px solid ${CREMA}`, borderRadius: "999px", textAlign: "center", zIndex: "3", pointerEvents: "auto" }); y += alto + 10; boton(x, x.text("yes"), { x: cx - an / 2, y, w: an, h: alto }, true, CREMA); y += alto + 10; boton(x, x.text("no"), { x: cx - an / 2, y, w: an, h: alto }, false, CREMA);
