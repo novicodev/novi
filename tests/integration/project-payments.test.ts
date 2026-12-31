@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminClient, anonClient, plainUserClient, randomUuid, serviceClient } from "./helpers";
 
 const paymentTypes = ["deposit", "balance", "full", "addon", "other"] as const;
-const methods = ["nequi", "daviplata", "bancolombia", "cash", "other"] as const;
+const methods = ["nequi", "daviplata", "bancolombia", "cash", "other", "pse", "card"] as const;
 const statuses = ["pending", "confirmed", "rejected", "refunded"] as const;
 
 describe("project_payments constraints and RLS", () => {
