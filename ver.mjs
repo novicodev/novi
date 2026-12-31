@@ -2,6 +2,7 @@ import { chromium } from "@playwright/test"; import { emit, jpg } from "./lib.mj
 const slug = process.argv[2], b = await chromium.launch({ channel: "chrome" }), U = "http://localhost:3000";
 for (const [n, width, height] of [["390", 390, 844], ["1440", 1440, 900]]) {
   const c = await b.newContext({ viewport: { width, height }, isMobile: width < 800, hasTouch: width < 800, deviceScaleFactor: 1 }), p = await c.newPage(), errs = []; p.on("pageerror", (e) => errs.push(e.message)); p.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
+  await p.addInitScript(() => { const s = document.createElement("style"); s.textContent = "[aria-labelledby=advertising-title]{display:none!important}"; const put = () => document.documentElement ? document.documentElement.append(s) : setTimeout(put, 5); put(); });
   const foto = async (k, o = {}) => emit(`${n}-${k}`, await p.screenshot({ type: "jpeg", quality: 75, ...o }));
   await p.goto(U + "/invitaciones"); await p.getByRole("button", { name: "Rechazar", exact: true }).click({ timeout: 4000 }).catch(() => {});
   const card = p.locator("article", { has: p.locator(`a[href="/invitaciones/${slug}/demo"]`) }).first(); await card.scrollIntoViewIfNeeded(); await p.waitForTimeout(2500); await foto("1-tarjeta"); 

@@ -27,11 +27,17 @@ Plantilla de XV años inspirada en el cuento de Cenicienta. Emilio pidió pasarl
 
 El prototipo pesaba 2,3 MB. La meta de la skill es 600 KB, así que sigue en cerca del doble. Bajarla más se nota en la nitidez, que fue una corrección de Emilio. Las imágenes llegan en el orden en que se ven.
 
+## A la venta
+
+- **Nombre:** se construyó como «Hasta la medianoche». Emilio pidió otro nombre el 31 de diciembre de 2026, antes de venderla, y la clave cambió con él: ningún pedido usaba la anterior.
+- **Catálogo:** N°17, en «Invitaciones en movimiento» de XV años, al precio de esa línea.
+- **Demo:** `/invitaciones/zapatilla-de-cristal/demo`, con los datos ficticios de las demás demos de XV.
+- **Pedidos:** está en `SIMPLE_PRODUCTION_DESIGN_IDS`: al terminar el formulario se arma el borrador, y se publica desde el pedido. `e2e/zapatilla-de-cristal-order.spec.ts` hace el recorrido completo.
+- **Ventanas muy anchas:** cuando el ancho pasa de 1,9 veces el alto, como en un navegador a pantalla completa en un computador, el jardín continúa en espejo a los lados.
+
 ## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo, y en Safari.
-- Para venderla: número y precio en el catálogo, demo pública, imagen al compartir, activar su producción y un pedido de prueba de principio a fin.
-- Música y galería: antes de confirmar un pedido con esos extras, la base de datos necesita la migración `20261227210000_novi_music_and_gallery.sql`.
 - Sobre animado: este diseño no lo muestra.
 
 Recorrido del caso completo en Chrome, a 390 px:
