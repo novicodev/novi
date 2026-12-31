@@ -1,24 +1,38 @@
 /** La página de prueba, con el mismo motor de escenas que usa Novi. */
-import { FIGURA, muestra, textos, titulo } from "./datos.js";
-import { azahar, reinicia } from "./azahar.js";
+import { FIGURA, secciones, textos, titulo } from "./datos.js";
+import { azahar } from "./azahar.js";
+import { reinicia } from "./pared.js";
 import { casos } from "./muestras.js";
 import { mountScenes } from "./stage.js";
 
-const byId = (id) => document.getElementById(id), box = byId("pagina"), pick = byId("caso"), field = byId("nombres"), LINKS = new Set(["map", "yes", "no"]);
+const byId = (id) => document.getElementById(id), box = byId("pagina"), pick = byId("caso"), field = byId("nombres"), LINKS = new Set(["map", "link", "yes", "no"]);
 const LETRAS = ['400 40px "Marcellus"', '500 16px "Alegreya Sans"'];
-let facts = casos.normal, undo = null, order = 0;
+let facts = casos.normal, undo = null, order = 0, audio = null;
 const make = (tag, props = {}, ...children) => { const node = document.createElement(tag); for (const [key, value] of Object.entries(props)) node.setAttribute(key, value); node.append(...children); return node; };
 function piece(id, key, text) {
   if (key === "field") return make("input", { "data-t": key, type: "text", maxlength: "40", autocomplete: "name", placeholder: "Tu nombre", "aria-label": "Tu nombre" });
-  if (LINKS.has(key)) { const url = key === "map" ? facts[id].map : ""; return make("a", { "data-t": key, href: url || "#", ...(url ? { target: "_blank", rel: "noreferrer" } : {}) }, text); }
+  if (LINKS.has(key)) { const url = key === "map" ? facts[id].map : key === "link" ? facts.gifts.url : ""; return make("a", { "data-t": key, href: url || "#", ...(url ? { target: "_blank", rel: "noreferrer" } : {}) }, text); }
   return make(key === "title" ? "h2" : "p", { "data-t": key, ...(key === "status" ? { role: "status" } : {}) }, text);
+}
+function see(photo) {
+  const close = make("button", { type: "button" }, "Cerrar"), viewer = make("dialog", { class: "visor", "aria-label": "Foto" }, make("img", { src: photo.src, alt: photo.alt }), close);
+  viewer.addEventListener("click", (event) => { if (!event.target.closest("img")) viewer.close(); }); viewer.addEventListener("close", () => viewer.remove()); document.body.append(viewer); viewer.showModal();
+}
+function song() {
+  audio?.pause(); audio = null; document.querySelector(".musica")?.remove();
+  if (!facts.music) return;
+  const button = make("button", { class: "musica", type: "button", "aria-pressed": "false", "aria-label": "Poner la canción" }); button.innerHTML = '<svg viewBox="0 0 50 50" aria-hidden="true"><g class="nota"><path d="M21 32.5V17.5l11-2.6v14.6"/><ellipse cx="17.9" cy="32.6" rx="3.2" ry="2.5"/><ellipse cx="28.9" cy="29.6" rx="3.2" ry="2.5"/></g><path class="raya" d="M14 13l22 24"/></svg>';
+  button.addEventListener("click", () => { audio ??= Object.assign(new Audio(facts.music), { loop: true }); const on = audio.paused; if (on) void audio.play().catch(() => {}); else audio.pause(); button.setAttribute("aria-pressed", String(on)); button.setAttribute("aria-label", on ? "Pausar la canción" : "Poner la canción"); });
+  document.body.append(button);
 }
 function show(top) {
   const from = top ? 0 : scrollY, turn = (order += 1), words = textos(facts);
   undo?.(); undo = null; reinicia();
-  const root = make("main", { class: "invitation azahar" }, ...muestra(facts).map((id) => make("section", { class: "scene", "data-scene": id }, make("div", { class: "stage" },
-    ...(id === "cover" ? [make("h1", {}, titulo(facts.name))] : []), ...Object.entries(words[id]).filter(([key, text]) => text || key === "field").map(([key, text]) => piece(id, key, text))))));
-  box.replaceChildren(root);
+  const root = make("main", { class: "invitation azahar" }, ...secciones(facts).map((id) => make("section", { class: "scene", "data-scene": id }, make("div", { class: "stage" },
+    ...(id === "cover" ? [make("h1", {}, titulo(facts.name))] : []), ...Object.entries(words[id]).filter(([key, text]) => text || key === "field").map(([key, text]) => piece(id, key, text)),
+    ...(id === "message" && facts.photo ? [make("img", { "data-photo": "", src: facts.photo, alt: "Foto de los dos" })] : []),
+    ...(id === "gallery" ? [make("ul", { "data-gallery": "" }, ...facts.gallery.map((photo) => { const button = make("button", { type: "button", "aria-label": `Ampliar: ${photo.alt}` }, make("img", { src: photo.src, alt: photo.alt })); button.addEventListener("click", () => see(photo)); return make("li", {}, button); }))] : [])))));
+  box.replaceChildren(root); song();
   // En Novi esto abre WhatsApp; aquí solo se ve lo que pasa en la hoja.
   root.addEventListener("click", (event) => {
     const link = event.target.closest?.("a"), key = link?.dataset.t; if (key !== "yes" && key !== "no") return; event.preventDefault();

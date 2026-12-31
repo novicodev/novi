@@ -3,95 +3,12 @@
  * juntos y, cuando el invitado confirma, las dos se cruzan y florecen.
  */
 
-import { clamp, couple, isWide, lerp, part, picture, put, seen, waiting } from "./comun.js";
-import { muestra,                    } from "./datos.js";
-import { alumbra, Muro, pinta, planta, sube, suelta,                       } from "./muro.js";
-import { crecen, cruce, fecha, historia, nicho, plan,           } from "./ramas.js";
+import { couple, isWide, lerp, part, picture, seen, TAU } from "./comun.js";
 
-const TITULO = '"Marcellus", Georgia, serif', TEXTO = '"Alegreya Sans", system-ui, sans-serif', TINTA = "#46382d", SUAVE = "#65523f", CREMA = "#f3e6d2";
-const FIJAS = ["ramas", "cal"];
 
-const g = Math.PI / 180;
-
-/* La hora de la pared, de la mañana de la portada a la noche de la confirmación. */
-const HORAS                             = [
-  { t: 0, az: 158 * g, el: 21 * g, sol: [1.24, 1.08, 0.86], cielo: [0.46, 0.445, 0.45] },
-  { t: 0.9, az: 142 * g, el: 25 * g, sol: [1.26, 1.13, 0.94], cielo: [0.48, 0.465, 0.465] },
-  { t: 1.45, az: 95 * g, el: 34 * g, sol: [1.24, 1.16, 1.02], cielo: [0.5, 0.487, 0.48] },
-  { t: 2, az: 48 * g, el: 26 * g, sol: [1.28, 1.1, 0.86], cielo: [0.465, 0.45, 0.45] },
-  { t: 3, az: 20 * g, el: 17 * g, sol: [1.4, 0.93, 0.55], cielo: [0.42, 0.41, 0.44] },
-  { t: 3.14, az: 17 * g, el: 14 * g, sol: [0.85, 0.5, 0.3], cielo: [0.4, 0.42, 0.52] },
-  { t: 3.35, az: 150 * g, el: 28 * g, sol: [0.10, 0.14, 0.225], cielo: [0.145, 0.18, 0.27] },
-  { t: 4, az: 150 * g, el: 28 * g, sol: [0.10, 0.14, 0.225], cielo: [0.135, 0.17, 0.26] },
-];
-function hora(t        )      {
-  let i = 0; while (i < HORAS.length - 2 && HORAS[i + 1].t < t) i++;
-  const a = HORAS[i], b = HORAS[i + 1], k = part(t, a.t, b.t), m = (x                   , y                   ) => x.map((v, j) => lerp(v, y[j], k))                            ;
-  // Entre el sol y la luna no se gira la luz: una se apaga y la otra se prende.
-  const salta = b.az - a.az > 1.5; return { az: salta ? (k < 0.75 ? a.az : b.az) : lerp(a.az, b.az, k), el: salta ? (k < 0.75 ? a.el : b.el) : lerp(a.el, b.el, k), sol: salta ? (k < 0.75 ? m(a.sol, [0, 0, 0]).map((v, j) => lerp(a.sol[j], 0, k / 0.75))                             : b.sol.map((v) => v * (k - 0.75) * 4)                            ) : m(a.sol, b.sol), cielo: m(a.cielo, b.cielo) };
-}
-
-const EMPIEZA                         = { cover: 0, figures: 0.3, date: 1.0, ceremony: 2, rsvp: 3 };
-/* Todas las partes comparten la hora y lo que han bajado las ramas, así la pared no se corta entre una y otra. */
-
-const hojas = new Map              ();
-let t = 0, abre = 0, baja = 0, junta = 0, florece = 0, dijo = "", cuadro = 0, antes = 0, quieta = false, lenta = 0;
-export let calidad = 1;
-/** La hora y hasta dónde deben haber bajado las ramas, según lo recorrido. */
-function meta() {
-  let h = 0, b = 1.04; const alto = innerHeight;
-  for (const { seccion, orden, hora: de, sigue } of hojas.values()) {
-    const { top, height } = seccion.getBoundingClientRect(), viaje = Math.max(1, height - alto), p = orden === 0 ? clamp(-top / (viaje + alto * 0.25)) : quieta ? clamp((alto * 0.55 - top) / (alto * 0.55)) : clamp((alto * 0.75 - top) / (alto * 0.75 + viaje));
-    if (p > 0 || orden === 0) h = Math.max(h, lerp(de, sigue, p)); if (orden && top < alto) b = Math.max(b, quieta ? orden + (sigue === 4 ? 0.92 : 1.04) : top > 0 ? orden + 0.04 + 0.62 * (1 - top / alto) : orden + 0.66 + (sigue === 4 ? 0.26 * clamp((-top / viaje) * 1.7) : 0.38 * clamp(-top / viaje)));
-  }
-  return { h, b: dijo === "si" ? Math.max(b, orden0() + 0.92) : b };
-}
-function paso(ahora        ) {
-  const dt = Math.min(250, ahora - antes); antes = ahora; if (dt > 45) lenta++; else if (lenta) lenta -= 0.25; if (lenta > 14 && calidad > 0.55) { calidad *= 0.8; lenta = 0; }
-  const { h, b } = meta(), k = 1 - Math.exp(-dt / 150); t = quieta ? h : Math.abs(h - t) < 0.0008 ? h : t + (h - t) * k; abre = quieta ? 1 : Math.min(1, abre + dt / 3400);
-  // Las ramas crecen hacia abajo y no se devuelven.
-  const hasta = Math.max(baja, b > 1.05 ? b : 1.04 * part(abre, 0, 1)); baja = quieta ? hasta : hasta - baja < 0.0006 ? hasta : baja + (hasta - baja) * (1 - Math.exp(-dt / 240));
-  if (dijo) { junta = quieta ? 1 : Math.min(dijo === "si" ? 1 : 0, junta + dt / 1500); florece = quieta ? (dijo === "si" ? 1 : 0) : Math.min(dijo === "si" ? 1 : 0, florece + (junta > 0.55 ? dt / 2600 : 0)); }
-  pintaTodo(); cuadro = !quieta && (t !== h || abre < 1 || baja !== hasta || (dijo === "si" && florece < 1)) ? requestAnimationFrame(paso) : 0;
-}
-/** Los textos que aparecen al paso de las ramas. */
-const vigila = new Map                     ();
-/** El orden de la última parte, la confirmación. */
-const orden0 = () => Math.max(0, ...hojas.keys());
-function pintaTodo() {
-  for (const [e, f] of vigila) if (e.isConnected) f(); else vigila.delete(e);
-  const luz = hora(t), k = part(abre, 0.08, 1); if (k < 1) { luz.el = lerp(84 * g, luz.el, k); luz.az = lerp(luz.az - 60 * g, luz.az, k); const s = lerp(0.62, 1, k); luz.sol = luz.sol.map((v) => v * s)              ; }
-  for (const h of hojas.values()) { const { top, bottom } = h.seccion.getBoundingClientRect(); if (top < innerHeight * 1.05 && bottom > -20) h.dibuja(luz, 0.13 * (orden0() ? part(baja, orden0() + 0.6, orden0() + 0.9) : 0) + 0.87 * part(florece, 0.05, 0.9)); }
-}
-export function despierta() { if (!cuadro) { antes = performance.now(); cuadro = requestAnimationFrame(paso); } }
-if (typeof addEventListener === "function") addEventListener("scroll", despierta, { passive: true });
-export const reinicia = () => { t = abre = baja = junta = florece = 0; dijo = ""; hojas.clear(); };
-
-const versal = (s        ) => s.toLocaleUpperCase("es");
-
-/** Talla un renglón centrado en `x`, con el pie en `y`. */
-function graba(m      , { texto, x, y, cuerpo, aire = 0.04 }       , hondo = 1) {
-  const c = document.createElement("canvas").getContext("2d") ; c.font = `400 ${cuerpo}px ${TITULO}`; c.letterSpacing = `${cuerpo * aire}px`; const w = c.measureText(texto).width - cuerpo * aire;
-  m.talla({ x: x - w / 2 - 8, y: y - cuerpo * 1.15, w: w + 18, h: cuerpo * 1.5 }, (o) => { o.font = c.font; o.letterSpacing = c.letterSpacing; o.fillText(texto, x - w / 2, y); }, (d) => -Math.max(0, Math.min(d, cuerpo * 0.07 + 1)) * 1.15 * hondo, true);
-}
-const ancho = (texto        , aire = 0.04) => { const c = document.createElement("canvas").getContext("2d") ; c.font = `400 100px ${TITULO}`; c.letterSpacing = `${100 * aire}px`; return c.measureText(texto).width / 100; };
-
-/** Lo común: talla la pared, le pone las ramas y la vuelve a alumbrar cuando algo cambia. */
-function hoja(x   , id    , arma                   , figuras                             , tinte                           = [0.72, 0.55, 0.4]) {
-  quieta = x.still; const partes = muestra(x.facts), orden = partes.indexOf(id), o = x.canvas(), seccion = x.stage.parentElement               , escala = Math.min(2, devicePixelRatio || 1, Math.max(1, 1300 / x.W)), p       = plan(x), Q = { x: p.cruce.x, y: p.cruce.y - orden * p.L }, llega = isWide(x) ? 400 : 270; let m              = null, visto = "";
-  o.fillStyle = "#d9d0c1"; o.fillRect(0, 0, x.W, x.full);
-  const h       = { seccion, orden, hora: EMPIEZA[id], sigue: EMPIEZA[partes[orden + 1]] ?? 4, dibuja(luz, v) {
-    const q = m && pinta(picture("cal")), atlas = picture("ramas"); if (!q || !m || !atlas) return; const figs = figuras?.(baja - orden) ?? [], sello = [Math.min(baja, orden + 1.4).toFixed(4), junta.toFixed(3), florece.toFixed(3), figs.map((f) => f.crece.toFixed(3))].join();
-    if (sello !== visto) { visto = sello; const { tallos, piezas } = crecen(p, orden, x.full, baja, part(junta, 0, 1), florece); planta(q, m, atlas, tallos, piezas, figs); }
-    o.drawImage(alumbra(q, m, orden * p.L, seccion.firstElementChild .getBoundingClientRect().top, luz, { x: Q.x, y: Q.y, k: v * 0.95, ancho: llega }, escala * calidad, tinte), 0, 0, x.W, x.full);
-  } };
-  const rehace = (q                            ) => { if (m) suelta(q, m); m = new Muro(x.W, x.full, escala); arma(m); sube(q, m); visto = ""; };
-  const lista = () => { if (!o.canvas.isConnected) { waiting.delete(lista); return; } if (FIJAS.some((n) => !picture(n)) || x.facts.figures.some((f) => !picture(`figura-${f.id}`))) return; waiting.delete(lista); const q = pinta(picture("cal")); if (!q) { x.stage.closest(".invitation")?.setAttribute("data-sin-luz", ""); return; } rehace(q); hojas.set(orden, h); despierta(); };
-  waiting.add(lista); queueMicrotask(lista);
-  return { rehace: () => { const q = pinta(picture("cal")); if (!q || !m) return; rehace(q); despierta(); } };
-}
-const poner = (x   , k        , caja                                                , size        , look                                                                                                  = {}) => put(x.style, x.text(k), caja, { size, min: look.min ?? 15, family: look.titulo ? TITULO : TEXTO, weight: look.titulo ? 400 : 500, leading: look.leading ?? 1.35, color: look.color ?? TINTA, align: look.align ?? "center" });
-const boton = (x   , el                    , caja                                                , llena = false, color = TINTA) => el && x.style(el, { position: "absolute", left: `${caja.x}px`, top: `${caja.y}px`, width: `${caja.w}px`, height: `${caja.h}px`, display: "grid", placeItems: "center", font: `500 17.5px/1 ${TEXTO}`, letterSpacing: ".02em", color: llena ? "#3b3026" : color, background: llena ? "#f0dfc2" : "transparent", border: `1px solid ${color}`, borderRadius: "999px", zIndex: "3", pointerEvents: "auto", padding: "0" });
+import { aviso, CREMA, fiesta, fotos, mensaje, regalo, relato, ropa, SUAVE, TEXTO, TINTA, TITULO,            } from "./orden.js";
+import { alPaso, ancho, boton, coloca, despierta, dijo, graba, hoja, poner, responde, versal,        } from "./pared.js";
+import { cruce, fecha, historia, nicho } from "./ramas.js";
 
 /* Dónde van los nombres. */
 function portada(x   ) {
@@ -114,10 +31,10 @@ const cover = { screens: 1.9, mount(x   )            {
 
 const figures = { screens: 1.9, mount(x   )            {
   const { W, H } = x, ancha = isWide(x), sitios = historia(x, x.facts.figures.length), sale = (b        , i        ) => part(b, sitios[i].pie / x.full - 0.24, sitios[i].pie / x.full + 0.02);
-  hoja(x, "figures", () => {}, (b) => sitios.flatMap(({ x: fx, pie, t }, i) => { const imagen = picture(`figura-${x.facts.figures[i].id}`); if (!imagen) return []; const a = imagen.naturalHeight / 3, w = t * Math.min(1, imagen.naturalWidth / a) * (a < imagen.naturalWidth ? 1.06 : 1); return [{ imagen, x: fx, y: pie, w, crece: sale(b, i) }]; }));
+  hoja(x, "figures", () => {}, (b) => sitios.flatMap(({ x: fx, pie, t }, i) => { const imagen = picture(`figura-${x.facts.figures[i].id}`); if (!imagen) return []; const a = imagen.naturalHeight / 3, w = t * Math.min(1, imagen.naturalWidth / a) * (a < imagen.naturalWidth ? 1.06 : 1); return [{ imagen, x: fx, y: pie, w, crece: sale(b, i) }]; }), x.facts.figures.map((f) => f.id));
   poner(x, "title", { x: W * 0.1, y: H * (ancha ? 0.055 : 0.04), w: W * 0.8, h: 40 }, ancha ? 30 : 25, { titulo: true, color: SUAVE });
   sitios.forEach(({ lado, texto, pie, t }, i) => { const el = x.text(`figure${i}`), alto = poner(x, `figure${i}`, { x: texto.x, y: 0, w: texto.w, h: texto.h * 0.86 }, ancha ? 25 : 20.5, { titulo: true, leading: 1.28, align: lado < 0 ? "left" : "right" }); x.style(el, { top: `${pie - t * 0.5 - alto / 2}px` }); });
-  return { advance() { vigila.set(x.stage, () => sitios.forEach((_, i) => seen(x.style, x.text(`figure${i}`), part(sale(baja - 1, i), 0.35, 1)))); } };
+  return { advance() { alPaso(x, "figures", (b) => sitios.forEach((_, i) => seen(x.style, x.text(`figure${i}`), part(sale(b, i), 0.35, 1)))); } };
 } };
 
 const date = { screens: 2.1, mount(x   )            {
@@ -148,14 +65,88 @@ const ceremony = { screens: 2.1, mount(x   )            {
 const rsvp = { screens: 2.3, mount(x   )            {
   const { W, H } = x, ancha = isWide(x), cx = W / 2, an = Math.min(W * 0.72, 380), Q = cruce(x); let nombre = "";
   const lugarNombre = Math.min(H * 0.34, Q.y - H * 0.24);
-  const pared = hoja(x, "rsvp", (m) => { if (nombre) { const l = versal(nombre), c = Math.min(ancha ? 84 : 62, (Math.min(W * 0.76, 620)) / ancho(l)); graba(m, { texto: l, x: cx, y: lugarNombre + c * 0.36, cuerpo: c }, 1.15); } }, undefined, [1.75, 1.18, 0.52]);
+  const pared = hoja(x, "rsvp", (m) => { if (nombre) { const l = versal(nombre), c = Math.min(ancha ? 84 : 62, (Math.min(W * 0.76, 620)) / ancho(l)); graba(m, { texto: l, x: cx, y: lugarNombre + c * 0.36, cuerpo: c }, 1.15); } }, undefined, [], undefined, [1.75, 1.18, 0.52]);
   const c = { color: CREMA }; let y = H * 0.115; y += poner(x, "title", { x: W * 0.06, y, w: W * 0.88, h: 46 }, ancha ? 40 : 33, { titulo: true, ...c, leading: 1.15 }) + 8; y += poner(x, "deadline", { x: W * 0.1, y, w: W * 0.8, h: 28 }, 18, c) + H * 0.028;
   const campo = x.text("field"), alto = Math.min(50, H * 0.068), estado = poner(x, "status", { x: W * 0.1, y, w: W * 0.8, h: 26 }, 17, c); y += estado + 6;
   x.style(campo, { position: "absolute", left: `${cx - an / 2}px`, top: `${y}px`, width: `${an}px`, height: `${alto}px`, font: `500 18px ${TEXTO}`, color: CREMA, background: "rgba(16,20,34,.35)", border: `1px solid ${CREMA}`, borderRadius: "999px", textAlign: "center", zIndex: "3", pointerEvents: "auto" }); y += alto + 10; boton(x, x.text("yes"), { x: cx - an / 2, y, w: an, h: alto }, true, CREMA); y += alto + 10; boton(x, x.text("no"), { x: cx - an / 2, y, w: an, h: alto }, false, CREMA);
   poner(x, "thanks", { x: W * 0.08, y: lugarNombre - (ancha ? 128 : 112), w: W * 0.84, h: 50 }, ancha ? 34 : 28, { titulo: true, ...c }); poner(x, "see", { x: W * 0.08, y: lugarNombre + (ancha ? 62 : 48), w: W * 0.84, h: 34 }, ancha ? 24 : 21, { titulo: true, ...c });
   const antes = ["title", "deadline", "status", "field", "yes", "no"], luego = ["thanks", "see"]; let p = 0;
   const ve = () => { const v = part(p, 0.22, 0.38); for (const k of antes) seen(x.style, x.text(k), dijo ? 0 : v); for (const k of luego) seen(x.style, x.text(k), dijo && !(k === "see" && dijo === "no") ? v : 0); };
-  ve(); return { advance(q) { p = q; ve(); }, reply({ name, coming }) { dijo = coming ? "si" : "no"; nombre = coming ? name : ""; ve(); pared.rehace(); despierta(); } };
+  ve(); return { advance(q) { p = q; ve(); }, reply({ name, coming }) { responde(coming ? "si" : "no"); nombre = coming ? name : ""; ve(); pared.rehace(); despierta(); } };
 } };
 
-export const azahar                   = { cover, figures, date, ceremony, rsvp };
+/** Una raya corta tallada, para separar dos textos. */
+const raya = (m      , cx        , y        , w        ) => m.talla({ x: cx - w / 2 - 6, y: y - 7, w: w + 12, h: 14 }, (o) => o.fillRect(cx - w / 2, y - 1.1, w, 2.2), (d) => -Math.max(0, d) * 1.2, true);
+
+const message = { screens: 1.6, mount(x   )            {
+  const { cx, cy, rx, ry, filas } = mensaje(x), foto = x.stage.querySelector             ("img[data-photo]"), ovalo = (o                          , e        ) => { o.beginPath(); o.ellipse(cx, cy, rx + e, ry + e, 0, 0, 7); }, caja = { x: cx - rx - 34, y: cy - ry - 34, w: rx * 2 + 68, h: ry * 2 + 68 };
+  const palabras = x.facts.name.split(/\s+/).filter((p) => !/^(los|las|la|el|de|del|familia|y|e|&|\+)$/i.test(p)), [uno, dos] = couple(x.facts.name), letras = (dos ? [uno, dos] : palabras.slice(0, 2)).map((p) => versal(p.replace(/^(los|las|la|el)\s+/i, "")[0] ?? "")), cuerpo = ry * 0.98;
+  hoja(x, "message", (m) => {
+    // El fondo hundido, un aro y una fila de perlas.
+    m.talla(caja, (o) => { ovalo(o, 0); o.fill(); }, (d) => (d > 0 ? -Math.min(foto ? 9 : 5, d * 0.9) : 0));
+    m.talla(caja, (o) => { ovalo(o, 5); o.lineWidth = 9; o.stroke(); }, (d) => (d > 0 ? 6 * Math.sqrt(Math.min(1, d / 4.5)) : 0));
+    const vuelta = Math.PI * (3 * (rx + ry + 32) - Math.sqrt((3 * (rx + 16) + ry + 16) * (rx + 16 + 3 * (ry + 16)))), n = Math.round(vuelta / 10.5);
+    m.talla(caja, (o) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU; o.beginPath(); o.arc(cx + Math.cos(a) * (rx + 16), cy + Math.sin(a) * (ry + 16), 3.7, 0, 7); o.fill(); } }, (d) => (d > 0 ? 3.6 * Math.sqrt(Math.min(1, d / 3.4)) : 0));
+    if (!foto) { const p = letras.length > 1 ? rx * 0.4 : 0; letras.forEach((l, i) => graba(m, { texto: l, x: cx + (i ? p : -p), y: cy + cuerpo * 0.35, cuerpo: Math.min(cuerpo, (rx * 0.72) / ancho(l, 0)), aire: 0 }, 1.2)); if (letras.length > 1) m.talla({ x: cx - 8, y: cy - ry * 0.5, w: 16, h: ry }, (o) => o.fillRect(cx - 1, cy - ry * 0.42, 2, ry * 0.84), (d) => -Math.max(0, d) * 1.2, true); }
+    if (filas.message && filas.hosts) raya(m, cx, (filas.message.y + filas.message.h + filas.hosts.y) / 2, 54);
+  });
+  if (foto) x.style(foto, { position: "absolute", left: `${cx - rx}px`, top: `${cy - ry}px`, width: `${rx * 2}px`, height: `${ry * 2}px`, objectFit: "cover", borderRadius: "50%", zIndex: "1" });
+  coloca(x, "message", filas, [[foto, cy]]); return {};
+} };
+
+const story = { screens: 1.6, mount(x   )            {
+  const { filas, w } = relato(x), f = filas.story, el = x.text("story"), texto = el?.textContent ?? "", inicial = versal(texto.match(/^[\p{L}]/u)?.[0] ?? ""), alto = f.size * (f.leading ?? 1.4), cuerpo = alto * 2 + f.size * 0.52, aw = inicial ? ancho(inicial, 0) * cuerpo : 0;
+  hoja(x, "story", (m) => { if (inicial) graba(m, { texto: inicial, x: (x.W - w) / 2 + aw / 2, y: f.y + alto * 2.5 + f.size * 0.33 - 1, cuerpo, aire: 0 }, 1.25); });
+  coloca(x, "story", filas);
+  // La inicial va tallada: el renglón le deja el sitio y la letra sigue ahí para quien lee con la voz.
+  if (el && inicial) { const hueco = document.createElement("span"); hueco.textContent = texto[0]; hueco.style.cssText = `float:left;width:${aw + f.size * 0.34}px;height:${alto * 2.9}px;color:transparent;user-select:none`; el.replaceChildren(hueco, texto.slice(1)); }
+  return {};
+} };
+
+const gallery = { screens: 1.8, mount(x   )            {
+  const { W } = x, { marcos, titulo } = fotos(x), ancha = isWide(x), lista = x.stage.querySelector             ("[data-gallery]"), botones = [...x.stage.querySelectorAll             ("[data-gallery] button")];
+  const forma = (o                          , { x: a, y, w, h, arco }       , e        ) => { o.beginPath(); if (arco) { o.moveTo(a - e, y + h + e); o.lineTo(a - e, y + w / 2); o.arc(a + w / 2, y + w / 2, w / 2 + e, Math.PI, 0); o.lineTo(a + w + e, y + h + e); } else o.rect(a - e, y - e, w + e * 2, h + e * 2); o.closePath(); };
+  hoja(x, "gallery", (m) => { for (const q of marcos) { const caja = { x: q.x - 24, y: q.y - 24, w: q.w + 48, h: q.h + 48 }; m.talla(caja, (o) => { forma(o, q, 0); o.fill(); }, (d) => (d > 0 ? -Math.min(8, d * 1.1) : d > -13 ? 6 * Math.sqrt(Math.max(0, 1 - ((d + 6.5) / 6.5) ** 2)) : d > -17 ? 1.6 : 0)); } });
+  poner(x, "title", { x: W * 0.1, y: titulo, w: W * 0.8, h: 60 }, ancha ? 46 : 37, { titulo: true });
+  if (lista) x.style(lista, { position: "static", display: "block", margin: "0", padding: "0", listStyle: "none" });
+  botones.forEach((b, i) => { const q = marcos[i]; if (!q) { x.style(b, { display: "none" }); return; } x.style(b, { position: "absolute", left: `${q.x}px`, top: `${q.y}px`, width: `${q.w}px`, height: `${q.h}px`, padding: "0", border: "0", background: "none", overflow: "hidden", borderRadius: q.arco ? `${q.w / 2}px ${q.w / 2}px 0 0` : "0", boxShadow: "none", zIndex: "1", cursor: "pointer", pointerEvents: "auto" }); });
+  // Cada foto se aclara y se acomoda en su marco cuando las ramas pasan a su lado.
+  alPaso(x, "gallery", (b) => { seen(x.style, x.text("title"), part(b, -0.05, 0.15)); botones.forEach((e, i) => { const q = marcos[i]; if (!q) return; const y = (q.y + q.h * 0.5) / x.full + (i % 2 ? 0.05 : 0), k = part(b, y - 0.3, y + 0.04); seen(x.style, e, k); const f = e.querySelector("img"); x.style(f, { transform: `scale(${lerp(1.16, 1, k).toFixed(4)})` }); }); });
+  return {};
+} };
+
+const reception = { screens: 1.9, mount(x   )            {
+  const { W } = x, d = fiesta(x), { filas, cable, focos, foco } = d, cx = W / 2, s = versal(x.text("hour")?.textContent ?? "").replace(/\u00a0/g, " "), num = s.split(" ")[0], cuerpo = Math.min(filas["#hora"].h * 0.96, (W * 0.6) / ancho(num, 0.02)), alto = foco * 2.6, prende = (b        , i        ) => part(b, 0.36 + i * 0.045, 0.46 + i * 0.045);
+  hoja(x, "reception", (m) => {
+    m.talla({ x: -10, y: Math.max(-60, filas["#luces"].y - 20), w: W + 20, h: filas["#luces"].h + 40 }, (o) => { o.lineWidth = 3.4; o.lineJoin = "round"; o.beginPath(); cable.forEach((p, i) => (i ? o.lineTo(p.x, p.y) : o.moveTo(p.x, p.y))); o.stroke(); }, (e) => (e > 0 ? 3 * Math.sqrt(Math.min(1, e / 1.7)) : 0));
+    graba(m, { texto: num, x: cx, y: filas["#hora"].y + cuerpo * 0.82, cuerpo, aire: 0.02 }, 1.2);
+  }, (b) => { const imagen = picture("figura-bombillo"); return imagen ? focos.map((f) => ({ imagen, x: f.x, y: f.y + alto, w: (alto * 76) / 130, crece: part(b, 0, 0.12) })) : []; }, ["bombillo"], (b) => focos.map((f, i) => [f.x, f.y + alto * 0.63, prende(b, focos.length < 9 ? i : i * 0.6), foco * 0.9]));
+  const hour = x.text("hour"); if (hour) { const q = hour.textContent ?? ""; hour.setAttribute("aria-label", q); hour.textContent = q.replace(/^[\d:]+\s*/, ""); }
+  const mapa = x.text("map"); if (mapa) boton(x, mapa, { x: cx - 82, y: filas["#map"].y, w: 164, h: 50 }); coloca(x, "reception", filas, [[mapa, filas["#map"].y]]); return {};
+} };
+
+const dress = { screens: 1.8, mount(x   )            {
+  const { W, facts } = x, { filas, fig, w, porFila, filasColor } = ropa(x), conocidos = facts.colors?.known ?? [], zona = filas["#colores"], puntos                                                           = [];
+  if (zona) { const alto = zona.h / filasColor, r = Math.min(24, alto * 0.27); conocidos.forEach((_, i) => { const f = Math.floor(i / porFila), n = Math.min(porFila, conocidos.length - f * porFila), paso = Math.min(w / porFila, 108); puntos.push({ x: W / 2 + ((i % porFila) - (n - 1) / 2) * paso, y: zona.y + alto * f + r + 8, r, paso }); }); }
+  hoja(x, "dress", (m) => { for (const { x: a, y, r } of puntos) m.talla({ x: a - r - 12, y: y - r - 12, w: r * 2 + 24, h: r * 2 + 24 }, (o) => { o.beginPath(); o.arc(a, y, r, 0, 7); o.fill(); }, (d) => (d > 0 ? -Math.min(4, d) : d > -7 ? 3.6 * Math.sqrt(Math.max(0, 1 - ((d + 3.5) / 3.5) ** 2)) : 0)); }, (b) => { const imagen = picture("figura-vestuario"); return imagen ? [{ imagen, x: fig.x, y: fig.y, w: fig.w, crece: part(b, 0.12, 0.42) }] : []; }, ["vestuario"]);
+  const mas                                  = [];
+  // Los colores son esmalte puesto en la pared: se ven tal como son, sin la luz de la tarde.
+  puntos.forEach(({ x: a, y, r, paso }, i) => { const e = document.createElement("i"), { hex } = conocidos[i]; e.style.cssText = `position:absolute;left:${a - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px;border-radius:50%;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.42),transparent 46%),${hex};box-shadow:inset 0 2px 5px rgba(40,25,10,.45),inset 0 0 0 1px rgba(60,40,20,.28);z-index:1`; x.add(e, true); mas.push([e, y]); const n = x.text(`color${i}`), alto = poner(x, `color${i}`, { x: a - paso / 2 + 2, y: y + r + 9, w: paso - 4, h: 22 }, 16, { min: 13.5 }); mas.push([n, y + alto]); });
+  coloca(x, "dress", filas, mas); return {};
+} };
+
+const gifts = { screens: 1.6, mount(x   )            {
+  const { filas, fig, n } = regalo(x);
+  hoja(x, "gifts", () => {}, (b) => { const imagen = picture(`figura-${n}`); return imagen ? [{ imagen, x: fig.x, y: fig.y, w: fig.w, crece: part(b, 0.12, 0.45) }] : []; }, [n]);
+  const link = x.text("link"); if (link) boton(x, link, { x: x.W / 2 - 82, y: filas["#link"].y, w: 164, h: 50 }); coloca(x, "gifts", filas, [[link, filas["#link"].y]]); return {};
+} };
+
+const note = { screens: 1.6, mount(x   )            {
+  const { filas, fig, n, placa: q } = aviso(x), esquina = 20;
+  // Una placa con las esquinas recogidas hacia adentro.
+  const borde = (o                          , e        ) => { const [a, b, c, d] = [q.x - e, q.y - e, q.x + q.w + e, q.y + q.h + e], r = esquina - e * 0.4; o.beginPath(); o.moveTo(a + r, b); o.lineTo(c - r, b); o.arc(c, b, r, Math.PI, Math.PI / 2, true); o.lineTo(c, d - r); o.arc(c, d, r, -Math.PI / 2, Math.PI, true); o.lineTo(a + r, d); o.arc(a, d, r, 0, -Math.PI / 2, true); o.lineTo(a, b + r); o.arc(a, b, r, Math.PI / 2, 0, true); o.closePath(); };
+  hoja(x, "note", (m) => { const caja = { x: q.x - 20, y: q.y - 20, w: q.w + 40, h: q.h + 40 }; m.talla(caja, (o) => { borde(o, 0); o.fill(); }, (d) => (d > 0 ? 7 * Math.sqrt(Math.min(1, d / 6)) - (d > 11 ? Math.min(4, (d - 11) * 0.9) : 0) : 0)); const t = filas.title; if (t && (filas.children || filas.note)) raya(m, x.W / 2, t.y + t.h + 9 , 46); }, (b) => { const imagen = fig && picture(`figura-${n}`); return imagen && fig ? [{ imagen, x: fig.x, y: fig.y, w: fig.w, crece: part(b, 0.1, 0.4) }] : []; }, n ? [n] : []);
+  coloca(x, "note", filas); return {};
+} };
+
+export const azahar                   = { cover, message, story, figures, gallery, date, ceremony, reception, dress, gifts, note, rsvp };

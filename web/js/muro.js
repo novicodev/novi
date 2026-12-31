@@ -63,7 +63,7 @@ const VERTICE = `#version 300 es
 in vec2 a; out vec2 v; void main(){ v = a*.5+.5; v.y = 1.-v.y; gl_Position = vec4(a,0.,1.); }`;
 const LUZ = `#version 300 es
 precision highp float; in vec2 v; out vec4 o;
-uniform sampler2D g, cal; uniform vec2 tam, franja; uniform vec3 pantalla; uniform float mundo, escala; uniform vec3 L, sol, cielo, vela; uniform vec3 fuego, tinte; uniform float ancho;
+uniform sampler2D g, cal; uniform vec2 tam, franja; uniform vec3 pantalla; uniform float mundo, escala; uniform vec3 L, sol, cielo, vela; uniform vec3 fuego, tinte; uniform float ancho; uniform vec4 focos[12]; uniform int cuantos;
 float Z(vec2 p){ return texture(g, p/tam).b*${ALTO}.-${BASE}.; }
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p, vec2(.06711056,.00583715)))); }
 float sombra(vec2 p, float z, vec2 dir, float tg, float largo, float r){
@@ -78,6 +78,7 @@ void main(){
   float cae = 1.+.13*dot((p-pantalla.xy)/pantalla.z, vec2(L.x,-L.y)*1.4);
   vec3 col = sol*(d*s/max(.3,L.z+.12))*cae + cielo*ao*(.86+.14*n.z) + sol*.10*ao*max(0., dot(n, normalize(vec3(-L.xy,.6))));
   if(vela.z>.001){ vec3 F = vec3(vela.x-p.x, p.y-vela.y, 92.-z); float D = length(F); vec3 f = F/D; float at = vela.z/(1.+pow(D/ancho,2.)*1.5); float sv = sombra(p, z+.9, normalize(f.xy+1e-4), f.z/max(.05,length(f.xy)), min(60., D*.6), r); col += fuego*at*max(0.,dot(n,f)*.88+.12)*mix(.30,1.,sv); col += fuego*vela.z*t.a*smoothstep(.05,.6,-z)*(.10+.75*pow(max(0.,dot(n,normalize(vec3(f.xy,.45)))),2.)); }
+  for(int i=0;i<cuantos;i++){ vec4 f = focos[i]; vec2 e = vec2(f.x-p.x, p.y-f.y); float E = length(e); if(E>300.) continue; vec3 F = vec3(e, 30.-z*.6); float D = length(F); float at = f.z*smoothstep(300.,90.,E)/(1.+pow(D/(f.w*3.4),2.)*1.7); col += fuego*at*.62*max(0.,dot(n,F/D)*.75+.25); col += fuego*f.z*1.5*smoothstep(f.w*1.25,f.w*.55,E)*step(2.5,z); }
   vec3 alb = vec3(.93,.905,.862)*(1.+mancha*.11); alb *= mix(vec3(1.), tinte, smoothstep(.05,.6,-z)*t.a); alb *= mix(vec3(1.), vec3(1.06,.80,.46), step(.5,z)*t.a*.85); col *= alb; col = 1.-exp(-col*1.38); col += (r-.5)/255.*1.5; o = vec4(pow(col, vec3(.96)), 1.);
 }`;
 
@@ -109,7 +110,7 @@ export function pinta(cal                         )                {
   for (const [n, t, en] of [["a", 4, 0], ["b", 4, 16], ["c", 4, 32]]         ) { const q = gl.getAttribLocation(relieve, n); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, t, gl.FLOAT, false, 48, en); }
   gl.useProgram(relieve); const ru = Object.fromEntries(["tam", "base", "hojas"].map((n) => [n, gl.getUniformLocation(relieve, n)])); gl.uniform1i(ru.base, 2); gl.uniform1i(ru.hojas, 3);
   const lleno = gl.createVertexArray() ; gl.bindVertexArray(lleno); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(p, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(["g", "cal", "tam", "franja", "pantalla", "mundo", "L", "sol", "cielo", "vela", "fuego", "tinte", "ancho"].map((n) => [n, gl.getUniformLocation(p, n)]));
+  const u = Object.fromEntries(["g", "cal", "tam", "franja", "pantalla", "mundo", "L", "sol", "cielo", "vela", "fuego", "tinte", "ancho", "focos", "cuantos"].map((n) => [n, gl.getUniformLocation(p, n)]));
   const t = gl.createTexture() ; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cal); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.uniform1i(u.g, 0); gl.uniform1i(u.cal, 1); gl.uniform3f(u.fuego, 1.5, 0.86, 0.42);
   lienzo.addEventListener("webglcontextlost", () => { pintor = null; });
@@ -119,6 +120,7 @@ export function sube(p        , m      ) {
   const { gl } = p, n = m.w * m.h, d = new Uint8Array(n * 4), z = 255 / ALTO;
   for (let i = 0; i < n; i++) { let x = m.nx[i], y = m.ny[i]; const l = Math.hypot(x, y); if (l > 0.98) { x *= 0.98 / l; y *= 0.98 / l; } d[i * 4] = 127.5 + x * 127; d[i * 4 + 1] = 127.5 + y * 127; d[i * 4 + 2] = Math.max(0, Math.min(255, (m.z[i] + BASE) * z + 0.5)); d[i * 4 + 3] = m.letra[i]; }
   gl.activeTexture(gl.TEXTURE2); m.base ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.base); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, d); quieto(gl, gl.NEAREST);
+  m.nx = m.ny = m.z = new Float32Array(0); m.letra = new Uint8Array(0);
   gl.activeTexture(gl.TEXTURE0); m.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, m.w, m.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); quieto(gl, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 }
 function quieto(gl                        , f        ) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); }
@@ -143,9 +145,9 @@ export function planta(p        , m      , atlas                  , tallos      
   figuras.forEach(({ imagen, crece }, i) => { if (crece <= 0.01) return; let t = p.figuras.get(imagen); if (!t) { t = sube1(gl, imagen); p.figuras.set(imagen, t); } gl.bindTexture(gl.TEXTURE_2D, t); gl.drawArrays(gl.TRIANGLES, sueltas + i * 6, 6); });
   gl.disable(gl.DEPTH_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex); gl.generateMipmap(gl.TEXTURE_2D);
 }
-export function alumbra(p        , m      , mundo        , sube        , luz     , vela      , k        , tinte                          ) {
+export function alumbra(p        , m      , mundo        , sube        , luz     , vela      , k        , tinte                          , focos             = []) {
   const { gl, lienzo, u } = p, w = Math.round(m.W * k), h = Math.round(m.H * k); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
   gl.useProgram(p.luz); gl.bindVertexArray(p.lleno); gl.viewport(0, 0, w, h); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, m.tex);
-  const c = Math.cos(luz.el); gl.uniform2f(u.tam, m.W, m.H + Muro.MAS * 2); gl.uniform2f(u.franja, Muro.MAS, m.H); gl.uniform3f(u.pantalla, m.W / 2, Muro.MAS - sube + innerHeight / 2, innerHeight); gl.uniform1f(u.mundo, mundo - Muro.MAS); gl.uniform3f(u.L, c * Math.cos(luz.az), c * Math.sin(luz.az), Math.sin(luz.el)); gl.uniform3f(u.sol, ...luz.sol); gl.uniform3f(u.cielo, ...luz.cielo); gl.uniform3f(u.tinte, ...tinte); gl.uniform1f(u.ancho, vela.ancho); gl.uniform3f(u.vela, vela.x, vela.y + Muro.MAS, vela.k); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const c = Math.cos(luz.el); gl.uniform2f(u.tam, m.W, m.H + Muro.MAS * 2); gl.uniform2f(u.franja, Muro.MAS, m.H); gl.uniform3f(u.pantalla, m.W / 2, Muro.MAS - sube + innerHeight / 2, innerHeight); gl.uniform1f(u.mundo, mundo - Muro.MAS); gl.uniform3f(u.L, c * Math.cos(luz.az), c * Math.sin(luz.az), Math.sin(luz.el)); gl.uniform3f(u.sol, ...luz.sol); gl.uniform3f(u.cielo, ...luz.cielo); gl.uniform3f(u.tinte, ...tinte); gl.uniform1f(u.ancho, vela.ancho); gl.uniform3f(u.vela, vela.x, vela.y + Muro.MAS, vela.k); gl.uniform1i(u.cuantos, focos.length); if (focos.length) gl.uniform4fv(u.focos, focos.flatMap(([x, y, k, r]) => [x, y + Muro.MAS, k, r])); gl.drawArrays(gl.TRIANGLES, 0, 3);
   return lienzo;
 }

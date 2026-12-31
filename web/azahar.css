@@ -19,6 +19,16 @@ html, body { margin: 0; color-scheme: only light; }
 .invitation[data-live] .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; padding: 0; display: block; }
 .invitation[data-live] .stage p { max-width: none; }
 .invitation[data-live] .stage input { min-height: 0; }
+[data-gallery] { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; } [data-gallery] button { padding: 0; border: 0; background: none; } [data-gallery] img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.invitation:not([data-live]) :is([data-gallery] img, [data-photo]) { width: min(260px, 70vw); height: auto; }
+/* La sombra que el marco deja sobre la foto. */
+.invitation[data-live] [data-gallery] button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 7px 14px rgba(45, 28, 12, .42), inset 0 0 0 1px rgba(45, 28, 12, .3); pointer-events: none; }
+.musica { position: fixed; z-index: 20; right: 14px; bottom: 74px; width: 50px; height: 50px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; background: #f1e6d4; box-shadow: 0 0 0 1px #b7905a inset, 0 0 0 4px #f1e6d4 inset, 0 0 0 5px rgba(183, 144, 90, .5) inset, 0 4px 14px rgba(50, 32, 14, .35); } .musica:focus-visible { outline: 3px solid #b5803a; outline-offset: 3px; }
+.musica svg { display: block; width: 100%; height: 100%; fill: none; stroke: #5a4634; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.musica[aria-pressed="true"] .nota { transform-origin: 25px 25px; animation: canta 2.4s ease-in-out infinite; } .musica[aria-pressed="false"] .raya { display: inline; } .musica[aria-pressed="true"] .raya { display: none; }
+@keyframes canta { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } } @media (prefers-reduced-motion: reduce) { .musica .nota { animation: none !important; } }
+.visor { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #33291f; } .visor::backdrop { background: #33291f; }
+.visor img { position: absolute; inset: 0; margin: auto; max-width: 92vw; max-height: 84vh; } .visor button { position: absolute; top: 14px; right: 14px; min-width: 48px; min-height: 48px; padding: 0 16px; border: 1px solid #d9b98a; border-radius: 999px; background: #33291f; color: #f3e6d2; font: 500 16px "Alegreya Sans", system-ui, sans-serif; cursor: pointer; }
 /* Lo que sigue es de la página de prueba, no de la invitación. */
 #barra { position: fixed; z-index: 99; inset: auto 0 0; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; background: #2b2c31; color: #f4f1ea; font: 500 16px/1.3 "Alegreya Sans", system-ui, sans-serif; }
 #barra .cual { display: flex; gap: 6px; } #barra .cual button { min-height: 44px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; } #barra .cual button[aria-pressed="true"] { background: #f4f1ea; color: #2b2c31; }
