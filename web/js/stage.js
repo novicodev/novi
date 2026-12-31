@@ -122,7 +122,7 @@ export function mountScenes                                                     
   };
   const onScreen = (part      ) => { const { top, bottom } = part.section.getBoundingClientRect(); return top < full && bottom > 0; };
 
-  const update = () => {
+  const update = () => { if (root.dataset.live === undefined) return;
     for (const part of parts) {
       const { top, bottom, height } = part.section.getBoundingClientRect(), travel = height > full * 1.3 ? height - full : -H * 0.04;
       if (top < full * 2 && bottom > -full) mount(part); else if (top > full * 3.5 || bottom < -full * 2.5) unmount(part);
