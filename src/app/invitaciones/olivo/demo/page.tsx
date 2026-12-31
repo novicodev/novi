@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { weddingDemo } from "@/invitations/kit/scenes/weddingSamples";
 import Invitation from "@/invitations/templates/olivo/v1/Invitation";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
+import { catalogHref } from "@/lib/portfolio/catalogFilters";
 import { designPicture } from "@/lib/shareMetadata";
 import { DemoFrame } from "../../DemoFrame";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default function Demo() {
-  return <DemoFrame name={name} eventType="Bodas" requestHref="/request?design=olivo" fullCover>
+  return <DemoFrame name={name} eventType="Bodas" catalogHref={catalogHref("boda")} requestHref="/request?design=olivo" fullCover>
     <Invitation data={weddingDemo} />
   </DemoFrame>;
 }

@@ -4,8 +4,14 @@ Decisión solicitada por el propietario el 2026-10-02. Ajusta la revisión comer
 
 ## Pantalla y owners
 
-- **Solicitud:** contacto, canal, evento/fecha, diseño y extras solicitados, mensaje, estado con labels legibles y notas. Estado y nota siguen usando sus acciones existentes. Las notas son explícitas, no autosave; el feedback distingue “Estado actualizado” y “Nota guardada”.
-- **Pedido:** nombre, diseño final editable, base incluida, extras clicables, desglose y total; ajuste opcional y pago para iniciar. La selección inicial filtra `requested_addons` por el catálogo canónico. No otorga permisos hasta la activación existente.
+Diseño aprobado por el propietario el 2026-12-29. Todo se revisa en `/admin/requests/[id]`:
+
+- **Encabezado:** contacto, evento, fecha, su mensaje y un enlace para escribirle.
+- **Pedido (`OrderForm.tsx`):** nombre y dirección del evento, diseño, extras y pago para empezar. Diseño, versión, extras y destino llegan propuestos desde la solicitud; solo el nombre del evento se escribe siempre. Los extras que la selección no puede entregar se nombran aparte; si el cliente pidió uno, hay que decidir entre quitarlo o armar a mano.
+- **Resumen:** líneas, total una sola vez, ajuste con motivo y lo que se cobra para empezar. En el celular el botón queda fijo abajo. El botón nunca se apaga en silencio: al pulsarlo dice qué falta y lleva al campo.
+- **Pedido confirmado (`OrderConfirmed.tsx`):** el paso que sigue. Con pago para empezar, abre Pagos; sin pago, habilita el formulario ahí mismo y ofrece el enlace, que Novi muestra completo una sola vez.
+- **Notas y datos de la solicitud:** evidencia original, estado y nota interna, con sus acciones de siempre. Las notas son explícitas, no autosave.
+- `src/lib/commercial/orderDraft.ts`: reglas puras de la revisión (destino propuesto, extras entregables, importes, qué falta). Arma la entrada de `convertServiceRequest`; el servidor la valida de nuevo.
 - `src/lib/commercial/addons.ts`: IDs, nombres comerciales, descripciones, precios y moneda de los extras; admin usa `name`, preserva el `label` legacy para consumidores existentes.
 - `src/lib/commercial/pricing.ts`: `baseInvitation` e `invitationSelectionPrice`, compartidos con el configurador público. Todos los diseños son el mismo producto base; el precio general es $59.900 COP y las Invitaciones en movimiento (`collection` en `portfolio/catalog.ts`) parten de $79.900 COP desde el 2026-12-27, por decisión del propietario. Los extras cuestan igual en todos.
 - `src/lib/commercial/order.ts`: Zod compartido, cálculo del umbral y construcción del snapshot. No crea otra lista ni tabla de precios.
@@ -16,7 +22,7 @@ Decisión solicitada por el propietario el 2026-10-02. Ajusta la revisión comer
 
 La misma transacción bloquea solicitud/intake, valida su revisión, crea customer/order/project/event y snapshot, preserva staging, marca la solicitud `converted` y audita. No crea grants ni acceso. `service_requests.catalog_design_id/requested_addons` conservan lo solicitado; `projects.catalog_design_id/orders.confirmed_addons` conservan lo confirmado.
 
-El botón se habilita con solicitud calificada, nombre recortado de 2–100 caracteres, diseño del dominio, IDs únicos válidos, total entero COP entre 0 y 9.999.999.999.999 y condiciones de pago válidas. Un ajuste distinto del cálculo exige motivo de 3–500 caracteres. No requiere addons. Pending, referencia inmediata de envío y estado confirmado bloquean clicks repetidos; el RPC conserva idempotencia y rechaza alcance/snapshot/revisión distintos.
+Una solicitud nueva o contactada se califica al confirmar (`qualifyServiceRequest`), solo si nadie la cambió desde que se leyó; el RPC sigue exigiendo `qualified` y la revisión exacta. Se confirma con nombre recortado de 2–100 caracteres, diseño del dominio, IDs únicos válidos, total entero COP entre 0 y 9.999.999.999.999 y condiciones de pago válidas. Un ajuste distinto del cálculo exige motivo de 3–500 caracteres. No requiere addons. Pending, referencia inmediata de envío y estado confirmado bloquean clicks repetidos; el RPC conserva idempotencia y rechaza alcance/snapshot/revisión distintos.
 
 ## Snapshot inmutable
 
@@ -44,7 +50,7 @@ Sin ajuste, `agreedTotal=calculatedTotal` y `adjustmentReason=null`. Un trigger 
 
 ## Pago para iniciar
 
-`full` exige el total acordado; `half` usa `ceil(agreedTotal/2)`; `custom` admite un entero entre cero y el total. Se persisten modo/importe en el snapshot y el mismo importe en `orders.deposit_amount`. La regla legacy NULL→total permanece para pedidos históricos. El cálculo se concentra en `paymentToStart`, de modo que retirar anticipos después no exige cambiar catálogo ni scope.
+`full` exige el total acordado; `half` usa `ceil(agreedTotal/2)`; `custom` admite un entero entre cero y el total. «Sin pago» en la pantalla es `custom` con cero. Se persisten modo/importe en el snapshot y el mismo importe en `orders.deposit_amount`. La regla legacy NULL→total permanece para pedidos históricos. El cálculo se concentra en `paymentToStart`, de modo que retirar anticipos después no exige cambiar catálogo ni scope.
 
 ## Migración y despliegue
 

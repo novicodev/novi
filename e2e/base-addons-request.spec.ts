@@ -59,19 +59,19 @@ for (const destination of ["novi", "astro"] as const) {
     expect(request.error).toBeNull();
     await loginAsAdmin(page);
     await page.goto(`/admin/requests/${request.data!.id}`);
-    const close = page.getByRole("button", { name: "Confirmar pedido", exact: true });
-    await expect(close).toBeDisabled();
+    const close = page.getByRole("button", { name: /^(Confirmar pedido|Intentar de nuevo)$/ });
+    await close.click();
+    await expect(page.getByRole("status").filter({ hasText: "Escribe el nombre del evento. Elige la versión del diseño." })).toBeVisible();
     await page.getByLabel("Nombre del evento").fill("XV Synthetic close");
-    if (destination === "novi") await page.getByLabel("Variante confirmada").selectOption("tul-floral");
-    await page.getByLabel("Destino de entrega").selectOption(destination);
+    if (destination === "novi") await page.getByLabel("Versión", { exact: true }).selectOption("tul-floral");
+    await page.getByLabel("Dónde se arma").selectOption(destination);
     if (destination === "astro") {
       await page.getByRole("checkbox", { name: "Música", exact: false }).check();
       await page.getByRole("checkbox", { name: "Galería de fotos", exact: false }).check();
-      await expect(page.getByLabel("Variante confirmada")).toHaveValue("");
-      await expect(page.getByLabel("Evidencia de disponibilidad Astro", { exact: true })).toHaveCount(0);
-      await expect(close).toBeEnabled();
+      await expect(page.getByLabel("Versión", { exact: true })).toHaveValue("");
     } else {
-      await expect(page.getByRole("checkbox", { name: "Música", exact: false })).toBeDisabled();
+      await expect(page.getByRole("checkbox", { name: "Música", exact: false })).toHaveCount(0);
+      await expect(page.getByText("No disponibles con Rosa floral en Novi: Música, Galería de fotos y Sobre animado.")).toBeVisible();
       let forge = true;
       await page.route("**/admin/requests/*", async (route) => {
         const body = route.request().postData();
@@ -80,7 +80,7 @@ for (const destination of ["novi", "astro"] as const) {
         } else await route.continue();
       });
       await close.click();
-      await expect(page.getByRole("status").filter({ hasText: "no ejecuta" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: "no ejecuta" })).toBeVisible();
       expect((await service.from("service_requests").select("project_id").eq("id", request.data!.id).single()).data?.project_id).toBeNull();
       forge = false;
     }

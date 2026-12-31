@@ -83,6 +83,21 @@ export async function updateServiceRequestStatus(id: string, status: unknown): P
   return updateRequest(id, { status });
 }
 
+/**
+ * Confirming an order accepts the request, so the administrator does not have to
+ * qualify it by hand first. Only an open request that nobody changed since it was
+ * read is accepted; the returned revision is the one the confirmation must send.
+ */
+export async function qualifyServiceRequest(id: string, expectedUpdatedAt: unknown): Promise<Result<{ updatedAt: string }>> {
+  if (!z.uuid().safeParse(id).success || !z.iso.datetime({ offset: true }).safeParse(expectedUpdatedAt).success) return failure("VALIDATION_ERROR");
+  const supabase = await getAuthorizedClient();
+  if (!supabase) return failure("UNAUTHORIZED");
+  const { data, error } = await supabase.from("service_requests").update({ status: "qualified" })
+    .eq("id", id).eq("updated_at", expectedUpdatedAt).in("status", ["new", "contacted"]).select("updated_at").maybeSingle();
+  if (error) return failure("DB_ERROR");
+  return data ? { success: true, data: { updatedAt: data.updated_at as string } } : failure("NOT_FOUND");
+}
+
 export async function addInternalNote(id: string, note: unknown): Promise<Result<null>> {
   if (typeof note !== "string" || !note.trim() || note.length > 2000) return failure("VALIDATION_ERROR");
   return updateRequest(id, { internal_notes: note.trim() });

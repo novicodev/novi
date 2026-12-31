@@ -93,6 +93,22 @@ describe("administrative addon confirmation", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["P0001", "Undeliverable commercial scope", "UNDELIVERABLE_SCOPE", "migración"],
+    ["P0001", "Commercial revision conflict", "REVISION_CONFLICT", "la solicitud cambió"],
+    ["P0001", "Intake revision conflict", "REVISION_CONFLICT", "el borrador del cliente cambió"],
+    ["P0001", "Upload pending", "UPLOAD_PENDING", "una foto de la solicitud"],
+    ["P0001", "Admin required", "DB_ERROR", "El pedido no se creó"],
+    ["", "fetch failed", "DB_ERROR", "Recarga y revisa su estado"],
+  ])("explains %s %s and logs the real reason", async (code, message, expected, text) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    client().mockResolvedValue({ data: null, error: { code, message, details: "Failing row contains (+573000000000)", hint: "private" } });
+    expect(await convertServiceRequest({ ...input, confirmedAddonIds: ["music"] })).toEqual({ success: false, code: expected, error: expect.stringContaining(text) });
+    expect(log).toHaveBeenCalledExactlyOnceWith("order_confirmation failed",
+      { requestId: input.requestId, design: "cielo-floral", addons: ["music"], replay: false, code, message });
+    log.mockRestore();
+  });
+
   it("requires a reviewed commercial revision", async () => {
     expect(await convertServiceRequest({ ...input, expectedUpdatedAt: undefined })).toMatchObject({ success: false, code: "VALIDATION_ERROR" });
     expect(createServiceRoleClient).not.toHaveBeenCalled();

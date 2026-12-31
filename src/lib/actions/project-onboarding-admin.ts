@@ -12,6 +12,7 @@ import { buildCorrectedEventState } from "@/lib/onboarding/correction";
 import { OrderScopeSchema, OrderScopeInputSchema, paymentToStart, buildOrderSnapshot } from "@/lib/commercial/order";
 import { DeliverySchema } from "@/lib/commercial/delivery";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
+import { confirmationFailure, logConfirmationFailure } from "@/lib/commercial/confirmation-error";
 
 const conversionIdentity = {
   requestId: z.uuid(),
@@ -75,6 +76,7 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
       p_commercial_snapshot: saved, p_expected_updated_at: scope.expectedUpdatedAt, p_actor_user_id: gate.data.user_id,
       p_slug: scope.eventSlug ?? suggestEventSlug(scope.eventName),
     });
+    if (error) logConfirmationFailure(error, { requestId: scope.requestId, design: scope.catalogDesignId, addons: scope.confirmedAddonIds, replay: true });
     return error ? { success: false, error: "El pedido confirmado difiere de esta revisión", code: "REVISION_CONFLICT" }
       : { success: true, data: { projectId: data.project_id, slug: data.slug, existing: true } };
   }
@@ -107,7 +109,10 @@ export async function convertServiceRequest(input: unknown): Promise<Result<{ pr
     p_intake_revision: parsed.data.intakeRevision ?? null,
     p_event_state: eventState ? { ...eventState, form_answers: draft!.form_answers } : null,
   });
-  if (error) return { success: false, error: "No pudimos confirmar el pedido. Recarga y revisa su estado", code: "DB_ERROR" };
+  if (error) {
+    logConfirmationFailure(error, { requestId: parsed.data.requestId, design: parsed.data.catalogDesignId, addons: parsed.data.confirmedAddonIds, replay: false });
+    return { success: false, ...confirmationFailure(error) };
+  }
   return { success: true, data: { projectId: data.project_id, slug: data.slug, existing: Boolean(data.existing) } };
 }
 

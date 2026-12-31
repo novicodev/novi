@@ -5,6 +5,7 @@ import type { ProjectPayment } from "@/lib/payments/types";
 import { PaymentHistory } from "./PaymentHistory";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/lib/actions/payment-links", () => ({ markGatewayPaymentRefunded: vi.fn() }));
 
 const projectId = "11111111-1111-4111-8111-111111111111";
 
@@ -87,6 +88,14 @@ describe("PaymentHistory", () => {
     expect(html).toContain("Reembolsado");
     expect(html).toContain("Por sistema");
     expect(html).not.toContain("Ver comprobante");
+  });
+
+  it("offers to mark a confirmed Wompi payment as refunded, and never to edit it", () => {
+    const html = (over: Partial<ProjectPayment>) => renderToStaticMarkup(<PaymentHistory projectId={projectId} error={null} payments={[payment({ source: "gateway", method: "pse", receiptAssetId: null, createdByUserId: null, ...over })]} />);
+    expect(html({})).toContain("PSE con Wompi");
+    expect(html({})).toContain("Marcar devuelto");
+    expect(html({})).not.toContain("Corregir pago");
+    expect(html({ status: "refunded" })).not.toContain("Marcar devuelto");
   });
 });
 

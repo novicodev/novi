@@ -54,26 +54,30 @@ for (const scenario of [
     // Inspect the href only: no message or external navigation is sent.
     await loginAsAdmin(page);
     await page.goto(`/admin/requests/${request.data!.id}`);
+    await page.getByText("Notas y datos de la solicitud", { exact: true }).click();
     await expect(page.getByText("Total cotizado", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText(scenario.formatted);
     await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText(scenario.label);
     await expect(page.getByRole("region", { name: "Solicitud", exact: true })).toContainText("landing");
-    await page.getByLabel("Estado de la solicitud").selectOption("qualified");
-    await expect(page.getByRole("button", { name: "Confirmar pedido", exact: true })).toBeVisible();
-    await expect(page.getByLabel("Diseño seleccionado")).toHaveValue(scenario.family);
+    // The request is still new: confirming the order qualifies it.
+    const order = page.getByRole("form", { name: "Pedido", exact: true });
+    await expect(order).toContainText(scenario.design);
+    await expect(order).toContainText("Se arma en Novi");
     await page.getByLabel("Nombre del evento").fill("XV Handoff");
-    await page.getByLabel("Destino de entrega").selectOption(scenario.destination);
     if (scenario.destination === "astro") {
-      if (width === 390) await page.getByLabel("Variante confirmada").selectOption("");
-      await expect(page.getByText("Los extras contratados se implementarán manualmente.", { exact: false })).toBeVisible();
-      await expect(page.getByLabel("Evidencia de disponibilidad Astro", { exact: true })).toHaveCount(0);
+      // The client asked for extras that Novi cannot build with this design yet.
+      await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Decide qué hacer con Música" })).toBeVisible();
+      await order.getByRole("button", { name: "Armar todo a mano" }).click();
+      await expect(order).toContainText("Se arma a mano");
     }
-    await page.getByRole("radio", { name: "Anticipo 50%", exact: true }).check();
+    await page.getByRole("radio", { name: /La mitad/ }).check();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`admin-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
     const openProject = page.getByRole("link", { name: "Abrir pedido", exact: true });
     await expect(openProject).toBeVisible();
+    await expect(page.getByRole("link", { name: "Registrar pago", exact: true })).toHaveAttribute("href", /tab=pagos/);
     const projectId = (await openProject.getAttribute("href"))!.split("/").at(-1)!;
     await openProject.click();
     await page.getByRole("link", { name: "Datos y fotos", exact: true }).click();
@@ -89,7 +93,7 @@ for (const scenario of [
     const project = await service.from("projects").select("order_id").eq("id", projectId).single();
     const orderId = project.data!.order_id;
     const evidence = (await service.from("orders").select("commercial_snapshot").eq("id", orderId).single()).data!.commercial_snapshot;
-    expect(evidence.variant).toEqual(scenario.destination === "astro" && width === 390 ? null : { id: scenario.variant, name: evidence.variant.name });
+    expect(evidence.variant).toEqual({ id: scenario.variant, name: evidence.variant.name });
     if (scenario.destination === "astro") expect(evidence.delivery).toEqual({ destination: "astro" });
     expect((await service.from("commercial_analytics_events").select("id").eq("name", "PaymentConfirmed").eq("order_id", orderId)).data).toHaveLength(1);
     expect((await service.from("commercial_analytics_events").select("id").eq("name", "OrderConverted").eq("order_id", orderId)).data).toEqual([]);

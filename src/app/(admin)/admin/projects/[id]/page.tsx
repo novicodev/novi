@@ -19,6 +19,7 @@ import { loadEventGuestList } from "@/lib/guests/eventGuestList";
 import { getOrganizerAccountForProject } from "@/lib/actions/organizer-accounts";
 import { getProjectAgreedTotal } from "@/lib/actions/project-agreed-total";
 import { getProjectPaymentSummary, getProjectPayments } from "@/lib/payments/queries";
+import { getWompiPanel } from "@/lib/actions/payment-links";
 
 import { activationProgress } from "@/lib/payments/activationProgress";
 import { readPaymentConfiguration, type PaymentConfiguration } from "@/lib/payments/paymentConfiguration";
@@ -52,6 +53,7 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
     agreedTotal: getProjectAgreedTotal,
     paymentSummary: getProjectPaymentSummary,
     paymentHistory: getProjectPayments,
+    wompi: getWompiPanel,
     guests: loadEventGuestList,
   });
   const { activation: activationResult, onboarding: onboardingResult, assets: assetsResult, correction: correctionResult, organizer: organizerResult, agreedTotal: agreedTotalResult, paymentSummary: paymentSummaryResult, paymentHistory: paymentHistoryResult } = tabData;
@@ -178,6 +180,8 @@ export default async function ProjectWorkspacePage({ params, searchParams }: { p
         paymentConfiguration={paymentConfiguration}
         paymentHistory={paymentHistoryResult?.success ? paymentHistoryResult.data : null}
         paymentHistoryError={errorOf(paymentHistoryResult)}
+        wompi={tabData.wompi?.success ? tabData.wompi.data : null}
+        wompiError={errorOf(tabData.wompi)}
         clientInformation={tabData.clientInformation}
         assets={assetsResult?.success ? assetsResult.data : []}
         assetsError={errorOf(assetsResult)}

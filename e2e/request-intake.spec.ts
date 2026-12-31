@@ -26,14 +26,14 @@ for (const width of [390, 1440]) {
     await loginAsAdmin(page);
     await page.goto(`/admin/requests/${request.data!.id}`);
     await page.getByLabel("Nombre del evento", { exact: true }).fill("XV Alma");
-    await page.getByLabel("Destino de entrega").selectOption("astro");
+    await expect(page.getByText("Se arma a mano", { exact: false })).toBeVisible();
     await expect(page.getByRole("checkbox", { name: /Música/ })).toBeChecked();
     await page.getByRole("checkbox", { name: /Sobre animado/ }).uncheck();
     await page.getByRole("button", { name: "Ajustar precio", exact: true }).click();
-    await page.getByLabel("Precio acordado (COP)").fill("100000");
+    await page.getByLabel("Precio acordado").fill("100000");
     await page.getByLabel("Motivo del ajuste").fill("Precio acordado de prueba");
-    await page.getByRole("radio", { name: "Personalizado", exact: true }).check();
-    await page.getByLabel("Monto para iniciar (COP)").fill("40000");
+    await page.getByRole("radio", { name: /Otro valor/ }).check();
+    await page.getByLabel("Valor para empezar").fill("40000");
     await page.screenshot({ path: testInfo.outputPath(`admin-scope-${width}.png`), fullPage: true });
     await page.getByRole("button", { name: "Confirmar pedido", exact: true }).click();
     await expect(page.getByRole("link", { name: "Abrir pedido", exact: true }).first()).toBeVisible();

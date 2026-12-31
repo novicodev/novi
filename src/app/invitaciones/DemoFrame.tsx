@@ -11,8 +11,8 @@ function keepDemoApart(event: MouseEvent) {
   if (link?.matches("[data-signature]")) link.setAttribute("href", "/invitaciones");
 }
 
-/** Frame shared by the demos this app renders itself. `fullCover` is for designs whose cover fills the screen with texts at the bottom. */
-export function DemoFrame({ name, eventType, requestHref, fullCover = false, children }: { name: string; eventType: string; requestHref?: string; fullCover?: boolean; children: ReactNode }) {
+/** Frame shared by the demos this app renders itself. `catalogHref` opens the catalog on another celebration than its first. `fullCover` is for designs whose cover fills the screen with texts at the bottom. */
+export function DemoFrame({ name, eventType, requestHref, catalogHref = "/invitaciones", fullCover = false, children }: { name: string; eventType: string; requestHref?: string; catalogHref?: string; fullCover?: boolean; children: ReactNode }) {
   const bar = useRef<HTMLElement>(null), [waiting, setWaiting] = useState(fullCover);
   useEffect(() => {
     if (!fullCover || !bar.current) return;
@@ -29,7 +29,7 @@ export function DemoFrame({ name, eventType, requestHref, fullCover = false, chi
           <span className={styles.demoType}>{eventType}</span>
         </div>
         <p className={styles.demoNote}>Datos ficticios · Confirmación no activa</p>
-        <Link href="/invitaciones" className={styles.demoBack}>
+        <Link href={catalogHref} className={styles.demoBack}>
           <span aria-hidden="true">←</span> Todos los diseños
         </Link>
       </aside>
@@ -38,7 +38,7 @@ export function DemoFrame({ name, eventType, requestHref, fullCover = false, chi
 
       <div className={styles.returnBar}>
         <p>Diseño {name} · Una propuesta Novi para {eventType}.</p>
-        <Link href="/invitaciones">Volver al catálogo</Link>
+        <Link href={catalogHref}>Volver al catálogo</Link>
       </div>
       {requestHref && <Link href={requestHref} className={styles.choose}>Quiero esta</Link>}
     </div>

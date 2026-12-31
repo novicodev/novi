@@ -38,6 +38,7 @@ function fakeLoaders(): OrderTabLoaders {
     agreedTotal: ok({ total: 100 }) as never,
     paymentSummary: ok({ paidAmount: 0 }) as never,
     paymentHistory: ok([]) as never,
+    wompi: ok(null) as never,
     guests: ok({ rows: [], counts: { pending: 0, confirmed: 0, declined: 0, total: 0 } }) as never,
   };
 }
