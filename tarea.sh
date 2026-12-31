@@ -1,6 +1,6 @@
 set -u
 case "$T" in
-lint|typecheck|test) mkdir -p /tmp/m; mv carga.mjs arte.mjs lib.mjs ver.mjs imagenes.mjs /tmp/m/; pnpm $T > /tmp/l 2>&1; r=$?; grep -aE "FAIL|Tests|Test Files|Error|error|Expected|Received|warning|^\s+[-+] " /tmp/l | head -90 | sed 's/^/# /'; exit $r ;;
+lint|typecheck|test) mkdir -p /tmp/m; mv carga.mjs carrera.mjs arte.mjs lib.mjs ver.mjs imagenes.mjs /tmp/m/; pnpm $T > /tmp/l 2>&1; r=$?; grep -aE "FAIL|Tests|Test Files|Error|error|Expected|Received|warning|^\s+[-+] " /tmp/l | head -90 | sed 's/^/# /'; exit $r ;;
 build) (pnpm build && pnpm test:runtime-bundle) > /tmp/l 2>&1; r=$?; tail -25 /tmp/l | sed 's/^/# /'; exit $r ;;
 integracion|olivo|pedido|solicitud|catalogo)
   supabase start > /tmp/sb.log 2>&1 || { supabase stop --no-backup > /dev/null 2>&1; sleep 8; supabase start > /tmp/sb.log 2>&1; } || { tail -40 /tmp/sb.log | sed 's/^/# /'; exit 1; }
@@ -16,5 +16,5 @@ integracion|olivo|pedido|solicitud|catalogo)
   command -v ffmpeg > /dev/null || (sudo apt-get update && sudo apt-get install -y ffmpeg) > /dev/null 2>&1
   pnpm build > /tmp/b.log 2>&1 || { tail -40 /tmp/b.log | sed 's/^/# /'; exit 1; }
   pnpm exec next start -p 3000 > /tmp/s.log 2>&1 & sleep 5
-  if [ "$T" = ver ] || [ "$T" = carga ]; then node $T.mjs $SLUG; else node arte.mjs $T $SLUG "$RUTA"; fi ;;
+  if [ "$T" = ver ] || [ "$T" = carga ] || [ "$T" = carrera ]; then node $T.mjs $SLUG; else node arte.mjs $T $SLUG "$RUTA"; fi ;;
 esac
