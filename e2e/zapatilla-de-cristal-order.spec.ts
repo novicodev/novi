@@ -73,7 +73,9 @@ test("a Zapatilla de cristal order goes from the form to the published invitatio
     await page.screenshot({ path: testInfo.outputPath("zapatilla-portada.png") });
     await page.locator('[data-scene="rsvp"]').scrollIntoViewIfNeeded();
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-    await page.locator('[data-scene="rsvp"] input').first().fill("Camila");
+    // The jump to the end mounts the scene, which hides the field for a moment: what is written then is lost.
+    const field = page.locator('[data-scene="rsvp"] input').first();
+    await expect(async () => { await field.fill("Camila"); await expect(field).toHaveValue("Camila", { timeout: 500 }); }).toPass();
     // Only the address is read: nothing is sent.
     await page.context().route(/wa\.me|whatsapp/, (route) => route.abort());
     const [popup] = await Promise.all([page.context().waitForEvent("request", (sent) => /wa\.me|whatsapp/.test(sent.url())), page.getByText("Sí, ahí estaré").first().click()]);
