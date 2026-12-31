@@ -51,7 +51,7 @@ const messageCreated = z.object({
   private: z.boolean().nullish(),
   inbox: z.object({ id }).nullish(),
   conversation: z.object({ id, inbox_id: id.nullish() }),
-  sender: z.object({ id: id.nullish(), type: z.string().nullish(), phone_number: z.string().nullish(), custom_attributes: z.unknown() }).nullish(),
+  sender: z.object({ id: id.nullish(), type: z.string().nullish(), phone_number: z.string().nullish(), custom_attributes: z.unknown().optional() }).nullish(),
 });
 
 const statusChanged = z.object({
