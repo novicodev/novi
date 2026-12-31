@@ -1,4 +1,4 @@
-# Hasta la medianoche
+# Zapatilla de cristal
 
 Plantilla de XV años inspirada en el cuento de Cenicienta. Emilio pidió pasarla a Novi el 28 de diciembre de 2026, después de ver el prototipo completo y corregir el entorno, la joven, la nitidez y la jerarquía de los textos. Quería «una temática más mágica o de princesa», con un castillo de fondo y el vestido azul.
 
@@ -15,8 +15,8 @@ Plantilla de XV años inspirada en el cuento de Cenicienta. Emilio pidió pasarl
 - **Movimiento:** el motor del kit (`src/invitations/kit/scenes/`), con canvas 2D y sin librerías. Cada sección empieza en el cuadro exacto donde termina la anterior. Con movimiento reducido son cuadros quietos, uno debajo de otro.
 - **Celular lento:** si durante 30 cuadros seguidos no llega a 14 por segundo, dibuja con menos puntos y con menos frecuencia. Un celular normal conserva toda la nitidez.
 - **Celular acostado:** no hay altura para las escenas y queda la página sencilla, con todos los textos y botones.
-- **Recursos:** modelados en Blender y repintados por código; ver `public/invitation-releases/hasta-la-medianoche/v1/ASSETS.md`. Van en AVIF, con WebP para navegadores viejos. Un celular de pie baja solo el centro de los fondos anchos (`-c.avif`).
-- **Casos de revisión:** `/dev/hasta-la-medianoche`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
+- **Recursos:** modelados en Blender y repintados por código; ver `public/invitation-releases/zapatilla-de-cristal/v1/ASSETS.md`. Van en AVIF, con WebP para navegadores viejos. Un celular de pie baja solo el centro de los fondos anchos (`-c.avif`).
+- **Casos de revisión:** `/dev/zapatilla-de-cristal`, `?caso=completo`, `?caso=minimo` y `?caso=largo`. Abren en local y en la vista previa del PR, nunca en producción.
 
 ## Peso
 

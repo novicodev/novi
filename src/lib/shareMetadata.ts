@@ -17,6 +17,7 @@ export const invitationPictures: Readonly<Record<string, string>> = {
   vitral: "Mis XV en vidrio de color, junto a una ventana de flores",
   "jardin-de-papel": "Letras XV entre flores de papel recortado",
   "dalia-coral": "Mis XV junto a una dalia coral",
+  "zapatilla-de-cristal": "Mis XV sobre un castillo frente a la luna",
   olivo: "Nos casamos, en papel marfil con ramas de olivo",
   "cuento-de-hadas": "Mis XV frente a un castillo azul",
   "vino-editorial": "Mis XV entre un moño de satén y rosas",

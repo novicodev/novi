@@ -12,7 +12,7 @@ const NEAR = ["lejos", "huerta", "cielo", "matas", "carroza-nitida", "carroza", 
 const AFTER = ["cas-atras", "torre", "cas-frente", "orilla", "ruedas", "farol", "capilla", "puerta", "liso", "marco", "arco", "baile", "parejas", "ventana", "regalos", "sobre", "escalera"] as const;
 type Name = (typeof NEAR)[number] | (typeof AFTER)[number];
 type Picture = CanvasImageSource & { width: number; height: number };
-const HERE = "/invitation-releases/hasta-la-medianoche/v1/";
+const HERE = "/invitation-releases/zapatilla-de-cristal/v1/";
 export const pictures: Partial<Record<Name, Picture>> = {}, waiting = new Set<() => void>();
 /** On a phone held upright only the middle of these is ever seen: it gets that part alone, `name-c`, which weighs half. As shares of the width. */
 const CUT: Partial<Record<Name, readonly [number, number]>> = { lejos: [0.18, 0.8], cielo: [0.18, 0.8], huerta: [0.1, 0.8], puerta: [0.31, 0.69], escalera: [0.25, 0.75] };

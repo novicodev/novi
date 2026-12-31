@@ -54,9 +54,9 @@ describe("PortfolioPage", () => {
       for (const file of Object.values(motionPreview(family))) expect(existsSync(join(process.cwd(), "public", file)), file).toBe(true);
     }
     // Nothing plays or downloads by itself: `MotionPreview` starts each one when it is seen.
-    expect(inside.match(/<video/g)).toHaveLength(4);
+    expect(inside.match(/<video/g)).toHaveLength(collection.length);
     expect(inside).not.toMatch(/autoplay/i);
-    expect(inside.match(/preload="none"/g)).toHaveLength(4);
+    expect(inside.match(/preload="none"/g)).toHaveLength(collection.length);
     expect(after).not.toContain("<video");
   });
 

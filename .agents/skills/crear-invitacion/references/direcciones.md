@@ -17,7 +17,7 @@ Visto el 27 de diciembre de 2026. Si dudas, manda el código:
 
 - **Plantilla, demo y en venta:** Moño rosa (N°02), Rosa floral (`rosa-ceremonial`, N°05), Cuento de hadas (N°10), Hilo azul (N°12), Vitral (N°13), Jardín de papel (N°14) y Dalia coral (N°15). De bodas: Olivo (N°16).
 - **Demo y en venta, sin plantilla:** Jardín verde (N°01), Azul lavanda (N°03) y Cielo floral (N°08).
-- **Plantilla sin venta:** Hasta la medianoche (XV, sin demo), XV romántico (N°06, sin demo) y Luz de Gracia (N°09, con demo, de Primera Comunión).
+- **Plantilla sin venta:** Zapatilla de cristal (XV, sin demo), XV romántico (N°06, sin demo) y Luz de Gracia (N°09, con demo, de Primera Comunión).
 - **Solo prototipo:** Loza pintada (con un motor anterior: hay que pasar sus dibujos a escenas), Botica y Tres bosques (les falta la galería).
 - **En el computador de Emilio, sin aprobar:** Jardín durazno.
 
@@ -35,7 +35,7 @@ Visto el 27 de diciembre de 2026. Si dudas, manda el código:
 | Dalia coral | Una sola protagonista te acompaña, crece y cambia de lugar | La flor completa y el nombre grande | Bodoni Moda y Jost | Un pétalo por segundo; lluvia de pétalos |
 | Botica | Frascos que se llenan de color | La foto aparece al llenarse un frasco | Grenze Gotisch y Grenze | Una gota por segundo; sobres en un tarro |
 | Tres bosques | Cruzas bosques de plata, oro y diamante hasta un baile en el lago | La foto entre los troncos | Milonga y Alice | Un paso de vals por segundo; el árbol da sobres |
-| Hasta la medianoche | El cuento de Perrault: una luz convierte una calabaza en carroza y un vestido sencillo en uno de gala, y la carroza la lleva al castillo. Un solo plano, sin cortes | Un lago de noche con el castillo frente a la luna; el nombre se escribe con luz | Spirax e IM Fell Great Primer | El reloj de la torre avanza hacia las doce; sobres que caen |
+| Zapatilla de cristal | El cuento de Perrault: una luz convierte una calabaza en carroza y un vestido sencillo en uno de gala, y la carroza la lleva al castillo. Un solo plano, sin cortes | Un lago de noche con el castillo frente a la luna; el nombre se escribe con luz | Spirax e IM Fell Great Primer | El reloj de la torre avanza hacia las doce; sobres que caen |
 | Jardín durazno | Foto y flores en tonos durazno. Secciones apiladas | Foto grande dentro de un arco | Luxurious Script y Marcellus | Cuatro números |
 
 ## Lo que ya no distingue

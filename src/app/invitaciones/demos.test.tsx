@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 
 const demos = {
   "luz-de-gracia": () => import("./luz-de-gracia/demo/page"), "cuento-de-hadas": () => import("./cuento-de-hadas/demo/page"), "vino-editorial": () => import("./vino-editorial/demo/page"),
-  "hilo-azul": () => import("./hilo-azul/demo/page"), vitral: () => import("./vitral/demo/page"), "jardin-de-papel": () => import("./jardin-de-papel/demo/page"), "dalia-coral": () => import("./dalia-coral/demo/page"), olivo: () => import("./olivo/demo/page"),
+  "hilo-azul": () => import("./hilo-azul/demo/page"), vitral: () => import("./vitral/demo/page"), "jardin-de-papel": () => import("./jardin-de-papel/demo/page"), "dalia-coral": () => import("./dalia-coral/demo/page"), olivo: () => import("./olivo/demo/page"), "zapatilla-de-cristal": () => import("./zapatilla-de-cristal/demo/page"),
 };
 
 describe("public demos", () => {
