@@ -43,6 +43,16 @@ describe("parseChatwootEvent", () => {
       direction: "incoming", isPrivate: false, content: "Hola", senderPhone: "+573001234567" });
   });
 
+  it("recognizes the customer in the payload Chatwoot really sends, which has no sender type", () => {
+    const message = { event: "message_created", id: 57, content: "Hola", conversation: { id: 11, inbox_id: 7 } };
+    const contact = { id: 9, name: "Ana", phone_number: "+573001234567", contact_type: "lead", custom_attributes: {} };
+    expect(parseChatwootEvent({ ...message, message_type: "incoming", sender: contact })).toMatchObject({ contactId: 9, senderPhone: "+573001234567" });
+    expect(parseChatwootEvent({ ...message, message_type: "outgoing", sender: contact })).toMatchObject({ contactId: null, senderPhone: null });
+    for (const type of ["user", "agent_bot"]) {
+      expect(parseChatwootEvent({ ...message, message_type: "incoming", sender: { id: 2, type } })).toMatchObject({ contactId: null });
+    }
+  });
+
   it("accepts the integer message_type form and a missing phone", () => {
     const event = parseChatwootEvent({ event: "message_created", id: 56, content: null, message_type: 1, conversation: { id: 11, inbox_id: 7 }, sender: { id: 2, type: "user" } });
     expect(event).toMatchObject({ kind: "message_created", direction: "outgoing", inboxId: 7, contactId: null, content: "", senderPhone: null });
