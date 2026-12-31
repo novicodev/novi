@@ -95,8 +95,8 @@ const message = { screens: 1.6, mount(x   )            {
 } };
 
 const story = { screens: 1.6, mount(x   )            {
-  const { filas, w } = relato(x), f = filas.story, el = x.text("story"), texto = el?.textContent ?? "", inicial = versal(texto.match(/^[\p{L}]/u)?.[0] ?? ""), alto = f.size * (f.leading ?? 1.4), cuerpo = alto * 2 + f.size * 0.52, aw = inicial ? ancho(inicial, 0) * cuerpo : 0;
-  hoja(x, "story", (m) => { if (inicial) graba(m, { texto: inicial, x: (x.W - w) / 2 + aw / 2, y: f.y + alto * 2.5 + f.size * 0.33 - 1, cuerpo, aire: 0 }, 1.25); });
+  const { filas, w } = relato(x), f = filas.story, el = x.text("story"), texto = el?.textContent ?? "", inicial = versal(texto.match(/^[\p{L}]/u)?.[0] ?? ""), alto = f.size * (f.leading ?? 1.4), cuerpo = (alto * 2 + f.size * 0.64) / 0.7, aw = inicial ? ancho(inicial, 0) * cuerpo : 0;
+  hoja(x, "story", (m) => { if (inicial) graba(m, { texto: inicial, x: (x.W - w) / 2 + aw / 2, y: f.y + alto * 2.5 + f.size * 0.3, cuerpo, aire: 0 }, 1.25); });
   coloca(x, "story", filas);
   // La inicial va tallada: el renglón le deja el sitio y la letra sigue ahí para quien lee con la voz.
   if (el && inicial) { const hueco = document.createElement("span"); hueco.textContent = texto[0]; hueco.style.cssText = `float:left;width:${aw + f.size * 0.34}px;height:${alto * 2.9}px;color:transparent;user-select:none`; el.replaceChildren(hueco, texto.slice(1)); }
