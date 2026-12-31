@@ -67,7 +67,7 @@ test("a Zapatilla de cristal order goes from the form to the published invitatio
     expect(tag("image")).toBe("https://invitanovi.com/brand/compartir/invitaciones/zapatilla-de-cristal.jpg");
     await page.goto(`/${slug}`);
     const main = page.locator('main[data-release="zapatilla-de-cristal@1"]');
-    for (const fact of ["Valentina", "Quiero celebrar esta noche contigo.", "Capilla San José", "Hacienda Las Rosas", "Parque de la 93", "Formal"]) await expect(main).toContainText(fact);
+    for (const fact of ["Valentina", "Quiero celebrar esta noche contigo.", "Capilla San José", "Hacienda Las Rosas", "Parque de la 93", "Vestuario formal"]) await expect(main).toContainText(fact);
     await expect(main.locator('a[href^="https://maps.google.com/"]')).toHaveCount(3);
     await page.waitForTimeout(2500);
     await page.screenshot({ path: testInfo.outputPath("zapatilla-portada.png") });

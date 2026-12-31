@@ -84,7 +84,7 @@ export const spark = (c: Ink, x: number, y: number, r: number, light: number, cr
 /* ---------- the night ---------- */
 const roll = random(5), STARS = Array.from({ length: 190 }, () => ({ x: roll(), y: roll(), r: 1.1 + roll() ** 3 * 3.4, w: 0.5 + roll() * 2.2, p: roll() * TAU })), FLIES = Array.from({ length: 34 }, () => ({ x: roll() * 10 - 5, z: 0.05 + roll() ** 1.6 * 2.2, p: roll() * TAU, w: 0.3 + roll() * 0.5 }));
 /** A far drawing; if the screen is wider, it goes on in a mirror at each side. */
-function spread(c: Ink, name: Name, x: number, y: number, w: number, h: number, W: number) { lay(c, name, x, y, w, h); for (const left of [x - w, x + w]) if (!cuts[name] && left < W && left + w > 0) { c.save(); c.translate(left + w, y); c.scale(-1, 1); lay(c, name, left < x ? -1 : 0, 0, w + 1, h); c.restore(); } }
+export function spread(c: Ink, name: Name, x: number, y: number, w: number, h: number, W: number) { lay(c, name, x, y, w, h); for (const left of [x - w, x + w]) if (!cuts[name] && left < W && left + w > 0) { c.save(); c.translate(left + w, y); c.scale(-1, 1); lay(c, name, left < x ? -1 : 0, 0, w + 1, h); c.restore(); } }
 export function sky(c: Ink, view: View, camera: Camera, time: number, rise: number, far = distant(view, camera), hills = 1, near = far, haze = 1) {
   const { W, full } = view, horizon = near.y(1.45), g = c.createLinearGradient(0, horizon - full * 1.05, 0, horizon);
   g.addColorStop(0, "#0d0e33"); g.addColorStop(0.42, "#1e1e5a"); g.addColorStop(0.74, "#4a3a86"); g.addColorStop(0.92, "#96639d"); g.addColorStop(1, "#d28f9f"); c.fillStyle = g; c.fillRect(0, 0, W, full);
