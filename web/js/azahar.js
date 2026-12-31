@@ -25,7 +25,7 @@ const cover = { screens: 1.9, mount(x   )            {
     let b = arriba + cuerpo * 0.86; for (const l of A) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; }
     if (dos) { const yy = b - paso + cuerpo * 0.62; graba(m, { texto: "Y", x: cx, y: yy + y * 0.36, cuerpo: y * 1.25 }); for (const s of [-1, 1]) m.talla({ x: cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42) - 4, y: yy - 6, w: cuerpo * 0.83 + 8, h: 12 }, (o) => o.fillRect(cx + (s < 0 ? -cuerpo * 1.25 : cuerpo * 0.42), yy - 1, cuerpo * 0.83, 2.2), (d) => -Math.max(0, d) * 1.2, true); b += cuerpo * 0.78; for (const l of B) { graba(m, { texto: l, x: cx, y: b, cuerpo }); b += paso; } }
   });
-  poner(x, "kicker", { x: W * 0.1, y: arriba - 44, w: W * 0.8, h: 30 }, ancha ? 24 : 20, { color: SUAVE }); poner(x, "when", { x: W * 0.1, y: arriba + alto + cuerpo * 0.12, w: W * 0.8, h: 30 }, ancha ? 22 : 18.5);
+  poner(x, "kicker", { x: W * 0.1, y: arriba - 44, w: W * 0.8, h: 30 }, ancha ? 24 : 20, { color: SUAVE }); poner(x, "when", { x: W * 0.15, y: arriba + alto + cuerpo * 0.12, w: W * 0.7, h: 26 }, ancha ? 22 : 18.5);
   return { advance(p) { seen(x.style, x.text("kicker"), part(p, 0.1, 0.5)); seen(x.style, x.text("when"), part(p, 0.3, 0.7)); } };
 }, opening: 3000 };
 
@@ -87,7 +87,7 @@ const message = { screens: 1.6, mount(x   )            {
     m.talla(caja, (o) => { ovalo(o, 5); o.lineWidth = 9; o.stroke(); }, (d) => (d > 0 ? 6 * Math.sqrt(Math.min(1, d / 4.5)) : 0));
     const vuelta = Math.PI * (3 * (rx + ry + 32) - Math.sqrt((3 * (rx + 16) + ry + 16) * (rx + 16 + 3 * (ry + 16)))), n = Math.round(vuelta / 10.5);
     m.talla(caja, (o) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU; o.beginPath(); o.arc(cx + Math.cos(a) * (rx + 16), cy + Math.sin(a) * (ry + 16), 3.7, 0, 7); o.fill(); } }, (d) => (d > 0 ? 3.6 * Math.sqrt(Math.min(1, d / 3.4)) : 0));
-    if (!foto) { const p = letras.length > 1 ? rx * 0.4 : 0; letras.forEach((l, i) => graba(m, { texto: l, x: cx + (i ? p : -p), y: cy + cuerpo * 0.35, cuerpo: Math.min(cuerpo, (rx * 0.72) / ancho(l, 0)), aire: 0 }, 1.2)); if (letras.length > 1) m.talla({ x: cx - 8, y: cy - ry * 0.5, w: 16, h: ry }, (o) => o.fillRect(cx - 1, cy - ry * 0.42, 2, ry * 0.84), (d) => -Math.max(0, d) * 1.2, true); }
+    if (!foto) { const p = letras.length > 1 ? rx * 0.4 : 0; letras.forEach((l, i) => graba(m, { texto: l, x: cx + (i ? p : -p), y: cy + cuerpo * 0.35, cuerpo: Math.min(cuerpo, (rx * 0.6) / ancho(l, 0)), aire: 0 }, 1.2)); if (letras.length > 1) m.talla({ x: cx - 8, y: cy - ry * 0.5, w: 16, h: ry }, (o) => o.fillRect(cx - 1, cy - ry * 0.42, 2, ry * 0.84), (d) => -Math.max(0, d) * 1.2, true); }
     if (filas.message && filas.hosts) raya(m, cx, (filas.message.y + filas.message.h + filas.hosts.y) / 2, 54);
   });
   if (foto) x.style(foto, { position: "absolute", left: `${cx - rx}px`, top: `${cy - ry}px`, width: `${rx * 2}px`, height: `${ry * 2}px`, objectFit: "cover", borderRadius: "50%", zIndex: "1" });
@@ -116,9 +116,10 @@ const gallery = { screens: 1.8, mount(x   )            {
 } };
 
 const reception = { screens: 1.9, mount(x   )            {
-  const { W } = x, d = fiesta(x), { filas, cable, focos, foco } = d, cx = W / 2, s = versal(x.text("hour")?.textContent ?? "").replace(/\u00a0/g, " "), num = s.split(" ")[0], cuerpo = Math.min(filas["#hora"].h * 0.96, (W * 0.6) / ancho(num, 0.02)), alto = foco * 2.6, prende = (b        , i        ) => part(b, 0.36 + i * 0.045, 0.46 + i * 0.045);
+  const { W } = x, d = fiesta(x), { filas, cable, focos, foco, puntas } = d, cx = W / 2, s = versal(x.text("hour")?.textContent ?? "").replace(/\u00a0/g, " "), num = s.split(" ")[0], cuerpo = Math.min(filas["#hora"].h * 0.96, (W * 0.6) / ancho(num, 0.02)), alto = foco * 2.6, prende = (b        , i        ) => part(b, 0.36 + i * 0.045, 0.46 + i * 0.045);
   hoja(x, "reception", (m) => {
     m.talla({ x: -10, y: Math.max(-60, filas["#luces"].y - 20), w: W + 20, h: filas["#luces"].h + 40 }, (o) => { o.lineWidth = 3.4; o.lineJoin = "round"; o.beginPath(); cable.forEach((p, i) => (i ? o.lineTo(p.x, p.y) : o.moveTo(p.x, p.y))); o.stroke(); }, (e) => (e > 0 ? 3 * Math.sqrt(Math.min(1, e / 1.7)) : 0));
+    for (const c of puntas.slice(1, -1)) m.talla({ x: c.x - 14, y: c.y - 14, w: 28, h: 28 }, (o) => { o.beginPath(); o.arc(c.x, c.y, 6.5, 0, 7); o.fill(); }, (e) => (e > 0 ? 6 * Math.sqrt(Math.min(1, e / 6)) : 0));
     graba(m, { texto: num, x: cx, y: filas["#hora"].y + cuerpo * 0.82, cuerpo, aire: 0.02 }, 1.2);
   }, (b) => { const imagen = picture("figura-bombillo"); return imagen ? focos.map((f) => ({ imagen, x: f.x, y: f.y + alto, w: (alto * 76) / 130, crece: part(b, 0, 0.12) })) : []; }, ["bombillo"], (b) => focos.map((f, i) => [f.x, f.y + alto * 0.63, prende(b, focos.length < 9 ? i : i * 0.6), foco * 0.9]));
   const hour = x.text("hour"); if (hour) { const q = hour.textContent ?? ""; hour.setAttribute("aria-label", q); hour.textContent = q.replace(/^[\d:]+\s*/, ""); }

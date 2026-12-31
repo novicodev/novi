@@ -32,13 +32,13 @@ function guarda   (x   , k        , haz         )    { const q = [x.W, x.H, x.fu
 
 /** El medallón con las iniciales, o la foto en su óvalo, y debajo el mensaje. */
 export const mensaje = (x   ) => guarda(x, "message", () => {
-  const { W, H, facts } = x, ancha = isWide(x), ry = facts.photo ? Math.min(H * 0.21, W * 0.4) : Math.min(H * 0.145, W * 0.29), w = ancha ? Math.min(660, W * 0.5) : W * 0.71;
-  const c = columna(x, "message", [{ k: "#medalla", alto: ry * 2 + 28 }, { k: "message", antes: ancha ? 66 : 60, size: ancha ? 33 : 27, min: 19, titulo: true, leading: 1.36, w }, { k: "hosts", antes: 26, size: ancha ? 21 : 19.5, min: 17, color: SUAVE, leading: 1.42, w }], H * 0.07, H * 0.95);
+  const { W, H, facts } = x, ancha = isWide(x), ry = facts.photo ? Math.min(H * 0.21, W * 0.4) : Math.min(H * 0.145, W * 0.29), w = ancha ? Math.min(660, W * 0.5) : W * 0.68;
+  const c = columna(x, "message", [{ k: "#medalla", alto: ry * 2 + 28 }, { k: "message", antes: ancha ? 66 : 60, size: ancha ? 33 : 27, min: 19, titulo: true, leading: 1.36, w }, { k: "hosts", antes: 26, size: ancha ? 21 : 19.5, min: 17, color: SUAVE, leading: 1.42, w }], H * 0.07, H - 74);
   const m = c.filas["#medalla"], alto = m.h / 2 - 14; return { ...c, cx: W / 2, cy: m.y + m.h / 2, ry: alto, rx: alto * 0.8 };
 });
 export const relato = (x   ) => guarda(x, "story", () => {
-  const { W, H } = x, ancha = isWide(x), w = ancha ? Math.min(620, W * 0.5) : W * 0.7;
-  return { w, ...columna(x, "story", [{ k: "title", size: ancha ? 42 : 34, titulo: true, w }, { k: "story", antes: 26, size: ancha ? 30 : 26, min: 18, leading: 1.46, w, align: "left" }], H * 0.09, H * 0.93) };
+  const { W, H } = x, ancha = isWide(x), w = ancha ? Math.min(620, W * 0.5) : W * 0.68;
+  return { w, ...columna(x, "story", [{ k: "title", size: ancha ? 42 : 34, titulo: true, w }, { k: "story", antes: 26, size: ancha ? 30 : 26, min: 18, leading: 1.46, w, align: "left" }], H * 0.075, H - 74) };
 });
 
 /** Las fotos en sus marcos, de una a ocho. */
@@ -60,12 +60,12 @@ export const fiesta = (x   ) => guarda(x, "reception", () => {
 });
 export const ropa = (x   ) => guarda(x, "dress", () => {
   const { W, H, facts } = x, ancha = isWide(x), w = ancha ? 560 : W * 0.76, colores = facts.colors?.known.length ?? 0, porFila = ancha ? 7 : colores === 4 ? 4 : colores > 6 ? 4 : 3, filas = Math.ceil(colores / porFila), cadaFila = ancha ? 92 : 84, code = Boolean(textos(facts).dress.code);
-  const c = columna(x, "dress", [{ k: "#figura", alto: Math.min(H * (ancha ? 0.4 : 0.42), W * 0.86) }, { k: "title", antes: 24, size: code ? (ancha ? 25 : 22) : ancha ? 42 : 35, titulo: true, color: code ? SUAVE : TINTA, w }, { k: "code", antes: 0, size: ancha ? 46 : 38, titulo: true, leading: 1.2, w }, { k: "note", antes: 4, size: ancha ? 21 : 20, w }, { k: "colors", antes: 24, size: ancha ? 20 : 18.5, color: SUAVE, w }, ...(colores ? [{ k: "#colores", antes: 10, alto: filas * cadaFila }] : []), { k: "written", antes: 4, size: 21, titulo: true, w }], H * 0.035, H * 0.955);
+  const c = columna(x, "dress", [{ k: "#figura", alto: Math.min(H * (ancha ? 0.4 : 0.42) * (facts.colors ? 1 : 1.12), W * (facts.colors ? 0.86 : 0.95)) }, { k: "title", antes: 24, size: code ? (ancha ? 25 : 22) : ancha ? 42 : 35, titulo: true, color: code ? SUAVE : TINTA, w }, { k: "code", antes: 0, size: ancha ? 46 : 38, titulo: true, leading: 1.2, w }, { k: "note", antes: 4, size: ancha ? 21 : 20, w }, { k: "colors", antes: 24, size: ancha ? 20 : 18.5, color: SUAVE, w }, ...(colores ? [{ k: "#colores", antes: 10, alto: filas * cadaFila }] : []), { k: "written", antes: 4, size: 21, titulo: true, w }], H * 0.035, H * 0.955);
   const f = c.filas["#figura"]; return { ...c, w, porFila, filasColor: filas, fig: { x: W / 2, y: f.y + f.h, h: f.h, w: (f.h * 527) / 560 } };
 });
 export const PROPORCION                         = { sobre: 440 / 305, caja: 377 / 400, copas: 430 / 420, cometa: 307 / 430 };
 export const regalo = (x   ) => guarda(x, "gifts", () => {
-  const { W, H, facts } = x, ancha = isWide(x), w = ancha ? 560 : W * 0.72, n = facts.gifts?.mode === "cash_envelopes" || facts.gifts?.mode === "transfer" ? "sobre" : "caja", fw = Math.min(W * (n === "sobre" ? 0.72 : 0.54), H * (n === "sobre" ? 0.5 : 0.38), 340);
+  const { W, H, facts } = x, ancha = isWide(x), w = ancha ? 560 : W * 0.69, n = facts.gifts?.mode === "cash_envelopes" || facts.gifts?.mode === "transfer" ? "sobre" : "caja", fw = Math.min(W * (n === "sobre" ? 0.72 : 0.54), H * (n === "sobre" ? 0.5 : 0.38), 340);
   const c = columna(x, "gifts", [{ k: "#figura", alto: fw / PROPORCION[n] }, { k: "title", antes: ancha ? 98 : 88, size: ancha ? 44 : 36, titulo: true, leading: 1.18, w }, { k: "details", antes: 14, size: ancha ? 25 : 23, min: 18, leading: 1.42, w }, { k: "#link", antes: 26, alto: facts.gifts?.url && n === "caja" ? 50 : 0.001 }], H * 0.07, H * 0.93);
   const f = c.filas["#figura"]; return { ...c, n, fig: { x: W / 2, y: f.y + f.h, h: f.h, w: f.h * PROPORCION[n] } };
 });
