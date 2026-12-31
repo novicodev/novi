@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { chatwootConfig } from "@/lib/chatwoot/config";
 import { createChatwootClient } from "@/lib/chatwoot/client";
 import { linkConversationToOrder } from "@/lib/chatwoot/linkConversation";
@@ -45,21 +46,22 @@ export async function POST(request: Request) {
 
   const appUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (event.kind === "message_created" && event.direction === "incoming" && !event.isPrivate && event.contactId && appUrl) {
-    try {
-      const db = createServiceRoleClient();
-      await linkConversationToOrder(
-        { contactId: event.contactId, conversationId: event.conversationId, senderPhone: event.senderPhone },
-        {
+    const { contactId, conversationId, senderPhone, content, knownReference } = event;
+    // Chatwoot waits five seconds and does not retry, so it gets its answer first.
+    after(async () => {
+      try {
+        const db = createServiceRoleClient();
+        await linkConversationToOrder({ contactId, conversationId, senderPhone, content, knownReference }, {
           client: createChatwootClient(config),
-          loadRows: (phone) => loadLinkRows(db, phone),
-          saveContactId: (customerId, contactId) => saveCustomerContactId(db, customerId, contactId),
+          loadRows: (lookup) => loadLinkRows(db, lookup),
+          saveContactId: (customerId, id) => saveCustomerContactId(db, customerId, id),
           appUrl,
-        },
-      );
-    } catch {
-      // Linking is best effort: Chatwoot must still get a 200 so it does not retry forever.
-      console.warn("chatwoot.link_failed", { conversationId: event.conversationId });
-    }
+        });
+      } catch {
+        // Best effort: the customer's next message links again.
+        console.warn("chatwoot.link_failed", { conversationId });
+      }
+    });
   }
   return Response.json({ received: event.kind }, { headers: noStore });
 }

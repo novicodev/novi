@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchOrderForPhone, type OrderMatchRows } from "./orderMatch";
+import { matchOrderForPhone, matchOrderForReference, type OrderMatchRows } from "./orderMatch";
 
 const phone = "+573001234567";
 const empty: OrderMatchRows = { customers: [], projects: [], orders: [], events: [], requests: [] };
@@ -57,5 +57,34 @@ describe("matchOrderForPhone", () => {
       ],
     });
     expect(match).toEqual({ kind: "request", requestId: "r-new", reference: "sol-new", otherRequestIds: ["r-old"] });
+  });
+});
+
+describe("matchOrderForReference", () => {
+  const request = { id: "r1", project_id: null, public_ref: "sol-123456789abc", contact_channel: "email", contact_value: "ana@novi.test", created_at: "2026-12-12T00:00:00Z" };
+
+  it("finds an open request that has no phone", () => {
+    expect(matchOrderForReference("sol-123456789abc", { ...empty, requests: [request] }))
+      .toEqual({ kind: "request", requestId: "r1", reference: "sol-123456789abc", otherRequestIds: [] });
+  });
+
+  it("finds the order the request became and the customer's other orders", () => {
+    const match = matchOrderForReference("sol-123456789abc", {
+      ...empty,
+      customers: [{ id: "c1", phone: null }],
+      projects: [
+        { id: "p1", customer_id: "c1", order_id: "o1", status: "in_progress", created_at: "2026-12-01T00:00:00Z" },
+        { id: "p2", customer_id: "c1", order_id: null, status: "draft", created_at: "2026-12-20T00:00:00Z" },
+        { id: "p3", customer_id: "c9", order_id: null, status: "draft", created_at: "2026-12-21T00:00:00Z" },
+      ],
+      orders: [{ id: "o1", status: "deposit_paid" }],
+      requests: [{ ...request, project_id: "p1" }],
+    });
+    expect(match).toEqual({ kind: "project", projectId: "p1", customerId: "c1", reference: "sol-123456789abc", status: "in_design", label: "En diseño", otherProjectIds: ["p2"] });
+  });
+
+  it("returns null for an unknown reference or an order that could not be read", () => {
+    expect(matchOrderForReference("sol-ffffffffffff", { ...empty, requests: [request] })).toBeNull();
+    expect(matchOrderForReference("sol-123456789abc", { ...empty, requests: [{ ...request, project_id: "gone" }] })).toBeNull();
   });
 });

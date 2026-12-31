@@ -66,3 +66,22 @@ export function matchOrderForPhone(phone: string, rows: OrderMatchRows): OrderMa
   if (requests.length === 0) return null;
   return { kind: "request", requestId: requests[0].id, reference: requests[0].public_ref, otherRequestIds: requests.slice(1).map((r) => r.id) };
 }
+
+/** The order or the open request behind a request reference, whatever phone or email it has. */
+export function matchOrderForReference(reference: string, rows: OrderMatchRows): OrderMatch | null {
+  const request = rows.requests.find((r) => r.public_ref === reference);
+  if (!request) return null;
+  if (!request.project_id) return { kind: "request", requestId: request.id, reference, otherRequestIds: [] };
+  const project = rows.projects.find((p) => p.id === request.project_id);
+  if (!project) return null;
+  const derived = deriveProjectOrderStatuses({ projects: [project], orders: rows.orders, events: rows.events }).get(project.id) ?? null;
+  return {
+    kind: "project",
+    projectId: project.id,
+    customerId: project.customer_id,
+    reference,
+    status: derived?.status ?? null,
+    label: derived?.label ?? null,
+    otherProjectIds: rows.projects.filter((p) => p.customer_id === project.customer_id && p.id !== project.id).sort(newestFirst).map((p) => p.id),
+  };
+}

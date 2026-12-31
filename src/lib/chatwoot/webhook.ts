@@ -34,6 +34,8 @@ export type ChatwootEvent =
       isPrivate: boolean;
       content: string;
       senderPhone: string | null;
+      /** Novi reference saved on the contact by an earlier link. */
+      knownReference: string | null;
     }
   | { kind: "conversation_status_changed"; conversationId: number; inboxId: number | null; status: string }
   | { kind: "ignored" };
@@ -49,7 +51,7 @@ const messageCreated = z.object({
   private: z.boolean().nullish(),
   inbox: z.object({ id }).nullish(),
   conversation: z.object({ id, inbox_id: id.nullish() }),
-  sender: z.object({ id: id.nullish(), type: z.string().nullish(), phone_number: z.string().nullish() }).nullish(),
+  sender: z.object({ id: id.nullish(), type: z.string().nullish(), phone_number: z.string().nullish(), custom_attributes: z.unknown() }).nullish(),
 });
 
 const statusChanged = z.object({
@@ -58,6 +60,11 @@ const statusChanged = z.object({
   status: z.string(),
   inbox_id: id.nullish(),
 });
+
+/** The request reference that Novi's site writes in the customer's first WhatsApp message. */
+export function findReference(text: unknown): string | null {
+  return typeof text === "string" ? /\bsol-[a-f0-9]{12}\b/i.exec(text)?.[0].toLowerCase() ?? null : null;
+}
 
 export function parseChatwootEvent(payload: unknown): ChatwootEvent {
   const message = messageCreated.safeParse(payload);
@@ -76,6 +83,7 @@ export function parseChatwootEvent(payload: unknown): ChatwootEvent {
       isPrivate: m.private ?? false,
       content: m.content ?? "",
       senderPhone: isContact ? m.sender?.phone_number ?? null : null,
+      knownReference: isContact ? findReference((m.sender?.custom_attributes as { novi_referencia?: unknown } | null | undefined)?.novi_referencia) : null,
     };
   }
   const status = statusChanged.safeParse(payload);

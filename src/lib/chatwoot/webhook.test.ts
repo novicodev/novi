@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { parseChatwootEvent, verifyChatwootSignature } from "./webhook";
+import { findReference, parseChatwootEvent, verifyChatwootSignature } from "./webhook";
 
 const secret = "s".repeat(32);
 const sign = (timestamp: string, body: string, key = secret) => `sha256=${createHmac("sha256", key).update(`${timestamp}.${body}`).digest("hex")}`;
@@ -40,7 +40,14 @@ describe("parseChatwootEvent", () => {
       account: { id: 42 },
     });
     expect(event).toEqual({ kind: "message_created", messageId: 55, conversationId: 11, inboxId: 7, contactId: 9,
-      direction: "incoming", isPrivate: false, content: "Hola", senderPhone: "+573001234567" });
+      direction: "incoming", isPrivate: false, content: "Hola", senderPhone: "+573001234567", knownReference: null });
+  });
+
+  it("reads the reference an earlier link left on the contact", () => {
+    const message = { event: "message_created", id: 58, content: "Hola", message_type: "incoming", conversation: { id: 11, inbox_id: 7 } };
+    const from = (custom_attributes: unknown) => parseChatwootEvent({ ...message, sender: { id: 9, phone_number: null, custom_attributes } });
+    expect(from({ novi_referencia: "sol-123456789abc" })).toMatchObject({ contactId: 9, senderPhone: null, knownReference: "sol-123456789abc" });
+    for (const other of [{ novi_referencia: "" }, { novi_referencia: 5 }, null, undefined]) expect(from(other)).toMatchObject({ contactId: 9, knownReference: null });
   });
 
   it("recognizes the customer in the payload Chatwoot really sends, which has no sender type", () => {
@@ -67,5 +74,15 @@ describe("parseChatwootEvent", () => {
     for (const payload of [null, "x", {}, { event: "conversation_typing_on", id: 1 }, { event: "message_created" }, { event: "message_created", id: 1, conversation: {} }]) {
       expect(parseChatwootEvent(payload)).toEqual({ kind: "ignored" });
     }
+  });
+});
+
+describe("findReference", () => {
+  it("finds the site's reference inside the message, however it was typed", () => {
+    expect(findReference("Hola, quiero continuar con mi solicitud SOL-123456789ABC.")).toBe("sol-123456789abc");
+  });
+
+  it("ignores text without a complete reference", () => {
+    for (const text of [null, "", "Hola", "sol-123", "sol-123456789abcdef", "sol-zzzzzzzzzzzz"]) expect(findReference(text)).toBeNull();
   });
 });

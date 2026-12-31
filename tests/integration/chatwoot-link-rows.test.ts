@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { anonClient, serviceClient } from "./helpers";
 import { createFixtureProject } from "./project-fixtures";
@@ -16,7 +17,7 @@ describe("Chatwoot conversation linking (#387)", () => {
     const pretty = `${mobile.slice(0, 3)} ${mobile.slice(3, 6)} ${mobile.slice(6)}`;
     expect((await db.from("customers").update({ phone: pretty }).eq("id", row!.customer_id)).error).toBeNull();
 
-    const rows = await loadLinkRows(db as never, `+57${mobile}`);
+    const rows = await loadLinkRows(db as never, { phone: `+57${mobile}`, references: [] });
     expect(rows.customers.map((c) => c.id)).toEqual([row!.customer_id]);
     expect(rows.projects.map((p) => p.id)).toEqual([project.id]);
     expect(rows.orders).toHaveLength(1);
@@ -28,9 +29,9 @@ describe("Chatwoot conversation linking (#387)", () => {
       sendPrivateNote: vi.fn(async () => ({ id: 1 })),
     };
     const contactId = Math.floor(Math.random() * 1e9) + 1;
-    await linkConversationToOrder({ contactId, conversationId: 5, senderPhone: `+57${mobile}` }, {
+    await linkConversationToOrder({ contactId, conversationId: 5, senderPhone: `+57${mobile}`, content: "Hola", knownReference: null }, {
       client,
-      loadRows: (phone) => loadLinkRows(db as never, phone),
+      loadRows: (lookup) => loadLinkRows(db as never, lookup),
       saveContactId: (customerId, id) => saveCustomerContactId(db as never, customerId, id),
       appUrl: "https://novi.test",
     });
@@ -40,5 +41,22 @@ describe("Chatwoot conversation linking (#387)", () => {
 
     const { data: anonRows } = await anonClient().from("customers").select("chatwoot_contact_id").eq("id", row!.customer_id);
     expect(anonRows ?? []).toHaveLength(0);
+  });
+
+  it("finds the order by its request reference when the customer left no phone", async () => {
+    const db = serviceClient();
+    const project = await createFixtureProject(db, "chatwoot-reference", "in_progress");
+    const { data: row } = await db.from("projects").select("customer_id").eq("id", project.id).single();
+    const hash = randomBytes(32).toString("hex");
+    const reference = `sol-${hash.slice(0, 12)}`;
+    expect((await db.from("service_requests").insert({
+      public_ref: reference, idempotency_hash: hash, project_id: project.id,
+      contact_name: "Ana", contact_channel: "email", contact_value: "ana@novi.test", event_type: "xv", source: "landing", consent_at: new Date().toISOString(),
+    })).error).toBeNull();
+
+    const rows = await loadLinkRows(db as never, { phone: null, references: [reference] });
+    expect(rows.customers.map((c) => c.id)).toEqual([row!.customer_id]);
+    expect(rows.projects.map((p) => p.id)).toContain(project.id);
+    expect(rows.requests.map((r) => r.public_ref)).toEqual([reference]);
   });
 });
