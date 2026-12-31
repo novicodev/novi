@@ -26,7 +26,7 @@ import { SendToReviewButton } from "./SendToReviewButton";
 import { DesignPanel } from "./DesignPanel";
 import { PaymentSection } from "./PaymentSection";
 import type { ProjectEventCorrectionProps } from "@/app/(admin)/admin/events/[id]/edit/projectEventCorrectionProps";
-import type { ProjectPayment, ProjectPaymentSummary } from "@/lib/payments/types";
+import type { ProjectPayment, ProjectPaymentSummary, WompiPanel } from "@/lib/payments/types";
 import type { ProjectAssetRow } from "@/lib/actions/project-assets";
 import type { ActionResult } from "@/lib/actions/events";
 import type { AnswerSummarySection } from "@/lib/onboarding/answer-summary";
@@ -71,6 +71,8 @@ export function ProjectWorkspaceTabs({
   paymentConfiguration = null,
   paymentHistory = null,
   paymentHistoryError = null,
+  wompi = null,
+  wompiError = null,
   clientInformation,
   assets = [],
   assetsError = null,
@@ -120,6 +122,8 @@ export function ProjectWorkspaceTabs({
   paymentConfiguration?: PaymentConfiguration | null;
   paymentHistory?: ProjectPayment[] | null;
   paymentHistoryError?: string | null;
+  wompi?: WompiPanel | null;
+  wompiError?: string | null;
   clientInformation?: ActionResult<AnswerSummarySection[] | null>;
   assets?: ProjectAssetRow[];
   assetsError?: string | null;
@@ -325,6 +329,8 @@ export function ProjectWorkspaceTabs({
             summaryError={paymentSummaryError}
             paymentHistory={paymentHistory}
             paymentHistoryError={paymentHistoryError}
+            wompi={wompi}
+            wompiError={wompiError}
           />
           <section className="rounded-xl bg-card p-5 ring-1 ring-foreground/10">
             <h2 className="text-sm font-semibold">Permisos internos</h2>

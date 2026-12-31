@@ -42,3 +42,26 @@ export type ProjectPaymentSummary = PaymentStatusSummary & {
 export type PaymentResult<T> =
   | { success: true; data: T }
   | { success: false; error: string; code: "UNAUTHORIZED" | "VALIDATION_ERROR" | "NOT_FOUND" | "DB_ERROR" | "CONFIGURATION_ERROR" | "STORAGE_ERROR" | "CONFLICT" };
+
+/** One time the client went to pay with Wompi. The money itself is a ProjectPayment. */
+export interface WompiAttempt {
+  id: string;
+  amount: number;
+  paymentType: "deposit" | "balance" | "full";
+  status: "created" | "pending" | "approved" | "declined" | "voided" | "error" | "review";
+  transactionId: string | null;
+  /** Only when Wompi charged something other than what Novi asked for. */
+  reportedAmount: number | null;
+  createdAt: string;
+}
+
+export interface WompiPanel {
+  /** Fictitious money: Novi is running with Wompi's test keys. */
+  test: boolean;
+  /** 0 = there is no link yet. */
+  version: number;
+  url: string | null;
+  payable: boolean;
+  due: number;
+  attempts: WompiAttempt[];
+}
