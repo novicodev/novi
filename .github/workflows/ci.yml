@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile > /dev/null
-      - if: contains(fromJSON('["integracion","olivo","pedido","solicitud","catalogo"]'), matrix.t)
+      - if: contains(fromJSON('["integracion","olivo","pedido","pedido2","pedido3","solicitud","catalogo"]'), matrix.t)
         uses: supabase/setup-cli@v1
         with: { version: 2.109.1 }
       - shell: bash {0}

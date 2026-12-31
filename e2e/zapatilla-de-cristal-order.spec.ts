@@ -9,7 +9,7 @@ import { loginAsAdmin } from "./helpers/auth";
 test.use({ channel: "chromium", baseURL: "http://127.0.0.1:3101" });
 
 test("a Zapatilla de cristal order goes from the form to the published invitation", async ({ page }, testInfo) => {
-  test.setTimeout(150_000);
+  test.setTimeout(60_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const env = loadTestEnv(), design = "zapatilla-de-cristal", name = "XV de Valentina";
   const service = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
@@ -65,6 +65,9 @@ test("a Zapatilla de cristal order goes from the form to the published invitatio
     expect(tag("title")).toBe(name);
     expect(tag("description")).toMatch(/^Sábado 19 de junio de 2027 · \S/);
     expect(tag("image")).toBe("https://invitanovi.com/brand/compartir/invitaciones/zapatilla-de-cristal.jpg");
+    page.on("framenavigated", (f) => console.log("DIAG nav", Date.now() % 1e6, f.url().slice(0, 60)));
+    page.on("console", (m) => { if (m.text().startsWith("DIAG")) console.log(m.text()); });
+    await page.addInitScript(() => { const say = (e: Event) => { const f = document.querySelector("[data-t=field]") as HTMLInputElement | null; const tell = (w: string) => console.log("DIAG", w, e.type, (e.target as HTMLElement).dataset?.t, `[${f?.value}]`, "react", f && Object.keys(f).some((k) => k.startsWith("__reactProps")), Date.now() % 1e6, "y", Math.round(scrollY)); tell("antes"); setTimeout(() => tell("luego"), 50); }; for (const k of ["input", "click", "change"]) addEventListener(k, say, true); });
     await page.goto(`/${slug}`);
     const main = page.locator('main[data-release="zapatilla-de-cristal@1"]');
     for (const fact of ["Valentina", "Quiero celebrar esta noche contigo.", "Capilla San José", "Hacienda Las Rosas", "Parque de la 93", "Vestuario formal"]) await expect(main).toContainText(fact);
