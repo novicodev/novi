@@ -11,6 +11,7 @@ import { daliaCoralFixtureInput } from "@/invitations/templates/dalia-coral/v1/f
 import { nocheEncantadaFixtureInput } from "@/invitations/templates/noche-encantada/v1/fixtures";
 import { hiloAzulFixtureInput } from "@/invitations/templates/hilo-azul/v1/fixtures";
 import { jardinDePapelFixtureInput } from "@/invitations/templates/jardin-de-papel/v1/fixtures";
+import { azaharFixtureInput } from "@/invitations/templates/azahar/v1/fixtures";
 import { olivoFixtureInput } from "@/invitations/templates/olivo/v1/fixtures";
 import { vitralFixtureInput } from "@/invitations/templates/vitral/v1/fixtures";
 import { productionTemplateForDesign } from "@/invitations/templates/registry";
@@ -33,6 +34,7 @@ const designs = {
   "jardin-de-papel": { settings: () => defaultProductionSettings(productionTemplateForDesign("jardin-de-papel")!), answers: () => jardinDePapelFixtureInput().correctedAnswers },
   "dalia-coral": { settings: () => defaultProductionSettings(productionTemplateForDesign("dalia-coral")!), answers: () => daliaCoralFixtureInput().correctedAnswers },
   "noche-encantada": { settings: () => defaultProductionSettings(productionTemplateForDesign("noche-encantada")!), answers: () => nocheEncantadaFixtureInput().correctedAnswers },
+  "azahar": { settings: () => defaultProductionSettings(productionTemplateForDesign("azahar")!), answers: () => azaharFixtureInput().correctedAnswers },
   "olivo": { settings: () => defaultProductionSettings(productionTemplateForDesign("olivo")!), answers: () => olivoFixtureInput().correctedAnswers },
 };
 
@@ -40,7 +42,7 @@ async function pilotProject(orderDesign = "rosa-ceremonial", design: keyof typeo
   const { settings, answers } = designs[design];
   const request = await service.from("service_requests").insert({ public_ref: `sol-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`,
     idempotency_hash: hashOnboardingToken(crypto.randomUUID()), contact_name: "Synthetic simplified production",
-    contact_channel: "email", contact_value: "simplified@novi.test", event_type: design === "olivo" ? "boda" : "xv", consent_at: new Date().toISOString(),
+    contact_channel: "email", contact_value: "simplified@novi.test", event_type: design === "olivo" || design === "azahar" ? "boda" : "xv", consent_at: new Date().toISOString(),
     source: "integration", status: "qualified", catalog_design_id: design }).select("id,updated_at").single();
   expect(request.error).toBeNull();
   // Only new orders record the agreed variant that the automatic draft relies on.
@@ -113,7 +115,7 @@ describe.sequential("simplified production: save draft → publish previewed rev
     expect(JSON.stringify((await f.publicRow())?.published_runtime)).not.toContain("Lucía Renombrada");
   });
 
-  it.each([["cuento-de-hadas", "castillo"], ["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["olivo", "papeleria"], ["noche-encantada", "medianoche"]] as const)("saves and publishes %s with no database recipe of its own", async (design, variant) => {
+  it.each([["cuento-de-hadas", "castillo"], ["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["olivo", "papeleria"], ["noche-encantada", "medianoche"], ["azahar", "tallada"]] as const)("saves and publishes %s with no database recipe of its own", async (design, variant) => {
     const f = await pilotProject(design, design);
     const saved = await saveInvitationDraft(f.projectId);
     expect(saved).toMatchObject({ success: true, data: { release: `${design}@1` } });

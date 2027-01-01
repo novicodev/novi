@@ -17,6 +17,7 @@ export const portfolioFamilySlugs = [
   "dalia-coral",
   "olivo",
   "noche-encantada",
+  "azahar",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -41,6 +42,7 @@ export const portfolioVariantSlugs = [
   "flor-gigante",
   "papeleria",
   "medianoche",
+  "tallada",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -508,6 +510,33 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/noche-encantada",
     demoRoute: "/invitaciones/noche-encantada/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "azahar",
+    number: "18",
+    name: "Azahar",
+    eventType: "Boda",
+    catalogEventType: "boda",
+    requestEventTypes: ["boda"],
+    description: "Su historia tallada en una pared clara, con tres figuras que ustedes escogen. Dos ramas bajan a los lados y florecen juntas al confirmar.",
+    tags: ["Sobria", "Animada", "Blanca"],
+    thumbnail: "/portfolio/azahar.webp",
+    alt: "Portada de Azahar: los nombres ficticios Elena y Tomás tallados en una pared clara, entre una rama de azahar y una de jazmín.",
+    primaryVariant: "tallada",
+    variants: [
+      {
+        slug: "tallada",
+        name: "Tallada",
+        thumbnail: "/portfolio/azahar.webp",
+        alt: "Pared de cal con los nombres Elena y Tomás tallados y una rama a cada lado, con la luz de la mañana.",
+      },
+    ],
+    familyRoute: "/invitaciones/azahar",
+    demoRoute: "/invitaciones/azahar/demo",
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],

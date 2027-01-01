@@ -16,8 +16,8 @@ describe("catalog celebration classification", () => {
 
   it("preserves the public set and curated order within the primary category", () => {
     expect(filterCatalogFamilies(visible)).toEqual(visible);
-    expect(filterCatalogFamilies(visible, "xv")).toEqual(availablePortfolioDemos.filter(({ slug }) => slug !== "olivo"));
-    expect(filterCatalogFamilies(visible, "boda").map(({ slug }) => slug)).toEqual(["olivo"]);
+    expect(filterCatalogFamilies(visible, "xv")).toEqual(availablePortfolioDemos.filter(({ slug }) => !["olivo", "azahar"].includes(slug)));
+    expect(filterCatalogFamilies(visible, "boda").map(({ slug }) => slug)).toEqual(["olivo", "azahar"]);
     expect(filterCatalogFamilies(visible, "cumpleanos")).toEqual([]);
     for (const family of portfolioFamilies) {
       for (const { id } of catalogEventCategories) {
