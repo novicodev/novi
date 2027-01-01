@@ -1,7 +1,7 @@
-@font-face { font-family: "Spirax"; font-weight: 400; src: url("/invitation-releases/zapatilla-de-cristal/v1/fonts/spirax-latin-400-normal.woff2") format("woff2"); font-display: swap; }
-@font-face { font-family: "IM Fell Great Primer"; font-weight: 400; src: url("/invitation-releases/zapatilla-de-cristal/v1/fonts/im-fell-great-primer-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Spirax"; font-weight: 400; src: url("/invitation-releases/noche-encantada/v1/fonts/spirax-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "IM Fell Great Primer"; font-weight: 400; src: url("/invitation-releases/noche-encantada/v1/fonts/im-fell-great-primer-latin-400-normal.woff2") format("woff2"); font-display: swap; }
 /* Its old "1" reads as an "I" in an hour or an address: the figures are those of the titles, from the same file. */
-@font-face { font-family: "IM Fell Great Primer"; font-weight: 400; src: url("/invitation-releases/zapatilla-de-cristal/v1/fonts/spirax-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+30-39; }
+@font-face { font-family: "IM Fell Great Primer"; font-weight: 400; src: url("/invitation-releases/noche-encantada/v1/fonts/spirax-latin-400-normal.woff2") format("woff2"); font-display: swap; unicode-range: U+30-39; }
 .invitation { --paper: #14133a; --ink: #fff4de; --accent: #ffd489; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #14133a; --viewer-ink: #fff4de; --viewer-key: #fff4de; --music-back: #14133a; --music-ink: #fff4de; --music-sign: #fff4de; font: 400 1.125rem/1.5 "IM Fell Great Primer", Georgia, serif; -webkit-text-size-adjust: 100%; }
 .invitation * { box-sizing: border-box; margin: 0; }
 

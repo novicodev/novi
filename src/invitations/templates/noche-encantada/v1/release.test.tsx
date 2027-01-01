@@ -6,24 +6,24 @@ vi.mock("server-only", () => ({}));
 import { readFacts, SCENES, sceneOrder, type XvData } from "@/invitations/kit/scenes/facts";
 import { samples } from "@/invitations/kit/scenes/samples";
 import { resolveCommercialAccess } from "@/lib/commercial/entitlements";
-import { compileZapatillaDeCristal } from "./compile";
+import { compileNocheEncantada } from "./compile";
 import { order } from "./copy";
-import { zapatillaDeCristalFixtureInput } from "./fixtures";
+import { nocheEncantadaFixtureInput } from "./fixtures";
 import Invitation from "./Invitation";
 
 const html = (data: XvData) => renderToStaticMarkup(<Invitation data={data} />);
 const text = (data: XvData) => html(data).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 const withDetails = (details: XvData["content"]["details"]) => ({ ...samples.normal, content: { ...samples.normal.content, details } });
 
-describe("Zapatilla de cristal release", () => {
+describe("Noche encantada release", () => {
   it("compiles the shared XV answers, transport included", () => {
-    const compiled = compileZapatillaDeCristal(zapatillaDeCristalFixtureInput());
+    const compiled = compileNocheEncantada(nocheEncantadaFixtureInput());
     if (!compiled.ok) throw new Error(JSON.stringify(compiled.errors));
-    expect(compiled.data.release).toEqual({ implementationKey: "zapatilla-de-cristal", version: 1 });
+    expect(compiled.data.release).toEqual({ implementationKey: "noche-encantada", version: 1 });
     expect(compiled.data.content.transport?.meetingPoint.name).toBe("Plaza de las Acacias");
   });
   it("rejects an order with the animated envelope, which it does not show", () => {
-    expect(compileZapatillaDeCristal({ ...zapatillaDeCristalFixtureInput(), commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement: "envelopeMotion", source: "addon" }] }) }).ok).toBe(false);
+    expect(compileNocheEncantada({ ...nocheEncantadaFixtureInput(), commercialAccess: resolveCommercialAccess({ projectGrants: [{ entitlement: "envelopeMotion", source: "addon" }] }) }).ok).toBe(false);
   });
   it("ships every file its styles ask for", () => {
     const css = readFileSync(join(__dirname, "Invitation.module.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -31,7 +31,7 @@ describe("Zapatilla de cristal release", () => {
   });
 });
 
-describe("Zapatilla de cristal readable page", () => {
+describe("Noche encantada readable page", () => {
   it("states every confirmed answer without JavaScript", () => {
     const page = text(samples.completo);
     for (const fact of ["María Alejandra de los Ángeles", "20 de noviembre de 2027", "Lucía y Andrés Rivera", "Capilla del Prado", "Casa Alhelí", "Parque de las Acacias", "Zapatos cómodos", "Blanco", "Verde", "libros", "parqueadero", "1 de noviembre", "Tía Mónica"]) expect(page).toContain(fact);

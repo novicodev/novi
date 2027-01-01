@@ -8,7 +8,7 @@ import { historicalOrder, syntheticNoviOrder } from "../helpers/commercial-fixtu
 import { defaultProductionSettings, defaultRosaSettings } from "@/invitations/runtime/productionSettings";
 import { cuentoDeHadasFixtureInput } from "@/invitations/templates/cuento-de-hadas/v1/fixtures";
 import { daliaCoralFixtureInput } from "@/invitations/templates/dalia-coral/v1/fixtures";
-import { zapatillaDeCristalFixtureInput } from "@/invitations/templates/zapatilla-de-cristal/v1/fixtures";
+import { nocheEncantadaFixtureInput } from "@/invitations/templates/noche-encantada/v1/fixtures";
 import { hiloAzulFixtureInput } from "@/invitations/templates/hilo-azul/v1/fixtures";
 import { jardinDePapelFixtureInput } from "@/invitations/templates/jardin-de-papel/v1/fixtures";
 import { olivoFixtureInput } from "@/invitations/templates/olivo/v1/fixtures";
@@ -32,7 +32,7 @@ const designs = {
   "vitral": { settings: () => defaultProductionSettings(productionTemplateForDesign("vitral")!), answers: () => vitralFixtureInput().correctedAnswers },
   "jardin-de-papel": { settings: () => defaultProductionSettings(productionTemplateForDesign("jardin-de-papel")!), answers: () => jardinDePapelFixtureInput().correctedAnswers },
   "dalia-coral": { settings: () => defaultProductionSettings(productionTemplateForDesign("dalia-coral")!), answers: () => daliaCoralFixtureInput().correctedAnswers },
-  "zapatilla-de-cristal": { settings: () => defaultProductionSettings(productionTemplateForDesign("zapatilla-de-cristal")!), answers: () => zapatillaDeCristalFixtureInput().correctedAnswers },
+  "noche-encantada": { settings: () => defaultProductionSettings(productionTemplateForDesign("noche-encantada")!), answers: () => nocheEncantadaFixtureInput().correctedAnswers },
   "olivo": { settings: () => defaultProductionSettings(productionTemplateForDesign("olivo")!), answers: () => olivoFixtureInput().correctedAnswers },
 };
 
@@ -113,7 +113,7 @@ describe.sequential("simplified production: save draft → publish previewed rev
     expect(JSON.stringify((await f.publicRow())?.published_runtime)).not.toContain("Lucía Renombrada");
   });
 
-  it.each([["cuento-de-hadas", "castillo"], ["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["olivo", "papeleria"], ["zapatilla-de-cristal", "medianoche"]] as const)("saves and publishes %s with no database recipe of its own", async (design, variant) => {
+  it.each([["cuento-de-hadas", "castillo"], ["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["olivo", "papeleria"], ["noche-encantada", "medianoche"]] as const)("saves and publishes %s with no database recipe of its own", async (design, variant) => {
     const f = await pilotProject(design, design);
     const saved = await saveInvitationDraft(f.projectId);
     expect(saved).toMatchObject({ success: true, data: { release: `${design}@1` } });
