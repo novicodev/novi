@@ -18,6 +18,7 @@ import { vitralFixtureInput } from "./vitral/v1/fixtures";
 import { jardinDePapelFixtureInput } from "./jardin-de-papel/v1/fixtures";
 import { daliaCoralFixtureInput } from "./dalia-coral/v1/fixtures";
 import { olivoFixtureInput } from "./olivo/v1/fixtures";
+import { azaharFixtureInput } from "./azahar/v1/fixtures";
 import { nocheEncantadaFixtureInput } from "./noche-encantada/v1/fixtures";
 import { getTemplateDefinition, isProductionTemplate, templateDefinitions, type RegisteredTemplateId } from "./registry";
 
@@ -36,6 +37,7 @@ const fixtures = {
   "jardin-de-papel@1": jardinDePapelFixtureInput,
   "dalia-coral@1": daliaCoralFixtureInput,
   "olivo@1": olivoFixtureInput,
+  "azahar@1": azaharFixtureInput,
   "noche-encantada@1": nocheEncantadaFixtureInput,
 } satisfies Record<RegisteredTemplateId, (reduced?: boolean) => unknown>;
 

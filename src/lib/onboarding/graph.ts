@@ -31,6 +31,11 @@ function validPredicate(predicate: unknown): boolean {
     return typeof input.field === "string" && Array.isArray(input.values) &&
       input.values.every((item) => typeof item === "string" || typeof item === "boolean");
   }
+  if (operator === "includes") {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    const input = value as Record<string, unknown>;
+    return typeof input.field === "string" && typeof input.value === "string";
+  }
   if (operator === "all" || operator === "any") {
     return Array.isArray(value) && value.every(validPredicate);
   }
@@ -103,6 +108,10 @@ export function predicateMatches(predicate: BranchPredicate, answers: AnswersTre
   if ("in" in predicate) {
     const { field, values } = predicate.in;
     return values.includes(answers[field] as never);
+  }
+  if ("includes" in predicate) {
+    const { field, value } = predicate.includes, answer = answers[field];
+    return typeof answer === "string" && answer.split("|").includes(value);
   }
   if ("all" in predicate) return predicate.all.every((item) => predicateMatches(item, answers));
   if ("any" in predicate) return predicate.any.some((item) => predicateMatches(item, answers));

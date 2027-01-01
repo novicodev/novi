@@ -9,7 +9,7 @@ export type AnswerSummarySection = { id: string; label: string; rows: { id: stri
 function labelAnswer(field: FormField | undefined, value: string | boolean): string {
   if (typeof value === "boolean") return value ? "Sí" : "No";
   const options = new Map(field?.options?.map((option) => [option.value, option.label]));
-  return field?.control === "color-choice"
+  return field?.control === "color-choice" || field?.control === "picture-choice"
     ? value.split("|").map((item) => options.get(item) ?? item).join(", ")
     : options.get(value) ?? value;
 }

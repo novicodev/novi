@@ -1,6 +1,7 @@
 import type { AnswersTree, EventFormDefinition, FormSection } from "./types";
 import { getEventFormDefinition } from "./registry";
 import { normalizeCapabilities } from "./capabilities";
+import { asksForStoryFigures, STORY_FIGURE_DESIGN_IDS } from "./storyFigures";
 
 /** Matches `production.organizedTransport` of the registered templates (see transport.test.ts). */
 export const ORGANIZED_TRANSPORT_DESIGN_IDS: readonly string[] = ["xv-romantico", "cuento-de-hadas", "vino-editorial", "hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "noche-encantada"];
@@ -33,6 +34,8 @@ export function filterFormDefinition(
       // Only these confirmed production designs can represent organized transport.
       // Legacy/public wizards provide no design context and omit the whole branch.
       .filter((field) => (catalogDesignId != null && ORGANIZED_TRANSPORT_DESIGN_IDS.includes(catalogDesignId)) || !(field.id === "hasOrganizedTransport" || field.id.startsWith("transport")))
+      // The same for the figures of a love story: only some designs carve them.
+      .filter((field) => !asksForStoryFigures(field) || (catalogDesignId != null && STORY_FIGURE_DESIGN_IDS.includes(catalogDesignId)))
       .map((field) => ({
         ...field,
         options: field.options?.filter((option) => !option.capability || effective.has(option.capability)),

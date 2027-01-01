@@ -12,6 +12,7 @@ import { vitralV1Build } from "./vitral/v1/build";
 import { jardinDePapelV1Build } from "./jardin-de-papel/v1/build";
 import { daliaCoralV1Build } from "./dalia-coral/v1/build";
 import { olivoV1Build } from "./olivo/v1/build";
+import { azaharV1Build } from "./azahar/v1/build";
 import { nocheEncantadaV1Build } from "./noche-encantada/v1/build";
 
 /**
@@ -32,6 +33,7 @@ export const templateBuilders = {
   "jardin-de-papel@1": jardinDePapelV1Build,
   "dalia-coral@1": daliaCoralV1Build,
   "olivo@1": olivoV1Build,
+  "azahar@1": azaharV1Build,
   "noche-encantada@1": nocheEncantadaV1Build,
 } as const satisfies Record<RegisteredTemplateId, AnyTemplateBuild>;
 
