@@ -1,9 +1,12 @@
 "use client";
-import { advertisingChoice } from "./advertising-choice";
+import { advertisingChoice, advertisingReady } from "./advertising-choice";
 import { AttributionSchema, PublicEventSchema, firstAttribution, type Attribution, type PublicEvent } from "./contracts";
+import { withoutAdvertisingIds } from "./consent";
 
 const storageKey = "novi:commercial-attribution:v1";
 const maxAge = 24 * 60 * 60 * 1000;
+/** Ad click of this page load's first contact. In memory only: it is stored and sent after consent. */
+let arrivalClick: string | null = null;
 export function advertisingConsent() {
   return advertisingChoice() === "granted";
 }
@@ -14,28 +17,40 @@ export function browserAttribution(): Attribution | null {
     const saved = parsed.success && Date.now() - raw.at < maxAge ? parsed.data : null;
     const params = new URLSearchParams(location.search);
     const consent = advertisingConsent();
+    if (!saved && params.has("fbclid")) arrivalClick = params.get("fbclid");
+    if (consent && !saved && arrivalClick) params.set("fbclid", arrivalClick);
     if (consent) for (const key of ["_fbc", "_fbp"]) {
       const value = document.cookie.split("; ").find((cookie) => cookie.startsWith(`${key}=`))?.slice(key.length + 1);
       if (value) params.set(key, value);
     }
     let value = firstAttribution(saved, params, consent);
-    // Pixel can create its browser ID after an explicit choice made on this page.
-    // Add only browser identity; never attach a later click/campaign to first contact.
-    if (consent && value && !value._fbp && params.get("_fbp")) {
-      const enriched = AttributionSchema.safeParse({ ...value, _fbp: params.get("_fbp"), advertising_consent: true });
-      if (enriched.success) value = enriched.data;
+    // The choice usually comes after the first contact was saved without advertising IDs.
+    // Complete it with that same arrival's click and Pixel's browser identity; never
+    // attach a later click/campaign to first contact.
+    const complete = (ids: Partial<Attribution>) => {
+      const next = AttributionSchema.safeParse({ ...value, ...ids, advertising_consent: true });
+      if (next.success) value = next.data;
+    };
+    if (consent && value) {
+      if (!value.fbclid && !value._fbc && arrivalClick) complete({ fbclid: arrivalClick });
+      const fbc = params.get("_fbc");
+      if (!value._fbc && value.fbclid && fbc?.endsWith(`.${value.fbclid}`)) complete({ _fbc: fbc });
+      const fbp = params.get("_fbp");
+      if (!value._fbp && fbp) complete({ _fbp: fbp });
     }
-    if (value) {
-      if (!consent) { delete value.fbclid; delete value._fbc; delete value._fbp; delete value.advertising_consent; }
-      sessionStorage.setItem(storageKey, JSON.stringify({ value, at: saved ? raw.at : Date.now() }));
-    }
-    return value;
+    const allowed = withoutAdvertisingIds(value, consent);
+    // Until the server confirms the choice, return nothing advertising-related but keep
+    // what an earlier consented page saved: every full page load starts in that state.
+    const stored = advertisingReady() ? allowed ?? {} : value;
+    if (value) sessionStorage.setItem(storageKey, JSON.stringify({ value: stored, at: saved ? raw.at : Date.now() }));
+    return allowed;
   } catch { return null; }
 }
 
 /** Clear advertising identity from retryable local evidence without removing occurrences. */
 export function clearAdvertisingAttribution() {
   browserAttribution();
+  arrivalClick = null;
   try {
     const queue = JSON.parse(sessionStorage.getItem(queueKey) ?? "[]") as { event: PublicEvent }[];
     for (const item of queue) {

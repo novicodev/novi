@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PrivacyPreferences } from "@/lib/analytics/AdvertisingConsent";
+import { WhatsAppContactLink } from "@/lib/analytics/WhatsAppContactLink";
 import { buildContactWhatsAppUrl } from "@/lib/commercial/requestHandoff";
 import { fraunces } from "./fonts";
 import { Wordmark } from "./Wordmark";
@@ -10,7 +11,7 @@ export const contactUrl = (message?: string) => buildContactWhatsAppUrl(process.
 
 export function WhatsAppLink({ className, message, children }: { className: string; message?: string; children: ReactNode }) {
   const url = contactUrl(message);
-  return url ? <a href={url} className={className} target="_blank" rel="noopener noreferrer">{children}<span className="sr-only"> (abre en otra pestaña)</span></a> : null;
+  return url ? <WhatsAppContactLink href={url} className={className}>{children}</WhatsAppContactLink> : null;
 }
 
 /** Shared frame of the public brand pages: header, closing contact band and footer. */

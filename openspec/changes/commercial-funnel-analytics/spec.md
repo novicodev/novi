@@ -12,3 +12,5 @@
 
 - El clic explícito en «Continuar por WhatsApp» después de persistir la solicitud SHALL conservar el evento interno WhatsAppClick y, con consentimiento publicitario, emitir Contact externo por Pixel y CAPI con el mismo UUID. Contact acredita el clic y no confirma el envío de un mensaje.
 - Contact SHALL reutilizar el sink, entrega inmediata y recuperación de CAPI existentes, mantener su identidad en reintentos y excluir clics históricos sin revisión de consentimiento registrada. La autorización de servidor SHALL coincidir con la capacidad y revisión de consentimiento de la solicitud.
+- El clic explícito en un botón público de WhatsApp de la portada o del catálogo SHALL emitir Contact externo solo por Pixel y solo con consentimiento publicitario; sin solicitud asociada SHALL NOT crear WhatsAppClick ni entrega CAPI.
+- El clic publicitario del primer contacto SHALL completarse en esa misma atribución cuando la persona acepta después de llegar. Antes de la elección SHALL NOT guardarse ni enviarse, y un rechazo SHALL descartarlo.
