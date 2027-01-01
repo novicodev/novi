@@ -12,7 +12,7 @@ const NEAR = ["lejos", "huerta", "cielo", "matas", "carroza-nitida", "carroza", 
 const AFTER = ["cas-atras", "torre", "cas-frente", "orilla", "ruedas", "farol", "capilla", "puerta", "liso", "marco", "arco", "baile", "parejas", "ventana", "regalos", "sobre", "escalera"] as const;
 type Name = (typeof NEAR)[number] | (typeof AFTER)[number];
 type Picture = CanvasImageSource & { width: number; height: number };
-const HERE = "/invitation-releases/hasta-la-medianoche/v1/";
+const HERE = "/invitation-releases/noche-encantada/v1/";
 export const pictures: Partial<Record<Name, Picture>> = {}, waiting = new Set<() => void>();
 /** On a phone held upright only the middle of these is ever seen: it gets that part alone, `name-c`, which weighs half. As shares of the width. */
 const CUT: Partial<Record<Name, readonly [number, number]>> = { lejos: [0.18, 0.8], cielo: [0.18, 0.8], huerta: [0.1, 0.8], puerta: [0.31, 0.69], escalera: [0.25, 0.75] };
@@ -52,7 +52,7 @@ const PUMPKIN = -1.9, GIRL = 1.35;
 export const STEPS = { change: [0.35, 1.5], dress: [2.2, 3.2], find: [3.22, 3.72] } as const, ARRIVAL = 4.5;
 export function cameraAt(view: View, u: number): Camera {
   const wide = isWide(view), tall = along(wide ? [[0, 5.4], [1.5, 5], [2.15, 4.1], [3.4, 3.8]] : [[0, 5.9], [1.5, 5.15], [2.15, 4.1], [3.4, 3.8]], u), m = view.full / tall;
-  const edge = 5.1 - view.W / 2 / m, x = along(wide ? [[0, -0.35], [1.5, -0.9], [2.15, 0.9], [3.4, 1.1]] : [[0, PUMPKIN], [1.5, PUMPKIN], [2.15, GIRL], [3.4, GIRL]], u);
+  const edge = Math.max(0, 5.1 - view.W / 2 / m), x = along(wide ? [[0, -0.35], [1.5, -0.9], [2.15, 0.9], [3.4, 1.1]] : [[0, PUMPKIN], [1.5, PUMPKIN], [2.15, GIRL], [3.4, GIRL]], u);
   return { x: clamp(x, -edge, edge), z: along(wide ? [[0, -0.66], [2.15, -0.55]] : [[0, -0.76], [1.5, -0.8], [2.15, -0.55]], u) + tall / 2, m };
 }
 /** The night with the camera looking up, for what is written among the stars. */
@@ -84,7 +84,7 @@ export const spark = (c: Ink, x: number, y: number, r: number, light: number, cr
 /* ---------- the night ---------- */
 const roll = random(5), STARS = Array.from({ length: 190 }, () => ({ x: roll(), y: roll(), r: 1.1 + roll() ** 3 * 3.4, w: 0.5 + roll() * 2.2, p: roll() * TAU })), FLIES = Array.from({ length: 34 }, () => ({ x: roll() * 10 - 5, z: 0.05 + roll() ** 1.6 * 2.2, p: roll() * TAU, w: 0.3 + roll() * 0.5 }));
 /** A far drawing; if the screen is wider, it goes on in a mirror at each side. */
-function spread(c: Ink, name: Name, x: number, y: number, w: number, h: number, W: number) { lay(c, name, x, y, w, h); for (const left of [x - w, x + w]) if (!cuts[name] && left < W && left + w > 0) { c.save(); c.translate(left + w, y); c.scale(-1, 1); lay(c, name, left < x ? -1 : 0, 0, w + 1, h); c.restore(); } }
+export function spread(c: Ink, name: Name, x: number, y: number, w: number, h: number, W: number) { lay(c, name, x, y, w, h); for (const left of [x - w, x + w]) if (!cuts[name] && left < W && left + w > 0) { c.save(); c.translate(left + w, y); c.scale(-1, 1); lay(c, name, left < x ? -1 : 0, 0, w + 1, h); c.restore(); } }
 export function sky(c: Ink, view: View, camera: Camera, time: number, rise: number, far = distant(view, camera), hills = 1, near = far, haze = 1) {
   const { W, full } = view, horizon = near.y(1.45), g = c.createLinearGradient(0, horizon - full * 1.05, 0, horizon);
   g.addColorStop(0, "#0d0e33"); g.addColorStop(0.42, "#1e1e5a"); g.addColorStop(0.74, "#4a3a86"); g.addColorStop(0.92, "#96639d"); g.addColorStop(1, "#d28f9f"); c.fillStyle = g; c.fillRect(0, 0, W, full);
@@ -118,11 +118,11 @@ function water(c: Ink, view: View, far: ReturnType<typeof distant>, time: number
 }
 export function garden(c: Ink, view: View, camera: Camera, time: number) {
   if (!pictures.huerta) return;
-  const w = 10.24 * camera.m, h = 5.6 * camera.m, [x, y] = place(view, camera, -5.12, 4.75); lay(c, "huerta", x, y, w, h);
+  const w = 10.24 * camera.m, h = 5.6 * camera.m, [x, y] = place(view, camera, -5.12, 4.75); spread(c, "huerta", x, y, w, h, view.W);
   const [, top] = place(view, camera, 0, 1.75), [, low] = place(view, camera, 0, 0.35), mist = c.createLinearGradient(0, top, 0, low); mist.addColorStop(0, "rgba(206,176,232,0)"); mist.addColorStop(0.55, `rgba(206,176,232,${(0.13 + 0.03 * Math.sin(time * 0.4)).toFixed(3)})`); mist.addColorStop(1, "rgba(150,150,220,0)"); c.fillStyle = mist; c.fillRect(0, top, view.W, low - top);
 }
 /** The grass that passes in front of the feet of everything. */
-export function tufts(c: Ink, view: View, camera: Camera) { const [x, y] = place(view, camera, -5.12, 0.25); lay(c, "matas", x, y, 10.24 * camera.m, 0.55 * camera.m); }
+export function tufts(c: Ink, view: View, camera: Camera) { const [x, y] = place(view, camera, -5.12, 0.25); spread(c, "matas", x, y, 10.24 * camera.m, 0.55 * camera.m, view.W); }
 export function flies(c: Ink, view: View, camera: Camera, time: number, front: boolean) {
   c.save(); c.globalCompositeOperation = "lighter";
   FLIES.forEach(({ x, z, p, w }, i) => { if (Boolean(i % 2) !== front) return; const [X, Y] = place(view, camera, x + 0.35 * Math.sin(time * w + p) + 0.12 * Math.sin(time * 1.3 + p * 3), z + 0.18 * Math.sin(time * w * 1.4 + p * 2)); spark(c, X, Y, camera.m * 0.055, 0.75 * Math.max(0, Math.sin(time * 0.9 + p * 5)) ** 1.5); });

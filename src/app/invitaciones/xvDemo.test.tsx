@@ -7,6 +7,7 @@ vi.mock("server-only", () => ({}));
 import DaliaCoral, { metadata as daliaCoral } from "./dalia-coral/demo/page";
 import HiloAzul, { metadata as hiloAzul } from "./hilo-azul/demo/page";
 import JardinDePapel, { metadata as jardinDePapel } from "./jardin-de-papel/demo/page";
+import NocheEncantada, { metadata as nocheEncantada } from "./noche-encantada/demo/page";
 import Vitral, { metadata as vitral } from "./vitral/demo/page";
 
 const demos: Array<[string, string, () => React.ReactNode, Metadata]> = [
@@ -14,6 +15,7 @@ const demos: Array<[string, string, () => React.ReactNode, Metadata]> = [
   ["vitral", "Vitral", Vitral, vitral],
   ["jardin-de-papel", "Jardín de papel", JardinDePapel, jardinDePapel],
   ["dalia-coral", "Dalia coral", DaliaCoral, daliaCoral],
+  ["noche-encantada", "Noche encantada", NocheEncantada, nocheEncantada],
 ];
 
 describe.each(demos)("public demo of %s", (slug, name, Demo, metadata) => {

@@ -11,7 +11,7 @@ export const catalogCollections = [
     short: "En movimiento",
     /** What moves in the designs of each celebration. */
     description: {
-      xv: "El hilo se cose, el vidrio se ilumina, el papel se despliega y la flor te acompaña mientras bajas.",
+      xv: "El hilo se cose, el vidrio se ilumina, el papel se despliega, la flor te acompaña y la calabaza se vuelve carroza mientras bajas.",
       boda: "Las hojas pasan una sobre otra mientras bajas y, al confirmar, la tarjeta se guarda en su sobre.",
     },
   },

@@ -27,6 +27,10 @@ El catálogo muestra estas cuatro con la portada completa y un recorrido de su d
 
 La portada y el recorrido salen de su demo de la misma forma que los de las N°12 a N°15.
 
+## Noche encantada (N°17)
+
+La portada y el recorrido salen de su demo en Chrome a 480 × 690 px, y se recortan a 4:5 para que la fecha no quede sobre la torre del castillo. El video va de la calabaza a la carroza y al vestido azul.
+
 ## Portada del sitio
 
 El carrusel de `/` usa sus propios archivos en `public/portfolio/portada`, en la proporción del arco (3:5), para que no corte los nombres. `<slug>.webp` es la portada a 780 × 1300 px, por debajo de 200 KB. `<slug>.mp4` empieza en esa misma portada, recorre la demo durante seis segundos y no tiene sonido: H.264, 468 × 780 px, 24 cuadros por segundo, por debajo de 400 KB. Salen de la demo en Chrome a 390 × 650 px, sin la barra, los botones ni la música. En Dalia coral el nombre se redujo al 80 %, porque el arco lo cortaba. Qué diseños aparecen y en qué orden está en `src/lib/portfolio/landingDesigns.ts`. Si cambia la portada de uno, hay que volver a grabar los dos archivos.

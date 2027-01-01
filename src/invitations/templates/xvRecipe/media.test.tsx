@@ -7,13 +7,14 @@ import { InvitationRuntime } from "@/invitations/runtime/InvitationRuntime";
 import { renderRuntimeConfig } from "@/invitations/runtime/renderRuntimeConfig";
 import { PublishedInvitationDataSchema, RuntimeDraftDocumentSchema } from "@/invitations/runtime/schema";
 import { daliaCoralFixtureInput } from "../dalia-coral/v1/fixtures";
+import { nocheEncantadaFixtureInput } from "../noche-encantada/v1/fixtures";
 import { hiloAzulFixtureInput } from "../hilo-azul/v1/fixtures";
 import { jardinDePapelFixtureInput } from "../jardin-de-papel/v1/fixtures";
 import { vitralFixtureInput } from "../vitral/v1/fixtures";
 import { isProductionTemplate, templateDefinitions } from "../registry";
 import { XV_GALLERY_MAX } from "./schema";
 
-const templates = [["hilo-azul", hiloAzulFixtureInput], ["vitral", vitralFixtureInput], ["jardin-de-papel", jardinDePapelFixtureInput], ["dalia-coral", daliaCoralFixtureInput]] as const;
+const templates = [["hilo-azul", hiloAzulFixtureInput], ["vitral", vitralFixtureInput], ["jardin-de-papel", jardinDePapelFixtureInput], ["dalia-coral", daliaCoralFixtureInput], ["noche-encantada", nocheEncantadaFixtureInput]] as const;
 type Input = ReturnType<typeof vitralFixtureInput>;
 const uuid = (n: number) => `99999999-9999-4999-8999-${String(n).padStart(12, "0")}`;
 

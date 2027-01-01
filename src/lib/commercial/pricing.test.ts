@@ -12,7 +12,7 @@ describe("base invitation plus optional addons", () => {
     expect(() => invitationSelectionPrice("rosa-ceremonial", ["music", "music"])).toThrow();
   });
 
-  it.each(["hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "olivo"])("starts %s, of the collection in motion, at its own price", (design) => {
+  it.each(["hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "olivo", "noche-encantada"])("starts %s, of the collection in motion, at its own price", (design) => {
     expect(invitationSelectionPrice(design, [])).toEqual({ base: 79900, extras: 0, total: 79900, currency: "COP" });
     expect(commercialPriceEvidence(design, ["music"])).toMatchObject({ base: { id: "base-invitation", price: 79900 }, total: 89800 });
   });

@@ -3,7 +3,7 @@ import { getEventFormDefinition } from "./registry";
 import { normalizeCapabilities } from "./capabilities";
 
 /** Matches `production.organizedTransport` of the registered templates (see transport.test.ts). */
-export const ORGANIZED_TRANSPORT_DESIGN_IDS: readonly string[] = ["xv-romantico", "cuento-de-hadas", "vino-editorial", "hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "hasta-la-medianoche"];
+export const ORGANIZED_TRANSPORT_DESIGN_IDS: readonly string[] = ["xv-romantico", "cuento-de-hadas", "vino-editorial", "hilo-azul", "vitral", "jardin-de-papel", "dalia-coral", "noche-encantada"];
 
 /**
  * Capability filter (R2 / package-catalog delta, design D4).

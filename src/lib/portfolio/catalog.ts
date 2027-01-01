@@ -16,6 +16,7 @@ export const portfolioFamilySlugs = [
   "jardin-de-papel",
   "dalia-coral",
   "olivo",
+  "noche-encantada",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -39,6 +40,7 @@ export const portfolioVariantSlugs = [
   "recorte",
   "flor-gigante",
   "papeleria",
+  "medianoche",
 ] as const;
 
 export type PortfolioFamilySlug = (typeof portfolioFamilySlugs)[number];
@@ -479,6 +481,33 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     ],
     familyRoute: "/invitaciones/olivo",
     demoRoute: "/invitaciones/olivo/demo",
+    readiness: "ready",
+    demoKind: "native",
+    unavailableAddons: ["animated-envelope"],
+    collection: "en-movimiento",
+  },
+  {
+    slug: "noche-encantada",
+    number: "17",
+    name: "Noche encantada",
+    eventType: "XV años",
+    catalogEventType: "xv",
+    requestEventTypes: ["xv"],
+    description: "Una noche de cuento: una luz convierte la calabaza en carroza y te lleva al baile en el castillo.",
+    tags: ["Mágica", "Animada", "Azul"],
+    thumbnail: "/portfolio/noche-encantada.webp",
+    alt: "Portada de Noche encantada: el nombre ficticio Renata en letras claras sobre un castillo frente a una luna enorme, con una calabaza junto al lago.",
+    primaryVariant: "medianoche",
+    variants: [
+      {
+        slug: "medianoche",
+        name: "Medianoche",
+        thumbnail: "/portfolio/noche-encantada.webp",
+        alt: "Noche violeta con un castillo delante de la luna, un lago, una calabaza y el nombre Renata.",
+      },
+    ],
+    familyRoute: "/invitaciones/noche-encantada",
+    demoRoute: "/invitaciones/noche-encantada/demo",
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],

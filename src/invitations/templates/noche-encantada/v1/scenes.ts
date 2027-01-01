@@ -39,7 +39,7 @@ function stretch(screens: number | ((facts: Facts) => number), rest: number | ((
         const { top, bottom } = section.getBoundingClientRect();
         if (last && last === frame) measure(now - frame);
         frame = now;
-        if (top <= 1 && bottom > 0 && !document.hidden && (dirty || now - last > (slow ? 90 : 30))) paint(now); else if (top > 1 && !first) stage.style.clipPath = "inset(100%)";
+        if ((top <= 1 || first) && bottom > 0 && !document.hidden && (dirty || now - last > (slow ? 90 : 30))) paint(now); else if (!first && top > 1) stage.style.clipPath = "inset(100%)";
         requestAnimationFrame(loop);
       };
       if (!still) requestAnimationFrame(loop);
