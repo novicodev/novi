@@ -16,7 +16,7 @@ export const portfolioFamilySlugs = [
   "jardin-de-papel",
   "dalia-coral",
   "olivo",
-  "zapatilla-de-cristal",
+  "noche-encantada",
 ] as const;
 
 export const portfolioVariantSlugs = [
@@ -487,27 +487,27 @@ export const portfolioFamilies: readonly PortfolioFamily[] = [
     collection: "en-movimiento",
   },
   {
-    slug: "zapatilla-de-cristal",
+    slug: "noche-encantada",
     number: "17",
-    name: "Zapatilla de cristal",
+    name: "Noche encantada",
     eventType: "XV años",
     catalogEventType: "xv",
     requestEventTypes: ["xv"],
     description: "Una noche de cuento: una luz convierte la calabaza en carroza y te lleva al baile en el castillo.",
     tags: ["Mágica", "Animada", "Azul"],
-    thumbnail: "/portfolio/zapatilla-de-cristal.webp",
-    alt: "Portada de Zapatilla de cristal: el nombre ficticio Renata en letras doradas sobre un castillo frente a una luna enorme, con una calabaza junto al lago.",
+    thumbnail: "/portfolio/noche-encantada.webp",
+    alt: "Portada de Noche encantada: el nombre ficticio Renata en letras claras sobre un castillo frente a una luna enorme, con una calabaza junto al lago.",
     primaryVariant: "medianoche",
     variants: [
       {
         slug: "medianoche",
         name: "Medianoche",
-        thumbnail: "/portfolio/zapatilla-de-cristal.webp",
+        thumbnail: "/portfolio/noche-encantada.webp",
         alt: "Noche violeta con un castillo delante de la luna, un lago, una calabaza y el nombre Renata.",
       },
     ],
-    familyRoute: "/invitaciones/zapatilla-de-cristal",
-    demoRoute: "/invitaciones/zapatilla-de-cristal/demo",
+    familyRoute: "/invitaciones/noche-encantada",
+    demoRoute: "/invitaciones/noche-encantada/demo",
     readiness: "ready",
     demoKind: "native",
     unavailableAddons: ["animated-envelope"],

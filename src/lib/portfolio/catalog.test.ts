@@ -31,7 +31,7 @@ const expectedFamilies = [
   ["jardin-de-papel", "Jardín de papel", "recorte", ["Recorte"]],
   ["dalia-coral", "Dalia coral", "flor-gigante", ["Flor gigante"]],
   ["olivo", "Olivo", "papeleria", ["Papelería"]],
-  ["zapatilla-de-cristal", "Zapatilla de cristal", "medianoche", ["Medianoche"]],
+  ["noche-encantada", "Noche encantada", "medianoche", ["Medianoche"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -105,7 +105,7 @@ describe("portfolio family catalog", () => {
       "jardin-de-papel",
       "dalia-coral",
       "olivo",
-      "zapatilla-de-cristal",
+      "noche-encantada",
     ]);
 
     for (const family of availablePortfolioDemos) {
@@ -160,7 +160,7 @@ describe("public design numbering", () => {
       "jardin-encantado": "01", "vino-editorial": "02", "cielo-de-ensueno": "03", "tierra-editorial": "04",
       "rosa-ceremonial": "05", "xv-romantico": "06", "ritual-dorado": "07", "cielo-floral": "08", "luz-de-gracia": "09", "cuento-de-hadas": "10",
       // 11 belongs to the made-to-order wedding.
-      "hilo-azul": "12", "vitral": "13", "jardin-de-papel": "14", "dalia-coral": "15", "olivo": "16", "zapatilla-de-cristal": "17",
+      "hilo-azul": "12", "vitral": "13", "jardin-de-papel": "14", "dalia-coral": "15", "olivo": "16", "noche-encantada": "17",
     });
   });
 

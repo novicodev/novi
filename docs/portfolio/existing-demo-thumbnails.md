@@ -27,7 +27,7 @@ El catálogo muestra estas cuatro con la portada completa y un recorrido de su d
 
 La portada y el recorrido salen de su demo de la misma forma que los de las N°12 a N°15.
 
-## Zapatilla de cristal (N°17)
+## Noche encantada (N°17)
 
 La portada y el recorrido salen de su demo en Chrome a 480 × 690 px, y se recortan a 4:5 para que la fecha no quede sobre la torre del castillo. El video va de la calabaza a la carroza y al vestido azul.
 

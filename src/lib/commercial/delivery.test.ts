@@ -19,7 +19,7 @@ describe("deliverable commercial scope", () => {
         delivery: { destination: "novi", release: { implementationKey: design, version: 1 } }, confirmedAddonIds: [addon] }).success).toBe(false);
     }
   });
-  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["zapatilla-de-cristal", "medianoche"]] as const)("offers for %s exactly the extras its template delivers", (design, variant) => {
+  it.each([["hilo-azul", "bordado"], ["vitral", "vidriera"], ["jardin-de-papel", "recorte"], ["dalia-coral", "flor-gigante"], ["noche-encantada", "medianoche"]] as const)("offers for %s exactly the extras its template delivers", (design, variant) => {
     const all = ["music", "photo-gallery", "novi-rsvp"] as const;
     expect(offeredAddons(design).map(({ id }) => id)).toEqual(all);
     expect(noviAddonIds(design, variant)).toEqual(all);

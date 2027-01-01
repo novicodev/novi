@@ -16,14 +16,14 @@ const UNITS = [["days", "días"], ["hours", "horas"], ["minutes", "minutos"], ["
 export default function Invitation({ data }: { data: XvData }) {
   const facts = readFacts(data), copy = sceneCopy(facts), links = mapLinks(facts);
   const photo = data.assets.find((asset) => asset.role === "hero");
-  return <main className={styles.invitation} data-release="zapatilla-de-cristal@1">
+  return <main className={styles.invitation} data-release="noche-encantada@1">
     {sceneOrder(facts, order).map((id) => {
       const { title, link, footer, ...texts } = copy[id];
-      return <section key={id} className={styles.scene} data-scene={id} aria-labelledby={title ? `zapatilla-de-cristal-${id}` : undefined}>
+      return <section key={id} className={styles.scene} data-scene={id} aria-labelledby={title ? `noche-encantada-${id}` : undefined}>
         <div className={styles.stage}>
           {id === "cover" && photo && <img data-photo="" src={photo.src} alt={photo.alt} style={{ objectPosition: facts.focus }} fetchPriority="high" />}
           {id === "cover" && <h1>{facts.name}</h1>}
-          {title && <h2 data-t="title" id={`zapatilla-de-cristal-${id}`}>{title}</h2>}
+          {title && <h2 data-t="title" id={`noche-encantada-${id}`}>{title}</h2>}
           {Object.entries(texts).map(([key, text]) => text && <p key={key} data-t={key}>{text}</p>)}
           {id === "gallery" && <PhotoGallery photos={facts.gallery} />}
           {id === "countdown" && <div data-t="left">{UNITS.map(([unit, label]) => <span key={unit}><b data-unit={unit} suppressHydrationWarning>–</b>{label}</span>)}</div>}
@@ -35,7 +35,7 @@ export default function Invitation({ data }: { data: XvData }) {
           </div>}
           {footer && <p data-t="footer">{footer}</p>}
         </div>
-        {id === "rsvp" && <NoviSignature data={data} design="zapatilla-de-cristal" foot />}
+        {id === "rsvp" && <NoviSignature data={data} design="noche-encantada" foot />}
       </section>;
     })}
     {facts.music && <InvitationMusic song={facts.music}><span className={styles.musicArt} /></InvitationMusic>}
