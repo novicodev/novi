@@ -47,7 +47,7 @@ describe("Meta CAPI delivery", () => {
   });
   it("uses the original lead timestamp for fbclid, including a later Purchase", () => {
     const event = capiEvent({ ...job, name: "OrderConverted", attribution: { advertising_consent: true, fbclid: "abc" }, request_created_at: "2026-01-01T00:00:00Z", payload: { criterion: "agreed-payment-v1", threshold: 300, order_total: 600, quoted_total: 700, amount_paid: 350, conversion_value: 350, currency: "COP" } }, config);
-    expect(event).toMatchObject({ event_name: "Purchase", action_source: "system_generated", custom_data: { value: 350, currency: "COP" }, user_data: { fbc: "fb.1.1767225600000.abc" } });
+    expect(event).toMatchObject({ event_name: "Purchase", action_source: "chat", custom_data: { value: 350, currency: "COP" }, user_data: { fbc: "fb.1.1767225600000.abc" } });
     expect(event).not.toHaveProperty("event_source_url");
   });
   it("acknowledges only accepted events, keeps secrets outside the URL and separates test mode", async () => {

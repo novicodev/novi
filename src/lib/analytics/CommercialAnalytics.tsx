@@ -20,7 +20,11 @@ export function CommercialAnalytics() {
   }, []);
   useEffect(() => {
     if (consent !== "granted") revokePixelConsent();
-    if (consent === "granted" && publicAnalyticsPath(pathname)) trackPageView();
+    if (consent === "granted" && publicAnalyticsPath(pathname)) {
+      trackPageView();
+      // Save the arrival's ad click as soon as it is allowed, before a full page load loses it.
+      browserAttribution();
+    }
   }, [pathname, consent]);
   const lastPath = useRef<string | null>(null);
   useEffect(() => {

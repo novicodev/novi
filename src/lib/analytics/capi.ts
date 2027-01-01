@@ -40,8 +40,9 @@ export function capiEvent(job: CapiJob, config: CapiConfig, now = Date.now()) {
   }
   if (job.name !== "OrderConverted") throw new Error("invalid");
   const purchase = metaPurchase(eventId, job.payload);
-  // This is a server-observed conversion from manually confirmed payments, not a web checkout.
-  return { event_name: purchase.name, event_id: eventId, event_time: eventTime, action_source: "system_generated", user_data,
+  // Orders are agreed with the customer in a conversation; Meta reserves system_generated for
+  // automatic charges such as renewals, and website for a web checkout.
+  return { event_name: purchase.name, event_id: eventId, event_time: eventTime, action_source: "chat", user_data,
     custom_data: { currency: purchase.currency, value: purchase.value } };
 }
 
