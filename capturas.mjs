@@ -1,0 +1,27 @@
+import { createRequire } from "node:module";
+const { chromium } = createRequire(process.cwd() + "/package.json")("@playwright/test");
+const b = await chromium.launch({ channel: "chrome" });
+const emit = (n, buf) => { const s = buf.toString("base64"); for (let i = 0; i < s.length; i += 8000) console.log(`IMG ${n} ${s.slice(i, i + 8000)}`); };
+const ok = (n, v) => console.log(`${v ? "BIEN" : "MAL"} ${n}`);
+const css = 'aside[aria-labelledby="advertising-title"]{display:none!important}:root{--consent-space:0px!important}';
+const open = async (url, w, h, o = {}) => { const p = await (await b.newContext({ viewport: { width: w, height: h }, ...o })).newPage(); p.videos = []; p.on("request", (r) => r.url().endsWith(".mp4") && p.videos.push(r.url().split("/").at(-1))); p.on("pageerror", (e) => console.log("Error", url, e.message.slice(0, 300))); await p.goto("http://localhost:3000" + url); await p.addStyleTag({ content: css }); await p.waitForTimeout(700); return p; };
+const walk = (p) => p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 200)); } scrollTo(0, 0); });
+for (const [w, h] of [[1440, 900], [390, 844], [768, 1000], [320, 700]]) for (const q of w === 1440 || w === 390 ? ["", "?evento=boda"] : ["?evento=boda"]) {
+  const p = await open(`/invitaciones${q}`, w, h, {});
+  if (q === "?evento=xv" ) emit(`cat-${w}-entrada`, await p.screenshot({ type: "jpeg", quality: 70 }));
+  await walk(p); await p.waitForTimeout(6500); ok(`${w}${q} sin desborde`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  emit(`cat-${w}${q.replace(/\W/g, "-")}`, await p.screenshot({ type: "jpeg", quality: 55, fullPage: true }));
+}
+{ const p = await open("/invitaciones?evento=boda", 390, 844, { isMobile: true, hasTouch: true }); ok(`nada se descarga antes de verlo (${p.videos})`, !p.videos.length);
+  await p.evaluate(() => document.querySelectorAll("article")[1].scrollIntoView({ block: "center" })); await p.waitForTimeout(2600);
+  const st = () => p.$$eval("article video", (v) => v.map((e) => [Math.round(e.currentTime * 10) / 10, e.paused, "playing" in e.dataset])); const a = await st(); ok(`se mueve ${JSON.stringify(a)}`, a.length === 2 && a[1][2] && !a[1][1]); emit("mov", await p.screenshot({ type: "jpeg", quality: 70 })); await p.waitForTimeout(3800); const z = await st(); ok(`vuelve a la portada ${JSON.stringify(z)}`, z[1][1] && !z[1][2]);
+  const d = await open("/invitaciones/azahar/demo", 390, 844, { isMobile: true, hasTouch: true }); await d.waitForTimeout(9000); emit("demo-390", await d.screenshot({ type: "jpeg", quality: 75 })); await d.evaluate(() => scrollTo(0, document.body.scrollHeight)); await d.waitForTimeout(6000); emit("demo-390-fin", await d.screenshot({ type: "jpeg", quality: 75 }));
+  const e = await open("/invitaciones/azahar/demo", 1440, 900); await e.waitForTimeout(12000); emit("demo-1440", await e.screenshot({ type: "jpeg", quality: 75 }));
+  const f = await open("/invitaciones/azahar", 1440, 900); emit("familia", await f.screenshot({ type: "jpeg", quality: 65 })); }
+
+{ const p = await open("/invitaciones/azahar/configurar?variant=tallada&eventType=boda", 390, 844); const t = await p.locator("main").innerText(); ok("configurar a $79.900", /79\.900/.test(t) && !/59\.900/.test(t)); for (const n of [/Añadir música/, /Añadir galería/, /Añadir gestión/]) await p.getByRole("checkbox", { name: n }).check(); ok("con los tres extras $134.600", /134\.600/.test(await p.locator("main").innerText())); await p.getByRole("button", { name: "Continuar", exact: true }).click(); await p.waitForURL("**/request?**"); await p.waitForTimeout(600); ok("solicitud a $134.600", /134\.600/.test(await p.locator("main").innerText())); }
+for (const u of ["/invitaciones", "/invitaciones/azahar", "/invitaciones/azahar/demo"]) {
+  const t = await (await fetch("http://localhost:3000" + u)).text(), g = (n) => t.match(new RegExp(`<meta (?:property|name)="${n}" content="([^"]*)"`))?.[1]; const img = g("og:image"); const r = await fetch("http://localhost:3000" + new URL(img).pathname);
+  console.log(`# ${u} | ${g("og:title")} | ${g("og:description")} | ${img} ${r.status} | ${g("twitter:card")} | ${g("og:url")}`);
+}
+await b.close();
