@@ -12,7 +12,7 @@ export const catalogCollections = [
     /** What moves in the designs of each celebration. */
     description: {
       xv: "El hilo se cose, el vidrio se ilumina, el papel se despliega, la flor te acompaña y la calabaza se vuelve carroza mientras bajas.",
-      boda: "Las hojas pasan una sobre otra mientras bajas y, al confirmar, la tarjeta se guarda en su sobre.",
+      boda: "Las hojas pasan una sobre otra, dos ramas se acercan mientras bajas y, al confirmar, la tarjeta se guarda en su sobre o las ramas florecen.",
     },
   },
 ] as const satisfies readonly { id: PortfolioCollection; name: string; lead: string; accent: string; short: string; description: Partial<Record<CatalogEventType, string>> }[];

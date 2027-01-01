@@ -19,6 +19,7 @@ export const invitationPictures: Readonly<Record<string, string>> = {
   "dalia-coral": "Mis XV junto a una dalia coral",
   "noche-encantada": "Mis XV sobre un castillo frente a la luna",
   olivo: "Nos casamos, en papel marfil con ramas de olivo",
+  azahar: "Nos casamos, tallado en una pared clara entre dos ramas",
   "cuento-de-hadas": "Mis XV frente a un castillo azul",
   "vino-editorial": "Mis XV entre un moño de satén y rosas",
 };

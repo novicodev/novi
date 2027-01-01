@@ -11,10 +11,10 @@ test("celebration and line filters preserve curated results, URL history and com
   await events.getByRole("link", { name: /^Bodas/ }).click();
   await expect(page).toHaveURL(/evento=boda$/);
   await expect(events.getByRole("link", { name: /^Bodas/ })).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("article")).toHaveCount(2);
+  await expect(page.locator("article")).toHaveCount(3);
   await expect(lines).toHaveCount(0);
   await page.reload();
-  await expect(page.locator("article")).toHaveCount(2);
+  await expect(page.locator("article")).toHaveCount(3);
   await events.getByRole("link", { name: /^XV años/ }).click();
   await expect(page.locator("article")).toHaveCount(all);
   await lines.getByRole("link", { name: /^En movimiento/ }).click();
@@ -41,7 +41,7 @@ test("celebration and line filters preserve curated results, URL history and com
 
 test("wedding intent and historical variants reach the request", async ({ page }) => {
   await page.goto("/invitaciones?evento=boda");
-  await expect(page.getByRole("status")).toHaveText("Bodas: 2 diseños");
+  await expect(page.getByRole("status")).toHaveText("Bodas: 3 diseños");
   await page.getByRole("link", { name: /^Pedir.*Olivo/ }).click();
   await expect(page).toHaveURL(/\/invitaciones\/olivo\/configurar\?.*eventType=boda/);
   await page.goto("/request?design=jardin-encantado&variant=atardecer&eventType=boda");

@@ -15,9 +15,9 @@ Son cuatro cosas distintas, y una no implica la otra: hay diseños en venta sin 
 
 Visto el 31 de diciembre de 2026. Si dudas, manda el código:
 
-- **Plantilla, demo y en venta:** Moño rosa (N°02), Rosa floral (`rosa-ceremonial`, N°05), Cuento de hadas (N°10), Hilo azul (N°12), Vitral (N°13), Jardín de papel (N°14), Dalia coral (N°15) y Noche encantada (N°17). De bodas: Olivo (N°16).
+- **Plantilla, demo y en venta:** Moño rosa (N°02), Rosa floral (`rosa-ceremonial`, N°05), Cuento de hadas (N°10), Hilo azul (N°12), Vitral (N°13), Jardín de papel (N°14), Dalia coral (N°15) y Noche encantada (N°17). De bodas: Olivo (N°16) y Azahar (N°18).
 - **Demo y en venta, sin plantilla:** Jardín verde (N°01), Azul lavanda (N°03) y Cielo floral (N°08).
-- **Plantilla sin venta:** XV romántico (N°06, sin demo), Luz de Gracia (N°09, con demo, de Primera Comunión) y Azahar (de bodas, sin número ni demo).
+- **Plantilla sin venta:** XV romántico (N°06, sin demo) y Luz de Gracia (N°09, con demo, de Primera Comunión).
 - **Solo prototipo:** Loza pintada (con un motor anterior: hay que pasar sus dibujos a escenas), Botica y Tres bosques (les falta la galería).
 - **En el computador de Emilio, sin aprobar:** Jardín durazno.
 

@@ -29,7 +29,14 @@ Las figuras en el formulario:
 
 ![Escoger las figuras](formulario.webp)
 
+## A la venta
+
+- **Catálogo:** N°18, en «Invitaciones en movimiento» de Bodas, a $79.900. Emilio lo pidió el 1 de enero de 2027: «Véndela a $79.900».
+- **Demo:** `/invitaciones/azahar/demo`, con `weddingDemo` (Elena y Tomás, ficticios), la misma boda de la demo de Olivo.
+- **Pedidos:** está en `SIMPLE_PRODUCTION_DESIGN_IDS`. El recorrido de un pedido, con las figuras, está en `e2e/wedding-order.spec.ts`.
+
+![Azahar en el catálogo, en computador y celular](catalogo.webp)
+
 ## Pendiente
 
 - Verla en un celular real, sobre todo en un Android sencillo, y en Safari.
-- Para venderla: precio, número del catálogo, demo pública, imagen al compartir y activarla en `SIMPLE_PRODUCTION_DESIGN_IDS`.

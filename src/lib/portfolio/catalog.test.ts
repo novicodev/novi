@@ -32,6 +32,7 @@ const expectedFamilies = [
   ["dalia-coral", "Dalia coral", "flor-gigante", ["Flor gigante"]],
   ["olivo", "Olivo", "papeleria", ["Papelería"]],
   ["noche-encantada", "Noche encantada", "medianoche", ["Medianoche"]],
+  ["azahar", "Azahar", "tallada", ["Tallada"]],
 ] as const;
 
 describe("portfolio family catalog", () => {
@@ -53,7 +54,7 @@ describe("portfolio family catalog", () => {
 
     expect(new Set(familySlugs).size).toBe(familySlugs.length);
     expect(new Set(variantSlugs).size).toBe(variantSlugs.length);
-    expect(variantSlugs).toHaveLength(21);
+    expect(variantSlugs).toHaveLength(22);
     expect(portfolioVariantSlugs).toEqual(variantSlugs);
     expect(portfolioFamilies.every(({ primaryVariant, variants }) => (
       variants.some(({ slug }) => slug === primaryVariant)
@@ -106,6 +107,7 @@ describe("portfolio family catalog", () => {
       "dalia-coral",
       "olivo",
       "noche-encantada",
+      "azahar",
     ]);
 
     for (const family of availablePortfolioDemos) {
@@ -160,7 +162,7 @@ describe("public design numbering", () => {
       "jardin-encantado": "01", "vino-editorial": "02", "cielo-de-ensueno": "03", "tierra-editorial": "04",
       "rosa-ceremonial": "05", "xv-romantico": "06", "ritual-dorado": "07", "cielo-floral": "08", "luz-de-gracia": "09", "cuento-de-hadas": "10",
       // 11 belongs to the made-to-order wedding.
-      "hilo-azul": "12", "vitral": "13", "jardin-de-papel": "14", "dalia-coral": "15", "olivo": "16", "noche-encantada": "17",
+      "hilo-azul": "12", "vitral": "13", "jardin-de-papel": "14", "dalia-coral": "15", "olivo": "16", "noche-encantada": "17", "azahar": "18",
     });
   });
 
