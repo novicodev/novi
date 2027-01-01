@@ -269,6 +269,16 @@ describe("wedding facts", () => {
     });
   });
 
+  it("carries the figures of their story in the order they chose, each one with its phrase", () => {
+    const wedding = (extra: Record<string, string>) => (resolve(extra).wedding as { value: { figures?: unknown }; sources: string[] });
+    const chosen = wedding({ storyFigures: "beach|dog|coffee", storyPhrase_beach: "Palomino, donde nos conocimos", storyPhrase_coffee: "  ", storyPhrase_cat: "Ya no está elegido" });
+    expect(chosen.value.figures).toEqual([{ id: "beach", text: "Palomino, donde nos conocimos" }, { id: "dog" }, { id: "coffee" }]);
+    expect(chosen.sources).toEqual(expect.arrayContaining(["form_answers.storyFigures", "form_answers.storyPhrase_beach"]));
+    expect(chosen.sources).not.toContain("form_answers.storyPhrase_cat");
+    expect(wedding({ storyFigures: "dragon|dog|dog|cat|coffee|beach" }).value.figures).toEqual([{ id: "dog" }, { id: "cat" }, { id: "coffee" }]);
+    expect(wedding({ storyFigures: "" }).value.figures).toBeUndefined();
+  });
+
   it("leaves out what no longer applies", () => {
     expect(resolve({ rsvp: false }).rsvpCandidate).toBeUndefined();
     expect(resolve({}, ["noviRsvp"]).rsvpCandidate).toBeUndefined();

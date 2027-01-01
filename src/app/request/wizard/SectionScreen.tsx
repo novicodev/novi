@@ -7,6 +7,7 @@ import { pickVisibleAnswers, visibleFieldIds } from "@/lib/onboarding/filter";
 import { tidyAnswer } from "@/lib/onboarding/section-draft";
 import { normalizeAnswers } from "@/lib/onboarding/transforms";
 import { visibleFields } from "@/lib/onboarding/graph";
+import { phrasesInOrder } from "@/lib/onboarding/storyFigures";
 import type { AnswersTree, EventType, EventFormDefinition } from "@/lib/onboarding/types";
 type WizardCustomer = { name: string; email: string; phone: string };
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -119,7 +120,7 @@ export function SectionScreen({
   });
   const watchedValues = useWatch({ control });
   const currentAnswers = normalizeAnswers({ ...initialAnswers, ...watchedValues });
-  const renderedFields = visibleFields(section?.fields ?? [], currentAnswers);
+  const renderedFields = phrasesInOrder(visibleFields(section?.fields ?? [], currentAnswers), currentAnswers);
 
   const edited = useRef(false);
   const keepDraft = useEffectEvent((values: SectionValues) => {

@@ -12,6 +12,7 @@ import { readableAnswer } from "@/lib/onboarding/answer-summary";
 import { productionDefinition, productionSteps, validateProductionAnswers } from "@/lib/onboarding/production";
 import { readDrafts, writeDrafts } from "@/lib/onboarding/section-draft";
 import { visibleFields } from "@/lib/onboarding/graph";
+import { phrasesInOrder } from "@/lib/onboarding/storyFigures";
 import { migrateLegacyOnboardingAnswers } from "@/lib/onboarding/correction";
 import { getPortfolioFamily } from "@/lib/portfolio/catalog";
 import { hasCapability } from "@/lib/onboarding/capabilities";
@@ -139,7 +140,7 @@ export function ProductionOnboardingForm({ token, initial, localPreview = false 
         {(issues.length > 0 || !initial.catalogDesignId) && <div role="alert" className="onboarding-status rounded-xl px-4 py-3 text-base" data-tone="error"><h2 className="font-semibold">Falta completar</h2><ul className="mt-1 flex flex-col">{issues.map((issue) => <li key={issue.path}><button type="button" className="min-h-11 text-left underline underline-offset-4" onClick={() => open(steps.findIndex((candidate) => candidate.id === issue.sectionId), { editing: true, focusField: issue.path })}>{issue.label}</button></li>)}{!initial.catalogDesignId && <li className="py-2">Novi debe confirmar el diseño seleccionado.</li>}</ul></div>}
         {definition.sections.map((section, sectionIndex) => <article key={section.id} className="onboarding-review">
           <header><h2 className="onboarding-form-section-title">{section.label}</h2><button type="button" className="onboarding-link" onClick={() => open(sectionIndex, { editing: true })}>Editar<span className="sr-only"> {section.label.toLocaleLowerCase("es-CO")}</span></button></header>
-          <dl>{visibleFields(section.fields, answers).filter((field) => field.required || answers[field.id] !== undefined).map((field) => <div key={field.id} className="onboarding-review-row"><dt>{field.label.replace(" (opcional)", "")}</dt><dd>{answers[field.id] === undefined ? "Falta completar" : readableAnswer(field, answers[field.id])}</dd></div>)}</dl>
+          <dl>{phrasesInOrder(visibleFields(section.fields, answers), answers).filter((field) => field.required || answers[field.id] !== undefined).map((field) => <div key={field.id} className="onboarding-review-row"><dt>{field.label.replace(" (opcional)", "")}</dt><dd>{answers[field.id] === undefined ? "Falta completar" : readableAnswer(field, answers[field.id])}</dd></div>)}</dl>
           {!section.fields.some((field) => field.required || answers[field.id] !== undefined) && <p className="text-muted-foreground">Sin datos por ahora.</p>}
         </article>)}
         {steps.some((candidate) => candidate.id === "assets") && <article className="onboarding-review">

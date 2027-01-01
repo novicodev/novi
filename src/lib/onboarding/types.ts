@@ -37,6 +37,7 @@ export const FORM_CONTROL_TYPES = [
   "segmented",
   "color-choice",
   "visual-choice",
+  "picture-choice",
   "phone",
   "maps",
 ] as const;
@@ -52,6 +53,8 @@ export type FormFieldOption = {
   secondaryIcon?: ComponentType<SVGProps<SVGSVGElement>>;
   swatchClassName?: string;
   illustration?: boolean;
+  /** Drawing of a `picture-choice`, in `public`. */
+  picture?: string;
   capability?: CapabilityId;
 };
 
@@ -75,6 +78,8 @@ export type FormField = {
   placeholder?: string;
   help?: string;
   maxLength?: number;
+  /** The most options that can be chosen together. */
+  maxChoices?: number;
   /** Visibility gate: the field renders ONLY when this capability is present
    *  in the server-resolved base and explicit grants. */
   capability?: CapabilityId;
@@ -111,6 +116,8 @@ export type BranchValue = string | boolean;
 export type BranchPredicate =
   | { equals: { field: string; value: BranchValue } }
   | { in: { field: string; values: BranchValue[] } }
+  /** Among the several options of one answer, which are kept joined with "|". */
+  | { includes: { field: string; value: string } }
   | { all: BranchPredicate[] }
   | { any: BranchPredicate[] };
 

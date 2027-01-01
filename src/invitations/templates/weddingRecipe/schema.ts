@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STORY_FIGURE_IDS, STORY_FIGURE_LIMIT, STORY_PHRASE_LENGTH } from "@/lib/onboarding/storyFigures";
 import { ContentConfigSchema } from "@/invitations/runtime/invitationConfigV1";
 import { defineEventSchemas, type XvRecipe } from "../xvRecipe/schema";
 
@@ -6,6 +7,7 @@ import { defineEventSchemas, type XvRecipe } from "../xvRecipe/schema";
 export const WeddingContentSchema = z.object({
   ceremony: z.enum(["religious", "civil"]).optional(),
   story: z.string().min(1).max(500).optional(),
+  figures: z.array(z.object({ id: z.enum(STORY_FIGURE_IDS), text: z.string().min(1).max(STORY_PHRASE_LENGTH).optional() }).strict()).min(1).max(STORY_FIGURE_LIMIT).optional(),
   children: z.enum(["welcome", "adults_only"]).optional(),
   giftRegistryUrl: z.url({ protocol: /^https$/ }).max(2_048).optional(),
 }).strict();

@@ -1,18 +1,21 @@
+import type { StoryFigureId } from "@/lib/onboarding/storyFigures";
 import { readFacts, type XvData } from "./facts";
 
 /** What only a wedding answers, as the document keeps it. */
-export type WeddingAnswers = { ceremony?: "religious" | "civil"; story?: string; children?: "welcome" | "adults_only"; giftRegistryUrl?: string };
+export type WeddingAnswers = { ceremony?: "religious" | "civil"; story?: string; figures?: Array<{ id: StoryFigureId; text?: string }>; children?: "welcome" | "adults_only"; giftRegistryUrl?: string };
 /** What a wedding invitation can say: the same document as an XV, plus the answers of the couple. */
 export type WeddingData = Omit<XvData, "content"> & { content: Omit<XvData["content"], "transport"> & { wedding?: WeddingAnswers } };
 
 /** Only confirmed answers. Whatever the couple did not answer is null or empty, never a placeholder. */
 export function readWeddingFacts(data: WeddingData) {
-  const facts = readFacts(data), { ceremony, story, children, giftRegistryUrl } = data.content.wedding ?? {};
+  const facts = readFacts(data), { ceremony, story, figures, children, giftRegistryUrl } = data.content.wedding ?? {};
   return {
     ...facts,
     /** Which ceremony it is, so a design can tell a chapel from a garden. */
     ceremonyType: facts.ceremony ? ceremony ?? "religious" : null,
     story: story?.trim() ?? "",
+    /** What they chose to tell their story with, in their order. Empty in the designs that do not ask for it. */
+    figures: (figures ?? []).map(({ id, text }) => ({ id, text: text?.trim() ?? "" })),
     children: children ?? null,
     giftList: facts.gifts?.mode === "external_registry" ? giftRegistryUrl ?? "" : "",
     /** One photo of the couple, when the order has it. */

@@ -102,6 +102,15 @@ function baseFieldSchema(field: FormField, required: boolean): z.ZodType {
       if (required) schema = schema.min(1, "Campo obligatorio");
       return schema;
     }
+    case "picture-choice": {
+      const values = new Set(field.options?.map((option) => option.value)), limit = field.maxChoices ?? values.size;
+      let schema = z.string(typeError).trim().max(field.maxLength ?? 200, "Texto demasiado largo").refine((value) => {
+        const chosen = value ? value.split("|") : [];
+        return chosen.every((item) => values.has(item)) && new Set(chosen).size === chosen.length;
+      }, "Opción inválida").refine((value) => value.split("|").length <= limit, `Escojan máximo ${limit}`);
+      if (required) schema = schema.min(1, "Campo obligatorio");
+      return schema;
+    }
     case "date":
       return z
         .string(typeError)

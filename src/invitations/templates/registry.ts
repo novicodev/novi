@@ -11,6 +11,7 @@ import { vitralV1 } from "./vitral/v1/definition";
 import { jardinDePapelV1 } from "./jardin-de-papel/v1/definition";
 import { daliaCoralV1 } from "./dalia-coral/v1/definition";
 import { olivoV1 } from "./olivo/v1/definition";
+import { azaharV1 } from "./azahar/v1/definition";
 import { nocheEncantadaV1 } from "./noche-encantada/v1/definition";
 
 /**
@@ -35,6 +36,7 @@ export const templateDefinitions = [
   jardinDePapelV1,
   daliaCoralV1,
   olivoV1,
+  azaharV1,
   nocheEncantadaV1,
 ] as const;
 
