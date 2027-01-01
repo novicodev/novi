@@ -1,6 +1,7 @@
 import "server-only";
 
 import { normalizeCapabilities, resolveXvRsvpMode } from "@/lib/onboarding/capabilities";
+import { STORY_FIGURE_IDS, STORY_FIGURE_LIMIT, STORY_PHRASE_LENGTH, storyPhraseId, type StoryFigureId } from "@/lib/onboarding/storyFigures";
 import type { AnswersTree } from "@/lib/onboarding/types";
 
 export type RuntimeFactSource =
@@ -47,6 +48,7 @@ export type RuntimeFacts = {
   wedding?: RuntimeFact<{
     ceremony?: "religious" | "civil";
     story?: string;
+    figures?: Array<{ id: StoryFigureId; text?: string }>;
     children?: "welcome" | "adults_only";
     giftRegistryUrl?: string;
   }>;
@@ -87,7 +89,7 @@ function enumValue<const T extends readonly string[]>(value: unknown, values: T)
   return typeof value === "string" && values.includes(value as T[number]) ? value as T[number] : null;
 }
 
-/** Answers of a `color-choice` field: the form joins every color chosen with "|". */
+/** Answers of a `color-choice` or a `picture-choice` field: the form joins every option chosen with "|". */
 function enumValues<const T extends readonly string[]>(value: unknown, values: T): Array<T[number]> {
   if (typeof value !== "string") return [];
   return [...new Set(value.split("|"))].flatMap((item) => enumValue(item.trim(), values) ?? []);
@@ -262,11 +264,16 @@ function resolveMapsCandidates(answers: AnswersTree): RuntimeFacts["mapsCandidat
 function resolveWedding(answers: AnswersTree, capabilities: ReadonlySet<string>): NonNullable<RuntimeFacts["wedding"]> {
   const ceremony = enumValue(answers.ceremonyType, CEREMONY_TYPES);
   const story = text(answers.coupleStory, 500);
+  const figures = enumValues(answers.storyFigures, STORY_FIGURE_IDS).slice(0, STORY_FIGURE_LIMIT).map((id) => {
+    const phrase = text(answers[storyPhraseId(id)], STORY_PHRASE_LENGTH);
+    return { id, ...(phrase ? { text: phrase } : {}) };
+  });
   const children = enumValue(answers.children, CHILDREN_POLICIES);
   const giftRegistryUrl = capabilities.has("gifts") && answers.gifts === "external_registry" ? httpsUrl(answers.giftRegistryUrl) : null;
   const value = {
     ...(ceremony ? { ceremony } : {}),
     ...(story ? { story } : {}),
+    ...(figures.length ? { figures } : {}),
     ...(children ? { children } : {}),
     ...(giftRegistryUrl ? { giftRegistryUrl } : {}),
   };
@@ -277,6 +284,8 @@ function resolveWedding(answers: AnswersTree, capabilities: ReadonlySet<string>)
     sources: [
       ...(ceremony ? ["form_answers.ceremonyType" as const] : []),
       ...(story ? ["form_answers.coupleStory" as const] : []),
+      ...(figures.length ? ["form_answers.storyFigures" as const] : []),
+      ...figures.flatMap(({ id, text: phrase }) => phrase ? [`form_answers.${storyPhraseId(id)}` as const] : []),
       ...(children ? ["form_answers.children" as const] : []),
       ...(giftRegistryUrl ? ["form_answers.giftRegistryUrl" as const] : []),
     ],

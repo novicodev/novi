@@ -3,6 +3,7 @@ import { wizardDefinition, validateSection } from "./wizard";
 import { visibleFields } from "./graph";
 import type { AnswersTree, EventFormDefinition, FormField } from "./types";
 import { resolveXvRsvpMode } from "./capabilities";
+import { STORY_FIGURES, storyPhraseId } from "./storyFigures";
 
 /** Every section of the definition, then the photos and the review. */
 export function productionSteps(eventType: string, definition: EventFormDefinition): string[] {
@@ -41,6 +42,8 @@ const WEDDING_INPUTS: Record<string, Partial<FormField>> = {
   message: { label: "Frase o mensaje (opcional)" },
   hosts: { label: "Padres o quienes invitan (opcional)", placeholder: "Ej.: Marta y Juan, Rosa y Pedro" },
   coupleStory: { label: "Su historia (opcional)", help: "En pocas líneas: cómo se conocieron o cómo fue la propuesta." },
+  storyFigures: { label: "¿Qué figuras cuentan su historia? (opcional)", help: "Escojan hasta tres, en el orden en que quieren verlas." },
+  ...Object.fromEntries(STORY_FIGURES.map(({ id, about }) => [storyPhraseId(id), { label: `Una frase sobre ${about} (opcional)` }])),
   dressCode: { label: "Código de vestimenta" },
   dressCodeNotes: { label: "Otra indicación de vestuario (opcional)", placeholder: "Ej.: vestido largo y corbata" },
   reservedColorsOther: { label: "Otro color (opcional)", placeholder: "Ej.: lila" },
@@ -85,7 +88,7 @@ export function productionDefinition(eventType: string, capabilities: readonly s
         { title: "Ceremonia", fieldIds: ["ceremonyVenue", "ceremonyAddress", "ceremonyTime", "ceremonyMapsUrl"] },
         { title: "Recepción", fieldIds: ["location", "address", "time", "mapsUrl"] },
       ] },
-      { id: "xv-content", label: "Mensaje", title: ["El", "mensaje"], description: "Lo que leerán al abrir la invitación.", fields: pick(["message", "hosts", "coupleStory", "musicInfo"], ["musicInfo"]) },
+      { id: "xv-content", label: "Mensaje", title: ["El", "mensaje"], description: "Lo que leerán al abrir la invitación.", fields: pick(["message", "hosts", "coupleStory", "storyFigures", ...STORY_FIGURES.map(({ id }) => storyPhraseId(id)), "musicInfo"], ["musicInfo"]) },
       { id: "xv-guests", label: "Invitados", title: ["Sus", "invitados"], description: "Vestuario, regalos y confirmación.", fields: pick(["dressCode", "dressCodeNotes", "hasReservedColors", "reservedColors", "reservedColorsOther", "gifts", "giftRegistryUrl", "giftDetails", "rsvpPhone", ...(resolveXvRsvpMode(capabilities) ? ["rsvpDeadline"] : []), "children", "additionalInfo"], ["giftRegistryUrl", "rsvpPhone"]), groups: [
         { title: "Vestuario", fieldIds: ["dressCode", "dressCodeNotes", "hasReservedColors", "reservedColors", "reservedColorsOther"] },
         { title: "Regalos", fieldIds: ["gifts", "giftRegistryUrl", "giftDetails"] },

@@ -124,7 +124,7 @@ export function ProjectEventCorrection({
   function answerLabel(field: EventFormDefinition["sections"][number]["fields"][number], value: string | boolean) {
     if (typeof value === "boolean") return value ? "Sí" : "No";
     const options = new Map((field.options ?? []).map((option) => [option.value, option.label]));
-    if (field.control === "color-choice") return value.split("|").map((item) => options.get(item) ?? item).join(", ");
+    if (field.control === "color-choice" || field.control === "picture-choice") return value.split("|").map((item) => options.get(item) ?? item).join(", ");
     return options.get(value) ?? value;
   }
 

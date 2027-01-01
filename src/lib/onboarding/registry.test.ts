@@ -5,6 +5,7 @@ import {
   getEventFormDefinition,
   mergeFormDefinitions,
 } from "./registry";
+import { STORY_FIGURE_IDS, storyPhraseId } from "./storyFigures";
 import type { EventFormDefinition } from "./types";
 
 const graph = { version: 1, start: "start", review: "review", nodes: [], edges: [] } as const;
@@ -44,6 +45,8 @@ const EXPECTED_FIELD_IDS = [
   "ceremonyMapsUrl",
   "mapsUrl",
   "coupleStory",
+  "storyFigures",
+  ...STORY_FIGURE_IDS.map(storyPhraseId),
   "musicInfo",
   "dressCodeNotes",
   "hasReservedColors",

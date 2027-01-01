@@ -1,0 +1,50 @@
+@font-face { font-family: "Marcellus"; font-weight: 400; src: url("/invitation-releases/azahar/v1/fonts/marcellus-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url("/invitation-releases/azahar/v1/fonts/alegreya-sans-latin-500-normal.woff2") format("woff2"); font-display: swap; }
+
+.invitation { --paper: #e6ddcd; --ink: #46382d; --accent: #8a5f1f; position: relative; overflow-x: clip; background: var(--paper); color: var(--ink); color-scheme: only light; --viewer-back: #33291f; --viewer-ink: #f3e6d2; --viewer-key: #e3c48f; --music-back: #efe5d4; --music-ink: #46382d; --music-sign: #46382d; font: 500 1.125rem/1.5 "Alegreya Sans", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+.invitation * { box-sizing: border-box; margin: 0; }
+
+/* The readable page: what is seen without JavaScript or without a wall, and the starting place of every text. */
+.scene { position: relative; }
+.stage { position: relative; display: grid; justify-items: center; align-content: safe center; gap: .8em; padding: 11vh 8vw; text-align: center; }
+.stage p { max-width: 34rem; white-space: pre-line; overflow-wrap: anywhere; text-wrap: balance; }
+.stage h1 { font: 400 clamp(2.6rem, 13vw, 5.5rem)/1.05 "Marcellus", Georgia, serif; overflow-wrap: anywhere; text-wrap: balance; }
+.stage h2 { font: 400 2.1em/1.15 "Marcellus", Georgia, serif; text-wrap: balance; }
+.stage p[data-t^="figure"] { font: 400 1.35em/1.3 "Marcellus", Georgia, serif; }
+.stage img[data-photo] { width: min(100%, 18rem); aspect-ratio: 4 / 5; object-fit: cover; border: 8px solid #f6efe2; border-radius: 50%; }
+.stage a { display: grid; place-items: center; }
+.stage :is(a, input) { min-height: 48px; padding: .6em 1.6em; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; text-align: center; text-decoration: none; }
+.stage input { display: block; width: min(100%, 22rem); font-size: 1.125rem; appearance: none; }
+.stage input::placeholder { color: inherit; opacity: .82; width: 100%; text-align: center; }
+.stage a[data-t="yes"] { border-color: var(--ink); background: var(--ink); color: #f6efe2; }
+.stage button { font: inherit; }
+.stage :is(a, input, button):focus-visible { outline: 3px solid #b5803a; outline-offset: 3px; }
+.stage [data-t="left"] { display: grid; grid-template-columns: repeat(4, 1fr); gap: .9rem; }
+.stage [data-t="left"] span { display: grid; }
+.stage [data-unit] { font: 400 2em/1.15 "Marcellus", Georgia, serif; font-variant-numeric: tabular-nums; }
+.noviRsvp { --novi-rsvp-display: "Marcellus", Georgia, serif; --novi-rsvp-radius: 999px; --novi-rsvp-ink: var(--ink); --novi-rsvp-paper: #f6efe2; }
+.invitation:not([data-live]) :is([data-ending], [data-staged-only]) { display: none; }
+/* Carved on the wall: read aloud, not seen. */
+.invitation[data-live] [data-spoken] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Staged: one wall that never ends. One pixel over, so no line is seen where two sections meet. */
+.invitation[data-live] { background: #d9d0c1; }
+.invitation[data-live] .scene { height: calc(var(--screens, 1) * 100vh); height: calc(var(--screens, 1) * 100lvh); }
+.invitation[data-live] .scene + .scene { margin-top: -1px; }
+.invitation[data-live] .stage { position: sticky; top: 0; display: block; height: 100vh; height: 100lvh; overflow: hidden; padding: 0; }
+.invitation[data-live] .stage p { max-width: none; overflow-wrap: break-word; }
+.invitation[data-live] .stage p[data-t="story"] { text-wrap: pretty; }
+.invitation[data-live] .stage :is(a, input) { min-height: 0; }
+.invitation[data-live] .stage [data-t="again"] { cursor: pointer; }
+.invitation[data-live] .stage [data-t="left"] { gap: 0; z-index: 2; }
+.invitation[data-live] .stage input { border: 1px solid #f3e6d2; background: rgba(16, 20, 34, .35); color: #f3e6d2; padding: 0 1em; }
+.invitation[data-live] .noviRsvp { --novi-rsvp-ink: #f0dfc2; --novi-rsvp-paper: #3b3026; }
+/* The photos are in their frames, and the frame leaves its shadow on them. */
+.invitation[data-live] .stage [data-gallery] img { width: 100%; height: 100%; max-height: none; object-fit: cover; border-radius: 0; }
+.invitation[data-live] .stage [data-gallery] button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 7px 14px rgba(45, 28, 12, .42), inset 0 0 0 1px rgba(45, 28, 12, .3); pointer-events: none; }
+
+.musicArt { width: 100%; height: 100%; }
+.musicArt > g { transform-origin: 28px 28px; animation: turn 18s linear infinite; animation-play-state: paused; }
+[data-playing] .musicArt > g { animation-play-state: running; }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .musicArt > g { animation: none; } }

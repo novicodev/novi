@@ -1,0 +1,2 @@
+import { readFileSync } from "node:fs"; import { createRequire } from "node:module"; const sharp = createRequire(process.cwd() + "/package.json")("sharp"); const [dir, names] = process.argv.slice(2);
+for (const n of names.split(",")) { const s = (await sharp(readFileSync(`${dir}/${n}.jpg`)).jpeg({ quality: 72 }).toBuffer()).toString("base64"); for (let i = 0; i < s.length; i += 8000) console.log(`IMG ${n} ${s.slice(i, i + 8000)}`); }

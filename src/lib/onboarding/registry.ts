@@ -10,6 +10,7 @@ import {
   SparklesIcon,
 } from "lucide-react";
 import type { BranchPredicate, EventFormDefinition, FormField, FormFieldOption, FormSection, NavigationGraph } from "./types";
+import { STORY_FIGURE_LIMIT, STORY_FIGURES, STORY_PHRASE_LENGTH, storyPhraseId } from "./storyFigures";
 import { FormalAttirePictogram, FreeAttirePictogram, SemiFormalAttirePictogram, SmartCasualAttirePictogram } from "./dress-code-pictograms";
 
 export const GIFT_VISUAL_OPTIONS: FormFieldOption[] = [
@@ -333,6 +334,11 @@ export const eventTypeDeltas: Record<string, EventFormDefinition> = {
         fields: [
           { id: "hosts", label: "Padres o quienes invitan", control: "text", maxLength: 200, capability: "hosts" },
           { id: "coupleStory", label: "Su historia", control: "textarea", maxLength: 500 },
+          { id: "storyFigures", label: "¿Qué figuras cuentan su historia?", control: "picture-choice", maxLength: 200, maxChoices: STORY_FIGURE_LIMIT, options: STORY_FIGURES.map(({ id, label }) => ({ value: id, label, picture: `/invitation-releases/azahar/v1/formulario/${id}.webp` })) },
+          ...STORY_FIGURES.map(({ id, about, example }): FormField => ({
+            id: storyPhraseId(id), label: `Una frase sobre ${about}`, placeholder: `Ej.: ${example}`, control: "text", maxLength: STORY_PHRASE_LENGTH,
+            visibleWhen: { includes: { field: "storyFigures", value: id } },
+          })),
           { id: "musicInfo", label: "Canción, artista o enlace", control: "text", maxLength: 500, capability: "music" },
           {
             id: "ceremonyInfo",

@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- Small fixed drawings of public, already at their size. */
 
 import { Controller, type Control } from "react-hook-form";
 import { CheckIcon, HistoryIcon } from "lucide-react";
@@ -186,6 +187,33 @@ function renderControl(
         </div>
       );
     }
+    case "picture-choice": {
+      const selected = typeof rhf.value === "string" ? rhf.value.split("|").filter(Boolean) : [], limit = field.maxChoices ?? Infinity, full = selected.length >= limit;
+      return (
+        <div role="group" aria-label={field.label} aria-describedby={field.help ? `${field.id}-description` : undefined} className="grid grid-cols-4 gap-1.5 sm:gap-2">
+          {(field.options ?? []).map((option) => {
+            const position = selected.indexOf(option.value), active = position >= 0;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                // It stays focusable: a full list is said by the counter below, not by taking the option away.
+                aria-disabled={(full && !active) || undefined}
+                onClick={() => { if (active || !full) rhf.onChange((active ? selected.filter((value) => value !== option.value) : [...selected, option.value]).join("|")); }}
+                onBlur={rhf.onBlur}
+                className="relative flex flex-col items-center gap-1.5 rounded-xl border bg-card p-1 pb-1.5 text-[13px] sm:p-1.5 sm:pb-2 sm:text-sm transition-[background-color,border-color,opacity] hover:border-foreground/45 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-pressed:border-primary aria-disabled:cursor-default aria-disabled:opacity-45 aria-disabled:hover:border-border"
+              >
+                {option.picture && <img src={option.picture} alt="" width={160} height={160} loading="lazy" decoding="async" className="aspect-square w-full rounded-lg object-cover" />}
+                {option.label}
+                {active && <span className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"><span className="sr-only">, en el lugar </span>{position + 1}</span>}
+              </button>
+            );
+          })}
+          {Number.isFinite(limit) && <p role="status" className="col-span-full text-sm text-muted-foreground">{selected.length === 0 ? "Ninguna escogida" : `${selected.length} de ${limit}`}{full ? ". Para cambiar, toca una de las escogidas." : ""}</p>}
+        </div>
+      );
+    }
     case "toggle":
       return (
         <VisualChoiceCards
@@ -249,13 +277,13 @@ export function AnswerField({ field, control, error, compactChoices = false }: A
       name={field.id}
       render={({ field: rhf }) => (
         <Field data-invalid={!!error} data-answer={field.id}>
-          <FieldLabel htmlFor={field.control === "visual-choice" || field.control === "color-choice" ? undefined : field.id} id={`${field.id}-label`}>
+          <FieldLabel htmlFor={["visual-choice", "color-choice", "picture-choice"].includes(field.control) ? undefined : field.id} id={`${field.id}-label`}>
             {field.label}
           </FieldLabel>
           <FieldContent>
-            {field.help && field.control === "visual-choice" && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
+            {field.help && ["visual-choice", "picture-choice"].includes(field.control) && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
             {renderControl(field, rhf, error, compactChoices)}
-            {field.help && field.control !== "visual-choice" && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
+            {field.help && !["visual-choice", "picture-choice"].includes(field.control) && <FieldDescription id={`${field.id}-description`}>{field.help}</FieldDescription>}
             {error && <FieldError id={`${field.id}-error`}>{error}</FieldError>}
           </FieldContent>
         </Field>
