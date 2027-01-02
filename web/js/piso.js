@@ -7,7 +7,7 @@
 import { clamp, part, picture, TAU, waiting } from "./comun.js";
 
 
-export const CREMA = "#ecdfc9", HUESO = "#f4ebdb", PETROLEO = "#2c5362", NOCHE = "#1f3e4b", TERRA = "#b5614a", ROSA = "#dba893", OCRE = "#cf9e50", TINTA = "#26404b", MEZCLA = "#8d7d6b";
+export const CREMA = "#ecdfc9", HUESO = "#f4ebdb", PETROLEO = "#2c5362", NOCHE = "#1f3e4b", TERRA = "#b5614a", ROSA = "#dba893", OCRE = "#cf9e50", LADRILLO = "#964632", TINTA = "#26404b", MEZCLA = "#8d7d6b";
 
 
 /** Un motivo dibuja una baldosa de 1 por 1. El centro del dibujo de cuatro queda en su esquina (0, 0). */
@@ -59,7 +59,7 @@ export function malla({ W, full }                             , orden        )  
 
 export class Piso {
   m       ; g   ; plancha                   ; celdas          = []; petalos           = []; rafaga = -1; escala        ; hueco              = null; encima                          = null;
-          salida   ;         giran = new Set        ();         p = 0;         x   ;         listo = false;         rango = [0.1, 0.5];
+          salida   ;         giran = new Set        ();         p = 0;         x   ;         listo = false;         suaves         = [];         rango = [0.1, 0.5];
   constructor(x   , orden        ) {
     this.x = x; this.m = malla(x, orden); const { t, n } = this.m; this.escala = Math.min(2, devicePixelRatio || 1);
     const e = document.createElement("canvas"); e.width = Math.round(n * t * this.escala); e.height = Math.round(x.full * this.escala); this.plancha = e; this.g = e.getContext("2d") ; this.g.scale(this.escala, this.escala); this.g.translate(-this.m.ox, 0);
@@ -72,6 +72,8 @@ export class Piso {
   quieta(q      ) { this.cada(q, (c, r) => this.giran.delete(`${c},${r}`)); }
   liso(q      , color        ) { const { t } = this.m; this.g.fillStyle = color; this.g.fillRect(this.X(q.c0) - 0.5, q.r0 * t - 0.5, (q.c1 - q.c0 + 1) * t + 1, (q.r1 - q.r0 + 1) * t + 1); this.quieta(q); }
   /** Llena una zona con un motivo; las baldosas de cada cuatro miran a su centro. */
+  /** Donde se lee, la junta se nota menos. */
+  suave(q      ) { this.suaves.push(q); }
   campo(q      , motivo        , p        ) { const { t, fila0, n } = this.m, mitad = n / 2; this.cada(q, (c, r) => { const i = (c - mitad) & 1, j = (r + fila0) & 1, rot = j ? (i ? 2 : 3) : i ? 1 : 0; this.una(c, r, motivo, p, [0, 1, 2, 3][rot]); }); void t; this.gira(q); }
   una(c        , r        , motivo        , p        , rot = 0) { const { t } = this.m, g = this.g; g.save(); g.beginPath(); g.rect(this.X(c) - 0.3, r * t - 0.3, t + 0.6, t + 0.6); g.clip(); g.translate(this.X(c) + t / 2, r * t + t / 2); g.rotate((rot * Math.PI) / 2); g.scale(t, t); g.translate(-0.5, -0.5); motivo(g, p); g.restore(); }
   /** Piso claro con rombos pequeños en los cruces. */
@@ -117,7 +119,7 @@ export class Piso {
     const mueve                                 = []; for (const q of this.celdas) { const v = part((this.p - a) / (b - a), q.d * (1 - dura), q.d * (1 - dura) + dura), ang = (1 - v) * q.k * 90 + part(q.vuelta, 0, 1) * 360; if (Math.abs(ang % 360) > 0.05) mueve.push([q, ang, Math.sin(clamp(v > 0 && v < 1 ? v : q.vuelta) * Math.PI)]); }
     for (const [q] of mueve) { g.fillStyle = MEZCLA; g.fillRect(ox + q.c * t, q.r * t, t, t); g.fillStyle = "rgba(50,36,26,.28)"; g.fillRect(ox + q.c * t, q.r * t, t, 2.5); g.fillRect(ox + q.c * t, q.r * t, 2.5, t); }
     mueve.sort((u, v) => u[2] - v[2]); for (const [q, ang, alza] of mueve) { const s = 1 + alza * 0.07, l = t - 1; g.save(); g.translate(ox + (q.c + 0.5) * t, (q.r + 0.5) * t); if (alza > 0.02) { g.save(); g.translate(alza * 5, alza * 7); g.rotate((ang * Math.PI) / 180); g.fillStyle = `rgba(40,26,16,${0.26 * alza})`; g.fillRect((-l * s) / 2 - 1, (-l * s) / 2 - 1, l * s + 2, l * s + 2); g.restore(); } g.rotate((ang * Math.PI) / 180); g.drawImage(plancha, q.c * t * E, q.r * t * E, t * E, t * E, (-l * s) / 2, (-l * s) / 2, l * s, l * s); g.restore(); }
-    if (this.juntas) { const mov = new Set(mueve.filter(([, , z]) => z > 0.02).map(([q]) => q.r * 1000 + q.c)); for (let r = 0; r < this.m.f; r++) for (let c = 0; c < this.m.n; c++) if (!mov.has(r * 1000 + c)) g.drawImage(this.juntas, ox + c * t, r * t, t, t); }
+    if (this.juntas) { const mov = new Set(mueve.filter(([, , z]) => z > 0.02).map(([q]) => q.r * 1000 + q.c)); for (let r = 0; r < this.m.f; r++) for (let c = 0; c < this.m.n; c++) if (!mov.has(r * 1000 + c)) { g.globalAlpha = this.suaves.some((s) => c >= s.c0 && c <= s.c1 && r >= s.r0 && r <= s.r1) ? 0.36 : 1; g.drawImage(this.juntas, ox + c * t, r * t, t, t); } g.globalAlpha = 1; }
     this.encima?.(g); this.vuelan(g);
   }
           vuelan(g   ) { for (const q of this.petalos) { const im = picture(q.img); if (!im) continue; let k = part(this.p, q.a, q.b), x = q.x0 + (q.x1 - q.x0) * k + Math.sin(k * Math.PI * 2 * q.onda) * 14, y = q.y0 + (q.y1 - q.y0) * k, r = q.r0 + (q.r1 - q.r0) * k; if (this.rafaga >= 0) { const v = part(this.rafaga, 0, 1), s = azar(q.x0 + q.y0); x += Math.sin(v * Math.PI * (1 + s)) * 90 * (s > 0.5 ? 1 : -1) + v * 60 * (s - 0.4); y -= Math.sin(v * Math.PI) * (80 + 140 * s); r += v * 300 * (s - 0.5); } g.save(); g.translate(x, y); g.rotate((r * Math.PI) / 180); g.drawImage(im, -q.s / 2, (-q.s / 2) * (im.naturalHeight / im.naturalWidth), q.s, q.s * (im.naturalHeight / im.naturalWidth)); g.restore(); } }
