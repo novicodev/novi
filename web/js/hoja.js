@@ -13,7 +13,7 @@ export function pone(x   , caja                                                ,
     let y = 0; const r = hay.map(({ f, e }, i) => { const fam = f.f ?? TEXTO, peso = 500, t = Math.max(f.min ?? 15, f.t * k), w = f.w ?? caja.w; if (i) y += (f.antes ?? 10) * Math.max(k, 0.55); let tt = t, h = f.alto ?? 0;
       if (!f.boton) { const txt = e.textContent ?? "", fuente = (q        ) => `${f.italica ? "italic " : ""}${peso} ${q}px ${fam}`; for (;;) { const m = wrap(txt, fuente(tt), w); h = m.lines * tt * (f.l ?? 1.35); if (m.widest <= w || tt <= 13) break; tt = Math.max(13, tt * 0.95); } }
       const o = { y, h, w, t: tt }; y += h; return o; }); return { alto: y, r }; };
-  let k = 1, m = mide(1); while (m.alto > caja.h && k > 0.5) { k -= 0.04; m = mide(k); }
+  let k = x.W > 600 && x.H > 950 ? 1.2 : 1, m = mide(k); while (m.alto > caja.h && k > 0.5) { k -= 0.04; m = mide(k); }
   const sobra = Math.max(0, m.alto - caja.h), y0 = caja.y + Math.max(0, (caja.h - m.alto) * ancla), res                  = {};
   hay.forEach(({ f, e }, i) => { const { y, h, w, t } = m.r[i], fam = f.f ?? TEXTO, izq = align === "left" ? caja.x : align === "right" ? caja.x + caja.w - w : caja.x + (caja.w - w) / 2; res[f.k] = { y: y0 + y, h, w, t };
     if (f.boton) { x.style(e, { position: "absolute", left: `${izq}px`, top: `${y0 + y}px`, width: `${w}px`, height: `${h}px`, zIndex: "3" }); return; }
