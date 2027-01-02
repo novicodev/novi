@@ -57,7 +57,7 @@ export function PaymentView({ payment, formPath, pay, terms }: { payment: Public
 
     {canPay && !terms && <p role="status" className="onboarding-note">El pago en línea no está disponible por ahora. Escríbenos y te ayudamos.</p>}
     {canPay && terms && <section aria-label="Pagar" className="flex flex-col gap-4">
-      <p>Recibes tu invitación en 1 a 2 días hábiles desde que envías tus datos y fotos. Si te arrepientes antes de enviarlos, te devolvemos todo tu dinero.</p>
+      <p>Recibes tu invitación en 1 a 2 días hábiles desde que envías tus datos y fotos.{(payment.form === "none" || payment.form === "open") && " Si te arrepientes antes de enviarlos, te devolvemos todo tu dinero. Después no, porque ya empezamos a hacerla."}</p>
       <PayButton pay={pay} label={`Pagar ${formatAddonPrice(due)} con Wompi`} />
       <p className="text-[.9375rem] text-muted-foreground">Eliges el medio de pago en la página de Wompi y luego vuelves aquí. Novi no ve ni guarda los datos de tu tarjeta o de tu banco. <Link href="/privacidad" className="underline underline-offset-4">Privacidad</Link></p>
     </section>}

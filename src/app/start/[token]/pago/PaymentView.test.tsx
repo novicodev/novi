@@ -41,6 +41,7 @@ describe("the client's payment page", () => {
   });
   it("asks for the terms, and takes no payment while they are unpublished", () => {
     expect(text()).toMatch(/te devolvemos todo tu dinero.*acepto las condiciones de venta/);
+    expect(text({ due: 44_900, paid: 44_900, paymentType: "balance", form: "sent" })).not.toContain("te arrepientes");
     expect(text({}, false)).not.toMatch(/con Wompi|condiciones de venta/);
     expect(text({}, false)).toContain("no está disponible por ahora");
     expect(text({ due: 0, paid: 89_800, form: "open" }, false)).toContain("Llenar el formulario");
