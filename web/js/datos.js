@@ -21,10 +21,10 @@ export const FIGURA = { perro: "Perro", gato: "Gato", cafe: "Café", playa: "Pla
                                                                                       
 
 
-export const ORDEN = ["cover", "message", "story", "figures", "gallery", "date", "ceremony", "reception", "dress", "gifts", "note", "rsvp"]         ;
+export const ORDEN = ["cover", "message", "story", "gallery", "date", "ceremony", "reception", "dress", "gifts", "note", "rsvp"]         ;
 
 
-export const secciones = (b      )       => ORDEN.filter((id) => ({ cover: true, message: b.message || b.hosts || b.photo, story: b.story, figures: b.figures.length, date: true, ceremony: b.ceremony, reception: true, gallery: b.gallery.length, dress: b.dress || b.colors, gifts: b.gifts, note: b.note || b.children, rsvp: true })[id]);
+export const secciones = (b      )       => ORDEN.filter((id) => ({ cover: true, message: b.message || b.hosts || b.photo, story: b.story, date: true, ceremony: b.ceremony, reception: true, gallery: b.gallery.length, dress: b.dress || b.colors, gifts: b.gifts, note: b.note || b.children, rsvp: true })[id]);
 
 /** Un nombre en cada renglón. */
 export const titulo = (name        ) => name.replace(/\s+(y|e|&|\+)\s+/i, "\n$1 ");
@@ -43,7 +43,6 @@ export function textos(b      )                                     {
     cover: { guest: b.guest, kicker: "Nos casamos", when: `${b.weekday} ${b.day} de ${b.month} de ${b.year}` },
     message: { message: b.message, hosts: b.hosts && `Invitan\n${b.hosts.replaceAll(" y ", "\u00a0y\u00a0")}` },
     story: { title: "Nuestra historia", story: b.story },
-    figures: { title: b.story ? "" : "Nuestra historia", ...Object.fromEntries(b.figures.map(({ text }, i) => [`figure${i}`, text])) },
     date: { weekday: b.weekday, day: String(b.day), month: `${b.month} de ${b.year}` },
     ceremony: { title: b.ceremony?.type === "civil" ? "Ceremonia civil" : "Ceremonia", ...lugar(b.ceremony) },
     reception: { title: "Recepción", ...lugar(b.reception) },
@@ -59,7 +58,7 @@ export function textos(b      )                                     {
       link: registro && b.gifts?.url ? "Ver la lista" : "",
     },
     note: { title: "Para tener en cuenta", children: b.children === "welcome" ? "Los niños también están invitados." : b.children === "adults_only" ? "Esta vez celebramos sin niños. Gracias por entenderlo." : "", note: junta(b.note) },
-    rsvp: { title: "¿Nos acompañas?", deadline: b.deadline && `Confírmanos antes del ${b.deadline}`, status: "Escribe tu nombre", field: "", yes: "Sí, ahí estaré", no: "No podré ir", thanks: "Te esperamos", see: `el ${b.day} de ${b.month}` },
+    rsvp: { title: "¿Nos acompañas?", deadline: b.deadline && `Confírmanos antes del ${b.deadline}`, status: "Falta una baldosa, y lleva tu nombre", field: "", yes: "Sí, ahí estaré", no: "No podré ir", thanks: "Te esperamos", see: `el ${b.day} de ${b.month}` },
   };
 }
 export const resumenColores = (b      ) => b.colors ? lista(b.colors.known.map(({ name }) => name)) : "";

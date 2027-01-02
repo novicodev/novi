@@ -1,11 +1,11 @@
 /** La página de prueba, con el mismo motor de escenas que usa Novi. */
-import { FIGURA, secciones, textos, titulo } from "./datos.js";
-import { diseno, reinicia } from "./cenit.js";
+import { secciones, textos, titulo } from "./datos.js";
+import { diseno, reinicia } from "./veranera.js";
 import { casos } from "./muestras.js";
 import { mountScenes } from "./stage.js";
 
 const byId = (id) => document.getElementById(id), box = byId("pagina"), pick = byId("caso"), field = byId("nombres"), LINKS = new Set(["map", "link", "yes", "no"]);
-const LETRAS = ['400 40px "Libre Caslon Condensed"', 'italic 400 40px "Libre Caslon Condensed"', '500 16px "Albert Sans"'];
+const LETRAS = ['italic 500 40px "Fraunces"', '500 40px "Fraunces"', '500 16px "Hanken Grotesk"'];
 let facts = casos.normal, undo = null, order = 0, audio = null;
 const make = (tag, props = {}, ...children) => { const node = document.createElement(tag); for (const [key, value] of Object.entries(props)) node.setAttribute(key, value); node.append(...children); return node; };
 function piece(id, key, text) {
@@ -27,7 +27,7 @@ function song() {
 function show(top) {
   const from = top ? 0 : scrollY, turn = (order += 1), words = textos(facts);
   undo?.(); undo = null; reinicia();
-  const root = make("main", { class: "invitation cenit" }, ...secciones(facts).map((id) => make("section", { class: "scene", "data-scene": id }, make("div", { class: "stage" },
+  const root = make("main", { class: "invitation veranera" }, ...secciones(facts).map((id) => make("section", { class: "scene", "data-scene": id }, make("div", { class: "stage" },
     ...(id === "cover" ? [make("h1", {}, titulo(facts.name))] : []), ...Object.entries(words[id]).filter(([key, text]) => text || key === "field").map(([key, text]) => piece(id, key, text)),
     ...(id === "rsvp" ? [make("a", { "data-signature": "", href: "https://invitanovi.com/invitaciones", target: "_blank", rel: "noreferrer" }, "Hecha con novi")] : []),
     ...(id === "message" && facts.photo ? [make("img", { "data-photo": "", src: facts.photo, alt: "Foto de los dos" })] : []),
@@ -43,11 +43,7 @@ function show(top) {
   Promise.race([letters.catch(() => {}), new Promise((done) => setTimeout(done, 3000))]).then(() => { if (turn === order) undo = mountScenes(root, diseno, facts); });
   scrollTo(0, from);
 }
-// Tres renglones: la figura y la frase de la pareja. En Novi serían preguntas del formulario.
-const filas = [0, 1, 2].map((i) => { const cual = make("select", { "aria-label": `Figura ${i + 1}` }, make("option", { value: "" }, "Ninguna"), ...Object.entries(FIGURA).map(([id, nombre]) => make("option", { value: id }, nombre))), frase = make("input", { maxlength: "46", placeholder: "Una frase de ustedes", "aria-label": `Frase de la figura ${i + 1}`, autocomplete: "off" }); byId("figuras").append(make("div", { class: "figura" }, cual, frase)); return { cual, frase }; });
-const llena = () => { field.value = facts.name; filas.forEach(({ cual, frase }, i) => { cual.value = facts.figures[i]?.id ?? ""; frase.value = facts.figures[i]?.text ?? ""; }); };
-const cambia = () => { facts = { ...facts, figures: filas.filter(({ cual }) => cual.value).map(({ cual, frase }) => ({ id: cual.value, text: frase.value.trim() })) }; show(false); };
-for (const { cual, frase } of filas) { cual.addEventListener("change", cambia); frase.addEventListener("change", cambia); }
+const llena = () => { field.value = facts.name; };
 document.querySelector("#barra form").addEventListener("submit", (event) => event.preventDefault());
 pick.addEventListener("change", () => { facts = casos[pick.value]; llena(); show(true); });
 field.addEventListener("change", () => { facts = { ...facts, name: field.value.trim() || casos.normal.name }; show(false); });
