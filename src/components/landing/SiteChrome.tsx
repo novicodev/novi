@@ -4,6 +4,8 @@ import { PrivacyPreferences } from "@/lib/analytics/AdvertisingConsent";
 import { buildContactWhatsAppUrl } from "@/lib/commercial/requestHandoff";
 import { fraunces } from "./fonts";
 import { Wordmark } from "./Wordmark";
+import { SicLink } from "@/components/legal/LegalPage";
+import { legalSeller } from "@/lib/legal/seller";
 import styles from "./site.module.css";
 
 export const contactUrl = (message?: string) => buildContactWhatsAppUrl(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER, message);
@@ -15,6 +17,7 @@ export function WhatsAppLink({ className, message, children }: { className: stri
 
 /** Shared frame of the public brand pages: header, closing contact band and footer. */
 export function SiteFrame({ current, closing, children }: { current?: "designs"; closing: ReactNode; children: ReactNode }) {
+  const seller = legalSeller();
   return (
     <div className={`landing ${fraunces.variable} ${styles.site}`}>
       <a className={styles.skip} href="#contenido">Saltar al contenido</a>
@@ -35,8 +38,8 @@ export function SiteFrame({ current, closing, children }: { current?: "designs";
       </section>
       <footer className={`${styles.container} ${styles.footer}`}>
         <Wordmark className={styles.footerLogo} />
-        <p>Invitaciones digitales, Colombia</p>
-        <div><Link href="/privacidad">Privacidad</Link><PrivacyPreferences /></div>
+        {seller ? <p data-nosnippet="">Novi · NIT {seller.nit} · {seller.city}</p> : <p>Invitaciones digitales, Colombia</p>}
+        <div><Link href="/privacidad">Privacidad</Link>{seller && <Link href="/condiciones">Condiciones</Link>}<PrivacyPreferences />{seller && <SicLink>Superintendencia de Industria y Comercio</SicLink>}</div>
       </footer>
     </div>
   );

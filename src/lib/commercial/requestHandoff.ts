@@ -1,7 +1,7 @@
 import { formatAddonPrice } from "./addons";
 import type { RequestQuote } from "./quote";
 
-function whatsAppDigits(number: string | undefined): string | undefined {
+export function whatsAppDigits(number: string | undefined): string | undefined {
   const raw = number?.trim();
   if (!raw || !/^\+?[\d\s().-]+$/.test(raw)) return undefined;
   const digits = raw.replace(/\D/g, "");

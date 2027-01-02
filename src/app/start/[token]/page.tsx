@@ -7,6 +7,7 @@ import { FormShell } from "@/components/onboarding/FormShell";
 import { OnboardingTitle } from "@/components/onboarding/onboarding-primitives";
 import { ClientOnboardingForm } from "./ClientOnboardingForm";
 import { ProductionOnboardingForm } from "./ProductionOnboardingForm";
+import { legalSeller } from "@/lib/legal/seller";
 import type { CommercialEntitlementId } from "@/lib/commercial/entitlements";
 
 export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
@@ -40,5 +41,5 @@ export default async function ClientOnboardingPage({ params }: { params: Promise
       <p className="text-muted-foreground">Si recuerdas algún detalle, cuéntaselo al equipo de Novi.</p>
     </div>
   </FormShell>;
-  return <FormShell>{data.production ? <ProductionOnboardingForm token={token} initial={data} /> : <div className="mx-auto max-w-3xl"><ClientOnboardingForm token={token} initial={data} capabilities={data.capabilities ?? []} /></div>}</FormShell>;
+  return <FormShell>{data.production ? <ProductionOnboardingForm token={token} initial={data} terms={legalSeller() !== null} /> : <div className="mx-auto max-w-3xl"><ClientOnboardingForm token={token} initial={data} capabilities={data.capabilities ?? []} /></div>}</FormShell>;
 }

@@ -132,7 +132,7 @@ export function PhotosStep({ token, assets, onAssets, gallery, busy, onBusy }: {
 
   return <>
     <OnboardingTitle lead="Tus" accent="fotos" description="Se guardan solas al elegirlas. Si aún no las tienes, puedes enviarlas después." />
-    {askConsent && <label className="flex min-h-11 items-center gap-3 text-base"><input type="checkbox" checked={consent} disabled={uploading} onChange={(event) => { setConsent(event.target.checked); const held = uploads.filter((upload) => upload.state === "waiting"); if (event.target.checked && held.length) void send(held); }} className="size-5 shrink-0 accent-[var(--primary)]" />Autorizo el uso de mis fotos en la invitación.</label>}
+    {askConsent && <label className="flex min-h-11 items-start gap-3 text-base"><input type="checkbox" checked={consent} disabled={uploading} onChange={(event) => { setConsent(event.target.checked); const held = uploads.filter((upload) => upload.state === "waiting"); if (event.target.checked && held.length) void send(held); }} className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]" /><span>Autorizo el uso de mis fotos en la invitación. Tengo permiso de quienes aparecen y, si hay menores de edad, soy su representante legal o tengo su autorización.</span></label>}
 
     <section aria-labelledby="hero-photo-title" className="flex flex-col gap-3" data-testid="hero-photo">
       <h2 id="hero-photo-title" className="onboarding-form-section-title">Foto principal</h2>

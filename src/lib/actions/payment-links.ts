@@ -6,6 +6,7 @@ import { requireAdminGate } from "@/lib/auth/admin-gate";
 import { paymentLinkHash, paymentLinkToken, paymentPath } from "@/lib/payments/paymentLink";
 import type { PaymentResult, WompiPanel } from "@/lib/payments/types";
 import { WompiTransactionIdSchema } from "@/lib/payments/wompi/client";
+import { legalSeller } from "@/lib/legal/seller";
 import { wompiConfig } from "@/lib/payments/wompi/config";
 import { syncWompiTransaction } from "@/lib/payments/wompi/sync";
 import { createServiceRoleClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ export async function getWompiPanel(projectId: string): Promise<PaymentResult<Wo
     // A link issued with another server secret can no longer be shown, only replaced.
     const current = version > 0 && paymentLinkHash(projectId, version) === link.data?.token_hash;
     return { success: true, data: {
-      test: config.environment === "sandbox", version, payable: owed?.payable === true, due: Number(owed?.amount ?? 0),
+      test: config.environment === "sandbox", legalReady: legalSeller() !== null, version, payable: owed?.payable === true, due: Number(owed?.amount ?? 0),
       url: current ? `${config.siteUrl}${paymentPath(paymentLinkToken(projectId, version))}` : null,
       attempts: rows.data.map((row) => ({ id: row.id, amount: row.amount, paymentType: row.payment_type, status: row.status, transactionId: row.external_id,
         reportedAmount: row.reported_amount_in_cents === null ? null : row.reported_amount_in_cents / 100, createdAt: row.created_at })),

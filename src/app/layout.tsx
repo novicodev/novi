@@ -1,4 +1,5 @@
 import { AdvertisingConsent, PrivacyFooter } from "@/lib/analytics/AdvertisingConsent";
+import { legalSeller } from "@/lib/legal/seller";
 import { CommercialAnalytics } from "@/lib/analytics/CommercialAnalytics";
 import type { Metadata } from "next";
 import {
@@ -57,7 +58,7 @@ export default function RootLayout({
       lang="es"
       className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} ${playfair.variable} antialiased`}
     >
-      <body className="min-h-screen antialiased"><CommercialAnalytics /><AdvertisingConsent />{children}<PrivacyFooter /></body>
+      <body className="min-h-screen antialiased"><CommercialAnalytics /><AdvertisingConsent />{children}<PrivacyFooter terms={legalSeller() !== null} /></body>
     </html>
   );
 }

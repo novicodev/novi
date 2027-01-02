@@ -1,3 +1,4 @@
+import { LegalDetailsNotice } from "./LegalDetailsNotice";
 import Link from "next/link";
 import { orderTabHref } from "@/lib/orders/orderTabs";
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server";
@@ -259,6 +260,7 @@ export default async function AdminDashboardPage({ searchParams }: {
           {formatDateHeader(now)}
         </p>
       </div>
+      <LegalDetailsNotice />
 
       {/* Un contador por estado del pedido */}
       <OrderStatusCounters counts={orderStatusCounts} />

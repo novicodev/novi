@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { SendingNotice } from "./SendingNotice";
 import { PhotosStep, PhotoThumbnail, type PhotoAsset } from "./PhotosStep";
 import { WizardProgress, WizardSteps } from "./WizardProgress";
 import { SectionScreen } from "@/app/request/wizard/SectionScreen";
@@ -31,7 +32,7 @@ export type ProductionInitial = {
 const OFFLINE = "Se cortó la conexión. Lo que escribiste sigue aquí: intenta de nuevo.";
 const noSubscription = () => () => {};
 
-export function ProductionOnboardingForm({ token, initial, localPreview = false }: { token: string; initial: ProductionInitial; localPreview?: boolean }) {
+export function ProductionOnboardingForm({ token, initial, localPreview = false, terms = false }: { token: string; initial: ProductionInitial; localPreview?: boolean; terms?: boolean }) {
   const router = useRouter();
   const preview = process.env.NODE_ENV === "development" && localPreview;
   const eventType = (initial.event.form_answers?.type ?? initial.event.type ?? "otro") as EventType;
@@ -148,6 +149,7 @@ export function ProductionOnboardingForm({ token, initial, localPreview = false 
           {assets.length ? <ul className="flex flex-wrap gap-3">{assets.map((asset) => <li key={asset.id}><PhotoThumbnail asset={asset} className="size-20" /></li>)}</ul> : <p className="text-muted-foreground">Sin fotos aún. Podrás enviarlas después.</p>}
         </article>}
         {Boolean(initial.entitlements?.length) && <article className="onboarding-review"><header><h2 className="onboarding-form-section-title">Servicios incluidos</h2></header><p>{initial.entitlements?.map((entitlement) => COMMERCIAL_ENTITLEMENT_LABELS[entitlement]).join(" · ")}</p></article>}
+        {terms && <SendingNotice action="Enviar a Novi" />}
         <OnboardingActionBar onBack={back} backDisabled={pending} nextDisabled={pending || issues.length > 0 || !initial.catalogDesignId} nextLabel={pending ? "Enviando…" : "Enviar a Novi"} nextTestId="complete-onboarding" onNext={finish} />
       </section>}
       {status}

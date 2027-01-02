@@ -56,6 +56,7 @@ async function createLink(page: Page, projectId: string) {
 /** Presses Pagar and returns what Novi asked Wompi to charge. */
 async function goToCheckout(page: Page) {
   await page.route("https://checkout.wompi.co/**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Wompi simulado</h1>" }));
+  await page.getByLabel("Soy mayor de edad y acepto las condiciones de venta.").check();
   await page.getByRole("button", { name: /^Pagar .* con Wompi$/ }).click();
   await page.waitForURL("https://checkout.wompi.co/**");
   const query = new URL(page.url()).searchParams;

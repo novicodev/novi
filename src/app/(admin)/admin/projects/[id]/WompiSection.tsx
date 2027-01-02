@@ -59,6 +59,7 @@ export function WompiSection({ projectId, panel, error }: { projectId: string; p
           : panel.due > 0 ? `El cliente pagaría ahora ${formatCopAmount(panel.due)}. El valor sale siempre del pedido. Al pagar, ese mismo enlace le muestra el formulario.` : "Este pedido no tiene un valor pendiente."}</p>
       </div>
 
+      {!panel.legalReady && <p role="alert" className="text-sm text-red-700 dark:text-red-300">Tus clientes todavía no pueden pagar: faltan tus datos legales. El resumen del admin dice cuáles.</p>}
       {panel.url && <p className="break-all rounded-lg border bg-zinc-50 p-3 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">{panel.url}</p>}
       {panel.version > 0 && !panel.url && <p className="text-sm text-amber-700 dark:text-amber-300">El enlace actual ya no se puede mostrar. Genera uno nuevo.</p>}
       {confirming && <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">El enlace anterior dejará de funcionar y tendrás que mandarle este al cliente.</p>}

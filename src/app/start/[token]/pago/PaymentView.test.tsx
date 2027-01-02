@@ -8,7 +8,7 @@ import { PaymentView } from "./PaymentView";
 
 const base: PublicPayment = { eventName: "XV de Valentina", design: null, lines: [{ label: "Invitación base", amount: 79_900 }, { label: "Música", amount: 9_900 }],
   total: 89_800, paid: 0, due: 89_800, paymentType: "full", notice: "none", form: "none" };
-const text = (over: Partial<PublicPayment> = {}) => renderToStaticMarkup(<PaymentView payment={{ ...base, ...over }} formPath="/start/abc" pay={async () => ({ error: null })} />)
+const text = (over: Partial<PublicPayment> = {}, terms = true) => renderToStaticMarkup(<PaymentView payment={{ ...base, ...over }} formPath="/start/abc" pay={async () => ({ error: null })} terms={terms} />)
   .replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("the client's payment page", () => {
@@ -38,6 +38,12 @@ describe("the client's payment page", () => {
     expect(text({ due: 0, paid: 89_800, form: "open" })).toMatch(/Pago recibido.*Llenar el formulario/);
     expect(text({ due: 44_900, paid: 44_900, paymentType: "balance", form: "open" })).toMatch(/Recibimos tu anticipo.*Llenar el formulario.*Pagar \$44\.900/);
     for (const form of ["none", "completed", "sent"] as const) expect(text({ due: 0, paid: 89_800, form })).not.toContain("Llenar el formulario");
+  });
+  it("asks for the terms, and takes no payment while they are unpublished", () => {
+    expect(text()).toMatch(/te devolvemos todo tu dinero.*acepto las condiciones de venta/);
+    expect(text({}, false)).not.toMatch(/con Wompi|condiciones de venta/);
+    expect(text({}, false)).toContain("no está disponible por ahora");
+    expect(text({ due: 0, paid: 89_800, form: "open" }, false)).toContain("Llenar el formulario");
   });
   it("shows an agreed discount as a subtraction", () => {
     expect(text({ lines: [...base.lines, { label: "Descuento acordado", amount: -9_800 }], total: 80_000, due: 80_000 })).toContain("Descuento acordado -$9.800");

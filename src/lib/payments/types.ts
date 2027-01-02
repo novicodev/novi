@@ -64,4 +64,6 @@ export interface WompiPanel {
   payable: boolean;
   due: number;
   attempts: WompiAttempt[];
+  /** False while the owner's legal details are incomplete: clients cannot pay yet. */
+  legalReady: boolean;
 }
