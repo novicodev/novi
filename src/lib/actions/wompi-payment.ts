@@ -7,6 +7,7 @@ import { paymentPath } from "@/lib/payments/paymentLink";
 import { consumePaymentRateLimit, PaymentTokenSchema } from "@/lib/payments/publicPayment";
 import { newPaymentReference, wompiCheckoutUrl } from "@/lib/payments/wompi/checkout";
 import { wompiConfig } from "@/lib/payments/wompi/config";
+import { legalSeller, termsVersion } from "@/lib/legal/seller";
 import { createServiceRoleClient } from "@/lib/supabase/server";
 
 export type StartPaymentState = { error: string | null };
@@ -21,19 +22,26 @@ const ERRORS: readonly [string, string][] = [
   ["Payment link not found", "Este enlace cambió. Pídenos el enlace vigente."],
 ];
 
-/** Receives only the private token. The amount comes back from the order. */
-export async function startWompiPayment(token: string): Promise<StartPaymentState> {
+/** Receives the private token and the accepted terms. The amount comes back from the order. */
+export async function startWompiPayment(token: string, _previous: StartPaymentState, form: FormData): Promise<StartPaymentState> {
   let checkout: string;
   try {
     const config = wompiConfig();
     if (!config || !PaymentTokenSchema.safeParse(token).success) return { error: "Este enlace no está disponible. Escríbenos para darte uno vigente." };
+    const seller = legalSeller();
+    if (!seller) return { error: "El pago en línea no está disponible por ahora. Escríbenos y te ayudamos." };
+    if (!(form instanceof FormData) || form.get("terms") !== "on") return { error: "Acepta las condiciones de venta para continuar." };
     const hash = hashOnboardingToken(token);
     if (!consumePaymentRateLimit(hash)) return { error: RETRY };
-    const { data, error } = await createServiceRoleClient().rpc("start_payment_attempt", {
+    const db = createServiceRoleClient();
+    const { data, error } = await db.rpc("start_payment_attempt", {
       p_token_hash: hash, p_provider: "wompi", p_environment: config.environment, p_reference: newPaymentReference(),
     });
     if (error) return { error: ERRORS.find(([code]) => error.message.includes(code))?.[1] ?? RETRY };
     const started = StartedSchema.parse(data);
+    // No record of the acceptance, no payment.
+    const accepted = await db.from("project_payment_attempts").update({ terms_version: termsVersion(seller) }).eq("reference", started.reference).select("id");
+    if (accepted.error || accepted.data?.length !== 1) return { error: RETRY };
     checkout = wompiCheckoutUrl(config, { ...started, returnPath: paymentPath(token) });
   } catch {
     return { error: RETRY };

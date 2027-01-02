@@ -63,7 +63,10 @@ export default defineConfig({
       timeout: 60_000,
       env: { ...process.env, ...testEnv, PORT: "3102", VERCEL_ENV: "", NEXT_PUBLIC_SITE_URL: "http://127.0.0.1:3102",
         WOMPI_ENABLED: "true", WOMPI_API_URL: "http://127.0.0.1:4010/v1", WOMPI_PUBLIC_KEY: "pub_test_e2e", WOMPI_PRIVATE_KEY: "prv_test_e2e",
-        WOMPI_INTEGRITY_SECRET: "test_integrity_e2e", WOMPI_EVENTS_SECRET: "test_events_e2e" },
+        WOMPI_INTEGRITY_SECRET: "test_integrity_e2e", WOMPI_EVENTS_SECRET: "test_events_e2e",
+        // Invented seller: the legal texts are published only on this server.
+        NOVI_LEGAL_NAME: "Vendedora Ficticia", NOVI_LEGAL_NIT: "900123456-8", NOVI_LEGAL_ADDRESS: "Calle Inventada 1 # 2-3", NOVI_LEGAL_CITY: "Bogotá",
+        NOVI_LEGAL_IVA: "no", NOVI_LEGAL_EFFECTIVE_DATE: "2027-01-31" },
     },
   ],
 });

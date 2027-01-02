@@ -18,6 +18,7 @@ export const BLOCKED_SLUGS = [
   "start",
   "i",
   "privacidad",
+  "condiciones",
   "invitaciones",
   "robots",
   "sitemap",

@@ -161,7 +161,7 @@ describe("slug — natural event identity", () => {
     }
   });
   it("keeps application routes unavailable for invitation identities", () => {
-    for (const route of ["organizer", "request", "start", "i", "privacidad", "invitaciones", "robots", "sitemap"]) {
+    for (const route of ["organizer", "request", "start", "i", "privacidad", "condiciones", "invitaciones", "robots", "sitemap"]) {
       expect(isBlockedSlug(route)).toBe(true);
       expect(suggestEventSlug(route)).toBe(`evento-${route}`);
     }

@@ -6,8 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatAddonPrice } from "@/lib/commercial/addons";
 import type { PublicPayment } from "@/lib/payments/publicPayment";
-import type { StartPaymentState } from "@/lib/actions/wompi-payment";
-import { PayButton } from "./PayButton";
+import { PayButton, type PayAction } from "./PayButton";
 import { RefreshWhilePending } from "./RefreshWhilePending";
 
 const DUE_LABEL: Record<PublicPayment["paymentType"], string> = {
@@ -22,7 +21,7 @@ const SETTLED: Record<PublicPayment["form"], string> = {
 };
 
 /** What the client sees before, during and after paying. It holds no private data beyond their own order. */
-export function PaymentView({ payment, formPath, pay }: { payment: PublicPayment; formPath: string; pay: () => Promise<StartPaymentState> }) {
+export function PaymentView({ payment, formPath, pay, terms }: { payment: PublicPayment; formPath: string; pay: PayAction; terms: boolean }) {
   const { notice, due, paid } = payment;
   const waiting = notice === "checking";
   const settled = due <= 0;
@@ -56,7 +55,9 @@ export function PaymentView({ payment, formPath, pay }: { payment: PublicPayment
       </dl>
     </section>
 
-    {canPay && <section aria-label="Pagar" className="flex flex-col gap-4">
+    {canPay && !terms && <p role="status" className="onboarding-note">El pago en línea no está disponible por ahora. Escríbenos y te ayudamos.</p>}
+    {canPay && terms && <section aria-label="Pagar" className="flex flex-col gap-4">
+      <p>Recibes tu invitación en 1 a 2 días hábiles desde que envías tus datos y fotos.{(payment.form === "none" || payment.form === "open") && " Si te arrepientes antes de enviarlos, te devolvemos todo tu dinero. Después no, porque ya empezamos a hacerla."}</p>
       <PayButton pay={pay} label={`Pagar ${formatAddonPrice(due)} con Wompi`} />
       <p className="text-[.9375rem] text-muted-foreground">Eliges el medio de pago en la página de Wompi y luego vuelves aquí. Novi no ve ni guarda los datos de tu tarjeta o de tu banco. <Link href="/privacidad" className="underline underline-offset-4">Privacidad</Link></p>
     </section>}

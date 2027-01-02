@@ -11,10 +11,10 @@ export function PrivacyPreferences() {
     window.dispatchEvent(new CustomEvent(PREFERENCES_EVENT, { detail: event.currentTarget }));
   }}>Preferencias de privacidad</button>;
 }
-export function PrivacyFooter() {
+export function PrivacyFooter({ terms = false }: { terms?: boolean }) {
   const pathname = usePathname();
-  if (pathname === "/" || pathname === "/invitaciones" || (!publicAnalyticsPath(pathname) && pathname !== "/privacidad")) return null;
-  return <footer className="flex flex-wrap justify-center gap-6 border-t px-4 py-4 text-sm"><Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacidad</Link><PrivacyPreferences /></footer>;
+  if (pathname === "/" || pathname === "/invitaciones" || (!publicAnalyticsPath(pathname) && pathname !== "/privacidad" && pathname !== "/condiciones")) return null;
+  return <footer className="flex flex-wrap justify-center gap-6 border-t px-4 py-4 text-sm"><Link href="/privacidad" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacidad</Link>{terms && <Link href="/condiciones" className="inline-flex min-h-11 items-center underline underline-offset-4">Condiciones</Link>}<PrivacyPreferences /></footer>;
 }
 
 /** Publishes the space the panel takes, so fixed actions can sit above it. */

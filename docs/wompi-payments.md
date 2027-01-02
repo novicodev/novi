@@ -7,7 +7,7 @@ Wompi y vuelve. Novi registra el pago y le muestra el formulario. Decisión en
 ## Recorrido
 
 1. El administrador confirma el pedido y crea el enlace en **Pagos**.
-2. El cliente entra a `/start/<token>/pago`, ve su pedido y toca **Pagar**.
+2. El cliente entra a `/start/<token>/pago`, ve su pedido, acepta las condiciones de venta y toca **Pagar**.
 3. Novi crea un intento con el valor que debe el pedido, lo firma y lo lleva a Wompi.
 4. Wompi avisa a `/api/wompi/events` y devuelve al cliente a la misma página.
 5. Por cualquiera de los dos caminos, Novi le pregunta a Wompi por la transacción y
@@ -46,10 +46,11 @@ cuentas reales. `WOMPI_API_URL` existe para las pruebas y solo acepta esta misma
 
 ## Encenderlo en producción
 
-1. Aplicar `20261230080000_wompi_payment_records.sql` y `20261230090000_wompi_opens_onboarding.sql`.
-2. En Wompi, poner `https://invitanovi.com/api/wompi/events` como URL de eventos de producción.
-3. En Vercel, poner las cuatro llaves en Production como sensibles, luego `WOMPI_ENABLED=true`, y volver a desplegar.
-4. Hacer una compra real pequeña, verla en **Pagos**, devolverla desde Wompi y marcarla devuelta.
+1. Publicar los [textos legales](textos-legales.md): sin ellos nadie puede pagar en línea.
+2. Aplicar `20261230080000_wompi_payment_records.sql`, `20261230090000_wompi_opens_onboarding.sql` y `20270101190000_wompi_terms_acceptance.sql`.
+3. En Wompi, poner `https://invitanovi.com/api/wompi/events` como URL de eventos de producción.
+4. En Vercel, poner las cuatro llaves en Production como sensibles, luego `WOMPI_ENABLED=true`, y volver a desplegar.
+5. Hacer una compra real pequeña, verla en **Pagos**, devolverla desde Wompi y marcarla devuelta.
 
 Para apagarlo, `WOMPI_ENABLED=false` y desplegar. Los pagos ya registrados siguen
 contando y todavía se pueden marcar devueltos. Un pago que se apruebe mientras está
@@ -71,6 +72,7 @@ propia fórmula, así que se siguió la fórmula.
 
 | Caso | Resultado |
 |---|---|
+| Condiciones sin aceptar, o sin publicar | No se crea ningún pago |
 | Aviso falso | 401, sin consultar nada |
 | Aviso repetido o desordenado | Un solo pago; un aviso viejo no deshace uno nuevo |
 | Wompi o la base no responden | 503, y Wompi reintenta a los 30 minutos, 3 horas y 24 horas |

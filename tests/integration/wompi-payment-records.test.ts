@@ -61,6 +61,12 @@ async function ongoing(deposit = 100_000) {
 }
 
 describe("Wompi payment records", () => {
+  it("keeps the version of the terms that the client accepted", async () => {
+    const { reference } = await ongoing();
+    const accept = (terms_version: string) => db.from("project_payment_attempts").update({ terms_version }).eq("reference", reference).select("terms_version");
+    expect((await accept("1:2027-01-31")).data).toEqual([{ terms_version: "1:2027-01-31" }]);
+    expect((await accept("")).error).not.toBeNull();
+  });
   it("is closed to every browser role, the administrator included", async () => {
     const { projectId, hash } = await ongoing();
     for (const client of [anonClient(), await plainUserClient(), await adminClient()]) {

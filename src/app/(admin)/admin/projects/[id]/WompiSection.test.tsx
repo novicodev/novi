@@ -5,7 +5,7 @@ vi.mock("@/lib/actions/payment-links", () => ({ checkWompiTransaction: vi.fn(), 
 import type { WompiPanel } from "@/lib/payments/types";
 import { WompiSection } from "./WompiSection";
 
-const base: WompiPanel = { test: false, version: 0, url: null, payable: true, due: 79_900, attempts: [] };
+const base: WompiPanel = { test: false, version: 0, url: null, payable: true, due: 79_900, attempts: [], legalReady: true };
 const html = (over: Partial<WompiPanel> | null, error: string | null = null) =>
   renderToStaticMarkup(<WompiSection projectId="p" panel={over && { ...base, ...over }} error={error} />);
 
@@ -27,4 +27,8 @@ it("says when the money is fictitious, and when an amount does not match", () =>
   expect(html({ version: 1, attempts: [{ id: "a", amount: 79_900, paymentType: "full", status: "review", transactionId: "1-2", reportedAmount: 100, createdAt: "2026-12-30T12:00:00Z" }] }))
     .toMatch(/Por revisar|No cuenta como pagado/);
   expect(html(null, "No pudimos leer el cobro con Wompi.")).toContain("role=\"alert\"");
+});
+it("warns while the legal details are incomplete", () => {
+  expect(html({})).not.toContain("datos legales");
+  expect(html({ legalReady: false })).toContain("faltan tus datos legales");
 });

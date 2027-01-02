@@ -12,3 +12,6 @@
 .page a:not(:has(svg)) { text-decoration: underline; text-underline-offset: 4px; }
 .page a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .page code { overflow-wrap: anywhere; font-size: .9em; }
+.page ul { margin-top: 12px; padding-left: 20px; list-style: disc; font-size: 16px; line-height: 1.7; }
+.page li + li { margin-top: 8px; }
+.page li, .page p { overflow-wrap: anywhere; }
