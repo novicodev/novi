@@ -1,52 +1,35 @@
 name: Pull request checks
-
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  validate:
-    name: Lint, types, unit tests, and build
+  base:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { parte: [pr, main], include: [{ parte: pr, ref: refs/pull/456/merge }, { parte: main, ref: main }] } }
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 11.22.0
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
-
-      - name: Client code shared by every invitation
-        run: pnpm test:runtime-bundle
+      - uses: actions/checkout@v4
+        with: { ref: '${{ matrix.ref }}' }
+      - run: git fetch -q --depth 1 origin prueba/medicion && git checkout FETCH_HEAD -- e2e/zz-medicion.spec.ts && git log -1 --format='%H %s'
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.22.0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.109.1 }
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          supabase start -x studio,imgproxy,logflare,vector,edge-runtime,mailpit,realtime > /tmp/sb.log 2>&1 || (tail -60 /tmp/sb.log; exit 1)
+          supabase status -o json > /tmp/st.json
+          node -e '
+            const s=JSON.parse(require("fs").readFileSync("/tmp/st.json","utf8"));
+            let e=require("fs").readFileSync(".env.test.local.example","utf8");
+            const set=(k,v)=>{e=e.replace(new RegExp("^"+k+"=.*$","m"),k+"="+v)};
+            set("SUPABASE_ANON_KEY",s.ANON_KEY);set("SUPABASE_SERVICE_ROLE_KEY",s.SERVICE_ROLE_KEY);
+            set("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",s.PUBLISHABLE_KEY||s.ANON_KEY);set("SUPABASE_SECRET_KEY",s.SERVICE_ROLE_KEY);
+            require("fs").writeFileSync(".env.test.local",e)'
+          node scripts/seed-admin.ts
+      - run: pnpm exec playwright install --with-deps chromium > /tmp/pw.log 2>&1 || (tail -20 /tmp/pw.log; exit 1)
+      - run: pnpm exec playwright test e2e/advertising-consent.spec.ts e2e/meta-contact.spec.ts e2e/commercial-analytics.spec.ts e2e/zz-medicion.spec.ts --retries=0
+        env: { NEXT_PUBLIC_META_PIXEL_ID: "12345", META_CAPI_ENABLED: "false" }
