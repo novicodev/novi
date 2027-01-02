@@ -19,7 +19,7 @@ let respuesta                         = null;
 /** La hora del cielo en cada sección. Las de la ceremonia y la recepción son las de verdad. */
 function horas(b      )                     {
   const hr = horaLegible(b.start, horaDe(b.reception.hour)), hc = b.ceremony ? horaLegible(b.start, horaDe(b.ceremony.hour)) : hr, dia = Math.min(9.4, (b.ceremony ? hc : hr) - 1.2), noche = Math.max(hr + 1.1, 19.6);
-  return { cover: -5.15, message: -3.2, story: -0.5, figures: 2.6, gallery: Math.min(7.3, dia - 0.9), date: dia, ceremony: hc, reception: hr, dress: noche, gifts: noche + 0.9, note: noche + 1.8, rsvp: noche + 2.6 };
+  return { cover: -5.46, message: -3.2, story: -0.5, figures: 2.6, gallery: Math.min(7.3, dia - 0.9), date: dia, ceremony: hc, reception: hr, dress: noche, gifts: noche + 0.9, note: noche + 1.8, rsvp: noche + 2.6 };
 }
 /** El mundo es uno solo: la primera sección que llega lo crea y las demás se anotan. */
 function cielo(x   , id    , v                                            ) {
@@ -29,11 +29,11 @@ function cielo(x   , id    , v                                            ) {
 }
 /** Hacia dónde se mira en cada sección, antes de que sus dibujos lleguen. */
 function BASE({ W, full }   , id    )                 {
-  const e = W > full ? Math.min(W * 0.34, full * 0.62) : Math.min(W * 0.4, full * 0.3);
+  const e = W > full ? Math.min(W * 0.34, full * 0.62) : Math.min(W * 0.345, full * 0.3);
   return ({
-    cover: { horizonte: 0.71, escala: e, rastro: 4.6 }, message: { horizonte: 1.22, escala: e * 1.5, rastro: 2.6, lineas: 0.62 }, story: { horizonte: 1.06, centro: 0.42, escala: e * 1.9, rastro: 2.2, lineas: 0.5 }, figures: { horizonte: 0.95, centro: 0.1, escala: e * 1.5, rastro: 0.5, lineas: 0.2 },
-    gallery: { horizonte: 0.93, centro: 0.5, escala: e * 1.5, rastro: 4, lineas: 0.55 }, date: { horizonte: 0.56, centro: 1, escala: e * 2.5, rastro: 8, lineas: 0.95 }, ceremony: { horizonte: 0.76, escala: e * 1.12, rastro: 5, lineas: 0.75 }, reception: { horizonte: 0.76, centro: 0.06, escala: e * 1.12, rastro: 3.4, lineas: 0.8 },
-    dress: { horizonte: 1.04, centro: -0.3, escala: e * 1.6, rastro: 1.2, lineas: 0.3 }, gifts: { horizonte: 0.94, centro: -0.2, escala: e * 1.4, rastro: 0.8, lineas: 0.3 }, note: { horizonte: 1.08, centro: 0.2, escala: e * 1.6, rastro: 2.4, lineas: 0.45 }, rsvp: { horizonte: 0.69, escala: e, rastro: 6, argollas: 1 },
+    cover: { horizonte: 0.71, escala: e, rastro: 4.6 }, message: { horizonte: 1.22, escala: e * 1.75, rastro: 3.4, lineas: 0.7 }, story: { horizonte: 1.06, centro: 0.42, escala: e * 1.9, rastro: 2.2, lineas: 0.5 }, figures: { horizonte: 0.95, centro: 0.1, escala: e * 1.5, rastro: 0.5, lineas: 0.2 },
+    gallery: { horizonte: 0.93, centro: 0.5, escala: e * 1.5, rastro: 4, lineas: 0.55 }, date: { horizonte: 0.56, centro: 1, escala: e * 2.9, rastro: 8, lineas: 1 }, ceremony: { horizonte: 0.76, escala: e * 1.3, rastro: 5, lineas: 0.75 }, reception: { horizonte: 0.76, centro: 0.06, escala: e * 1.3, rastro: 4.2, lineas: 0.85 },
+    dress: { horizonte: 1.04, centro: -0.3, escala: e * 1.8, rastro: 3, lineas: 0.5 }, gifts: { horizonte: 0.94, centro: -0.2, escala: e * 1.6, rastro: 1.6, lineas: 0.42 }, note: { horizonte: 1.08, centro: 0.2, escala: e * 1.8, rastro: 3.4, lineas: 0.6 }, rsvp: { horizonte: 0.69, escala: e, rastro: 6, argollas: 1 },
   }                              )[id];
 }
 const calma = (x        , y        , w        , h        , fuerza = 0.82)        => ({ x, y, w, h, fuerza });
@@ -114,12 +114,12 @@ function disco(r        , f        , norte         ) {
   g.putImageData(im, 0, 0); e.style.cssText = `position:absolute;width:${r * 2}px;height:${r * 2}px;z-index:2`; return e;
 }
 const date = { screens: 2.2, mount(x   )            {
-  const { W, H, full, facts } = x, ancha = isWide(x), hz = full * 0.56, e0 = BASE(x, "date").escala , R = Math.min(W * 0.4, H * 0.27, 250), c = cielo(x, "date", (b, p) => ({ hora: b.hora - 0.5 + p * 0.9, escala: e0 * lerp(1, 0.9, p), rastro: lerp(5, 9, p) })), cx = W / 2, dia = String(facts.day), t = Math.min(R * 1.22, (R * 1.25) / ancho(dia, 1));
+  const { W, H, full, facts } = x, ancha = isWide(x), hz = full * 0.56, e0 = BASE(x, "date").escala , R = Math.min(W * 0.415, H * 0.27, 250), c = cielo(x, "date", (b, p) => ({ hora: b.hora - 0.5 + p * 0.9, escala: e0 * lerp(1, 0.9, p), rastro: lerp(5, 9, p) })), cx = W / 2, dia = String(facts.day), t = Math.min(R * 1.04, (R * 1.3) / ancho(dia, 1));
   const f = fase(dias(facts.start, 21)), lr = clamp(H * 0.036, 22, 32), L = x.add(disco(lr, f, false), true); x.style(L, {}); L.style.left = `${cx - lr}px`; L.style.top = `${H * 0.05}px`; const nota = document.createElement("p"); nota.dataset.t = "luna"; nota.textContent = luna(f); x.add(nota, true); nota.removeAttribute("aria-hidden");
   const arr = pone(x, { x: W * 0.08, y: H * 0.05 + lr * 2 + 8, w: W * 0.84, h: 24 }, [{ k: "luna", t: ancha ? 17.5 : 16 }], { align: "center", color: c.tinta });
   // El número se apoya en el horizonte y el agua lo repite.
-  const num = x.text("day") , pinta = (e             ) => Object.assign(e.style, { position: "absolute", left: "0", width: "100%", margin: "0", textAlign: "center", font: `400 ${t.toFixed(1)}px/1 ${TITULO}`, color: c.tinta, zIndex: "2", letterSpacing: "-.02em" }); x.style(num, {}); pinta(num); const sube = t * 0.79; num.style.top = `${hz - sube}px`; const eco = document.createElement("p"); eco.textContent = dia; x.add(eco, true); pinta(eco); Object.assign(eco.style, { top: `${hz - t + sube - 2}px`, transform: "scaleY(-1)", opacity: "0", filter: "blur(1.1px)", webkitMaskImage: "linear-gradient(transparent 46%,#000 82%)", maskImage: "linear-gradient(transparent 46%,#000 82%)" });
-  const sem = pone(x, { x: cx - R * 0.8, y: hz - R * 0.96 + (ancha ? 14 : 6), w: R * 1.6, h: 34 }, [{ k: "weekday", t: ancha ? 30 : 25, f: TITULO, italica: true, l: 1.1, color: c.acento }], { align: "center" });
+  const num = x.text("day") , pinta = (e             ) => Object.assign(e.style, { position: "absolute", left: "0", width: "100%", margin: "0", textAlign: "center", font: `400 ${t.toFixed(1)}px/1 ${TITULO}`, color: c.tinta, zIndex: "2", letterSpacing: "-.02em" }); x.style(num, {}); pinta(num); const regla = document.createElement("canvas").getContext("2d") ; regla.font = `400 ${t}px ${TITULO}`; const m = regla.measureText(dia), sube = t / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2; num.style.top = `${hz - sube}px`; const eco = document.createElement("p"); eco.textContent = dia; x.add(eco, true); pinta(eco); Object.assign(eco.style, { top: `${hz - t + sube - 2}px`, transform: "scaleY(-1)", opacity: "0", filter: "blur(1.1px)", webkitMaskImage: "linear-gradient(transparent 46%,#000 82%)", maskImage: "linear-gradient(transparent 46%,#000 82%)" });
+  const sem = pone(x, { x: cx - R * 0.8, y: hz - R * 0.95 + (ancha ? 14 : 4), w: R * 1.6, h: 34 }, [{ k: "weekday", t: ancha ? 30 : 25, f: TITULO, italica: true, l: 1.1, color: c.acento }], { align: "center" });
   const s = svg(x), arco = pieza(s, "path", { d: `M${cx - R} ${hz} A${R} ${R} 0 0 1 ${cx + R} ${hz}`, fill: "none", stroke: c.acento, "stroke-width": 1.6, "stroke-linecap": "round" }), bajo = pieza(s, "path", { d: `M${cx - R} ${hz + 1} A${R} ${R} 0 0 0 ${cx + R} ${hz + 1}`, fill: "none", stroke: c.acento, "stroke-width": 1.4, "stroke-opacity": 0.34 }), largo = Math.PI * R, astro = pieza(s, "circle", { r: 5, fill: c.acento }), par = pieza(s, "circle", { r: 4.4, fill: c.acento, "fill-opacity": 0.35 });
   const ya = x.stage.querySelector             ('[data-t="left"]'), y1 = hz + Math.max(R * 0.34, 62); const mes = pone(x, { x: W * 0.08, y: y1, w: W * 0.84, h: 44 }, [{ k: "month", t: ancha ? 34 : 29, f: TITULO, l: 1.15 }], { align: "center", color: c.tinta }); void ya;
   const ca = Math.min(W * 0.84, 470), cu = x.add(document.createElement("div"), true), N                = []; cu.style.cssText = `position:absolute;left:${(W - ca) / 2}px;top:${Math.min(y1 + 62, H * 0.965 - 74)}px;width:${ca}px;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;color:${c.tinta};z-index:2`;

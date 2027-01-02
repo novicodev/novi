@@ -56,17 +56,18 @@ float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n1(float x){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
 float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
-float lejos(float x){float u=x/R.y;return R.y*(.030+.062*(n1(u*3.1+11.)*.62+n1(u*8.3+2.)*.27+n1(u*23.+7.)*.11));}
-float cerca(float x){float u=x/R.y;return R.y*(.004+.046*(n1(u*2.3+41.3)*.7+n1(u*6.7+3.)*.22+n1(u*31.+9.)*.08));}
+float nl(float x){float i=floor(x),f=x-i;return mix(h1(i),h1(i+1.),f);}
+float lejos(float x){float u=x/R.y;return R.y*(.022+.074*(nl(u*4.3+11.)*.58+nl(u*11.3+2.)*.25+nl(u*31.+7.)*.12+nl(u*83.+5.)*.05));}
+float cerca(float x){float u=x/R.y;return R.y*(.003+.036*(n1(u*3.3+41.3)*.62+nl(u*9.7+3.)*.24+nl(u*47.+9.)*.10+nl(u*131.)*.04));}
 `;
 const QUAD = "attribute vec2 a; void main(){gl_Position=vec4(a,0.,1.);}";
 /* El cielo sin estrellas: color de la hora, sol, franja de la Vía Láctea y dos filas de montañas. */
 const CIELO = COMUN + `uniform vec3 cA,cM,cH,mL,mC; uniform vec4 sl; uniform float lst,via,dpr;
 vec3 cielo(vec2 p){
   float h=(yh-p.y)/R.y; vec3 c=mix(cH,cM,smoothstep(-.02,.30,h)); c=mix(c,cA,smoothstep(.18,1.05,h));
-  float d=distance(p,sl.xy)/R.y; c+=sl.w*vec3(1.,.72,.42)*(.34*exp(-d*5.5)+.20*exp(-d*19.)); c=mix(c,vec3(1.,.965,.86),sl.w*(1.-smoothstep(sl.z-.8,sl.z+.8,distance(p,sl.xy))));
+  float d=distance(p,sl.xy)/R.y; c=mix(c,vec3(1.,.85,.64),sl.w*min(.62*exp(-d*4.6)+.30*exp(-d*17.),.94)); c=mix(c,vec3(1.,.965,.86),sl.w*(1.-smoothstep(sl.z-.8,sl.z+.8,distance(p,sl.xy))));
   if(via>.01){ vec2 q=vec2((p.x-cx)/S,(yh-p.y)/S); float k=dot(q,q),z=(1.-k)/(1.+k); vec2 m=q*(1.+z); float H=atan(z,m.y),ra=lst-H,de=asin(clamp(m.x,-1.,1.)); vec3 e=vec3(cos(de)*cos(ra),cos(de)*sin(ra),sin(de));
-    float b=dot(e,vec3(-.8677,-.1981,.4560)),l=dot(e,vec3(-.0549,-.8734,-.4838)); float nb=n2(e.xy*7.+e.z*5.)*.6+n2(e.yz*17.+e.x*9.)*.4; float g=exp(-b*b*26.)*(.55+.45*l)*(.35+1.05*nb); g*=1.-.55*exp(-pow((b+.02*nb)*19.,2.)); c+=via*g*vec3(.155,.165,.17); }
+    float b=dot(e,vec3(-.8677,-.1981,.4560)),l=dot(e,vec3(-.0549,-.8734,-.4838)); float nb=n2(e.xy*7.+e.z*5.)*.6+n2(e.yz*17.+e.x*9.)*.4; float g=exp(-b*b*26.)*(.55+.45*l)*(.35+1.05*nb); g*=1.-.55*exp(-pow((b+.02*nb)*19.,2.)); c+=via*g*vec3(.20,.205,.205); }
   return c; }
 void main(){ vec2 p=vec2(gl_FragCoord.x,R.y*dpr-gl_FragCoord.y)/dpr; vec3 c=cielo(p); float h=yh-p.y;
   float a=lejos(p.x-cx*.25+900.),b=cerca(p.x-cx*.45+300.); float bruma=clamp(h/(R.y*.09),0.,1.);
@@ -77,17 +78,17 @@ const AGUA = COMUN + `uniform sampler2D t; uniform float dpr; uniform vec3 tinte
 void main(){ vec2 p=vec2(gl_FragCoord.x,R.y*dpr-gl_FragCoord.y)/dpr; vec3 c;
   if(p.y<yh) c=texture2D(t,vec2(p.x/R.x,1.-p.y/R.y)).rgb;
   else { float d=p.y-yh,f=1./(1.+d*.016),k=R.y/844.; float o=n2(vec2(p.x*.011*(.5+f),d*.42*f-tw*.55))-.5,o2=n2(vec2(p.x*.045*(.4+f)+9.,d*1.1*f-tw*1.1))-.5;
-    vec2 q=vec2(p.x+(o*7.+o2*4.)*(.25+d*.022)*k,yh-d*.97-(o*9.+o2*5.)*(.2+d*.03)*k); q.y=clamp(q.y,0.,yh-.5); q.x=clamp(q.x,.5,R.x-.5);
+    vec2 q=vec2(p.x+(o*7.+o2*5.)*(.25+d*.011)*k,yh-d*.97-(o*9.+o2*5.)*(.25+d*.012)*k); q.y=clamp(q.y,0.,yh-.5); q.x=clamp(q.x,.5,R.x-.5);
     c=texture2D(t,vec2(q.x/R.x,1.-q.y/R.y)).rgb; float fr=.90-.26*smoothstep(0.,R.y*.34,d); c=c*fr*mix(vec3(.93,1.,1.02),vec3(1.),f)+tinte*(1.-fr)*.55; c+=(o2*.030+o*.022)*(.35+luzdia)*smoothstep(2.,26.,d); c+=tinte*.10*exp(-d*.9); }
   c+=(h2(gl_FragCoord.xy+fract(tw))-.5)/190.; gl_FragColor=vec4(c,1.); }`;
 /* Rastros: cada estrella es una cinta que sigue su círculo. */
 const RASTRO_V = COMUN + `attribute vec4 e; attribute vec2 k; uniform float lst,largo,peso; varying float al,lado,brillo,bv,anc; varying vec2 P;
 vec3 pos(float H){float c=cos(e.y);vec3 v=vec3(sin(e.y),c*cos(H),c*sin(H));return vec3(v.xy/max(1.+v.z,.02),v.z);}
 void main(){ float H=lst-e.x-k.x*largo; vec3 a=pos(H),b=pos(H-.01); vec2 d=vec2(b.x-a.x,-(b.y-a.y)); d/=max(length(d),1e-5); vec2 n=vec2(-d.y,d.x); P=vec2(cx+a.x*S,yh-a.y*S);
-  brillo=clamp(1.15-e.z*.2,.16,1.15); anc=(.75+brillo*.85)*peso; lado=k.y*(anc+1.2); P+=n*lado; al=pow(1.-k.x,.55)*smoothstep(-.985,-.9,a.z); bv=e.w; gl_Position=vec4(P.x/R.x*2.-1.,1.-P.y/R.y*2.,0.,1.); }`;
+  brillo=clamp(1.12-e.z*.215,.13,1.1); anc=(.75+brillo*.85)*peso; lado=k.y*(anc+1.2); P+=n*lado; al=pow(1.-k.x,.55)*smoothstep(-.985,-.9,a.z); bv=e.w; gl_Position=vec4(P.x/R.x*2.-1.,1.-P.y/R.y*2.,0.,1.); }`;
 const RASTRO_F = COMUN + `varying float al,lado,brillo,bv,anc; varying vec2 P; uniform float fuerza; uniform vec3 tinta; uniform vec4 cal[8]; uniform float calf[8]; uniform float dpr;
 void main(){ float h=yh-P.y; if(h<max(lejos(P.x-cx*.25+900.),cerca(P.x-cx*.45+300.))) discard;
-  float a=(1.-smoothstep(anc*.5-.35,anc*.5+.65,abs(lado)))*al*brillo*fuerza; a*=mix(.35,1.,smoothstep(0.,R.y*.16,h));
+  float a=(1.-smoothstep(anc*.5-.35,anc*.5+.65,abs(lado)))*al*brillo*fuerza; a*=mix(.3,1.,smoothstep(0.,R.y*.2,h));
   for(int i=0;i<8;i++){ vec2 q=abs(P-cal[i].xy)-cal[i].zw; float s=length(max(q,0.))+min(max(q.x,q.y),0.); a*=1.-calf[i]*(1.-smoothstep(-6.,54.,s)); }
   vec3 c=mix(mix(vec3(.74,.87,.95),vec3(.97,.89,.72),smoothstep(-.1,.75,bv)),vec3(.95,.70,.47),smoothstep(.8,1.7,bv)); c=mix(c,tinta,luzdia); gl_FragColor=vec4(c*a,a*luzdia); }`;
 /* Estrellas, luces de la orilla: puntos con resplandor. */
@@ -150,7 +151,7 @@ export class Cielo {
     const aro = new Float32Array(97 * 4); for (let j = 0; j < 97; j++) aro.set([j / 96, -1, j / 96, 1], j * 4); llena("aro", aro);
     // Luces de la orilla: juntas hacia un lado, como una casa, y unas sueltas.
     const az = (n        ) => { const v = Math.sin(n * 91.7) * 9731.3; return v - Math.floor(v); }, L = new Float32Array(34 * 4);
-    for (let i = 0; i < 34; i++) { const casa = i < 22; L.set([casa ? 0.56 + (i % 11) * 0.026 + az(i) * 0.008 : 0.03 + az(i) * 0.94, casa ? 0.0045 + (i > 10 ? 0.0085 : 0) - Math.sin(((i % 11) / 10) * Math.PI) * (i > 10 ? 0.0035 : 0) : 0.003 + az(i + 50) * 0.016, casa ? 0.9 : 0.35 + az(i + 9) * 0.3, casa ? 0.5 + az(i + 3) * 0.3 : 0.2], i * 4); }
+    for (let i = 0; i < 34; i++) { const casa = i < 20, tramo = (i % 5) / 4, k = Math.floor(i / 5); L.set(casa ? [0.56 + k * 0.066 + tramo * 0.06, 0.0125 - Math.sin(tramo * Math.PI) * 0.0045, 0.75 + az(i) * 0.25, 0.42 + az(i + 3) * 0.3] : [0.03 + az(i) * 0.94, 0.003 + az(i + 50) * 0.02, 0.3 + az(i + 9) * 0.3, 0.16], i * 4); }
     llena("luces", L); this.tex = null; this.fb = null;
   }
           mide(fuerza = false) {
@@ -187,13 +188,13 @@ export class Cielo {
     const conAgua = yh < H - 1; if (conAgua && !this.tex) { this.tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.tex); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, this.lienzo.width, this.lienzo.height, 0, g.RGBA, g.UNSIGNED_BYTE, null); for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b); this.fb = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.tex, 0); }
     g.bindFramebuffer(g.FRAMEBUFFER, conAgua ? this.fb : null); g.viewport(0, 0, this.lienzo.width, this.lienzo.height); g.disable(g.BLEND);
     const quad = (p          ) => { g.bindBuffer(g.ARRAY_BUFFER, this.b.quad); const a = p.a("a"); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); g.disableVertexAttribArray(a); };
-    const p = G2(this.P.cielo), z = Math.cos(de) * Math.sin(h), q = 1 / Math.max(1 + z, 0.03), sx = cx + Math.sin(de) * q * S, sy = yh - Math.cos(de) * Math.cos(h) * q * S, mar = (a        , b        , c        ) => mezcla(V3(a), V3(b), c);
+    const p = G2(this.P.cielo), z = Math.cos(de) * Math.sin(h), q = 1 / Math.max(1 + z, 0.03), sx = cx + Math.sin(de) * q * S, sy = yh - Math.cos(de) * Math.cos(h) * q * S * 2.5, mar = (a        , b        , c        ) => mezcla(V3(a), V3(b), c);
     g.uniform3fv(p.u("cA"), cA); g.uniform3fv(p.u("cM"), cM); g.uniform3fv(p.u("cH"), cH); g.uniform3fv(p.u("mL"), mar("#0c1c27", "#8fa2a6", dia)); g.uniform3fv(p.u("mC"), mar("#071119", "#566d70", dia)); g.uniform4f(p.u("sl"), sx, sy, Math.min(W, H) * 0.052, part(alto, -8, 2) * (z > -0.2 ? 1 : 0.0)); g.uniform1f(p.u("lst"), lst); g.uniform1f(p.u("via"), noche * v.puntos); quad(p);
     g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
     // Alrededor de los textos las líneas se apagan.
     const cal = new Float32Array(32), cf = new Float32Array(8); let c = 0; for (const { q: parte } of this.visibles) { const arriba = parte.seccion.firstElementChild .getBoundingClientRect().top; for (const k of parte.calmas) if (c < 8) { cal.set([k.x + k.w / 2, arriba + k.y + k.h / 2, k.w / 2, k.h / 2], c * 4); cf[c++] = (k.fuerza ?? 0.82) * part(1 - Math.abs(arriba) / H, 0.1, 0.7); }}
-    const largo = Math.max(0.004, lerp(v.rastro, 23.5, part(this.final.a, 0, 1)) * 15 * G * (this.quieto ? 1 : part(this.abre, 0, 1))), E = this.P.rastro;
-    if (v.lineas > 0.01) { G2(E); g.uniform1f(E.u("lst"), lst); g.uniform1f(E.u("largo"), largo); g.uniform1f(E.u("peso"), W > 700 ? 1.25 : 1); g.uniform1f(E.u("fuerza"), v.lineas * lerp(0.95, 0.5, dia)); g.uniform3fv(E.u("tinta"), V3("#8a5a44")); g.uniform4fv(E.u("cal[0]"), cal); g.uniform1fv(E.u("calf[0]"), cf);
+    const largo = Math.max(0.004, lerp(v.rastro, 23.5, part(this.final.a, 0, 1)) * 15 * G * (this.quieto ? 1 : Math.max(this.abre, part(this.y / this.H, 0.02, 0.5)))), E = this.P.rastro;
+    if (v.lineas > 0.01) { G2(E); g.uniform1f(E.u("lst"), lst); g.uniform1f(E.u("largo"), largo); g.uniform1f(E.u("peso"), W > 700 ? 1.25 : 1); g.uniform1f(E.u("fuerza"), v.lineas * lerp(0.92, 0.72, dia)); g.uniform3fv(E.u("tinta"), V3("#8a5a44")); g.uniform4fv(E.u("cal[0]"), cal); g.uniform1fv(E.u("calf[0]"), cf);
       g.bindBuffer(g.ARRAY_BUFFER, this.b.rastros); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.b.indices); const a = E.a("e"), k = E.a("k"); g.enableVertexAttribArray(a); g.enableVertexAttribArray(k); g.vertexAttribPointer(a, 4, g.FLOAT, false, 24, 0); g.vertexAttribPointer(k, 2, g.FLOAT, false, 24, 16); g.drawElements(g.TRIANGLES, this.N * SEG * 6, g.UNSIGNED_SHORT, 0); g.disableVertexAttribArray(a); g.disableVertexAttribArray(k); }
     const puntos = (buf        , cuantos        , modo        , fuerza        , prende = 1) => { if (fuerza < 0.01) return; const o = G2(this.P.punto); g.uniform1f(o.u("lst"), lst); g.uniform1f(o.u("modo"), modo); g.uniform1f(o.u("fuerza"), fuerza); g.uniform1f(o.u("prende"), prende); g.uniform4fv(o.u("cal[0]"), cal); g.uniform1fv(o.u("calf[0]"), cf); g.bindBuffer(g.ARRAY_BUFFER, this.b[buf]); const a = o.a("e"); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 4, g.FLOAT, false, 0, 0); g.drawArrays(g.POINTS, 0, cuantos); g.disableVertexAttribArray(a); };
     puntos("estrellas", 900, 0, (1 - dia) * v.puntos);
