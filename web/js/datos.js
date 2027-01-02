@@ -32,6 +32,9 @@ const VESTUARIO = { formal: "Formal", semi_formal: "Semiformal", smart_casual: "
 const lista = (names          ) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${/^h?i(?!e)/i.test(names.at(-1) ) ? "e" : "y"} ${names.at(-1)}`;
 const mayuscula = (text        ) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** «1:00 a. m.» no se parte entre dos renglones. */
+const junta = (t        ) => t.replace(/(\d) ([ap])\. ?m\./g, "$1\u00a0$2.\u00a0m.");
+
 /** Lo que dice cada hoja. Un texto vacío no se muestra. */
 export function textos(b      )                                     {
   const lugar = (p              ) => ({ hour: p?.hour ?? "", place: p?.name ?? "", address: p?.address ?? "", map: p?.map ? "Cómo llegar" : "" });
@@ -55,7 +58,7 @@ export function textos(b      )                                     {
       details: b.gifts?.details || (sobres ? "Si quieres darnos un regalo, puede ser en un sobre." : registro ? "Si quieres darnos un regalo, esta es nuestra lista." : ""),
       link: registro && b.gifts?.url ? "Ver la lista" : "",
     },
-    note: { title: "Para tener en cuenta", children: b.children === "welcome" ? "Los niños también están invitados." : b.children === "adults_only" ? "Esta vez celebramos sin niños. Gracias por entenderlo." : "", note: b.note },
+    note: { title: "Para tener en cuenta", children: b.children === "welcome" ? "Los niños también están invitados." : b.children === "adults_only" ? "Esta vez celebramos sin niños. Gracias por entenderlo." : "", note: junta(b.note) },
     rsvp: { title: "¿Nos acompañas?", deadline: b.deadline && `Confírmanos antes del ${b.deadline}`, status: "Escribe tu nombre", field: "", yes: "Sí, ahí estaré", no: "No podré ir", thanks: "Te esperamos", see: `el ${b.day} de ${b.month}` },
   };
 }
